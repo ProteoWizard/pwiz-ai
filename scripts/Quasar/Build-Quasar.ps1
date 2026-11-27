@@ -32,6 +32,14 @@
 .PARAMETER ShowTestOutput
     Print what the tests write to the console, for diagnostics.
 
+.PARAMETER Coverage
+    Run Quasar.Test under JetBrains dotCover and export a JSON coverage report of the Quasar
+    production assemblies (Quasar.SageSharp included). Implies -RunTests.
+
+.PARAMETER CoverageOutputPath
+    Where the coverage JSON goes (default ai\.tmp\quasar-coverage-<timestamp>.json); the .dcvr
+    snapshot is written beside it.
+
 .PARAMETER RunInspection
     Run ReSharper inspectcode on Quasar.sln and fail on any warning or error in Quasar files.
 
@@ -45,8 +53,15 @@ param(
     [switch]$IAgreeToVendorLicenses,
     [string]$TestFilter = '',
     [switch]$ShowTestOutput,
-    [switch]$RunInspection
+    [switch]$RunInspection,
+    [switch]$Coverage,
+    [string]$CoverageOutputPath = ''
 )
+
+# Coverage is measured on a test run.
+if ($Coverage) {
+    $RunTests = $true
+}
 
 $ErrorActionPreference = 'Stop'
 $aiRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -144,6 +159,54 @@ if ($RunInspection) {
         exit 1
     }
     Write-Host "Code inspection passed - zero warnings/errors in Quasar files" -ForegroundColor Green
+}
+
+if ($RunTests -and $Coverage) {
+    # dotCover (JetBrains.dotCover.CommandLineTools, the pre-2025.3 slash syntax Build-Osprey.ps1 uses)
+    # wraps a test run of the built test assembly and follows it into the test host. The filters keep
+    # Quasar's production assemblies (Quasar.SageSharp included) and drop the test assembly.
+    $dotCoverExe = Join-Path $env:USERPROFILE '.dotnet\tools\dotCover.exe'
+    if (-not (Test-Path $dotCoverExe)) {
+        Write-Host "dotCover not found at $dotCoverExe" -ForegroundColor Red
+        Write-Host "Install with: dotnet tool install -g JetBrains.dotCover.CommandLineTools" -ForegroundColor Yellow
+        exit 1
+    }
+    $dotCoverVersion = & $dotCoverExe --version 2>&1 | Select-String 'dotCover' |
+        ForEach-Object { if ($_ -match '(\d+\.\d+\.\d+)') { [version]$matches[1] } } | Select-Object -First 1
+    if ($dotCoverVersion -and $dotCoverVersion -ge [version]'2025.3.0') {
+        Write-Host "dotCover $dotCoverVersion uses the newer CLI syntax this script does not yet support." -ForegroundColor Red
+        exit 1
+    }
+    $testDll = Join-Path $quasarRoot "Quasar.Test/bin/x64/$Configuration/net10.0/Quasar.Test.dll"
+    if (-not (Test-Path $testDll)) {
+        Write-Host "Test assembly not found: $testDll" -ForegroundColor Red
+        exit 1
+    }
+    if (-not $CoverageOutputPath) {
+        $CoverageOutputPath = Join-Path $aiRoot (".tmp/quasar-coverage-{0}.json" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    }
+    $snapshot = [System.IO.Path]::ChangeExtension($CoverageOutputPath, '.dcvr')
+    $dotnet = (Get-Command dotnet).Source
+    $coverArgs = @('cover', '/Filters=+:module=Quasar*', '/Filters=-:module=Quasar.Test', "/Output=$snapshot",
+        '/ReturnTargetExitCode', '/AnalyzeTargetArguments=false', "/TargetWorkingDir=$quasarRoot",
+        "/TargetExecutable=$dotnet", '--', 'test', $testDll, '--nologo')
+    if ($TestFilter) {
+        $coverArgs += @('--filter', $TestFilter)
+    }
+    Write-Host "Running Quasar.Test under dotCover..." -ForegroundColor Cyan
+    & $dotCoverExe $coverArgs
+    $testExit = $LASTEXITCODE
+    if ($testExit -ne 0) {
+        Write-Host "Tests FAILED under dotCover (exit $testExit)" -ForegroundColor Red
+        exit $testExit
+    }
+    & $dotCoverExe report "/Source=$snapshot" "/Output=$CoverageOutputPath" '/ReportType=JSON'
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Failed to export coverage JSON (exit $LASTEXITCODE); snapshot at $snapshot" -ForegroundColor Yellow
+        exit $LASTEXITCODE
+    }
+    Write-Host "Coverage JSON: $CoverageOutputPath" -ForegroundColor Green
+    exit 0
 }
 
 if ($RunTests) {
