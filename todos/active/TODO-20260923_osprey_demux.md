@@ -7,10 +7,13 @@
 - **Status**: In Progress. M0 and M1 (staggered DIA) in review by Brendan (#4710, requested 2026-09-25).
   M6 ZT Scan ([#4714](https://github.com/ProteoWizard/pwiz/issues/4714)): the per-channel demultiplexer is on
   the follow-on branch below, evaluated through `Osprey.DemuxTool`, not yet wired into `--demux`. M2-M5 not started.
-- **Follow-on branch**: `Skyline/work/20260926_osprey_ztscan_persweep`, stacked on #4710's head (ab5c54c416),
-  pushed to 1c94fd6a57 (2026-09-29; 22 local commits since, through eb9e893553 on 2026-09-30),
-  checked out on SCARFELL in `C:\Dev\pwiz-osprey-demux`. No PR yet; run /code-review before opening one. Its
-  algorithms are documented in `pwiz_tools/Osprey/docs/22-demultiplexing.md`, "The per-channel demultiplexer".
+- **Follow-on branch (stale, do not use)**: `Skyline/work/20260926_osprey_ztscan_persweep` was folded into #4710's
+  branch on another machine. Checked 2026-11-28: #4710's head (83f8e342da, master merged 2026-11-26) holds the
+  per-channel demultiplexer (`IonCalibration.CountsPerIon`, `EventCentroider`, `WeightedDemultiplexer`,
+  `JointDemultiplexer`, `JointApportioner`) and is ahead of the follow-on in every differing Demux file. The
+  follow-on's local worktree `C:\Dev\pwiz-osprey-demux` and local branch were removed on 2026-11-28; its remote
+  copy remains at d700324532. Do not open a PR from it: the work is in #4710. Its algorithms are documented in
+  `pwiz_tools/Osprey/docs/22-demultiplexing.md`, "The per-channel demultiplexer".
 
 ## Handoff (2026-09-27): moving the work to another machine
 
