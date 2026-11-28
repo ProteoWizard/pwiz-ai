@@ -1341,3 +1341,18 @@ split-sized library on the same binary (`audit-trial5-sharedonly-fdp.log`):
 The shared half does not come down without the own half (slightly up, within noise: ~250 shared entrapment at q 1%,
 so 0.93% vs 0.99% is about one standard deviation). The logistic refit's 22% lower weight does not carry over to the
 GBDT column at 5 files. 82-file shared-only run in flight (`chain-seaad-split-sharedonly-paired-82.log`, started 09:45).
+
+### 2026-11-28 - Shared-only library, 82 files: the own half does not inflate the shared half at scale either
+
+Same comparison at 82 files (`.tmp/sessions/20261121-tdp43/audit-seaad-split-sharedonly-best-paired-n1128c-auto-{fdp,halves}.log`
+vs `halves-fdp.log`, master aa864c3d2e row):
+
+| 82 files, protein-best | Reported q 1% | Shared FDP q 0.5% | q 1% | q 2% | Shared estimator, true FDP 1% |
+|---|---|---|---|---|---|
+| Split-sized (with own half) | 97,377 | 0.43% | 0.93% | 2.07% | 98,244 |
+| Shared-only | 98,144 | 0.41% | 0.98% | 2.15% | 98,292 |
+
+No reduction: about 700 shared entrapment precursors at q 2%, so 2.07% vs 2.15% is about one standard deviation.
+The own half is not the reason protein-best's shared half sits at the bound; measuring with the split library does
+not change the boost it measures. The 22% weight drop in the offline logistic refit does not carry over to the GBDT
+column at either scale. The q 2% crossing (2.15%) is protein-best's own.
