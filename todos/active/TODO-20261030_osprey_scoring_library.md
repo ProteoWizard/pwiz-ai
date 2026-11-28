@@ -1158,3 +1158,39 @@ protein evidence trained target vs decoy, decoys reading their paired target's e
 compact in using the 5% experiment-wide set (not a per-run 1% stratum), excluding self, and rescoring (not stratified
 competition). Acceptance: matched gain on the split library, a DIA-NN-like response curve and own/shared, the
 random-protein null ~0, at 5 files and then 82.
+
+### 2026-11-28 - Post-classifier protein boost, offline prototype: on DIA-NN's frontier
+
+`ai/.tmp/sessions/20261121-tdp43/posthoc_boost.py` (logs `posthoc-boost.log`, `posthoc-boost-82.log`,
+`posthoc-boost-setq.log`). On Osprey's protein-blind first pass (the single-peptide library run: experiment aggregate
+scores of targets from `fdrbench.pass1.tsv` and decoys from `out.1st-pass.fdr_experiment.bin`), pooled target-decoy
+q reproduces Osprey's count within 0.2% (5 files) / 0.6% (82). Then: set S = targets at q <= 5%; protein evidence =
+other distinct peptides of the protein in S (self excluded, split-library membership); bonus w * log1p(evidence) to
+every candidate at or above S's score threshold, decoys reading a random library target's evidence; q recomputed.
+Offline only: no second-pass reconciliation, pooled rather than Osprey's competition.
+
+| Point | Files | Gain, reported targets at q 1% | own/shared | shared FDP at q 1% | kept at true FDP 1%, shared estimator |
+|---|---|---|---|---|---|
+| Trained column (master) | 5 | +12.1% | 0.03 | 0.93% | 81,279 |
+| Clamp 0.8 | 5 | +9.9% | 0.18 | 0.85% | 80,279 |
+| Post-classifier w 0.08 | 5 | +9.1% | 0.06 | 0.79% | 80,581 |
+| **Post-classifier w 0.04** | 5 | +7.1% | **0.37** | **0.70%** | **79,764** |
+| Post-classifier w 0.02 | 5 | +4.3% | 0.67 | 0.58% | 78,758 |
+| Clamp 0.9 | 5 | +4.6% | 0.51 | 0.68% | 78,076 |
+| DIA-NN 2.7.0 | 5 | +4.5% | 0.69 | 0.61% | (own scoring) |
+| No boost | 5 | 0 | 0.94 | 0.55% | 76,705 |
+| Trained column (aa864c3d2e) | 82 | +13.4% | 0.03 | 0.93% | |
+| Post-classifier w 0.02 | 82 | +6.0% | 0.60 | 0.62% | |
+| Post-classifier w 0.04 | 82 | +9.1% | 0.26 | 0.71% | |
+| DIA-NN 2.7.0 (UW8 split arm) | 82 | +5.7% | 0.56 | 0.78% | |
+
+- At DIA-NN's gain the prototype lands on DIA-NN's point (5 files 0.67 vs 0.69, 0.58% vs 0.61%; 82 files 0.60 vs 0.56,
+  0.62% vs 0.78%), from a protein-blind classifier and a log bonus within the q < 5% set - consistent with the
+  recollection that DIA-NN boosts after its network on a q < 5% first pass.
+- It dominates the clamp at matched value: w 0.04 keeps 98% of the trained column's shared-estimator count with a
+  twelve-fold less extreme skew (0.37 vs 0.03) and a third more margin under the bound (0.70% vs 0.93%).
+- Random-protein null: 5 files -0.1% (w 0.02), -0.8% (0.04), -4.0% (0.08); 82 files -0.3%, -0.8% (0.03), -1.7% (0.04);
+  calibration unchanged. Useful range w <= 0.04.
+- Set cut: q 1% does nothing (the bonus only reorders what already passes); 5% and 10% match.
+- Not yet in Osprey. Building it means a post-first-pass rescoring step and its pass-2 behaviour (the transfer and
+  reconciliation); the weight could be fitted target-vs-decoy within S rather than fixed. Decision for the developer.
