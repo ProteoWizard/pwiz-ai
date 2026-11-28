@@ -1356,3 +1356,28 @@ No reduction: about 700 shared entrapment precursors at q 2%, so 2.07% vs 2.15% 
 The own half is not the reason protein-best's shared half sits at the bound; measuring with the split library does
 not change the boost it measures. The 22% weight drop in the offline logistic refit does not carry over to the GBDT
 column at either scale. The q 2% crossing (2.15%) is protein-best's own.
+
+### 2026-11-28 - Decision: paired decoys stay; `--protein-boost bonus` replaces `compact`
+
+Decided: protein-best keeps its paired decoy scoring (no decoy variant held the gain at 82 files with a less
+extreme split, and the shared-only library showed the split measures the boost without inflating it). The
+post-classifier prototype is built as a second boost, `--protein-boost bonus`, replacing the `compact` value
+(already inert on master: it mapped to `off`). Compact's costs: fewer detections, worse calibration, and no fit
+with per-run models and run-level q-values.
+
+Branch `Skyline/work/20261128_osprey_protein_bonus` (worktree `pwiz-decoy`, off master 63087163d1, local):
+* `ProteinBonus` (Osprey.FDR): after each run's own protein-blind model scores and calibrates the run, set S =
+  targets at run precursor q <= OSPREY_PROTEIN_BONUS_SET_Q (default 0.05); evidence of a peptide = other distinct
+  peptides of its protein in S (max over accessions); bonus = OSPREY_PROTEIN_BONUS_WEIGHT (default 0.04) x
+  ln(1 + evidence), added only at or above S's lowest score; a decoy reads its paired target's evidence; run
+  q-values recomputed. Experiment q follows from those runs, so the existing best-of-runs floor keeps any experiment
+  q from going below every run's.
+* Pass 2: the bonus per entry is the stub parquet's protein column, the threshold is in the run model file;
+  `RunModelScorer` adds the same bonus to a re-scored row (`ProteinBonus.Add`, the same bits as pass 1).
+* Keyed (`;proteinbonus=<w>;proteinbonussetq=<q>`), refused with OSPREY_PASS2_QVALUE=protein-compact and when its
+  variables are set without the mode. Unit test `TestProteinBonus`; subset leg in `TestSubsetOptionVariants`.
+
+5-file trial in flight (`.tmp/sessions/20261121-tdp43/Start-SeaAdBonusTrial.ps1`, binary `_bin\n1128d-bonus`):
+split, single-peptide and random-protein libraries at w 0.04 then 0.02; audit `audit-bonus-w04.log` / `-w02.log`.
+Target: DIA-NN-like halves (shared/own FDP balanced, both within bound) with a real boost, a middle ground between
+off and protein-best even at some detection cost.
