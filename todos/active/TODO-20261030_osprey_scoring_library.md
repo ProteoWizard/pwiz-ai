@@ -1194,3 +1194,14 @@ Offline only: no second-pass reconciliation, pooled rather than Osprey's competi
 - Set cut: q 1% does nothing (the bonus only reorders what already passes); 5% and 10% match.
 - Not yet in Osprey. Building it means a post-first-pass rescoring step and its pass-2 behaviour (the transfer and
   reconciliation); the weight could be fitted target-vs-decoy within S rather than fixed. Decision for the developer.
+- Prototype response curve, 82 files, w 0.04 (`boost-response.log`): evidence 0 targets 0.78, own entrapment 0.33; 8+
+  targets 1.10, shared entrapment 3.58 (3.3x bias) - between the trained column (0.43 / 0.07; 5.2x) and DIA-NN
+  (0.90 / 0.69; 1.7x). At 82 files w 0.04 keeps 96,122 at true FDP 1% (shared estimator), 97.8% of the trained
+  column's 98,244, with own/shared 0.26 vs 0.03.
+- **The weight the data chooses** (`posthoc-fitted-w.log`): logistic target-vs-decoy on (score, log1p(evidence))
+  within the set gives w = 0.097 (5 files) / 0.079 (82) - the strong end, own/shared ~0.06, as extreme as the trained
+  column. A boost learned to separate targets from decoys picks the maximal skew, because true targets concentrate on
+  strongly evidenced proteins and the most discriminating use of that evidence removes the zero-evidence stratum.
+  Osprey's GBDT column sits at that optimum; DIA-NN's point is about a quarter of it (w ~0.02), so its weight is held
+  down deliberately (a prior or regularisation), not learned. The skew is a choice of operating point - how far to
+  trust protein evidence - and the split library measures what it costs; the decoys are not at fault.
