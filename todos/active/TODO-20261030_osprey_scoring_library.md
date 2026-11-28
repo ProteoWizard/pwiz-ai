@@ -1126,3 +1126,35 @@ single-peptide library (no boost); per evidence bin, the count reported at q 1% 
 
 In flight: 82-file clamp 0.8 on split-sized (`seaad-82files-libdecoy-r1.0-defaultsplit-sized-best-clamp80-n1128c-auto`,
 started 06:07, ~3 h; `chain-seaad-clamp82.log`).
+
+### 2026-11-28 - Response curves at 82 files; compact's mechanism; a post-classifier design (proposed, not built)
+
+**82-file response curves** (`boost-response.log`; Osprey aa864c3d2e single-peptide vs split protein-best; DIA-NN 82
+single-peptide (.raw) vs the UW8 split arm (mzML input confound)):
+
+| Ratio split / single, 82 files | Evidence 0: target / shared / own | 8+: target / shared entrapment | false-match bias at 8+ |
+|---|---|---|---|
+| Osprey protein-best | 0.43 / 0.07 / 0.07 | 1.14 / 5.95 (38 -> 226) | 5.2x |
+| DIA-NN | 0.90 / 0.82 / 0.69 | 1.06 / 1.81 (62 -> 112) | 1.7x |
+
+Same picture as 5 files with larger counts: Osprey's trained column penalises absence and lifts false matches on strong
+proteins; DIA-NN's protein effect is gentle at both ends.
+
+**What protein-compact is** (c21d734ce7 `FirstPassFdrTask.BuildProteinCompactStratum`, `OSPREY_PASS2_QVALUE`): stratified
+target-decoy competition, scores unchanged. Stratum = precursors on proteins with >= 2 distinct first-pass detected
+peptides; stratum and complement each compete against their own paired decoys. The count includes the candidate's
+own peptide (protein-best's column excludes it) - a possible source of compact's FDP growth with run count, untested.
+
+**DIA-NN black-box check of "boosting on the q < 5% first pass"**: the report holds only rows at run q <= 5% (no
+decoys), so per-row score comparison between libraries is not clean (Evidence identical for 55% of rows, RT for 85%:
+`--reanalyse` rebuilds the library from the first pass). Precursor counts, experiment-wide, 5 files: DIA-NN +4.5% at
+both q 1% and q 5% (77,862 -> 81,367; 92,329 -> 96,520); Osprey pass 1 +12.1% / +9.3%. The data neither confirms nor
+rules out a boost confined to the q < 5% set; only the response-curve shape points to a gentle post-classifier step.
+
+**Proposed design (decision for the developer)**: a DIA-NN-like post-classifier boost - (1) first pass scored by the
+model without the protein column; (2) take the experiment-wide q < 5% set, compute each precursor's protein evidence
+from it, siblings only (self excluded); (3) re-rank within that set by a small bounded combination of base score and
+protein evidence trained target vs decoy, decoys reading their paired target's evidence; (4) recompute q. Differs from
+compact in using the 5% experiment-wide set (not a per-run 1% stratum), excluding self, and rescoring (not stratified
+competition). Acceptance: matched gain on the split library, a DIA-NN-like response curve and own/shared, the
+random-protein null ~0, at 5 files and then 82.
