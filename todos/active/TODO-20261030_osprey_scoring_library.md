@@ -1274,3 +1274,23 @@ black-box. 26,720 such proteins.
 - Deck: report together precursor FDP per split half, false protein discoveries, and the boost response curve - no
   single number captures a protein boost.
 - Open: protein-best's shared half is over the bound at q 2% (2.07-2.18%); the 82-file clamp 0.8 run (due ~10:00).
+
+### 2026-11-28 - Does the split design inflate the value of protein evidence?
+
+Hypothesis: the own half adds ~565k zero-evidence false targets (and their decoys), more than a real database holds,
+so training learns a stronger absence penalty and the shared half is pushed to its bound (over it at q 2%).
+Fitted weight (target vs decoy on (score, log1p(evidence)) within the q < 5% set, `posthoc-fitted-w.log`):
+
+| Decoy evidence | Rows | 5 files | 82 files |
+|---|---|---|---|
+| random target's | all | 0.097 | 0.079 |
+| random target's | own half and its decoys removed | 0.106 | 0.090 |
+| paired target's (Osprey's column) | all | 0.098 | 0.071 |
+| paired target's | own half and its decoys removed | 0.076 | 0.055 |
+
+With paired decoy evidence the own half inflates the fitted weight by ~28% (removing it lowers it 22%): own-half
+decoys inherit their entrapment pair's zero evidence and teach the absence penalty. The direction reverses with
+random decoy evidence. Still the strong end of the frontier without it, so the split design exaggerates protein-best's
+boost somewhat but does not create it. Direct test queued: protein-best, 5 files, on a shared-only library
+(`target+decoy+entrapment-20260817-split-sharedonly`, split-sized minus own-half entrapment and their decoys,
+`build_sharedonly.py`), read for the shared half's FDP at q 1% and 2% against the split library's 0.93% / ~1.9%.
