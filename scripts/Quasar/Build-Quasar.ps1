@@ -34,7 +34,7 @@
 
 .PARAMETER Coverage
     Run Quasar.Test under JetBrains dotCover and export a JSON coverage report of the Quasar
-    production assemblies (Quasar.SageSharp included). Implies -RunTests.
+    production assemblies (Quasar.Search included). Implies -RunTests.
 
 .PARAMETER CoverageOutputPath
     Where the coverage JSON goes (default ai\.tmp\quasar-coverage-<timestamp>.json); the .dcvr
@@ -164,7 +164,7 @@ if ($RunInspection) {
 if ($RunTests -and $Coverage) {
     # dotCover (JetBrains.dotCover.CommandLineTools, the pre-2025.3 slash syntax Build-Osprey.ps1 uses)
     # wraps a test run of the built test assembly and follows it into the test host. The filters keep
-    # Quasar's production assemblies (Quasar.SageSharp included) and drop the test assembly.
+    # Quasar's production assemblies (Quasar.Search included) and drop the test assembly.
     $dotCoverExe = Join-Path $env:USERPROFILE '.dotnet\tools\dotCover.exe'
     if (-not (Test-Path $dotCoverExe)) {
         Write-Host "dotCover not found at $dotCoverExe" -ForegroundColor Red
