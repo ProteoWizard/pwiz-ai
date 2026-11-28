@@ -1294,3 +1294,20 @@ random decoy evidence. Still the strong end of the frontier without it, so the s
 boost somewhat but does not create it. Direct test queued: protein-best, 5 files, on a shared-only library
 (`target+decoy+entrapment-20260817-split-sharedonly`, split-sized minus own-half entrapment and their decoys,
 `build_sharedonly.py`), read for the shared half's FDP at q 1% and 2% against the split library's 0.93% / ~1.9%.
+
+### 2026-11-28 - Peptides per protein: one-hit suppression also costs real proteins
+
+`peptides_per_protein.py` (`ai/.tmp/sessions/20261121-tdp43/peptides-per-protein.log`, `.tsv`), 82 files, q <= 1%,
+real-target proteins by distinct peptides (split-sized FASTA membership; a shared peptide counts for each protein):
+
+| Method | Proteins | 1 peptide | 2 | 3 | 4-5 | 6-9 | 10-19 | 20+ |
+|---|---|---|---|---|---|---|---|---|
+| Osprey boost off | 8,347 | 1,650 | 871 | 644 | 996 | 1,301 | 1,703 | 1,182 |
+| Osprey protein-best | 7,628 | 1,044 | 659 | 503 | 880 | 1,265 | 1,820 | 1,457 |
+| Osprey compact (two-round) | 8,301 | 1,159 | 954 | 669 | 1,053 | 1,378 | 1,786 | 1,302 |
+| DIA-NN 2.7.0 (UW8 split arm) | 8,676 | 1,568 | 806 | 620 | 928 | 1,387 | 1,908 | 1,459 |
+
+Protein-best's one-hit suppression that removes false proteins (11 vs DIA-NN's 144) also removes real one-peptide
+proteins: ~600 fewer than boost off, ~1,050 fewer real proteins in total than DIA-NN. Both sides belong in a report.
+(Entrapment-only protein counts from this FASTA membership differ slightly from `false_proteins.py`'s assign-based ones,
+e.g. 189 vs 182 for boost off, because shared peptides map to several accessions.) Deck slide `perprotein`.
