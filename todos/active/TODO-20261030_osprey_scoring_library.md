@@ -1311,3 +1311,18 @@ Protein-best's one-hit suppression that removes false proteins (11 vs DIA-NN's 1
 proteins: ~600 fewer than boost off, ~1,050 fewer real proteins in total than DIA-NN. Both sides belong in a report.
 (Entrapment-only protein counts from this FASTA membership differ slightly from `false_proteins.py`'s assign-based ones,
 e.g. 189 vs 182 for boost off, because shared peptides map to several accessions.) Deck slide `perprotein`.
+
+### 2026-11-28 - Clamp 0.8 at 82 files: the 5-file skew reduction does not survive scale
+
+`seaad-82files-libdecoy-r1.0-defaultsplit-sized-best-clamp80-n1128c-auto` (decoy branch, `OSPREY_PROTEIN_BEST_CLAMP=0.8`,
+3h20m; `audit-seaad-split-sized-best-clamp80-n1128c-auto-{halves,fdp}.log`), against protein-best on aa864c3d2e:
+
+| 82 files | True FDP 1% shared / all | FDP q 1% shared / own | own/shared | shared at q 2% |
+|---|---|---|---|---|
+| Protein-best | 98,244 / 101,165 | 0.93% / 0.03% | 0.03 | 2.07% |
+| Clamp 0.8 | 96,850 / 99,414 | 0.89% / 0.04% | 0.04 | 2.00% |
+
+At 5 files clamp 0.8 gave own/shared 0.18; at 82 it barely moves the skew while costing 1.4-1.7% of detections.
+With more runs most proteins carry sibling evidence well above the decoy-value quantile, so the clamp binds on few
+candidates. Not a usable knob. The post-classifier prototype is the only variant that held at 82 files (offline).
+Binary note: n1128c is master 63087163d1 plus unset switches; aa864c3d2e is the comparison's earlier master.
