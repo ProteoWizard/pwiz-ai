@@ -1221,3 +1221,31 @@ Requirement (Mike): no experiment-wide q below 1% for a precursor no single run 
   (+6.5%; shared FDP 0.79% -> 0.59%). The gate costs 0.5-0.9% at moderate w: most lifted precursors already had a run at
   q <= 1%. A pipeline version could instead apply the bonus to run-level scores and recompute run q as well, keeping
   the two consistent by construction as DIA-NN's numbers suggest it does.
+
+### 2026-11-28 - What the boosts add and remove: DIA-NN agreement and segment FDP
+
+`agreement_segments.py` (log `agreement-segments.log`), 5 files, sets at q <= 1%. Agreement: real targets DIA-NN also
+identifies at run Q <= 1% in the same runs, DIA-NN on the single-peptide library (no boost in the yardstick).
+Segment FDP: the segment's own entrapment-estimated FDP, both halves, E (1 + N_T/N_E) / (T + E). Prototype gated
+(a pass needs a first-pass run q <= 1%).
+
+| Segment | Targets | DIA-NN agreement | Entrapment shared / own | Segment FDP |
+|---|---|---|---|---|
+| Base (protein-blind) | 71,599 | 93.5% | 132 / 124 | 0.71% |
+| Protein-best: added over base | 10,203 | 51.4% | 195 / 4 | 3.83% |
+| Protein-best: removed from base | 1,026 | 63.4% | 75 / 120 | 31.9% |
+| Prototype w 0.04: added over base | 5,019 | 56.3% | 60 / 0 | 2.36% |
+| Prototype w 0.04: removed from base | 224 | 44.2% | 23 / 58 | 53.1% |
+| Protein-best only (not in prototype w 0.04) | 5,606 | 46.6% | 152 / 5 | 5.45% |
+| Prototype w 0.04 only (not in protein-best) | 1,224 | 60.7% | 69 / 63 | 19.5% |
+| Prototype w 0.02: added over base | 3,171 | 57.8% | 24 / 0 | 1.50% |
+| Protein-best only (not in prototype w 0.02) | 7,211 | 48.5% | 180 / 5 | 5.00% |
+
+- The trained column's extra IDs beyond the prototype are a high-FDR segment: 5,606 targets at 5.45% marginal FDP
+  (shared estimator alone ~7.9%), 46.6% DIA-NN agreement, entrapment almost all shared-half - false matches lifted on
+  strongly evidenced proteins.
+- The prototype adds cleaner IDs (2.36% at w 0.04, 1.50% at w 0.02, vs 3.83% for protein-best's additions; 56-58%
+  agreement) and keeps part of the zero-evidence stratum protein-best removes (19.5% segment FDP, mostly own-half
+  entrapment; its targets 60.7% agreement) - which is why its own half does not collapse.
+- Small entrapment counts (24-81) make those segment FDPs rough; the 152-entrapment segment is solid. Agreement with
+  a 5-file DIA-NN is a proxy, not truth.
