@@ -1047,3 +1047,37 @@ pfrescore 8, 3h21m. Run `seaad-82files-libdecoy-r1.0-defaultsplit-sized-compact-
   and calibrates worse, so it is not the model for a balanced protein-best.
 - The rest of this chain (single-peptide best, random-protein compact and best, single-peptide compact) was
   stopped for the protein-best decoy experiments (next entry).
+
+### 2026-11-28 - Protein-best decoy and column experiments (5 files): the split-half skew tracks boost strength
+
+Night session log: `ai/.tmp/night-session-budget-20261128.md`. Branch `nightlywork/20261128_protein_best_decoy`
+(worktree `pwiz-decoy`, off master 63087163d1, local commits 2a7b49ce6e and 256fc1516c, not pushed). Developer switches,
+unset = master output: `OSPREY_PROTEIN_BEST_DECOY=random` (a decoy reads a seeded random peptide's value, not its
+pair's), `OSPREY_PROTEIN_BEST_CLAMP=<q>` (column raised to the q quantile of the run's decoy values, targets and decoys
+alike), `OSPREY_PROTEIN_BEST_SHUFFLE_FRACTION=<f>` (accessions permuted among a seeded ~f of peptides: a strength dial).
+Snapshots `_bin\n1128-pbdecoy`, `_bin\n1128b-pbdecoy`. Arms: SEA-AD 0001-0005, `--protein-boost best`;
+audit `audit_decoy.py` (log `ai/.tmp/sessions/20261121-tdp43/audit-decoy.log`). Single-peptide (any variant, the
+column is a per-run constant there) keeps 74,206 at true FDP 1%.
+
+| Variant | Gain, all / shared | FDP at q 1%: shared half | own half | own/shared |
+|---|---|---|---|---|
+| Paired (master) | +13.2% / +9.5% | 0.93% | 0.03% | 0.03 |
+| Random decoy matching | +12.7% / +9.4% | 0.88% | 0.02% | 0.02 |
+| Clamp 0.5 | +13.0% / +9.4% | 0.94% | 0.02% | 0.02 |
+| Clamp 0.7 | +12.5% / +8.7% | 1.00% | 0.04% | 0.04 |
+| Clamp 0.8 | +9.7% / +8.2% | 0.85% | 0.15% | 0.18 |
+| Clamp 0.9 | +4.7% / +5.2% | 0.68% | 0.35% | 0.51 |
+| DIA-NN 2.7.0, 82 files (reference) | +6.7% / +6.9% | 0.78% | 0.44% | 0.56 |
+
+Random-protein null, master code: +0.3% over single-peptide, FDP 0.76% at q 1%.
+
+- Unpairing the decoys (random) does not change the skew: the protein feature cancelling inside each target-decoy
+  pair is not its cause. Consistent with the 3-file decoy-origin audit (2026-11-07): own-protein entrapment and its
+  decoys fall together, a low-evidence stratum removed whole, because the decoys on detected proteins are boosted
+  as false targets there are - which keeps the shared half calibrated and raises the score threshold.
+- The skew tracks how hard the boost pushes: weakening the column at its low end (clamp 0.8-0.9) moves Osprey to
+  DIA-NN's pattern - own half not collapsed, shared half more conservative - at a smaller gain.
+- Clamp 0.8 keeps 86% of the shared-estimator gain (8.2 of 9.5 points), cuts the skew six-fold (own/shared 0.03 ->
+  0.18) and moves the shared half further inside the bound (0.93% -> 0.85%). 82-file run queued.
+- In flight: shuffle-fraction dial (0.5, 0.25), clamp 0.6, random-protein null at clamp 0.8; DIA-NN on the same 5
+  raws (single-peptide and split-sized) so the tool's point sits on the same scale; 82-file clamp 0.8.
