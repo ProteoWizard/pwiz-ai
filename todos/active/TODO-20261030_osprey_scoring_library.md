@@ -1326,3 +1326,18 @@ At 5 files clamp 0.8 gave own/shared 0.18; at 82 it barely moves the skew while 
 With more runs most proteins carry sibling evidence well above the decoy-value quantile, so the clamp binds on few
 candidates. Not a usable knob. The post-classifier prototype is the only variant that held at 82 files (offline).
 Binary note: n1128c is master 63087163d1 plus unset switches; aa864c3d2e is the comparison's earlier master.
+
+### 2026-11-28 - Shared-only library, 5 files: no measurable effect of the own half on the shared half
+
+Protein-best (decoy branch, switches unset), SEA-AD 0001-0005, on `target+decoy+entrapment-20260817-split-sharedonly`
+(split-sized minus own-half entrapment and their paired decoys; 280 target decoys lost to sequence collisions) vs the
+split-sized library on the same binary (`audit-trial5-sharedonly-fdp.log`):
+
+| 5 files, protein-best | Reported q 1% | Shared FDP q 1% | q 2% | Shared estimator, true FDP 1% |
+|---|---|---|---|---|
+| Split-sized (with own half) | 80,776 | 0.93% | 1.89% | 81,279 |
+| Shared-only | 81,524 | 0.99% | 2.02% | 81,629 |
+
+The shared half does not come down without the own half (slightly up, within noise: ~250 shared entrapment at q 1%,
+so 0.93% vs 0.99% is about one standard deviation). The logistic refit's 22% lower weight does not carry over to the
+GBDT column at 5 files. 82-file shared-only run in flight (`chain-seaad-split-sharedonly-paired-82.log`, started 09:45).
