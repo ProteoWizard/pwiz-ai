@@ -1081,3 +1081,48 @@ Random-protein null, master code: +0.3% over single-peptide, FDP 0.76% at q 1%.
   0.18) and moves the shared half further inside the bound (0.93% -> 0.85%). 82-file run queued.
 - In flight: shuffle-fraction dial (0.5, 0.25), clamp 0.6, random-protein null at clamp 0.8; DIA-NN on the same 5
   raws (single-peptide and split-sized) so the tool's point sits on the same scale; 82-file clamp 0.8.
+
+### 2026-11-28 - DIA-NN at 5 files, the pass clamp, and boost response curves
+
+**DIA-NN 2.7.0, SEA-AD 0001-0005 from .raw on both libraries** (`Start-DiannFive.ps1`; reports
+`D:\Users\brendanx\test\diann-vs-osprey\seaad-{single-peptide,split-sized}\diann-search-5\report.parquet`): single-peptide
+79,206; split 84,189 all / 84,426 shared (+6.3% / +6.6%); FDP at q 1% shared 0.61%, own 0.42%, own/shared 0.69. Same scale
+and input as the Osprey 5-file arms. Interpolating Osprey's clamp curve to +6.6% gives own/shared ~0.36, shared ~0.77%:
+DIA-NN sits above Osprey's frontier - for the same gain its halves are more balanced and more conservative. Shuffle 0.5
+(+3.4%, 0.87) and 0.25 (+4.1%, 0.56) lie on Osprey's curve too, so the curve does not depend on how the boost is weakened.
+
+**Pass clamp** (`OSPREY_PROTEIN_BEST_CLAMP=pass`, the run's round-1 score at q 1%, commit 4aca9c7efe): +12.6% / +9.4%,
+0.94% / 0.03% - unchanged from paired. A protein with any identified peptide almost always has a best sibling above the
+cut, so the clamp level sits below the decoy-value 0.7 quantile.
+
+**Boost response curve** (`boost_response.py`, log `ai/.tmp/sessions/20261121-tdp43/boost-response.log`): per split-library
+precursor, the protein's evidence is the number of other peptides on it that the same tool reports at q 1% on the
+single-peptide library (no boost); per evidence bin, the count reported at q 1% on split over single-peptide.
+
+| Ratio split / single | Evidence 0 | 1 | 2-3 | 4-7 | 8+ |
+|---|---|---|---|---|---|
+| Osprey paired: targets | 0.50 | 1.02 | 1.16 | 1.18 | 1.12 |
+| shared-half entrapment | 0.11 | 1.40 | 3.33 | 3.21 | 5.50 |
+| own-half entrapment | 0.06 | 0.25 | | | |
+| Osprey clamp 0.8: targets | 0.71 | 0.86 | 0.98 | 1.11 | 1.12 |
+| shared-half entrapment | 0.38 | 0.30 | 1.83 | 1.93 | 5.20 |
+| own-half entrapment | 0.30 | 0.75 | | | |
+| DIA-NN: targets | 0.84 | 1.02 | 1.08 | 1.07 | 1.04 |
+| shared-half entrapment | 0.64 | 1.31 | 1.36 | 1.62 | 2.22 |
+| own-half entrapment | 0.69 | | 0.67 | | |
+
+- Osprey penalises absence hard (evidence 0: half of targets and ~94% of entrapment lost; DIA-NN 16% / ~31%): this is the
+  own-half collapse, and the clamp softens it.
+- Osprey lifts false matches on well-detected proteins far more than true ones (8+: entrapment 5.5x vs targets 1.12x, a
+  4.9x bias; DIA-NN 2.2x vs 1.04x, 2.1x). The clamp does not touch this (5.2x). The paired decoys get the same lift, so
+  q stays calibrated - by raising the threshold, which removes the zero-evidence stratum.
+- Entrapment counts in the evidence >= 1 bins are small (Osprey 30 -> 165 at 8+, DIA-NN 23 -> 51): read as direction and
+  rough size; the target rows rest on thousands.
+- Design target this points to (a decision for the developer, not built): bound how far protein evidence can move a
+  candidate whose own spectral evidence is weak, e.g. cap the shift of the round-2 score over round 1, rather than
+  reshaping the column. A clamp cannot reach the high-evidence false-match lift.
+- Deck: the response curve is a black-box figure (only the three libraries and each tool's q), the clearest single view
+  of what a boost does to true and false matches by protein evidence.
+
+In flight: 82-file clamp 0.8 on split-sized (`seaad-82files-libdecoy-r1.0-defaultsplit-sized-best-clamp80-n1128c-auto`,
+started 06:07, ~3 h; `chain-seaad-clamp82.log`).
