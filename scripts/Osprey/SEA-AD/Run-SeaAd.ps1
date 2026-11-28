@@ -51,8 +51,9 @@
     Empty (the default) passes nothing, so the build's own default applies and older builds still run.
 
 .PARAMETER ProteinBoost
-    best|compact|off passes --protein-boost to Osprey (#5043 and later): best is the protein-best
-    column with the transfer second pass, compact the protein-compact second pass, off neither.
+    best|bonus|compact|off passes --protein-boost to Osprey (#5043 and later): best is the protein-best
+    column with the transfer second pass, bonus the post-classifier protein bonus on each run's scores
+    (builds after 2026-11-28), compact the protein-compact second pass (older builds only), off none.
     Empty (the default) passes nothing, so the build's own default applies (best for HRAM data).
 
 .PARAMETER FeatureSet
@@ -226,7 +227,7 @@ param(
     [ValidateSet('none', '1', '2', 'both')] [string]$FdrBenchPass,
     [ValidatePattern('^$|^mean-best-\d+$')] [string]$ExperimentAgg = '',
     [ValidateSet('', 'on', 'off')] [string]$ProteinBest = '',
-    [ValidateSet('', 'best', 'compact', 'off')] [string]$ProteinBoost = '',
+    [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
     [ValidateSet('', 'all', 'default', 'efficient', 'core')] [string]$FeatureSet = '',
     [ValidateSet('run', 'experiment')] [string]$QualifyBy = 'run',
     [ValidatePattern('^$|^(0|0?\.\d+)$')] [string]$SvmCTolerance = '',

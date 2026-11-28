@@ -331,7 +331,7 @@ function Invoke-OspreyDatasetRun {
         # --protein-boost best|compact|off (#5043 and later), which replaced --protein-best: best is the
         # protein-best column with the transfer second pass, compact the protein-compact second pass.
         # Empty passes nothing, so the exe's own default applies (best for HRAM, compact at unit).
-        [ValidateSet('', 'best', 'compact', 'off')] [string]$ProteinBoost = '',
+        [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
         # --feature-set all|default|efficient|core (the PIN features the FDR classifier uses and
         # scoring records). Empty passes nothing, so the build's own default applies and builds
         # without the argument still run.
