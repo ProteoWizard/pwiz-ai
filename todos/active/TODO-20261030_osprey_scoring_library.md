@@ -1205,3 +1205,19 @@ Offline only: no second-pass reconciliation, pooled rather than Osprey's competi
   Osprey's GBDT column sits at that optimum; DIA-NN's point is about a quarter of it (w ~0.02), so its weight is held
   down deliberately (a prior or regularisation), not learned. The skew is a choice of operating point - how far to
   trust protein evidence - and the split library measures what it costs; the decoys are not at fault.
+
+### 2026-11-28 - Experiment q < 1% with no run below 1%: DIA-NN never, Osprey never, the prototype needs a gate
+
+Requirement (Mike): no experiment-wide q below 1% for a precursor no single run puts below 1%.
+- **DIA-NN 2.7.0** (`diann_run_qualify.py`, `diann-run-qualify.log`): 0 such precursors in all four reports (5 and 82
+  files, single-peptide and split; 78,176 / 81,647 / 94,640 / 99,979 at Global.Q <= 1%). Global.Q is never below the
+  precursor's best run Q (equal for 37% single-peptide, 78% split; above for the rest), and its protein effect moves
+  run-level q too: (run, precursor) at run Q <= 1% +3.8% split vs single-peptide (5 files).
+- **Osprey protein-best** (`osprey_run_qualify.py`, `osprey-run-qualify.log`, pass-2 experiment sidecar vs per-file
+  run_precursor_q): 0 of 72,340 (single-peptide) and 0 of 81,036 (split), 5 files.
+- **Post-classifier prototype** (`posthoc-gate.log`): it moves only experiment scores, so it can create the anomaly.
+  Gated (a pass needs a first-pass run q <= 1%; the 1.7% of rows the score join could not map count as failing):
+  w 0.02 75,065 -> 74,697 (+4.0% over the gated base 71,855), w 0.04 77,077 -> 76,394 (+6.3%), w 0.08 78,505 -> 76,511
+  (+6.5%; shared FDP 0.79% -> 0.59%). The gate costs 0.5-0.9% at moderate w: most lifted precursors already had a run at
+  q <= 1%. A pipeline version could instead apply the bonus to run-level scores and recompute run q as well, keeping
+  the two consistent by construction as DIA-NN's numbers suggest it does.
