@@ -1249,3 +1249,28 @@ Segment FDP: the segment's own entrapment-estimated FDP, both halves, E (1 + N_T
   entrapment; its targets 60.7% agreement) - which is why its own half does not collapse.
 - Small entrapment counts (24-81) make those segment FDPs rough; the 152-entrapment segment is solid. Agreement with
   a 5-file DIA-NN is a proxy, not truth.
+
+### 2026-11-28 - False protein discoveries: protein-best 11, DIA-NN 144 (82 files)
+
+`false_proteins.py` (log `ai/.tmp/sessions/20261121-tdp43/false-proteins.log`): on the split-sized library an own-half
+entrapment protein (an accession holding only entrapment) with any precursor at q <= 1% is a false protein discovery,
+black-box. 26,720 such proteins.
+
+| 82 files | False proteins (one-hit) | Shared-half false precursors (false peptides on real proteins) | Reported |
+|---|---|---|---|
+| Osprey boost off (aa864c3d2e) | 182 (177) | 174 | 86,611 |
+| Osprey protein-best (aa864c3d2e) | **11 (11)** | 303 | 97,691 |
+| Osprey compact two-round (c21d734ce7) | 137 (119) | 387 | 93,237 |
+| DIA-NN 2.7.0 (UW8 split arm, mzML) | 144 (143) | 259 | 99,979 |
+
+- Protein-best makes 13x fewer false protein discoveries than DIA-NN, nearly all of DIA-NN's being one-hit wonders, at
+  17% more false peptides on real proteins. Its errors land where they least affect protein conclusions; DIA-NN's land
+  as false proteins. Compact is worst on both.
+- Reframes the own-half collapse: on the realistic shared half protein-best stays calibrated, and the own-half 0.03% is
+  the one-hit-wonder suppression researchers apply by hand, measured - which own-protein-only entrapment (the Wen et
+  al. design) would read as an implausibly safe estimate.
+- Matching DIA-NN is not the goal: it may be tuned for own-protein entrapment. The clamp and the post-classifier
+  prototype are options for peptide-centric use, not replacements; the case for protein-best as default is stronger.
+- Deck: report together precursor FDP per split half, false protein discoveries, and the boost response curve - no
+  single number captures a protein boost.
+- Open: protein-best's shared half is over the bound at q 2% (2.07-2.18%); the 82-file clamp 0.8 run (due ~10:00).
