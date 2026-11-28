@@ -1381,3 +1381,27 @@ Branch `Skyline/work/20261128_osprey_protein_bonus` (worktree `pwiz-decoy`, off 
 split, single-peptide and random-protein libraries at w 0.04 then 0.02; audit `audit-bonus-w04.log` / `-w02.log`.
 Target: DIA-NN-like halves (shared/own FDP balanced, both within bound) with a real boost, a middle ground between
 off and protein-best even at some detection cost.
+
+### 2026-11-28 - `--protein-boost bonus`, 5 files: w 0.02 lands on DIA-NN's split halves
+
+SEA-AD 0001-0005, binary `_bin\n1128d-bonus` (`.tmp/sessions/20261121-tdp43/audit-bonus-w04.log`, `-w02.log`).
+Gains over the single-peptide arm (74,517 kept at true FDP 1%; the bonus adds nothing there, verified: 0 rows gain
+it, and the protein-blind evidence sets equal the split run's):
+
+| 5 files | Split all | Gain | Shared est. | Gain | Shared / own FDP q 1% | Own/sh | Random-protein | Gain | FDP q 1% |
+|---|---|---|---|---|---|---|---|---|---|
+| bonus w 0.04 | 79,947 | +7.3% | 79,764 | +7.0% | 0.70% / 0.28% | 0.40 | 73,660 | -1.2% | 0.72% |
+| bonus w 0.02 | 77,899 | +4.5% | 78,610 | +5.5% | 0.60% / 0.40% | 0.67 | 74,330 | -0.3% | 0.68% |
+| protein-best | 84,000 | +13.2% | 81,279 | +9.5% | 0.93% / 0.03% | 0.03 | 74,440 | +0.3% | 0.76% |
+| compact (2-round, pre-5070) | 82,483 | | 79,970 | +7.4% | 1.32% / 0.13% | | | | 1.09% |
+| DIA-NN 2.7.0 (.raw) | | +6.3% | | +6.6% | 0.61% / 0.42% | 0.69 | | | |
+
+The pipeline reproduces the offline prototype (w 0.04: 0.70% shared, own/shared 0.37 offline vs 0.40 here; +7.1%
+vs +7.0%). w 0.02 matches DIA-NN's halves (0.60/0.40 vs 0.61/0.42) at a smaller gain (+5.5% vs +6.6%; DIA-NN's
+single-peptide baseline is its own, 79,206). Random-protein nulls hold at both weights. Compact's single-peptide
+baseline was 74,453. 82-file split runs queued: w 0.04 started 15:43 (`chain-seaad-split-sized-bonus-82.log`), w 0.02
+after it; they decide compact's third flaw (detections: compact 90,589 shared at 82 files vs protein-best 98,244).
+
+Library composition (`library-peptides-per-protein.log`): the split-sized shared half grows every target protein
+x1.46-1.54 (median 51 -> 76 library peptides), the own-half twins keep 50% (median 26), so own-half proteins are a
+half-size proteome, not size-matched. Deck wording corrected.
