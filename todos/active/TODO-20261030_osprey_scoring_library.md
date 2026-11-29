@@ -1598,8 +1598,9 @@ run floor:
 ### 2026-11-29 - PLAN: replicate the SEA-AD protein-boost readouts on TDP-43 (163 runs), MACS2 + UW8
 
 Goal: a TDP-43 column for the deck's critical numbers (halves, size against single-peptide, random-protein null,
-false proteins, single hits, the bonus frontier) from the same libraries and binaries as SEA-AD. Both machines already
-hold the 163 TDP-43 raws (the `-bad.raw` aborted acquisition excluded). Machine choice does not change results.
+false proteins, single hits, the bonus frontier) from the same libraries and binaries as SEA-AD. MACS2 holds the 163 TDP-43
+raws (the `-bad.raw` aborted acquisition excluded); UW8 did not, so on 2026-11-29 they are copied MACS2 D: -> U: ->
+UW8 M: -> UW8 D: (2-3 h) before its DIA-NN arms start. Machine choice does not change results.
 Split by speed: UW8 is 1.7x slower than MACS2 for Osprey but 1.2x for DIA-NN (SEA-AD 82: 9 h 49 min against
 8 h 06 min). So UW8 takes the two DIA-NN control arms, and MACS2, which holds the TDP-43 spectra caches, takes the
 Osprey arms.
