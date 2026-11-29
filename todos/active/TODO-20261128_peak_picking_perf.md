@@ -80,10 +80,33 @@ mzML files imported in parallel, `C:\Dev\ai\.tmp\sessions\20261128-82a4d0e8\`):
   108.4 s (5 interleaved rounds each, `ab-results-large-2.csv`). The same comparison on NVMe: master
   82.9 s, branch 65.8 s (`ab-results-large-nvme.csv`). All runs' reports identical to master.
 
-Options under consideration (not yet decided or implemented): larger spill buffers together with
-closing each spill file once read (C), a background writer thread (B), keeping chromatograms in
-memory under a budget set from `ChromGroups`' existing size estimates (A), spill files in the system
-temp folder rather than beside the document (D).
+Options considered: larger spill buffers together with closing each spill file once read (C), a
+background writer thread (B), keeping chromatograms in memory under a budget set from `ChromGroups`'
+existing size estimates (A), spill files in the system temp folder rather than beside the document
+(D, skipped: same drive on this machine).
+
+### Spill I/O outcomes (large template, 6 DIA-QE files, D: hard drive)
+
+* **C, done (`0c1409341a`)**: buffers sized from a budget of 5% of free memory, shared evenly across
+  concurrent imports (`SpillBufferBudget`, `MultiFileLoader` sets the count). Every import got 1 MB
+  on this machine; instrumented imports 83.6/90.5/83.5 s vs ~109 s at 64 KB; peak working set
+  4.9-5.1 GB vs ~3.95 GB. A/B vs the 64 KB snapshot: median 91.4 vs 98.7 s (bimodal hard-drive noise).
+* **B, prototyped, no gain**: side branch `Skyline/work/20261128_peak_picking_perf_spill_writer`
+  (`cb65babac3`, local only). 6-round A/B vs `0c1409341a`: median 95.2 vs 95.8 s. Instrumented: per
+  import the writer spent ~11.6 s in disk writes while extraction still waited ~10.6 s (full queue or
+  read-back wait) - the hard drive is saturated, so there is no idle disk time for a background writer
+  to use. Not for the PR.
+* **A, ceiling measured**: a TEMP switch that never spills (reverted). Alternating imports: spill
+  96.2/95.8/95.6 s vs no spill 84.1/87.6/89.4 s, peak working set 5.0-5.1 vs 5.1-5.2 GB. With 1 MB
+  buffers the buffers already hold about as much as the spilled data, so keeping the data in memory
+  costs about the same memory and saves ~9 s. A budgeted design would decide per spill file at
+  `ChromGroups` construction (from `EstimateGroupSize`) which groups stay in memory, so each
+  chromatogram's blocked list is either all in memory or all spilled (`BlockedList.ToArray` assumes
+  spilled blocks precede in-memory ones).
+* **Remaining hard-drive cost is not spill**: with no spilling, D: still took ~4.5 GB (partial caches
+  plus the joined .skyd) and the import was still ~20 s slower than NVMe; the profile shows
+  `ChromatogramCache.WriteStructs` at ~19.8 s (summed over threads). Next target if hard-drive
+  imports matter.
 
 ## Progress Log
 
