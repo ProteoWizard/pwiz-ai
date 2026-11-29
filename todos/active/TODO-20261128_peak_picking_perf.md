@@ -46,6 +46,45 @@ the median peak shape and the signal-to-noise score. Output must be bit-identica
 - IM searched import (where peak picking runs per band): Bruker PASEF 10.5 -> 8.6 min, Waters IMS
   20 -> 13 s, reports identical cell by cell.
 
+## Notes for the PR description
+
+### Why chromatogram spill files are written in 64 KB pieces
+
+Brian asked how the spill-file buffer came to be 64 KB; include this history in the PR. Nobody chose
+the size: it is `ushort.MaxValue`, carried through three unrelated changes in
+`Model/Results/ChromCollector.cs`:
+
+1. **2013, Don Marsh (`23482ca60f`)**: spill files introduced so that 32-bit Skyline could import
+   large data files without running out of memory.
+2. **2015, Brendan (`914452d851`)**: the spill `FileStream` created with buffer size `ushort.MaxValue`
+   (65,535 bytes), no rationale given. Writes then went straight to the file handle through
+   `FastWrite`, bypassing even that buffer, so every 68-byte block was its own write call.
+3. **2016, Nick (`f226ce73e8`)**, "Fix performance problem when .sky file is on a network drive":
+   wrapped the file in a `BufferedStream`, so writes were buffered for the first time.
+4. **2019, Nick (`075ea16f5f`)**, shutdown-exception fix: moved `ushort.MaxValue` from the
+   `FileStream` to the `BufferedStream` and set the file's own buffer to 1, so the finalizer never
+   flushes. That is today's arrangement.
+
+The reason for spilling unconditionally (32-bit address space) no longer applies to the 64-bit-only
+.NET 10 Skyline, though memory is still finite.
+
+Measured evidence that spill writes now set the import time on hard drives (2026-11-28, i9-12900
+16 cores / 24 threads, 64 GB, large DIA-QE template of 12,612 target + 12,623 decoy peptides, six
+mzML files imported in parallel, `C:\Dev\ai\.tmp\sessions\20261128-82a4d0e8\`):
+
+- CPU-time profile (`perf-large-branch-cpu.dtp`): `BlockedList.WriteBlock -> BufferedStream.Write ->
+  OSFileStreamStrategy.Write` is 170 s of wall time against 2.8 s of CPU, on the extraction threads.
+- Spill files: 1,021 created during the import (about 170 per data file), all kept open with their
+  buffers until it ends; roughly 3.5-5.4 GB spilled at peak.
+- Wall clock, documents and spill files on a 7,200 rpm SATA hard drive: master median 106.9 s, branch
+  108.4 s (5 interleaved rounds each, `ab-results-large-2.csv`). The same comparison on NVMe: master
+  82.9 s, branch 65.8 s (`ab-results-large-nvme.csv`). All runs' reports identical to master.
+
+Options under consideration (not yet decided or implemented): larger spill buffers together with
+closing each spill file once read (C), a background writer thread (B), keeping chromatograms in
+memory under a budget set from `ChromGroups`' existing size estimates (A), spill files in the system
+temp folder rather than beside the document (D).
+
 ## Progress Log
 
 ### 2026-11-28 - Session Start
