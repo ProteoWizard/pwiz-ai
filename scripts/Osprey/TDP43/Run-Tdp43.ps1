@@ -22,6 +22,11 @@
 
     See README.md in this folder.
 
+.PARAMETER ProteinBoost
+    best|bonus|compact|off passes --protein-boost to Osprey (#5043 and later): best is the protein-best
+    column with the transfer second pass, bonus the post-classifier protein bonus on each run's scores
+    (builds after 2026-11-28), compact the protein-compact second pass (older builds only), off none.
+    Empty (the default) passes nothing, so the build's own default applies (best for HRAM data).
 .PARAMETER ExcludePattern
     Defaults to '-bad\.raw$', which drops
     2025-0724-TDP43-PlasmaEV-PLT2-C03-5112-027-bad.raw. That is an aborted acquisition the
@@ -102,6 +107,7 @@ param(
     [string[]]$LinkFrom = @(),
     [switch]$Fresh,
     [switch]$Resume,
+    [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
     [switch]$NoModelDiagnostics,
     [switch]$TrainingExport,
     [switch]$NoPerfStats,

@@ -1594,3 +1594,63 @@ run floor:
   confident siblings, and false siblings are rarely confident however many there are.
 * Real false proteins are not small, so split-matched is the fairer library. The gain is +11.6% at 82 files for
   protein-best and +10.0% for bonus; the default recommendation is unchanged.
+
+### 2026-11-29 - PLAN: replicate the SEA-AD protein-boost readouts on TDP-43 (163 runs), MACS2 + UW8
+
+Goal: a TDP-43 column for the deck's critical numbers (halves, size against single-peptide, random-protein null,
+false proteins, single hits, the bonus frontier) from the same libraries and binaries as SEA-AD. Both machines already
+hold the 163 TDP-43 raws (the `-bad.raw` aborted acquisition excluded). Machine choice does not change results.
+Split by speed: UW8 is 1.7x slower than MACS2 for Osprey but 1.2x for DIA-NN (SEA-AD 82: 9 h 49 min against
+8 h 06 min). So UW8 takes the two DIA-NN control arms, and MACS2, which holds the TDP-43 spectra caches, takes the
+Osprey arms.
+
+Already done at 163 runs, split-sized (`.tmp/sessions/20261121-tdp43/audit-tdp43-163-split-sized-fdp.log`):
+
+| TDP-43 163, q 1% | Targets | Shared / own FDP | Own / shared | Shared at q 2% |
+|---|---|---|---|---|
+| Osprey protein-best aa864c3d2e | 66,908 | 1.09% / 0.04% | 0.04 | 2.15% |
+| DIA-NN 2.7.0 | 68,010 | 0.91% / 0.63% | 0.69 | 1.60% |
+
+The SEA-AD pattern repeats. Protein-best's shared half sits slightly above its bound on TDP-43 (1.09% at q 1%;
+SEA-AD 82 0.93%), which the bonus arms will test.
+
+**Libraries, identical on both machines**: `U:\data\MacCoss\Osprey\lib-variants-20261129`. Verify every file against
+`SHA256SUMS.tsv` before use:
+* `carafe_spectral_library.tsv` (one copy at the root, 12,388,203,249 bytes) is identical in every variant;
+* per variant (`target+decoy+entrapment-20260817-{split-sized,split-matched,single-peptide,random-protein}`): the
+  pairing manifest, `assign.tsv` and the DIA-NN peptide FASTA (`target_entrapment_peptides.fasta`, built on MACS2 by
+  `20261028-diann\seaad_peptides.py`).
+
+A variant directory for Osprey is the root TSV plus that variant's pairing manifest.
+
+**MACS2** (running, `.tmp/sessions/20261121-tdp43/Start-Tdp43ReplicationChain.ps1`, log
+`chain-tdp43-replication.log`, started 08:00 11/29, about 38 h):
+1. DIA-NN SEA-AD 5 raws, random-protein (fills the deck's blank DIA-NN 5-run null).
+2. Osprey `_bin\n1128d-bonus`, TDP-43 split-sized, `--protein-boost bonus` w 0.04.
+3. The same at w 0.02.
+4. Osprey `_bin\master-aa864c3d2e` (the split arm's binary), TDP-43 single-peptide, protein-best.
+5. The same, random-protein.
+6. DIA-NN SEA-AD 82 raws from E:, split-sized, which replaces the UW8 mzML arm in the deck (input confound).
+
+**UW8** (to start; pick these up from this entry):
+1. Copy `U:\data\MacCoss\Osprey\lib-variants-20261129\target+decoy+entrapment-20260817-{single-peptide,random-protein}`
+   locally and check SHA-256 against `SHA256SUMS.tsv`.
+2. DIA-NN 2.7.0 (`diann.exe` 2.7.0 exactly), the TDP-43 163 raws, one search per variant, the 11/23 flags of
+   `.tmp/sessions/20261121-tdp43/Start-Tdp43DiannSplit.ps1` (MACS2 only):
+   * library: `--fasta <variant FASTA> --cut '' --duplicate-proteins --fasta-search --predictor --gen-spec-lib`;
+   * search: `--qvalue 0.05 --matrices --pg-level 0 --cut '' --duplicate-proteins --individual-mass-acc
+     --individual-windows --reanalyse --rt-profiling`, with the same FASTA;
+   * common: `--min-pr-mz 400 --max-pr-mz 900 --min-pr-charge 2 --max-pr-charge 3 --min-fr-mz 200
+     --max-fr-mz 1960 --min-pep-len 7 --max-pep-len 35 --unimod4 --threads 32 --verbose 1`.
+   * Assert 163 raws, sorted by name, and log machine load (`ai/scripts/Get-CpuByUser.ps1`) every 10 min.
+3. Copy `report.parquet`, `report-first-pass.parquet`, `command.txt` and the step log to
+   `U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-{single-peptide,random-protein}-163-uw8\`, then push a short TODO
+   entry with the wall time and the files' SHA-256.
+4. Do not run the Osprey arms; MACS2 has them.
+
+**Audit, on MACS2 once all arms land**: `halves_fdp.py`, `split_halves.py`, `single_hits.py`, `false_proteins.py`,
+`boost_response.py` and `best_vs_bonus_diff.py` at 163 runs (same assign files; the single-peptide and random-protein
+FDP use r over all entrapment, as on SEA-AD). Then a TDP-43 column in the deck's halves, size, proteins, single-hit
+and frontier slides.
+
+Runner change for step 2: `ai/scripts/Osprey/TDP43/Run-Tdp43.ps1` gains `-ProteinBoost` (as Run-SeaAd.ps1 has).
