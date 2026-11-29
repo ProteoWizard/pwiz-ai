@@ -1704,3 +1704,19 @@ Session on BRENDANX-UW8, working files `ai/.tmp/sessions/20261129-tdp43-uw8/`.
   single-peptide, then random-protein, 32 threads, into
   `D:\test\osprey-runs\tdp43-plasma-ev\runs\diann-{single-peptide,random-protein}-163-uw8\` (`command-search.txt`,
   `search.log`, `load.log`, `raws.tsv` beside each report). D: has 273 GB free.
+
+### 2026-11-29 - TDP-43 163, bonus w 0.04: own / shared 0.52, between protein-best and DIA-NN
+
+MACS2 chain step 2 (08:23-15:29, `D:\Users\brendanx\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-defaultsplit-sized-bonus-w04-n1128d-auto`),
+split-sized library, `halves_fdp.py` (`.tmp/sessions/20261121-tdp43/audit-tdp43-163-bonus-w04-fdp.log`):
+
+| q 1% | Targets | Shared FDP | Own FDP | Own / shared |
+|---|---|---|---|---|
+| Osprey protein-best (aa864c3d2e) | 66,908 | 1.09% | 0.04% | 0.04 |
+| Osprey bonus w 0.04 (n1128d) | 64,623 | 0.84% | 0.44% | 0.52 |
+| DIA-NN 2.7.0 | 68,010 | 0.91% | 0.63% | 0.69 |
+
+* The ordering matches SEA-AD 82 (best 0.03, w 0.04 0.35, DIA-NN 0.56), but w 0.04 sits closer to DIA-NN here:
+  0.52 against 0.69, where SEA-AD gave 0.35 against 0.56. Bonus is calibrated on both halves (0.84% shared).
+* Protein-best's shared half is 1.09% at q 1% and 2.15% at q 2%, slightly over the bound on this dataset.
+* Gains over single-peptide wait for chain step 4. Step 3 (w 0.02) started 15:29; expected about 23:15.
