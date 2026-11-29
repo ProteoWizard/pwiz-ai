@@ -1438,9 +1438,14 @@ Split-sized, kept at true FDP 1%, gains over the 82-file single-peptide arm (87,
 | protein-best clamp 0.8 | 96,850 | +10.6% | 114,547 / 99,414 | 0.89% / 0.04% | 0.04 | 96,058 |
 | **bonus w 0.04** | **96,387** | **+10.0%** | 103,962 / 97,244 | **0.78% / 0.27%** | **0.35** | 94,348 |
 | compact (2-round, pre-5070) | 90,589 | +3.4% | 99,837 / 91,183 | | | |
+| bonus w 0.02 | 94,934 | +8.4% | 97,397 / 93,545 | 0.70% / 0.45% | 0.64 | 91,252 |
 
 Bonus at q 2%: shared 1.65%, own 0.73%. Against compact, bonus keeps 5,798 more shared-estimator detections (+6.4%)
 on a calibrated per-run model, so all three of compact's flaws (detections, calibration, per-run q) are avoided. It
 gives up 1.9% of protein-best's count for an own half at a third of the shared half's FDP instead of a thirtieth. The
 5-file gain (+7.0%) grew to +10.0% at 82 files, as protein-best's did (+9.5% -> +12.1%). w 0.02 at 82 files is running
 next (`chain-seaad-split-sized-bonus-82.log`); the split-matched trial follows it.
+
+w 0.02 at 82 files (3h31m, slowed by a concurrent regression run; `audit-seaad-split-sized-bonus-w02-n1128d-auto-{halves,fdp}.log`):
+94,934 shared (+8.4%), own/shared FDP 0.64, the ratio DIA-NN shows at 5 files (0.69). The bonus spans the frontier
+from DIA-NN-like halves at -3.4% of protein-best's count (w 0.02) to a third of the skew at -1.9% (w 0.04).
