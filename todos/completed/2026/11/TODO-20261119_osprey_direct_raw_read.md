@@ -476,3 +476,9 @@ after #5070 the direct read costs time and holds a whole file's spectra during p
 change would need window-at-a-time reads from `.raw`, the cache path's streaming model. A final SEA-AD re-run on
 d1a6822195 (shipped defaults, includes #5062) was in progress at merge:
 `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-libdecoy-r1.0-default-cacheoff-d1a6822195` on UW25.
+- Final re-run (UW25, finished 2026-11-26 21:44), d1a6822195 = the merged code incl. #5062, shipped defaults
+  (`--spectra-cache off`, read-ahead 0 by default, no env vars): 8:24 total; PerFileScoring 24,707 s,
+  FirstPassFDR 879 s, PerFileRescoring 4,009 s, SecondPassFDR 650 s; private peak 51.9 GB; disk 25.0 GB; output
+  identical (FDRBench 2291af67.../046324bc..., 102,676 precursors, 6,753 protein groups). Same as the
+  bc391e44eb read-ahead 0 arm (8:23, 51.6 GB), so #5062 did not change the direct read's cost.
+  `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-libdecoy-r1.0-default-cacheoff-d1a6822195` on UW25.
