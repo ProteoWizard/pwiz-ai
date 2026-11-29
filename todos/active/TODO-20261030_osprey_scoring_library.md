@@ -1657,3 +1657,10 @@ FDP use r over all entrapment, as on SEA-AD). Then a TDP-43 column in the deck's
 and frontier slides.
 
 Runner change for step 2: `ai/scripts/Osprey/TDP43/Run-Tdp43.ps1` gains `-ProteinBoost` (as Run-SeaAd.ps1 has).
+
+### 2026-11-29 - DIA-NN 5-run random-protein: zero gain, as at 82 runs
+
+MACS2 chain step 1 (08:00-08:23, `D:\Users\brendanx\test\diann-vs-osprey\seaad-random-protein\diann-search-5`):
+kept at true FDP 1% (all entrapment, `split_calibration.py --lib-dir assign-random-protein-all`) 79,206, identical to
+the 5-run single-peptide arm (79,206; `.tmp/sessions/20261121-tdp43/audit-diann5-random-protein.log`). DIA-NN's
+random-group gain is 0.0% at both 5 and 82 runs. The deck's size slide is filled.
