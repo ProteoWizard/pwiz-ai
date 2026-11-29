@@ -1425,3 +1425,22 @@ Queued (`.tmp/sessions/20261121-tdp43/Start-SeaAdMatchedTrial.ps1`, after the 82
 split-matched best / off / bonus w 0.04 / w 0.02, split-sized off (the missing boost-free reference on master), then
 DIA-NN 2.7.0 on split-matched; audit `audit-matched-fdp.log` / `audit-matched-halves.log` pairs each with its
 split-sized arm. The shared half should not move (the shared-only test showed the own half does not affect it).
+
+### 2026-11-28 - `--protein-boost bonus` w 0.04 at 82 files: compact's detection flaw is avoided
+
+`seaad-82files-libdecoy-r1.0-defaultsplit-sized-bonus-w04-n1128d-auto` (`_bin\n1128d-bonus`, 3h15m, box otherwise
+idle: 8.5% CPU at 18:28; `.tmp/sessions/20261121-tdp43/audit-seaad-split-sized-bonus-w04-n1128d-auto-{halves,fdp}.log`).
+Split-sized, kept at true FDP 1%, gains over the 82-file single-peptide arm (87,607):
+
+| 82 files | Shared est. | Gain | Own / all | Shared / own FDP q 1% | Own/sh | Targets q 1% |
+|---|---|---|---|---|---|---|
+| protein-best (aa864c3d2e) | 98,244 | +12.1% | 128,034 / 101,165 | 0.93% / 0.03% | 0.03 | |
+| protein-best clamp 0.8 | 96,850 | +10.6% | 114,547 / 99,414 | 0.89% / 0.04% | 0.04 | 96,058 |
+| **bonus w 0.04** | **96,387** | **+10.0%** | 103,962 / 97,244 | **0.78% / 0.27%** | **0.35** | 94,348 |
+| compact (2-round, pre-5070) | 90,589 | +3.4% | 99,837 / 91,183 | | | |
+
+Bonus at q 2%: shared 1.65%, own 0.73%. Against compact, bonus keeps 5,798 more shared-estimator detections (+6.4%)
+on a calibrated per-run model, so all three of compact's flaws (detections, calibration, per-run q) are avoided. It
+gives up 1.9% of protein-best's count for an own half at a third of the shared half's FDP instead of a thirtieth. The
+5-file gain (+7.0%) grew to +10.0% at 82 files, as protein-best's did (+9.5% -> +12.1%). w 0.02 at 82 files is running
+next (`chain-seaad-split-sized-bonus-82.log`); the split-matched trial follows it.
