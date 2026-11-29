@@ -67,13 +67,22 @@ rather than redistributed among entrapment proteins.
 
 usage:
     python Build-ProteinShuffledEntrapment.py --library-dir <dir> --out-dir <dir>
-        [--seed 20261101] [--copy] [--in-targets <fraction> [--size-weighted]]
+        [--seed 20261101] [--copy] [--in-targets <fraction> [--size-weighted] [--own-matched]]
+
+--own-matched (split mode) repacks the unmoved half: instead of staying on their twins, each of
+which keeps a random half of its peptides (a half-size proteome), the unmoved peptides are shuffled and
+cut into new entrapment proteins whose sizes are drawn from the per-protein peptide counts of the target
+proteins WITH the moved peptides, about a third as many proteins. Both halves then sit on proteins of the
+same size distribution and differ only in whether the protein is present. Packing uses its own rng
+(seed + 1), so the moved half is identical to the library built without it. New accessions are
+sp|E<n>_p_target|ENTRAP<n>_p_target.
 
 --size-weighted draws each moved peptide's target accession in proportion to that
 accession's target peptides (uniform under-reads protein boosts: on SEA-AD, targets
 land on detected proteins 38.7% vs uniformly moved entrapment 31.3%). The SEA-AD
 size-weighted split (target+decoy+entrapment-20260817-split-sized) is
---in-targets 0.5 --size-weighted with the default seed, from the r=1.0 drop.
+--in-targets 0.5 --size-weighted with the default seed, from the r=1.0 drop; the matched-own variant
+(target+decoy+entrapment-20260817-split-matched) adds --own-matched.
 """
 import argparse
 import os
@@ -98,11 +107,15 @@ def main():
                     help='split mode: move only this fraction of the entrapment peptides, onto target proteins only')
     ap.add_argument('--size-weighted', action='store_true',
                     help='split mode: draw each target accession in proportion to its target peptides, not uniformly')
+    ap.add_argument('--own-matched', action='store_true',
+                    help='split mode: repack the unmoved half into proteins sized like the targets with the moved half')
     a = ap.parse_args()
     if a.in_targets is not None and not 0.0 <= a.in_targets <= 1.0:
         sys.exit('--in-targets must be a fraction in [0, 1]')
     if a.size_weighted and a.in_targets is None:
         sys.exit('--size-weighted needs --in-targets')
+    if a.own_matched and a.in_targets is None:
+        sys.exit('--own-matched needs --in-targets')
 
     src = os.path.join(a.library_dir, MANIFEST)
     if not os.path.isfile(src):
@@ -141,6 +154,26 @@ def main():
         seqs = entrap.sequence.to_numpy()
         assign = dict(zip(seqs[chosen], (target_pool[i] for i in draw)))
         print(f'split mode: --in-targets {a.in_targets}, target accession pool {len(target_pool)}')
+        if a.own_matched:
+            # Sizes from the target proteins once the moved half is on them
+            tp = man[man.peptide_type == 'target'][['sequence', 'proteins']].drop_duplicates('sequence')
+            size = tp.proteins.str.split(';').explode().value_counts().to_dict()
+            for acc in assign.values():
+                size[acc] = size.get(acc, 0) + 1
+            sizes = np.array([size[acc] for acc in target_pool if size.get(acc, 0) > 0])
+            rng_own = np.random.default_rng(a.seed + 1)
+            unmoved = np.setdiff1d(np.arange(n), chosen)
+            unmoved = unmoved[rng_own.permutation(len(unmoved))]
+            start, k = 0, 0
+            while start < len(unmoved):
+                k += 1
+                take = int(min(rng_own.choice(sizes), len(unmoved) - start))
+                acc = f'sp|E{k:05d}_p_target|ENTRAP{k:05d}_p_target'
+                for i in unmoved[start:start + take]:
+                    assign[seqs[i]] = acc
+                start += take
+            print(f'own matched: {len(unmoved)} unmoved peptides packed into {k} proteins '
+                  f'({k / len(target_pool):.1%} of the target accessions), median size {np.median(sizes):.0f}')
 
     with open(os.path.join(a.out_dir, 'assign.tsv'), 'w', newline='\n') as f:
         f.write('sequence\tnew_acc\ton_target\torig_proteins\n')
@@ -148,7 +181,12 @@ def main():
             acc = assign.get(seq, prot)
             f.write(f'{seq}\t{acc}\t{int("_p_target" not in acc)}\t{prot}\n')
     on_target = sum('_p_target' not in x for x in assign.values())
-    if a.in_targets is None:
+    if a.own_matched:
+        print(f'entrapment peptides total {len(entrap)}, placed on a target protein {on_target}, '
+              f'repacked {len(assign) - on_target}')
+    if a.own_matched:
+        pass
+    elif a.in_targets is None:
         print(f'entrapment peptides reassigned {len(assign)}, now on a target protein {on_target}')
     else:
         print(f'entrapment peptides total {len(entrap)}, placed on a target protein {on_target}, unchanged {len(entrap) - len(assign)}')

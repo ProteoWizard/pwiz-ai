@@ -1405,3 +1405,23 @@ after it; they decide compact's third flaw (detections: compact 90,589 shared at
 Library composition (`library-peptides-per-protein.log`): the split-sized shared half grows every target protein
 x1.46-1.54 (median 51 -> 76 library peptides), the own-half twins keep 50% (median 26), so own-half proteins are a
 half-size proteome, not size-matched. Deck wording corrected.
+
+### 2026-11-28 - Split library with a size-matched own half (`split-matched`), queued for tonight
+
+The split-sized library's halves differ in protein SIZE as well as presence: the size-weighted shared half grows
+every target protein x1.5 (median 51 -> 76 library peptides; an entrapment peptide's protein median 148), while each
+own-half twin keeps half its peptides (median 26; per peptide 51). A shared-half peptide has about three times the
+siblings of an own-half one, so every split-half FDP gap presented so far mixes presence with size. Hypothesis to
+test: protein-best's collapsed own half (0.03%) is partly this size artifact.
+
+Built `lib\astral\target+decoy+entrapment-20260817-split-matched` with the new `--own-matched` option of
+`scripts/Osprey/Library/Build-ProteinShuffledEntrapment.py` (`--in-targets 0.5 --size-weighted --own-matched`): the
+shared half is identical to split-sized (verified, every accession); the 695,616 unmoved peptides are repacked into
+6,742 proteins (32.7% of the target count) with sizes drawn from targets + shared half. Per-peptide protein size: own
+145 vs shared 148 (was 51). Only the pairing manifest differs, so the halves audit (`halves_fdp.py`,
+`split_halves.py`) applies unchanged; DIA-NN's FASTA is rebuilt from the manifest.
+
+Queued (`.tmp/sessions/20261121-tdp43/Start-SeaAdMatchedTrial.ps1`, after the 82-file bonus runs, ~21:15): 5 files,
+split-matched best / off / bonus w 0.04 / w 0.02, split-sized off (the missing boost-free reference on master), then
+DIA-NN 2.7.0 on split-matched; audit `audit-matched-fdp.log` / `audit-matched-halves.log` pairs each with its
+split-sized arm. The shared half should not move (the shared-only test showed the own half does not affect it).
