@@ -227,3 +227,28 @@ Code map (paths under pwiz_tools/Skyline):
   IM within half a window of IDs 11,597 vs 11,468 (median err 0.098 vs 0.077 window); peak holds
   ID time 12,435 vs 12,435. Agilent 90 vs 90 IM, 117 vs 117 RT. Waters 6/6. MobilIon 18/30 same
   as before (no yardstick). TestIonMobilitySearch passes.
+
+### 2026-11-29 - Isotope agreement squared, review fixes, format 26.12 (uncommitted)
+
+* PerfIonMobilitySearchTest failed with bins: VLSSIEQK interferer at 19.25 scored 0.793 at its own
+  apex window (23.10 ms) vs 0.756 for 20.66 @ 22.80. The M-1 lowers its idotp (~0.80 vs 0.89) but its
+  precursor-fragment shape is ~0.97 (y1 147.113 is generic in all-ions data). Old 94-band grid never
+  sampled it at its apex. Fix (Brian chose option 1): agreement = idotp^2 x shape, with a comment.
+  Searched_bins8: Bruker IM 11,764 (v6 11,468), ID-time peaks 12,436; Agilent IM 91 (v6 90); Waters 6/6.
+* /code-review high (9 findings), all fixed: TEMP diagnostics removed (plus early return when search
+  is off); spill sizing counts bins only for binned chromatograms; too many bins -> no search instead
+  of a truncated range; M-1: a distribution M-1 with proportion 0 (every unlabeled peptide here) is
+  still the search M-1, one with a real proportion (incompletely labeled heavy) is not; non-searched
+  sets drop any search M-1; recentering works in bin coordinates (MS2-only with HE offset);
+  error-message count; GetInterpolatedIntensities no longer copies per element (same fix left
+  uncommitted in C:\Dev\PerformanceTweaks for that session).
+* Format: new attribute was in shipped 26.11 xsd -> added DocumentFormat.VERSION_26_12 (CURRENT),
+  restored Skyline_26.11.xsd, attribute only in Skyline_Current.xsd; SrmSettingsTest
+  SerializeIonMobilityTest round-trips search_ion_mobility_when_unknown.
+* Removed mining copy hooks from 4 perf tests (back to master) and KeepDocumentForMining.
+* Green: 33-test sweep incl. 17 IM import tests, IonMobilitySearchTest, PerfIonMobilitySearchTest,
+  TimeIntensitiesTest, PeakShapeStatisticsTest, CodeInspection (D:\bench\regress_im_sweep_bins3.log);
+  SrmSettingsTest, SchemaDocumentsTest, SrmDocumentTest (42 tests). Note: Build-Skyline default does
+  not rebuild TestPerf - use -Target TestPerf after changing TestPerf/TestUtil.
+* Still to do: re-time Bruker (last clean timing 103-106 s vs 242 s; bins8 timing 121 s was taken
+  during the code review), commit, PR after the perf PR merges.
