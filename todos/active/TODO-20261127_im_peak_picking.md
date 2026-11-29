@@ -182,5 +182,25 @@ Code map (paths under pwiz_tools/Skyline):
   search range per precursor = per-charge CCS-vs-m/z trendline +/- tolerance, converted to the
   file's IM units via the file's CCS calibration; band width from WidthAt. FAIMS (no CCS) keeps
   the discrete one-band-per-CV path, which is cheap anyway.
+* Brian 2026-11-28: the CCS-trendline narrowing is NOT viable - dropped. Bands keep covering the
+  file's IM range; search cost has to come down by other means.
 * Candidate tests: TestPerf MeasuredDriftValuesPerfTest (PerfMeasuredDriftTimes.cs, Agilent .d,
   no IM library then Use Results), AgilentIMSImportTest; TestData WatersImsMseNoDriftTimesChromatogramTest.
+
+### 2026-11-29 - Search cost: extraction, not picking; candidate IMs by apex detection
+
+* Bruker PASEF Mascot, Release, wall clock (D:\bench\im-mining\bandcount.csv): summed 55 s, full
+  search 242 s, search with band picking skipped 220 s. So extraction is the bottleneck (picking
+  adds only 22 s; dotTrace CPU totals overstated it because picking runs on several threads).
+  Picking skipped, n wide bands: 1 -> 51 s, 4 -> 59, 12 -> 83, 24 -> 116, 48 -> 190. A pass costs
+  ~48 s to read plus ~2-3 s per band, so coarse-to-fine over several passes loses (halving from
+  4 bands ~350 s); best is two passes at ~150-165 s. Not worth the import-pipeline change.
+* Direction instead: keep matched (IM, intensity) points in one pass, find candidate IMs by 2D
+  RT x IM apex detection, build exact band chromatograms only at those IMs, score as today.
+* Simulated on the existing 94 bands (TEMP IMSEARCH_CANDIDATES=K: union of the top-K apex bands
+  of the M0, M+1 and two strongest fragment maps; scoring unchanged). IM within half a window
+  of same-file MS/MS ID IMs in the redundant blibs (compare_id_im.py):
+  Bruker (12,437): full 11,468; K=1 10,662; K=2 11,381; K=3 11,483; K=5 11,496.
+  Agilent (120): full 90; K=1 89; K=2 91; K=3 90; K=5 91. Waters (6): all 6.
+  So K=3-5 candidates match or beat the full search. Next: the IM-resolved point collector in
+  extraction, which is what actually saves time.
