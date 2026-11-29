@@ -1537,3 +1537,32 @@ Bonus does rescue low-evidence real targets: about 450 true precursors on protei
 It does so at a 35% FDP there, and in exchange drops about 5,250 true precursors that best reports, 85% of them on
 proteins with 5+ other peptides. Net, bonus loses about 3,000 true precursors (5,250 against 2,200 added). The default stays `best`. (The same
 script against the clamp 0.8 arm is `best-vs-bonus-diff-82.log`.)
+
+### 2026-11-29 - Single-hit proteins: protein-best halves them and keeps the true half clean
+
+`.tmp/sessions/20261121-tdp43/single_hits.py`, `single-hits.log`. Split-sized library, q 1%. Precursors are binned by
+the other reported peptides of their protein in the arm's own set; bin 0 is a single-hit protein. "Est. true" is
+n x (1 - FDP), with halves_fdp.py's estimator applied within the bin.
+
+| q 1%, bin 0 | n | Own-half entrapment | Shared / own FDP | Est. true | Single-peptide accessions (entrapment-only) |
+|---|---|---|---|---|---|
+| 5 files, off | 1,392 | 122 | 19.9% / 28.0% | 980 | 1,787 (134) |
+| 5 files, protein-best | 579 | 8 | 4.2% / 4.2% | 547 | 914 (8) |
+| 5 files, bonus w 0.04 | 1,190 | 70 | 15.0% / 18.5% | 938 | 1,569 (72) |
+| 5 files, bonus w 0.02 | 1,292 | 97 | 16.8% / 23.8% | 964 | 1,679 (101) |
+| 82 files, protein-best | 584 | 11 | 3.7% / 5.7% | 548 | 1,055 (11) |
+| 82 files, bonus w 0.04 | 1,211 | 81 | 14.6% / 21.0% | 939 | 1,566 (85) |
+| 82 files, bonus w 0.02 | 1,363 | 131 | 19.2% / 30.6% | 943 | 1,711 (137) |
+| 82 files, compact 2-round | 987 | 119 | 42.5% / 41.3% | 503 | 1,291 (135) |
+
+* Single-hit proteins are where the false detections concentrate even with no boost: at 5 files, off's bin 0 runs
+  at 20-28% FDP against 0.17% / 0.00% for 2+ other peptides.
+* Protein-best does not eliminate single-hit detections. It removes 58% of them and keeps about 547 of off's
+  estimated 980 true ones (56%), at about 4% FDP; entrapment-only single-peptide accessions fall from 134 to 8.
+* Bonus keeps nearly all the true single hits (938 at 5 files, 939 at 82), but also most of the false ones:
+  70-81 own-half entrapment at 15-21% FDP.
+* Protein-best's net gain is in bin 2+, not bin 0: 79,297 precursors against off's 69,653 at 5 files (+9,644),
+  while bin 0 costs about 430 true precursors. At bin 1 (one other peptide) every arm is near clean, with 0-6
+  own-half entrapment and 2-6% shared FDP.
+* So protein-best trades about 390 true single-hit precursors at 82 files (548 against bonus's 939) for removing
+  about 70 false own-half proteins and, in bin 2+, about 3,900 more detections than bonus.
