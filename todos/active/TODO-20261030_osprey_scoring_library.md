@@ -1449,3 +1449,21 @@ next (`chain-seaad-split-sized-bonus-82.log`); the split-matched trial follows i
 w 0.02 at 82 files (3h31m, slowed by a concurrent regression run; `audit-seaad-split-sized-bonus-w02-n1128d-auto-{halves,fdp}.log`):
 94,934 shared (+8.4%), own/shared FDP 0.64, the ratio DIA-NN shows at 5 files (0.69). The bonus spans the frontier
 from DIA-NN-like halves at -3.4% of protein-best's count (w 0.02) to a third of the skew at -1.9% (w 0.04).
+
+### 2026-11-28 - Split-matched, 5 files: protein-best's empty own half is not a size artifact
+
+First arms of `.tmp/sessions/20261121-tdp43/Start-SeaAdMatchedTrial.ps1` (`_bin\n1128d-bonus`; `halves_fdp.py` and
+`split_halves.py` run by hand on the finished arms, 23:40). Kept at true FDP 1%, entrapment FDP of the halves at q 1%:
+
+| 5 files | Shared est. | Own est. | Shared / own FDP q 1% | Targets q 1% |
+|---|---|---|---|---|
+| split-sized protein-best (n1128) | 81,279 | 103,250 | 0.93% / 0.03% | 80,776 |
+| **split-matched protein-best** | **81,266** | **102,865** | **0.91% / 0.04%** | 80,566 |
+| split-matched off | 76,433 | 76,530 | 0.55% / 0.52% | 72,252 |
+
+With the boost off, the matched halves agree (0.55% vs 0.52%, estimators 76,433 vs 76,530), so the matched library is
+balanced at baseline. Matching own-half protein size to the shared half (per-peptide 145 vs 148, was 51) moves
+protein-best's shared half by 13 detections and its own half from 0.03% to 0.04%. The hypothesis that the collapsed
+own half was partly a size artifact is rejected: protein-best credits protein PRESENCE of target evidence, not
+sibling count. The split-sized numbers presented so far stand. Bonus w 0.04 / w 0.02 and DIA-NN on split-matched
+are still running.
