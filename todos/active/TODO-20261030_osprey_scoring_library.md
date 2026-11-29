@@ -1465,5 +1465,19 @@ With the boost off, the matched halves agree (0.55% vs 0.52%, estimators 76,433 
 balanced at baseline. Matching own-half protein size to the shared half (per-peptide 145 vs 148, was 51) moves
 protein-best's shared half by 13 detections and its own half from 0.03% to 0.04%. The hypothesis that the collapsed
 own half was partly a size artifact is rejected: protein-best credits protein PRESENCE of target evidence, not
-sibling count. The split-sized numbers presented so far stand. Bonus w 0.04 / w 0.02 and DIA-NN on split-matched
-are still running.
+sibling count. The split-sized numbers presented so far stand.
+
+All five Osprey arms (00:05; split-sized off and bonus rows re-audited the same way):
+
+| 5 files, q 1% | Sized: shared est. | Matched: shared est. | Sized: sh / own FDP (ratio) | Matched: sh / own FDP (ratio) |
+|---|---|---|---|---|
+| off | 76,433 | 76,433 | 0.55% / 0.52% (0.95) | 0.55% / 0.52% (0.95) |
+| protein-best | 81,279 | 81,266 | 0.93% / 0.03% (0.03) | 0.91% / 0.04% (0.04) |
+| bonus w 0.04 | 79,764 | 79,763 | 0.70% / 0.28% (0.40) | 0.70% / 0.31% (0.44) |
+| bonus w 0.02 | 78,610 | 78,611 | 0.60% / 0.40% (0.67) | 0.60% / 0.43% (0.72) |
+
+The off arm is identical on both libraries (72,252 targets at q 1%), as it must be: a protein-blind search sees no
+grouping, so the two libraries differ only in protein grouping. Every shared-half estimator holds to within 13
+detections, and every own half rises a little (by 0.01 to 0.03 points), the bonus's most since it counts siblings.
+The frontier's ordering and gains are unchanged; protein size explains none of protein-best's skew. DIA-NN 2.7.0 on
+split-matched started 00:04; the 82-file split-matched best and bonus w 0.04 runs follow it.
