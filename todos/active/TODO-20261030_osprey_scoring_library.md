@@ -1486,6 +1486,23 @@ DIA-NN 2.7.0 on split-matched (00:04-01:06, beside the 82-file runs, so no timin
 `.tmp/sessions/20261121-tdp43/audit-matched-fdp.log`, `audit-matched-halves.log`. The 82-file split-matched
 protein-best and bonus w 0.04 runs started 00:05 in parallel (`chain-seaad-split-matched-{best,bonus}-82.log`).
 
+### 2026-11-29 - Split-matched at 82 files: the halves hold at scale
+
+`seaad-82files-libdecoy-r1.0-defaultsplit-matched-{best-paired,bonus-w04}-n1128d-auto` (`_bin\n1128d-bonus`, both run
+in parallel 00:05-06:21 beside DIA-NN for the first hour, so no timing; box 92% CPU, load in
+`.tmp/sessions/20261121-tdp43/seaad-split-matched-82-load-watch.log`; audits
+`audit-seaad-split-matched-{best-paired,bonus-w04}-n1128d-auto-{halves,fdp}.log`). Gains over the 82-file
+single-peptide arm (87,607):
+
+| 82 files | Sized: shared est. | Matched: shared est. | Sized: sh / own FDP q 1% | Matched: sh / own FDP q 1% | Matched q 2% sh / own |
+|---|---|---|---|---|---|
+| protein-best | 98,244 (+12.1%) | 97,792 (+11.6%) | 0.93% / 0.03% | 0.92% / 0.03% | 2.02% / 0.12% |
+| bonus w 0.04 | 96,387 (+10.0%) | 96,387 (+10.0%) | 0.78% / 0.27% | 0.77% / 0.28% | 1.61% / 0.77% |
+
+The halves agree to 0.01 points at 82 files as they did at 5. The 452-detection protein-best difference is between
+binaries as well as libraries: the sized row is aa864c3d2e (before #5084), the matched row is n1128d (after it). Bonus,
+which ran the same n1128d binary on both libraries, matches to the detection, so the difference is more likely the binary than the library (not isolated).
+The presented split-sized numbers stand at both scales.
 ### 2026-11-29 - Recommendation: `--protein-boost best` stays the default; `bonus` ships as the option
 
 The case for `best`:
