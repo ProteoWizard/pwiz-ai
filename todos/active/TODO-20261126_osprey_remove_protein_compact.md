@@ -6,9 +6,9 @@ Remove the protein-compact second pass from Osprey
 - **Branch**: `Skyline/work/20261126_osprey_remove_protein_compact`
 - **Base**: `master`
 - **Created**: 2026-11-26
-- **Status**: PR open (#5084), head 9e505957ff: removal (5230a7472e, b26d2a7871), review fixes
-  (80a611d2ca), code without a caller since #5070 (7928617f26, 9e505957ff). 667/667 tests, inspection
-  clean, `-Dataset All` 49/49 on the head. Next: ask Brendan before TeamCity, then human review.
+- **Status**: PR open (#5084), head 725719fa56 (master merged in 2026-11-28). 667/667 tests, inspection
+  clean; `-Dataset All` 49/49 on 9e505957ff, before the merge. TeamCity Perf/Regression build 4284933
+  queued on `pull/5084`. Next: read its result, then human review.
   Protein-best validation is MACS2's work, not this PR's.
 - **Module**: `osprey`
 - **PR**: [#5084](https://github.com/ProteoWizard/pwiz/pull/5084)
@@ -80,6 +80,24 @@ Dropped, with the reason:
 - The Rust cross-implementation comparison was dropped with #5070. It should be documented as dropped, in
   a clean-up pass of its own covering `ai/scripts/Osprey/Compare`, the skill and guide text that still
   call it a gate, and the drivers that pass removed values. Not part of this PR.
+
+### Master merged, matched-training evidence, TeamCity (2026-11-28)
+
+- Merged master 63087163d1 (#5077, #5067 touch the same files) as 6138bebe52: no conflicts; 667/667 and
+  inspection clean on the merged tree (`ai/.tmp/sessions/20261125-diag/pc-merge-test.log`). No local
+  regression on the merge; TeamCity runs it.
+- The MACS2 protein-boost testing (TODO-20261030_osprey_scoring_library.md, entries of 2026-11-27 and
+  2026-11-28) concluded that protein-compact has no path forward. Its matched-training comparison is now
+  the PR's main evidence, added to `docs/12-second-pass-fdr.md` in 725719fa56 and to the PR description:
+  82 files, split-sized library, c21d734ce7, two-round training: FDP at q 1% 1.16% over all entrapment and
+  1.25% on the shared half (protein-best 0.66% / 0.97%); 9.0% fewer precursors at true FDP 1% (6.7% by the
+  shared half; 1.2% at 5 files). Random-protein library, 5 files: 1.09% at q 1% (protein-best 0.73%).
+  This also answers gap 1 below: protein-best's nulls hold on the single-peptide and random-protein libraries.
+- TeamCity Osprey Perf/Regression on `pull/5084`: build 4284933, queued 2026-11-28.
+- Overlap: `Skyline/work/20261128_osprey_protein_bonus` (worktree `pwiz-decoy` on MACS2, local, off
+  63087163d1) reuses the `compact` value of `--protein-boost` as `bonus` and refuses
+  `OSPREY_PASS2_QVALUE=protein-compact`, both of which this PR removes. Whichever merges second takes a
+  `git merge origin/master` and drops its protein-compact refusal.
 
 ### Code without a caller since #5070 (2026-11-27)
 
