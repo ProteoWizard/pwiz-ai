@@ -1664,3 +1664,14 @@ MACS2 chain step 1 (08:00-08:23, `D:\Users\brendanx\test\diann-vs-osprey\seaad-r
 kept at true FDP 1% (all entrapment, `split_calibration.py --lib-dir assign-random-protein-all`) 79,206, identical to
 the 5-run single-peptide arm (79,206; `.tmp/sessions/20261121-tdp43/audit-diann5-random-protein.log`). DIA-NN's
 random-group gain is 0.0% at both 5 and 82 runs. The deck's size slide is filled.
+### 2026-11-29 - Decision: add a `bonus-low` preset to #5089 once TDP-43 confirms w 0.02
+
+* `--protein-boost bonus-low` maps to w 0.02; `bonus` stays w 0.04; `best` stays the default. The numeric weight
+  stays the developer variable `OSPREY_PROTEIN_BONUS_WEIGHT`, valid as an override of either preset. No CLI weight.
+* Gate: the TDP-43 163-run w 0.02 arm (MACS2 chain step 3, `split-sized-bonus-w02-n1128d-auto`) must land near
+  DIA-NN 2.7.0's own / shared ratio there (0.69). SEA-AD 82: w 0.02 0.64 against DIA-NN 0.56.
+* Help and docs describe datasets by their attributes, not lab names: "close to DIA-NN 2.7's split-entrapment
+  balance on a single-plate (82 files) and a 2-plate (163 files) real-world Thermo Astral dataset". The option name
+  does not contain DIA-NN.
+* Work when it lands: the enum value, help line, `07-fdr-control.md` row, a test leg, help-text regeneration, and the
+  validity key (it already includes the weight, so `bonus` and `bonus-low` caches cannot mix).
