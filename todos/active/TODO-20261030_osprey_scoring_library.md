@@ -1675,3 +1675,21 @@ random-group gain is 0.0% at both 5 and 82 runs. The deck's size slide is filled
   does not contain DIA-NN.
 * Work when it lands: the enum value, help line, `07-fdr-control.md` row, a test leg, help-text regeneration, and the
   validity key (it already includes the weight, so `bonus` and `bonus-low` caches cannot mix).
+
+### 2026-11-29 - UW8: TDP-43 DIA-NN arms prepared, blocked on the raws (this machine has only the caches)
+
+Session on BRENDANX-UW8, working files `ai/.tmp/sessions/20261129-tdp43-uw8/`.
+
+* Step 1 done: `single-peptide` and `random-protein` copied to `D:\test\osprey-runs\lib-variants-20261129\` and all
+  six files match `SHA256SUMS.tsv` (bytes and SHA-256; `copy-lib-variants.log`).
+* DIA-NN: `C:\DIA-NN\2.7.0\DIA-NN.exe`, SHA-256
+  `0A85480DB01E50B49D6C1CC9C16A37B0AD38306B7A0409A7AC02DFA9AC928DA4` (its version resource reads 1.0.0; compare the
+  hash with MACS2's 2.7.0 binary).
+* Machine idle (1.9% of 32 logical processors). Free space: D: 1,060 GB, C: 411 GB.
+* **Blocker for step 2**: UW8 does not hold the TDP-43 raws. `D:\test\osprey-runs\tdp43-plasma-ev\raw` (the
+  `OSPREYDEV_TDP43_DIR` here) has the 163 `.spectra.bin` caches and the `.libcache`, no `.raw`; a search of `D:\test`
+  finds no TDP-43 `.raw`, and `M:\home\brendanx\data\MacCoss\Osprey\tdp43-plasma-ev\raw` holds the same 163 caches
+  only. DIA-NN reads the raws, 787 GB for 164 files.
+* Ways forward, awaiting the developer: (a) download the 163 raws from Panorama to D: (leaves about 270 GB free
+  before DIA-NN's own output); (b) copy them from MACS2 through the shared drive (2.0 TB free on M:); (c) swap the
+  split: UW8 runs Osprey arms from the caches it has, MACS2 runs the two DIA-NN control arms on its raws.
