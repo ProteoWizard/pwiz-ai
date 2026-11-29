@@ -1479,5 +1479,30 @@ All five Osprey arms (00:05; split-sized off and bonus rows re-audited the same 
 The off arm is identical on both libraries (72,252 targets at q 1%), as it must be: a protein-blind search sees no
 grouping, so the two libraries differ only in protein grouping. Every shared-half estimator holds to within 13
 detections, and every own half rises a little (by 0.01 to 0.03 points), the bonus's most since it counts siblings.
-The frontier's ordering and gains are unchanged; protein size explains none of protein-best's skew. DIA-NN 2.7.0 on
-split-matched started 00:04; the 82-file split-matched best and bonus w 0.04 runs follow it.
+The frontier's ordering and gains are unchanged; protein size explains none of protein-best's skew.
+
+DIA-NN 2.7.0 on split-matched (00:04-01:06, beside the 82-file runs, so no timing): shared / own FDP at q 1% 0.61% /
+0.42% on both libraries (ratio 0.69); at q 2% own 0.77% -> 0.83%. Its halves do not move either. Audits:
+`.tmp/sessions/20261121-tdp43/audit-matched-fdp.log`, `audit-matched-halves.log`. The 82-file split-matched
+protein-best and bonus w 0.04 runs started 00:05 in parallel (`chain-seaad-split-matched-{best,bonus}-82.log`).
+
+### 2026-11-29 - Recommendation: `--protein-boost best` stays the default; `bonus` ships as the option
+
+The case for `best`:
+* Its shared half, where a real search lives, is calibrated on every library tried. At q 1% it is 0.91-0.93% at 5
+  runs (sized, matched, shared-only 0.99%) and 0.93% at 82. At q 2% it is 2.07% at 82 runs (shared-only 2.15%),
+  within one standard deviation.
+* It gains the most: +12.1% at 82 files against +10.0% for bonus w 0.04 and +8.4% for w 0.02.
+* Its empty own half is now shown to be about presence, not size. Own-half entrapment leaves together with its
+  paired decoys, so a stratum with no protein evidence is removed whole; that is not a miscalibration of the
+  reported q. An unsplit FDRBench library sees only this half.
+
+The case for `bonus`:
+* Its halves match DIA-NN's: w 0.02 gives 0.64 at 82 files against DIA-NN's 0.69 at 5.
+* It leans less on the protein assumption, which matters where that assumption fails: a present protein with one
+  detectable peptide is treated like an own-half protein.
+* It is a per-run step after a protein-blind model, with two keyed settings.
+
+That cost is not measured here. The single-peptide and kept-at-true-FDP numbers count it only in aggregate, so it is
+the one open question that could change the default. The next experiment is real one-hit proteins (for example,
+targets confirmed by DIA-NN or by a 443-file search) scored under `best` and `bonus`.
