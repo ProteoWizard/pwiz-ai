@@ -1614,6 +1614,9 @@ Already done at 163 runs, split-sized (`.tmp/sessions/20261121-tdp43/audit-tdp43
 The SEA-AD pattern repeats. Protein-best's shared half sits slightly above its bound on TDP-43 (1.09% at q 1%;
 SEA-AD 82 0.93%), which the bonus arms will test.
 
+**Shared storage path differs by machine**: MACS2's `U:\` is `M:\home\brendanx\` on UW8 and UW25, so every
+`U:\data\MacCoss\Osprey\...` below is `M:\home\brendanx\data\MacCoss\Osprey\...` there.
+
 **Libraries, identical on both machines**: `U:\data\MacCoss\Osprey\lib-variants-20261129`. Verify every file against
 `SHA256SUMS.tsv` before use:
 * `carafe_spectral_library.tsv` (one copy at the root, 12,388,203,249 bytes) is identical in every variant;
