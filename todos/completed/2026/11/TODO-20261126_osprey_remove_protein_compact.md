@@ -6,14 +6,11 @@ Remove the protein-compact second pass from Osprey
 - **Branch**: `Skyline/work/20261126_osprey_remove_protein_compact`
 - **Base**: `master`
 - **Created**: 2026-11-26
-- **Status**: PR open (#5084), head 725719fa56 (master merged in 2026-11-28). 667/667 tests, inspection
-  clean; `-Dataset All` 49/49 on 9e505957ff, before the merge. TeamCity Perf/Regression build 4284933
-  queued on `pull/5084`. Next: read its result, then human review.
-  Protein-best validation is MACS2's work, not this PR's.
+- **Status**: Completed
 - **Module**: `osprey`
-- **PR**: [#5084](https://github.com/ProteoWizard/pwiz/pull/5084)
+- **PR**: [#5084](https://github.com/ProteoWizard/pwiz/pull/5084) (merged 2026-11-28)
 
-Split out of [TODO-20261125_osprey_diagnostics_after_per_run_models.md](TODO-20261125_osprey_diagnostics_after_per_run_models.md)
+Split out of [TODO-20261125_osprey_diagnostics_after_per_run_models.md](../../../active/TODO-20261125_osprey_diagnostics_after_per_run_models.md)
 (Brendan, 2026-11-25): its own PR, ahead of the smaller stub. Removing the mode also removes the reasons
 decoys are retained past the first pass, which is what lets the stub drop peak columns for most rows.
 
@@ -248,3 +245,21 @@ runs no control arms and cites its results when they exist.
 - This branch removes `compact` from the `ProteinBoost` enum, so the value fails argument parsing. Still
   accepting it: `ai/scripts/Osprey/SEA-AD/Run-SeaAd.ps1` (`-ProteinBoost` ValidateSet and help text) and
   the drivers listed under the code review above.
+
+### 2026-11-28 - Merged
+
+PR #5084 merged as commit 94b59d9877 (head 725719fa56; 17 checks green, TeamCity Osprey Perf/Regression
+build 4284933 SUCCESS). Shipped: the protein-compact second pass and everything only it used, plus the
+second-pass and analysis-wide model file code without a caller since #5070; 69 files, about 7,400 lines
+removed, no result change (goldens and validity keys unchanged). Left for other work, no issues filed:
+- The four constant stratum fields of the co-assignment report data and their rows in the three
+  `diagnostics.tsv` goldens.
+- Retained decoys, decoy consensus and `FilePlanner`'s `reconcileDecoys` parameter: the stub PR
+  (TODO-20261125_osprey_diagnostics_after_per_run_models.md, part 3).
+- The Rust cross-implementation comparison, dropped with #5070: a clean-up pass of its own
+  (`ai/scripts/Osprey/Compare`, the skill and guide text, the drivers that pass removed values).
+- `Skyline/work/20261128_osprey_protein_bonus` needs master merged in and can drop its protein-compact
+  refusal.
+- The regression's wall time on TeamCity rose from about 64 to 82-90 minutes within #5070 (per-run model
+  training, files run one at a time); history in `ai/.tmp/sessions/20261125-diag/regression_history.txt`
+  while it exists. Not addressed here.
