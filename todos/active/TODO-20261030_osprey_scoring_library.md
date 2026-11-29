@@ -1504,5 +1504,19 @@ The case for `bonus`:
 * It is a per-run step after a protein-blind model, with two keyed settings.
 
 That cost is not measured here. The single-peptide and kept-at-true-FDP numbers count it only in aggregate, so it is
-the one open question that could change the default. The next experiment is real one-hit proteins (for example,
-targets confirmed by DIA-NN or by a 443-file search) scored under `best` and `bonus`.
+the one open question that could change the default.
+
+First look at it, 01:40: `.tmp/sessions/20261121-tdp43/best_vs_bonus_diff.py`, `best-vs-bonus-diff-82-best.log`
+(82 files, split-sized, default protein-best `seaad-82files-libdecoy-r1.0-defaulthead-aa864c3d2e-auto-E` vs bonus
+w 0.04). These are the precursors at q 1% that one arm reports and the other does not, binned by the other
+peptides of the protein in that arm's set. FDP uses the halves_fdp.py estimator within each subset:
+
+| q 1% | n | Labelled targets | Est. FDP | Of which 0 other peptides | Bin-0 FDP |
+|---|---|---|---|---|---|
+| best only | 5,600 | 5,426 | 6.2% | 43 | 14% |
+| bonus only | 2,588 | 2,397 | 14.8% | 689 | 35% |
+
+Bonus does rescue low-evidence real targets: about 450 true precursors on proteins with no other reported peptide.
+It does so at a 35% FDP there, and in exchange drops about 5,250 true precursors that best reports, 85% of them on
+proteins with 5+ other peptides. Net, bonus loses about 3,000 true precursors (5,250 against 2,200 added). The default stays `best`. (The same
+script against the clamp 0.8 arm is `best-vs-bonus-diff-82.log`.)
