@@ -1698,3 +1698,9 @@ Session on BRENDANX-UW8, working files `ai/.tmp/sessions/20261129-tdp43-uw8/`.
   on to `D:\test\osprey-runs\tdp43-plasma-ev\raw-diann` once it is complete on the share
   (`Copy-RawsLagging.ps1`, log `copy-raws.log`), and predicts both variants' libraries meanwhile
   (`Run-Tdp43Diann.ps1 -Steps predict`). Searches start when 163 raws are local: single-peptide, then random-protein.
+* Update 13:30: all 163 raws are local on UW8 (`D:\test\osprey-runs\tdp43-plasma-ev\raw-diann`, 784.2 GB; size and
+  timestamp of every file match the share). Both libraries predicted (single-peptide 6.32 min, random-protein
+  5.88 min; 3,081,739 precursors each). Search chain started 13:28 (`Start-SearchChain.ps1`, log `search-chain.log`):
+  single-peptide, then random-protein, 32 threads, into
+  `D:\test\osprey-runs\tdp43-plasma-ev\runs\diann-{single-peptide,random-protein}-163-uw8\` (`command-search.txt`,
+  `search.log`, `load.log`, `raws.tsv` beside each report). D: has 273 GB free.
