@@ -204,3 +204,26 @@ Code map (paths under pwiz_tools/Skyline):
   Agilent (120): full 90; K=1 89; K=2 91; K=3 90; K=5 91. Waters (6): all 6.
   So K=3-5 candidates match or beat the full search. Next: the IM-resolved point collector in
   extraction, which is what actually saves time.
+
+### 2026-11-29 - Binned extraction replaces the 94 bands (uncommitted in C:\Dev\PeakPickWithIM)
+
+* Sparsity check first (D:\bench\im-mining\sparsity.log): per precursor per Bruker frame the band
+  sets wrote ~534 dense values, ~69 non-zero; the points fall in ~61 quarter-window bins.
+* Design: a searched precursor gets ONE filter pair over the search range carrying an
+  IonMobilityBinLayout (quarter-window bins); FilterSpectrumList also accumulates sparse
+  per-target bins (IonMobilityBinAccumulator), ChromCollector spills them (IonMobilityBinCollector),
+  ChromExtra carries IonMobilityBinnedChromatogram to PeptideChromData. There, candidates are the
+  top 5 2D apexes (4-bin windows, smoothed over time) of M0, M+1 and the 2 strongest fragments;
+  exact window chromatograms are built from bins at each; scoring/selection as before; the winner's
+  recorded IM moves to the M0 apex over the winning peak (chromatograms stay as built, like the old
+  Gaussian refine). New file Model/Results/IonMobilityBins.cs. Removed IonMobilityBandSet,
+  VERIFY_BAND_SETS, band splitting in ChromCacheBuilder (back to master), competing band sets.
+* Fixes found on the way: 4-bin windows centered on bins were biased 1/8 window -> windows centered
+  on bin edges; area floor now applied before the identified-only filter (identified noise of area
+  8 beat 176,705) with a lower floor (0.1%) for identified peaks (1% cost Bruker 28 real weak IDs);
+  re-centering the window itself and rescoring hurt (VLSSIEQK idotp 0.912, test red), so only the
+  recorded IM moves.
+* Release, Searched_bins7 vs Searched_v6 (94 bands): Bruker 106 s vs 242 s (summed 55 s);
+  IM within half a window of IDs 11,597 vs 11,468 (median err 0.098 vs 0.077 window); peak holds
+  ID time 12,435 vs 12,435. Agilent 90 vs 90 IM, 117 vs 117 RT. Waters 6/6. MobilIon 18/30 same
+  as before (no yardstick). TestIonMobilitySearch passes.
