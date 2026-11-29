@@ -1499,10 +1499,8 @@ single-peptide arm (87,607):
 | protein-best | 98,244 (+12.1%) | 97,792 (+11.6%) | 0.93% / 0.03% | 0.92% / 0.03% | 2.02% / 0.12% |
 | bonus w 0.04 | 96,387 (+10.0%) | 96,387 (+10.0%) | 0.78% / 0.27% | 0.77% / 0.28% | 1.61% / 0.77% |
 
-The halves agree to 0.01 points at 82 files as they did at 5. The 452-detection protein-best difference is between
-binaries as well as libraries: the sized row is aa864c3d2e (before #5084), the matched row is n1128d (after it). Bonus,
-which ran the same n1128d binary on both libraries, matches to the detection, so the difference is more likely the binary than the library (not isolated).
-The presented split-sized numbers stand at both scales.
+The halves agree to 0.01 points at 82 files as they did at 5. The 452-detection protein-best difference is a library effect, not a binary one, and #5084 is in neither binary
+(`n1128d` is master 63087163d1, before #5084, plus the bonus; see the next entry).The presented split-sized numbers stand at both scales.
 ### 2026-11-29 - Recommendation: `--protein-boost best` stays the default; `bonus` ships as the option
 
 The case for `best`:
@@ -1566,3 +1564,33 @@ n x (1 - FDP), with halves_fdp.py's estimator applied within the bin.
   own-half entrapment and 2-6% shared FDP.
 * So protein-best trades about 390 true single-hit precursors at 82 files (548 against bonus's 939) for removing
   about 70 false own-half proteins and, in bin 2+, about 3,900 more detections than bonus.
+
+### 2026-11-29 - Protein-best's split-matched drop is the library: bigger false proteins weaken its column
+
+Protein-best keeps fewer detections on split-matched than on split-sized: -210 targets at q 1% at 5 files, -521 at
+82 (shared estimator -13 and -452). #5084 is not involved. `_bin\n1128d-bonus` is master 63087163d1 + the bonus,
+which is before #5084 merged. The only Osprey commits between aa864c3d2e (the 82-file split-sized arm) and
+63087163d1 are #5077 (training progress) and #5067 (`--spectra-cache off`).
+
+Binary ruled out. `n1128d` rerun on split-sized protein-best, 5 files
+(`seaad-5files-libdecoy-r1.0-defaultsplit-sized-best-paired-n1128d-trial5`): 80,776 targets at q 1%, 0.93% / 0.03%,
+shared estimator 81,279. This is identical to `n1128` on split-sized; the same binary on split-matched gives 80,566.
+
+Mechanism (`.tmp/sessions/20261121-tdp43/pb_mechanism.py`, `pb-mechanism.log`, first-pass scores.parquet of the
+5 runs). `PROTEIN_BEST` (proteinbest=max: the best first-pass score among the protein's other peptides), above the
+run floor:
+
+| 5 files | target median / q75 | shared | own-half entrapment | AUC target vs own | AUC target vs decoy |
+|---|---|---|---|---|---|
+| split-sized | 1.405 / 8.747 | 0.921 / 8.389 | -5.661 / -2.295 | 0.818 | 0.587 |
+| split-matched | 1.405 / 8.747 | 0.921 / 8.389 | -2.538 / -0.026 | 0.714 | 0.561 |
+
+* Targets, the shared half and every paired decoy of those are bit-identical. Only the own half moves: the best of
+  about 3x more false siblings is higher.
+* That costs the column separation from own-half entrapment and, through the paired decoys, from decoys overall.
+  The models use it as often (3.9% of split nodes, 10% of tree roots on both libraries) but gain less from it.
+* So the small-protein own half of split-sized flattered protein-best by about 0.3% (5 files) to 0.5% (82 files)
+  of detections. Bonus moves by 38 targets (5 files) and 0 at the shared estimator (82). Its evidence counts
+  confident siblings, and false siblings are rarely confident however many there are.
+* Real false proteins are not small, so split-matched is the fairer library. The gain is +11.6% at 82 files for
+  protein-best and +10.0% for bonus; the default recommendation is unchanged.
