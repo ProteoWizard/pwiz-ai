@@ -1781,3 +1781,36 @@ at FDP 0.5% 54,653, at FDP 1% **58,388**; q 1% kept 57,978 at FDP 0.92%.
   reproduces protein-best's 101,165).
 * Step 5 (Osprey random-protein) started 05:32. DIA-NN TDP-43 single-peptide and random-protein are UW8's; no report
   has reached U: or the TODO yet.
+### 2026-11-30 - PLAN: the balanced (split-matched) library next, then w 0.03
+
+Priority from here: re-measure on the split-matched library (own-protein lengths matched to target proteins) before
+anything else. Bonus w 0.03 comes last, as an exercise in landing on DIA-NN's balance, not as a user setting; a
+`bonus-diann` preset at w 0.03 beside `bonus-low` is possible but not decided.
+
+MACS2, `.tmp/sessions/20261121-tdp43/Start-MatchedChain.ps1` (log `chain-matched.log`). It waits for the replication
+chain's step 5 (Osprey TDP-43 random-protein, about 12:30) and takes over; that chain's step 6 stops at a 0-byte
+placeholder report and is re-run here as step 6. Times assume about 7 h per Osprey TDP-43 arm, 4 h per Osprey SEA-AD 82
+arm and 7 h per DIA-NN SEA-AD 82 arm:
+
+| Step | Arm | Expected end |
+|---|---|---|
+| 1 | Osprey TDP-43 163, split-matched, protein-best (aa864c3d2e) | Mon 19:30 |
+| 2 | the same, bonus w 0.04 (n1128d) | Tue 02:30 |
+| 3 | the same, bonus w 0.02 | Tue 09:30 |
+| 4 | Osprey SEA-AD 82, split-matched, bonus w 0.02 (best and w 0.04 exist) | Tue 13:30 |
+| 5 | DIA-NN 2.7.0 SEA-AD 82 raws, split-matched | Tue 20:30 |
+| 6 | DIA-NN 2.7.0 SEA-AD 82 raws, split-sized (replaces the UW8 mzML arm) | Wed 03:30 |
+| 7-8 | bonus w 0.03, split-matched: TDP-43 163, SEA-AD 82 | Wed 14:30 |
+
+The single-peptide and random-protein controls carry over unchanged: every variant shares one spectral TSV, so only
+the split arms are re-run.
+
+**UW8, after its two TDP-43 control arms:** DIA-NN 2.7.0, TDP-43 163 raws, the split-matched library from
+`M:\home\brendanx\data\MacCoss\Osprey\lib-variants-20261129\split-matched\` (verify `SHA256SUMS.tsv`). Same flags,
+thread count and layout as the control arms (`Run-Tdp43Diann.ps1 -Steps predict` for its library, then the search),
+into `D:\test\osprey-runs\tdp43-plasma-ev\runs\diann-split-matched-163-uw8\`. Copy each finished `report.parquet` (with
+`command-search.txt` and `search.log`) to `M:\home\brendanx\data\MacCoss\Osprey\tdp43-plasma-ev\diann-{variant}-163-uw8\`
+so MACS2 can audit it, and add a TODO entry when each lands. Do not run Osprey arms.
+
+D: on MACS2 has 609 GB free; this queue brings it to about 400 GB. The Osprey floor is 400 GB, so the w 0.03 arms
+may stop on space unless older run directories are cleared (needs the developer's approval of specific items).
