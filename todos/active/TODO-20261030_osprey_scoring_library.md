@@ -1720,3 +1720,29 @@ split-sized library, `halves_fdp.py` (`.tmp/sessions/20261121-tdp43/audit-tdp43-
   0.52 against 0.69, where SEA-AD gave 0.35 against 0.56. Bonus is calibrated on both halves (0.84% shared).
 * Protein-best's shared half is 1.09% at q 1% and 2.15% at q 2%, slightly over the bound on this dataset.
 * Gains over single-peptide wait for chain step 4. Step 3 (w 0.02) started 15:29; expected about 23:15.
+### 2026-11-29 - TDP-43 163, bonus w 0.02: own / shared 0.90; DIA-NN sits between w 0.02 and w 0.04 on both datasets
+
+MACS2 chain step 3 (15:29-22:28, `...\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-defaultsplit-sized-bonus-w02-n1128d-auto`),
+split-sized, `halves_fdp.py` (`.tmp/sessions/20261121-tdp43/audit-tdp43-163-bonus-w02-fdp.log`; the other rows from
+`audit-tdp43-163-bonus-w04-fdp.log`):
+
+| TDP-43 163, q 1% | Targets | Shared FDP | Own FDP | Own / shared |
+|---|---|---|---|---|
+| Osprey protein-best | 66,908 | 1.09% | 0.04% | 0.04 |
+| Osprey bonus w 0.04 | 64,623 | 0.84% | 0.44% | 0.52 |
+| Osprey bonus w 0.02 | 61,979 | 0.71% | 0.64% | 0.90 |
+| DIA-NN 2.7.0 | 68,010 | 0.91% | 0.63% | 0.69 |
+
+| Own / shared at q 1% | w 0.04 | DIA-NN 2.7.0 | w 0.02 |
+|---|---|---|---|
+| SEA-AD 82 | 0.35 | 0.56 | 0.64 |
+| TDP-43 163 | 0.52 | 0.69 | 0.90 |
+
+* DIA-NN's balance lies between w 0.04 and w 0.02 on both datasets. w 0.02 is the nearer on SEA-AD (+0.08 against
+  -0.21), and the two are about equally far on TDP-43 (+0.21 against -0.17).
+* At w 0.02 the own-half FDP equals DIA-NN's (0.64% against 0.63%); the ratio is higher because the shared half is
+  lower (0.71% against 0.91%). At q 0.5% and 2% the own half is 0.28% / 1.30% against DIA-NN's 0.40% / 1.04%.
+* For the `bonus-low` decision: "close to DIA-NN" holds on SEA-AD but overshoots on TDP-43. Options for the
+  developer: keep w 0.02 and describe it as bracketing DIA-NN with `bonus`, or measure w 0.03. Not run: no new arms
+  before the first measurement completes. `bonus-low` is not drafted.
+* Step 4 (protein-best, single-peptide) started 22:28; expected about 05:30. Gains over single-peptide follow it.
