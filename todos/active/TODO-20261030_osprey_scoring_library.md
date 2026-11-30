@@ -1746,3 +1746,18 @@ split-sized, `halves_fdp.py` (`.tmp/sessions/20261121-tdp43/audit-tdp43-163-bonu
   developer: keep w 0.02 and describe it as bracketing DIA-NN with `bonus`, or measure w 0.03. Not run: no new arms
   before the first measurement completes. `bonus-low` is not drafted.
 * Step 4 (protein-best, single-peptide) started 22:28; expected about 05:30. Gains over single-peptide follow it.
+### 2026-11-29 - TDP-43 163 split arms, kept at true FDP 1% over all entrapment (for the gain over single-peptide)
+
+`split_calibration.py --lib-dir assign-single-peptide-all --n-target 1131671 --n-on 1131437` (the variants share one
+spectral TSV and peptide types, so the all-entrapment assignment serves the split library too; the estimator of the
+deck's size slide). Log `.tmp/sessions/20261121-tdp43/audit-tdp43-163-split-allentrap.log`, pass 2:
+
+| TDP-43 163, split-sized | at FDP 0.5% | at FDP 1% | q 1% kept (FDP) |
+|---|---|---|---|
+| Osprey protein-best | 64,984 | 68,603 | 66,908 (0.75%) |
+| Osprey bonus w 0.04 | 62,455 | 65,273 | 64,623 (0.85%) |
+| Osprey bonus w 0.02 | 59,302 | 62,372 | 61,979 (0.89%) |
+| DIA-NN 2.7.0 | 63,436 | 67,824 | 68,010 (1.02%) |
+
+On the split library protein-best keeps 1.1% more than DIA-NN at true FDP 1% (SEA-AD 82: 101,165 against 101,153).
+The gains need the single-peptide arms: Osprey (MACS2 step 4, about 05:30) and DIA-NN (UW8).
