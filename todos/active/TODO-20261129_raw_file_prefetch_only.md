@@ -70,6 +70,22 @@ fast - zzzNativeVsMz5_AgilentDiaChromatogramPerformanceTest: 5.6 s centroided vs
 The perf test's profile document (BSA_Agilent_DIA_profile.sky) is deliberate: that test compares
 profile and centroided reads.
 
+Network share `\\BSPRATT-UW3\data` (`D:\bench\nonim-ab\prefetch-network\results.csv`,
+`...\prefetch-network-2\results.csv`). The local cache cannot be purged without admin rights and an
+unbuffered open does not evict over SMB, but it is kept per server name: each run read through a name
+not used before (`BSPRATT-UW3.`, the FQDN, the IP, the FQDN with a trailing dot), after a warm-up read of
+the server through `BSPRATT-UW3`. Share reads ran at 53-78 MB/s.
+
+| Data set | Master | Branch | Change |
+|---|---|---|---|
+| thermo-mikeb | 243.3 / 192.4 | 122.8 / 142.7 | -39% |
+| sciex-stoyan | 171.2 / 174.4 | 122.3 / 119.8 | -30% |
+| agilent mouse, MS1 centroided | 30.2 / 30.0 | 26.9 / 26.0 | -12% |
+| thermo-labelfree | 112.1 / 124.3 | 109.7 / 107.3 | -8% |
+| agilent-dia profile | 136.6 / 120.5 | 118.7 / 118.0 | none to -8% (one slow master run) |
+| waters-mse | 138.3 / 125.7 | 128.8 / 127.6 | none (bound by the share's bandwidth) |
+| agilent-dia centroided | 7.1 / 7.3 | 7.0 / 7.0 | none |
+
 ## Measurements behind the design
 
 - Estimate error (stored data points as the proxy for bytes;
@@ -109,5 +125,7 @@ profile and centroided reads.
   whether samples are stored contiguously (file read offsets for one sample, e.g. with `wpr`, on
   `D:\data\Jiny\20260205 Pitera SHS.wiff`, 9 samples); if not, a single shared prefetcher per drive
   is the alternative. Left out by decision on 2026-11-30.
+- Shimadzu: not measured. No full-scan .lcd on hand (only 12 MB SRM files in `D:\data\Wesley`); the one
+  support thread with LCMS-9030 DIA data (62768, 2023) never shared the file. Left out on 2026-11-30.
 - One shared prefetch queue per drive for parallel imports (thermo-mikeb: 67 s in-process vs 48 s
   with a single external sequential stream).
