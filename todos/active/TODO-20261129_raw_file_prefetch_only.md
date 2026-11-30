@@ -1,0 +1,94 @@
+# Prefetch raw data files ahead of the spectrum reader during import
+
+## Branch Information
+- **Branch**: `Skyline/work/20261129_raw_file_prefetch_only`
+- **Checkout**: `C:\Dev\cmdline`
+- **Base**: `master` (`63087163d1`)
+- **Created**: 2026-11-29
+- **Status**: In Progress - committed locally, not pushed, no PR yet
+- **Module**: `skyline`
+- **PR**: (pending)
+- **Related**: came out of TODO-20261128_peak_picking_perf.md (`C:\Dev\PerformanceTweaks`), where seek
+  tests showed hard drive imports waiting on scattered reads. This branch carries the prefetch alone,
+  off master, so its effect is measured by itself.
+
+## Objective
+
+Make importing from a hard drive (and likely a network share) faster without changing any result.
+Vendor readers touch a raw file in an order that makes a hard drive seek for nearly every spectrum.
+A low-priority thread reads the data files sequentially, a window ahead of the spectrum reader, so the
+pages the reader asks for are already in the OS file cache. Bytes are discarded; only the cache warms.
+
+## Design (`Model/Results/RawFilePrefetcher.cs`)
+
+- Reader position estimated as (spectrum index / spectrum count) x file length; reads 1 MB chunks up
+  to 256 MB ahead of it, with `FileOptions.SequentialScan`, `FileShare.ReadWrite | Delete`.
+- Skips ahead when the reader is far past it (e.g. a retention time range), but keeps the larger of
+  256 MB and a quarter of the file behind the estimate, since the estimate runs ahead of the reader
+  when early spectra are small.
+- Files chosen by vendor layout, by name only (never by size alone, never a name prefix, never
+  recursively): the file itself; plus `.wiff.scan` for a `.wiff`; Waters `.raw` `_FUNC*.CDT` (ion
+  mobility; the reader uses these instead of the `.DAT`), else `_FUNC*.DAT`; Bruker `analysis.baf`,
+  `.tdf_bin`, `.tsf_bin`; Agilent `AcqData\MSProfile.bin`, `MSPeak.bin`, `MSScan.bin`. Of those, the
+  largest and any at least 1/4 its size, at most 4. Any other directory: no prefetch.
+- Only for a source holding a single sample (`MsDataFilePath.GetSampleIndex() < 0`); multi-sample
+  `.wiff` / `.wiff2` get none.
+- Created last in the `Spectra` constructor; disposed in `Detach`, joining the thread for up to 1 s so
+  no handle outlives the import. Any failure stops the prefetch silently.
+
+## Results (cold cache, SkylineCmd import, 2 reps, seconds; reports identical in every run)
+
+Hard drive D:, final code (`D:\bench\nonim-ab\prefetch-master-D-v2\results.csv`):
+
+| Data set | Off | On (256 MB) | Change |
+|---|---|---|---|
+| thermo-mikeb | 159.2 / 151.0 | 76.5 / 76.4 | -51% |
+| thermo-labelfree | 161.7 / 181.5 | 126.9 / 127.5 | -26% |
+| waters-mse | 79.3 / 79.0 | 58.3 / 58.5 | -26% |
+| sciex-stoyan | 91.8 / 91.2 | 71.7 / 73.8 | -20% |
+
+Before the review fixes, D: and NVMe C: (`D:\bench\nonim-ab\prefetch-master-D\results.csv`,
+`...\prefetch-master-C\results.csv`): NVMe gains 0-19% (thermo-mikeb 19%, waters-mse 8%, others none).
+Agilent (agilent-dia, agilent-dda): no change on either drive - CPU bound, see below.
+
+## Measurements behind the design
+
+- Estimate error (stored data points as the proxy for bytes;
+  `C:\Dev\ai\.tmp\sessions\20261128-82a4d0e8\prefetch-estimate-error*.csv`): estimate ahead of the
+  reader by up to 17% (Thermo 440 MB: 75 MB), 28% (Sciex 219 MB: 61 MB), 292 MB (Waters MSe 4.6 GB
+  function), 276 MB (Waters IMS 1.9 GB `.cdt`); reader ahead of the estimate by at most 145 MB.
+- Files held open by the readers (`Probe-ReaderFiles.ps1` in the same folder): `.wiff2` holds only
+  itself (not a `.wiff.scan` beside it); `.wiff` holds `.wiff` + `.wiff.scan`; Waters IMS holds the
+  `.cdt` files and none of the `.DAT`.
+- Agilent profile (dotTrace, `perf-agilent-dia-master.dtp`): reader thread 86 s of ~100 s in
+  MHDAC `GetSpectrum` - `AverageSpectra` / `ConvertRawDataToMassUnits` 34 s, `ReadRawData` 27 s,
+  `CreateXArrayForSteppedData` 18 s. Bundled MHDAC is 10.0 (`MassSpecDataReader` 10.0.1.10305);
+  a newer release may be worth asking Agilent about. Note for the PR.
+
+## Tasks
+
+- [x] RawFilePrefetcher + hook in SpectraChromDataProvider
+- [x] /code-review medium and fixes (constructor-failure leak, seek, multi-sample guard, join on
+      Dispose, enumeration off the import thread, background thread from the start)
+- [x] Trailing margin from the measured estimate error
+- [x] Per-vendor file list; Waters `.cdt`
+- [x] Removed the `SKYLINE_RAW_PREFETCH_MB` experiment switch
+- [x] TestRawFilePrefetchFiles (in Test/DataSourceUtilTest.cs)
+- [x] Build, CodeInspection, tcinspect clean; full SkylineTester run (fr-FR, perf tests on)
+- [ ] Push branch, open PR (with the Agilent note and the multi-sample limitation)
+
+## Test results
+
+- SkylineTester full run 2026-11-29/30 (review-fix build): 1278 tests, 4 failures, none from this
+  change - TestDiaQe/TtofDiaUmpireTutorialFullFileset coefficients (#5065, machine-dependent; within
+  its 0.15 tolerance), TestOspreySearch (access denied on staged tool dir), TestDiannGlobalQValueFilter
+  (leftover `.ses` temp file). The nightly DIA-Umpire tests passed in the same run.
+
+## Not done here
+
+- Multi-sample `.wiff` / `.wiff2`: would need each sample's byte range in the file. First check
+  whether samples are stored contiguously (file read offsets for one sample, e.g. with `wpr`, on
+  `D:\data\Jiny\20260205 Pitera SHS.wiff`, 9 samples); if not, a single shared prefetcher per drive
+  is the alternative. Left out by decision on 2026-11-30.
+- One shared prefetch queue per drive for parallel imports (thermo-mikeb: 67 s in-process vs 48 s
+  with a single external sequential stream).
