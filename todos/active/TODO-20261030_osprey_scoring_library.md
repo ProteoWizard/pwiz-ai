@@ -1840,3 +1840,22 @@ with them: `chs-seer\runs\chs-446files-libdecoy-r1.0-protein-compactsprintfinal`
 `sea-ad\runs\seaad-82files-libdecoy-r1.0-default-pr5043`, `-m1perf`, `-m1final`, `stellar-recipe`,
 `stellar-recipe-4997`, `pr4997-2th`, and `sea-ad\runs-uw8\{lsweep,lrt,lrt-20,mpsweep,featset,cwtab,cwtab-ssd}`.
 Kept: `sea-ad\runs-uw8\diann270-82files` and `sea-ad\runs\seaad-82files-libdecoy-r1.0-defaultfullperrun`.
+### 2026-11-30 - TDP-43 163, DIA-NN single-peptide (UW8): DIA-NN's boost is +10.6% here, Osprey's +17.5%
+
+MACS2 audit of UW8's report (`U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-single-peptide-163-uw8\report.parquet`),
+all-entrapment estimator (`.tmp/sessions/20261121-tdp43/audit-tdp43-163-single-peptide-diann.log`): at FDP 0.5%
+56,761, at FDP 1% **61,319**; q 1% kept 61,647 at FDP 1.06%.
+
+| Kept at true FDP 1%, all entrapment | TDP-43 163 single | split-sized | Gain | SEA-AD 82 gain |
+|---|---|---|---|---|
+| Osprey protein-best | 58,388 | 68,603 | +17.5% | +15.5% |
+| Osprey bonus w 0.04 | | 65,273 | +11.8% | +11.0% |
+| Osprey bonus w 0.02 | | 62,372 | +6.8% | +6.8% |
+| DIA-NN 2.7.0 | 61,319 | 67,824 | **+10.6%** | +6.7% |
+
+* DIA-NN boosts more on TDP-43 than on SEA-AD (+10.6% against +6.7%), so both tools gain more here; on TDP-43 its
+  gain sits between bonus w 0.04 and w 0.02, as its halves balance did.
+* Without grouping Osprey trails DIA-NN by 4.8% (58,388 against 61,319; SEA-AD 7.6%); with it Osprey leads by 1.1%.
+* DIA-NN's reported q is slightly liberal on this library (1.06% at q 1%; SEA-AD 82 0.93%).
+* The DIA-NN TDP-43 split arm is MACS2's .raw search (11/25) and this control is UW8's .raw search: the same input
+  format, different machines.
