@@ -7,7 +7,7 @@
 - **Created**: 2026-11-29
 - **Status**: In Progress - PR open
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5092](https://github.com/ProteoWizard/pwiz/pull/5092)
 - **Related**: came out of TODO-20261128_peak_picking_perf.md (`C:\Dev\PerformanceTweaks`), where seek
   tests showed hard drive imports waiting on scattered reads. This branch carries the prefetch alone,
   off master, so its effect is measured by itself.
