@@ -1761,3 +1761,23 @@ deck's size slide). Log `.tmp/sessions/20261121-tdp43/audit-tdp43-163-split-alle
 
 On the split library protein-best keeps 1.1% more than DIA-NN at true FDP 1% (SEA-AD 82: 101,165 against 101,153).
 The gains need the single-peptide arms: Osprey (MACS2 step 4, about 05:30) and DIA-NN (UW8).
+### 2026-11-30 - TDP-43 163, Osprey single-peptide: the boost gains replicate (best +17.5%, w 0.04 +11.8%, w 0.02 +6.8%)
+
+MACS2 chain step 4 (22:28-05:32, `...\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-defaultsingle-peptide-head-aa864c3d2e-auto`),
+all-entrapment estimator as above (`.tmp/sessions/20261121-tdp43/audit-tdp43-163-single-peptide-osprey.log`). Pass 2:
+at FDP 0.5% 54,653, at FDP 1% **58,388**; q 1% kept 57,978 at FDP 0.92%.
+
+| Kept at true FDP 1%, all entrapment | TDP-43 163 | Gain | SEA-AD 82 | Gain |
+|---|---|---|---|---|
+| Osprey single-peptide | 58,388 | | 87,607 | |
+| Osprey protein-best, split-sized | 68,603 | +17.5% | 101,165 | +15.5% |
+| Osprey bonus w 0.04, split-sized | 65,273 | +11.8% | 97,244 | +11.0% |
+| Osprey bonus w 0.02, split-sized | 62,372 | +6.8% | 93,545 | +6.8% |
+| DIA-NN 2.7.0, split-sized | 67,824 | UW8 single-peptide pending | 101,153 | +6.7% |
+
+* Protein-best's boost replicates and is larger on TDP-43 (+17.5% against +15.5%). The bonus gains replicate almost
+  exactly: w 0.04 +11.8% / +11.0%, w 0.02 +6.8% / +6.8%. At w 0.02 Osprey's boost equals DIA-NN's SEA-AD +6.7%.
+* SEA-AD 82 bonus rows: the same estimator on the n1128d runs (udit-seaad-82-split-allentrap.log, which also
+  reproduces protein-best's 101,165).
+* Step 5 (Osprey random-protein) started 05:32. DIA-NN TDP-43 single-peptide and random-protein are UW8's; no report
+  has reached U: or the TODO yet.
