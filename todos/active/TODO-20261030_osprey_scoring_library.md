@@ -1859,3 +1859,27 @@ all-entrapment estimator (`.tmp/sessions/20261121-tdp43/audit-tdp43-163-single-p
 * DIA-NN's reported q is slightly liberal on this library (1.06% at q 1%; SEA-AD 82 0.93%).
 * The DIA-NN TDP-43 split arm is MACS2's .raw search (11/25) and this control is UW8's .raw search: the same input
   format, different machines.
+### 2026-11-30 - TDP-43 163 readouts on the reduced library, and SEA-AD 82 matched at true FDP; deck v26 covers both
+
+All in `.tmp/sessions/20261121-tdp43/`. Every readout of the deck now has a 163-run column on the reduced (split-sized)
+library; matched-library cells wait for the matched chain.
+
+* False proteins / false peptides on real proteins at q 1% (`false-proteins-tdp43-163.log`): protein-best 8 / 243,
+  bonus w 0.04 93 / 181, w 0.02 131 / 146, DIA-NN 141 / 207 (82 runs: 11 / 303, 83 / 246, 134 / 212, 144 / 259).
+* Response curve, reduced split / single-peptide, evidence none / 2-3 / 8+ (`boost-response-tdp43-163.log`): protein-best
+  targets 0.51 / 1.20 / 1.15, shared entrapment 0.16 / 1.56 / 10.65; bonus w 0.04 0.95 / 1.09 / 1.12 and
+  0.82 / 0.89 / 5.24; DIA-NN 0.89 / 1.15 / 1.10 and 0.85 / 1.56 / 3.50. The 82-run bonus run's own curve
+  (`boost-response-seaad-82-w04.log`): 0.85 / 1.03 / 1.11 and 0.62 / 0.76 / 3.79.
+* Single hits (`single-hits-tdp43-163.log`): protein-best 431 reported, 7 own-half, est. true 387; w 0.04 990, 92, 672;
+  w 0.02 1,112, 130, 690. Protein-best keeps 56-58% of the true single hits bonus keeps, on both datasets.
+* SEA-AD 82 matched, all-entrapment (`audit-seaad-82-matched-allentrap.log`): protein-best (n1128d) 101,262 at true
+  FDP 1% (+15.6%; reduced 101,165), bonus w 0.04 97,003 (+10.7%; reduced 97,244). Under this estimator protein-best's
+  matched-library drop disappears; the 0.3-0.5% drop was at reported q 1%.
+* Matched false proteins (`false-proteins-seaad-82-matched.log`, `false_proteins.py` now takes `SPLIT_LIB`, since the
+  matched own half has 6,742 proteins): protein-best 11 / 299, w 0.04 88 / 241, all one-hit.
+* Clamp 0.8 at 82 runs, all-entrapment (`audit-seaad-82-clamp80-allentrap.log`): 99,414, +13.5%.
+
+Deck https://claude.ai/artifact/SndRSGNdahYtPu3bkiYhsv v26: a test-matrix slide (1 plate / 82 runs and 2 plates /
+163 runs; reduced-length own proteins, 26,720, and matched-length, 6,742), and two-dataset columns on the standard,
+halves, size, response, false-protein, single-hit, scale and frontier slides. The frontier now uses the
+all-entrapment gain throughout.
