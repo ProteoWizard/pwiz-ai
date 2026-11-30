@@ -1883,3 +1883,14 @@ Deck https://claude.ai/artifact/SndRSGNdahYtPu3bkiYhsv v26: a test-matrix slide 
 163 runs; reduced-length own proteins, 26,720, and matched-length, 6,742), and two-dataset columns on the standard,
 halves, size, response, false-protein, single-hit, scale and frontier slides. The frontier now uses the
 all-entrapment gain throughout.
+
+### 2026-11-30 - TDP-43 random groups; protein-compact queued on TDP-43; bonus acts on run q
+
+* Osprey TDP-43 163 random-protein (aa864c3d2e), all-entrapment (`ai/.tmp/sessions/20261121-tdp43/audit-tdp43-163-random-protein-allentrap.log`):
+  58,871 kept at true FDP 1% against single-peptide 58,388 (+0.8%), FDP 0.86% at q 1%. Real grouping gives +17.5%.
+* Protein-compact on TDP-43 163, split-sized, pre-#5070 c21d734ce7 with `OSPREY_GBT_PREFILTER_SIZE=200000` (two rounds,
+  as the SEA-AD 82 compact arm): inserted as step 4 of `Start-MatchedChain.ps1`, after the three TDP-43 matched arms
+  (expected Tue ~09:30-16:30; later steps move back ~7 h). A 3-file trial checks the binary reads the TDP-43 caches.
+* The bonus is applied inside each run before that run's q-values are recomputed
+  (`PercolatorEngine.ScoreRunWithOwnModel`), and experiment-wide q starts from the same bonused scores, so the
+  per-run q 1% requirement includes the bonus. Deck designs slide reworded (v30); size slide random cell filled (v32).
