@@ -86,6 +86,14 @@ the server through `BSPRATT-UW3`. Share reads ran at 53-78 MB/s.
 | waters-mse | 138.3 / 125.7 | 128.8 / 127.6 | none (bound by the share's bandwidth) |
 | agilent-dia centroided | 7.1 / 7.3 | 7.0 / 7.0 | none |
 
+Mobilion `.mbi` (HDF5): excluded (`b60061bdd5`). 4 runs from `\\BSPRATT-UW3\data\MobilIon\ParallelTest`
+(440 MB; copied to `D:\data\MobilIon`, document with its missing .imsdb reference removed), master vs branch:
+D: 71.5/72.1/71.5 vs 69.3/70.4/69.8; NVMe 20.4/20.6/20.8 vs 20.3/20.4/20.7; network 40.0/42.5 vs 41.2/43.7
+(`D:\bench\nonim-ab\prefetch-mobilion-*`). The reader uses the cache (warm import 18.7 s vs 76 s cold on
+D:) but reads ~the whole file at open in ~2.5 KB reads (41,533 reads for 107 MB); open 9.7 s vs 9.6 s for
+all spectra. The prefetch starts after the reader opens the file (so a reader that does not share its
+files just gets no prefetch), which is too late for .mbi; it read every file twice for nothing.
+
 ## Measurements behind the design
 
 - Estimate error (stored data points as the proxy for bytes;
@@ -108,6 +116,8 @@ the server through `BSPRATT-UW3`. Share reads ran at 53-78 MB/s.
 - [x] Per-vendor file list; Waters `.cdt`
 - [x] Removed the `SKYLINE_RAW_PREFETCH_MB` experiment switch
 - [x] Agilent: read the profile or peak file by the MS levels read and their centroiding (`1997316b74`)
+- [x] Network share measurements; Mobilion measured and excluded (`b60061bdd5`)
+- [x] tcinspect clean on `b60061bdd5`
 - [x] TestRawFilePrefetchFiles (in Test/DataSourceUtilTest.cs)
 - [x] Build, CodeInspection, tcinspect clean; full SkylineTester run (fr-FR, perf tests on)
 - [ ] Push branch, open PR (with the Agilent note and the multi-sample limitation)
