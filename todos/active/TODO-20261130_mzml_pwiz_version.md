@@ -8,7 +8,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: [#5072](https://github.com/ProteoWizard/pwiz/issues/5072)
 - **Module**: `pwiz`
-- **PR**: (pending)
+- **PR**: [#5091](https://github.com/ProteoWizard/pwiz/pull/5091)
 - **Requester/Reporter**: Mariia (GitHub @Mariia-Cherhynska, filed the issue directly; outside the dev team)
 
 ## Objective
@@ -31,7 +31,10 @@ the hard-coded `public const string PwizVersion = "3.0.26056";` in
       the pwiz software version)
 - [x] Audit every other version property (developer request) - see Version Audit
 - [x] Fix `Reader_Waters` pwiz version and `ProteoWizardVersion.ToString()`
-- [ ] `/code-review medium` on the branch before the PR
+- [x] `/code-review medium` on the branch before the PR (2 nits: strengthened the test to
+      reject an unstamped 4.0.0; dropped the 3-part Skyline `--version` note as intended)
+- [x] Opened PR #5091 (no cherry-pick label: assumed skyline_26_1 predates the .NET msconvert, not verified)
+- [ ] TeamCity green; check whether Copilot reviewed or refused for quota
 - [ ] Check whether a fix in the release branch is wanted (release-cycle-guide.md)
 
 ## Version Audit (developer asked to check every version property)
@@ -86,4 +89,5 @@ edits to `NativeMessageBoxTest.cs`. Issue had no module label - inferred `pwiz`
 
 Wrote the regression test (red on master), fixed `MSData.PwizVersion`, `ProteoWizardVersion`
 and `Reader_Waters`, added the harness check, audited every version property at the
-developer's request. 13 test projects green; committed 2a1a26950a. Next: `/code-review medium`.
+developer's request. 13 test projects green. Code review folded into f05ea5de57; pushed and
+opened PR #5091.
