@@ -2,7 +2,7 @@
 
 ## Branch Information
 - **Branch**: `Skyline/work/20261130_mzml_pwiz_version`
-- **Worktree**: `C:\dev\pwiz-mzmlversion`
+- **Worktree**: `C:\dev\pwiz-mzmlversion` (approved by developer 2026-11-30; `git worktree remove` it when the PR merges)
 - **Base**: `master`
 - **Created**: 2026-11-30
 - **Status**: In Progress
@@ -21,23 +21,59 @@ the hard-coded `public const string PwizVersion = "3.0.26056";` in
 
 ## Tasks
 
-- [ ] Write a regression test that fails on master: `MSData.PwizVersion` must match the
+- [x] Write a regression test that fails on master: `MSData.PwizVersion` must match the
       assembly's stamped version (`4.0.YYDDD` from `Directory.Build.targets` /
       `build/PwizVersion.targets`), not a literal
-- [ ] Derive `MSData.PwizVersion` from the stamped assembly version instead of a const
+- [x] Derive `MSData.PwizVersion` from the stamped assembly version instead of a const
       (same source msconvert uses for its "ProteoWizard release:" banner)
-- [ ] Update callers that depend on it being a `const` (`MSDataFile.cs`, vendor readers,
-      `VendorReaderTestHarness.cs` normalization, `FillInCommonMetadataTests.cs`)
-- [ ] Confirm vendor-reader reference mzML comparisons still pass (harness normalizes
+- [x] Callers needed no change (none relied on it being a `const`)
+- [x] Confirm vendor-reader reference mzML comparisons still pass (harness normalizes
       the pwiz software version)
+- [x] Audit every other version property (developer request) - see Version Audit
+- [x] Fix `Reader_Waters` pwiz version and `ProteoWizardVersion.ToString()`
+- [ ] `/code-review medium` on the branch before the PR
 - [ ] Check whether a fix in the release branch is wanted (release-cycle-guide.md)
+
+## Version Audit (developer asked to check every version property)
+
+Method: listed every `Version::str()` use and every `software->version =` in the retired
+C++ tree (`git grep ... 6dd40d8c93^`), then checked each C# counterpart. Also grepped all
+`*.cs` for version-ish literals and all non-data files for `3.0.NNNNN` / `4.0.NNNNN`.
+
+Wrong (fixing):
+- `MSData.PwizVersion` const `"3.0.26056"` - root cause of #5072; feeds FillInCommonMetadata
+  and the Agilent/Bruker/Mobilion/Sciex/Shimadzu/Thermo/UIMF/UNIFI readers
+- `Reader_Waters.cs` pwiz software `Version = "1.0"` (C++ used `msdata::Version::str()`;
+  comment there wrongly claims it matches C++)
+- `ProteoWizardVersion.ToString()` returns the 4-part assembly version `4.0.YYDDD.0` while its
+  doc claims "3.0.24000"; Skyline net10 `--version` prints it as "ProteoWizard MSData"
+
+Correct, left alone:
+- Vendor acquisition software: Shimadzu "5.0", UNIFI "1.0", MassLynx "4.1", Analyst "unknown",
+  Bruker API "2.7.300.20-112"/"3.1.7" - same literals as C++; Agilent/Thermo/Mobilion/Bruker
+  acquisition read from the data, as in C++
+- msconvert banner (`VersionInfo.cs`) and MSConvertGUI (`Application.ProductVersion`) - stamped
+- Skyline tool pins (MSAmanda, DIA-NN, EncyclopeDIA, MSFragger, Osprey) - download pins
+- `pwiz_tools/Shared/*/AssemblyInfo.cs` `1.0.0.0` - library assembly identities, never shown
+  as a pwiz version
+- `Examples.cs`, test fixtures - mirror C++ examples
+
+Not ported (no wrong version, just absent): C++ identdata/tradata DefaultReaderList added a
+pwiz software entry on read; the C# readers do not.
 
 ## Regression Test
 
-- **Test name**: (filled in once written)
-- **Test project**: pwiz msdata tests
-- **Fails on master**: (pending)
-- **Passes on fix**: (pending)
+- **Test name**: `FillInCommonMetadataTests.PwizVersion_IsStampedAssemblyVersion` (MsData.Tests),
+  plus `VendorReaderTestHarness.VerifyPwizSoftwareVersion`, run by every vendor reader test
+  before `ManglePwizSoftware` hides the reader's version
+- **Test project**: `pwiz/data/msdata/test/MsData.Tests.csproj`; harness check in all vendor `*.Tests`
+- **Fails on master**: yes - "Expected:<4.0.26334>. Actual:<3.0.26056>". Harness check: with
+  Waters' `"1.0"` restored, 8 Waters reader tests fail "pwiz software 'pwiz_Reader_Waters' has
+  version '1.0', expected '4.0.26334'"
+- **Passes on fix**: yes - MsData 105, Analysis 207, MsConvert 24, MsDiff 13, Waters 21, Thermo 16,
+  Agilent 18, Bruker 17, Sciex 12, Shimadzu 2, Mobilion 2, UIMF 3, UNIFI 45 (vendor licenses on).
+  End to end: msconvert on `source_cid_test_3scans.raw` wrote `<software id="pwiz" version="4.0.26334">`,
+  matching its "ProteoWizard release: 4.0.26334" banner
 
 ## Progress Log
 
@@ -47,3 +83,7 @@ Starting work on this issue. Created worktree `C:\dev\pwiz-mzmlversion` from
 origin/master (69cb793982); `C:\dev\pwiz` was left alone because it holds uncommitted
 edits to `NativeMessageBoxTest.cs`. Issue had no module label - inferred `pwiz`
 (msconvert / msdata) and added it.
+
+Wrote the regression test (red on master), fixed `MSData.PwizVersion`, `ProteoWizardVersion`
+and `Reader_Waters`, added the harness check, audited every version property at the
+developer's request. 13 test projects green; committed 2a1a26950a. Next: `/code-review medium`.
