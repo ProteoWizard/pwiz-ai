@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261108_thermo_acquired_time_host_offset`
 - **Base**: `master`
 - **Module**: `pwiz`
-- **Status**: Draft PR
-- **PR**: [#5058](https://github.com/ProteoWizard/pwiz/pull/5058)
+- **Status**: Completed
+- **PR**: [#5058](https://github.com/ProteoWizard/pwiz/pull/5058) (merged 2026-11-30)
 
 ## Objective
 
@@ -175,6 +175,18 @@ plots and on Panorama Public.
 - [x] Fix defect 1 in `FormatStartTimeStamp`, with `FormatStartTimeStampTests`
 - [x] Fix defect 2 in both `MsDataFileImpl.RunStartTime` implementations, with `TestRunStartTime`
 - [x] Test both defects in Skyline on a VM, before and after the fix
-- [x] Open the PR, [#5058](https://github.com/ProteoWizard/pwiz/pull/5058) (draft)
-- [ ] Decide the Shimadzu change
-- [ ] Decide between the clock time and a point in time with the importer's offset for `acquired_time`
+- [x] Open the PR, [#5058](https://github.com/ProteoWizard/pwiz/pull/5058)
+- [ ] Decide the Shimadzu change (deferred, not part of #5058)
+- [ ] Decide between the clock time and a point in time with the importer's offset for `acquired_time` (deferred, not part of #5058)
+
+## Progress Log
+
+### 2026-11-30 - Merged
+
+PR #5058 merged as commit 41da3b3dee. It fixes defect 1 (`FormatStartTimeStamp` takes the UTC offset on the acquisition date) and defect 2 (`RunStartTime` returns `Kind=Unspecified`, so the .skyd keeps the clock time). Nick Shulman approved. Two decisions are deferred, the Shimadzu double shift and clock time vs point in time for `acquired_time`.
+
+Follow-up suggested in review by Matt Chambers and agreed for a separate PR: change `Run.StartTimeStamp` in pwiz-sharp from a string to a typed value. It would touch `Run.cs`, `ReaderConfig.FormatStartTimeStamp`, the 9 vendor readers that set it, `MzmlReader`, `MzmlWriter`, `Mz5ReferenceRead`, `MSDataDiff` and `RunStartTime`. Open questions for it
+- mzML timestamps can end in Z, have an offset, or have no zone. `DateTime` drops the offset, and `DateTimeOffset` cannot represent no zone
+- `MzmlWriter` would format the value again, so some reference mzML files might change
+
+Not yet checked in Skyline. By the code, Waters and Bruker write the instrument clock time with a Z, so Skyline shows their acquired times shifted by the host's UTC offset, on master before and after #5058. UNIFI writes true UTC, and since #5058 Skyline stores it as the importing computer's clock time.
