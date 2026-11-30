@@ -4,9 +4,9 @@
 - **Branch**: `Skyline/work/20261123_score_type_detection_race`
 - **Base**: `master`
 - **Created**: 2026-11-23
-- **Status**: In Progress
+- **Status**: Completed
 - **Module**: `skyline`
-- **PR**: [#5071](https://github.com/ProteoWizard/pwiz/pull/5071)
+- **PR**: [#5071](https://github.com/ProteoWizard/pwiz/pull/5071) (merged 2026-11-30)
 - **Related**: nightly failures of TestDiannSearch1_9_1 on BRENDANX-UW6 (10 in pass 2 since 2026-10-20,
   e.g. run 86929)
 
@@ -41,3 +41,11 @@ symptom with the error never reaching the grid; `DiannSearchDlg.ImportDiannLibra
 parquet (starting detection) before `ShowDialog`, and the `catch (InvalidOperationException)`
 around `BeginInvoke` dropped the result. Why it shows on UW6 in pass 2 only was not established;
 it needs detection to beat dialog creation, which is timing-dependent.
+
+### 2026-11-30 - Merged
+
+PR #5071 merged as commit a9ce22c. Shipped the held-result handoff from the score-type detection
+thread to `OnHandleCreated`, re-detection of earlier files whose detection was cancelled by a later
+add (excluding files that already failed), and clearer `DiannSearchTest` failure messages. All CI
+green including Perf/Tutorial tests. Merged before human review at the developer's request. Nothing
+deferred; no follow-up issues filed.
