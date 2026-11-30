@@ -5,7 +5,7 @@
 - **Checkout**: `C:\Dev\cmdline`
 - **Base**: `master` (`63087163d1`)
 - **Created**: 2026-11-29
-- **Status**: In Progress - committed locally, not pushed, no PR yet
+- **Status**: In Progress - PR open
 - **Module**: `skyline`
 - **PR**: (pending)
 - **Related**: came out of TODO-20261128_peak_picking_perf.md (`C:\Dev\PerformanceTweaks`), where seek
@@ -118,6 +118,12 @@ files just gets no prefetch), which is too late for .mbi; it read every file twi
 - [x] Agilent: read the profile or peak file by the MS levels read and their centroiding (`1997316b74`)
 - [x] Network share measurements; Mobilion measured and excluded (`b60061bdd5`)
 - [x] tcinspect clean on `b60061bdd5`
+- [x] /code-review high on the branch (second round, `1061ba83d7`): fixed Agilent mixed levels dropped by
+      the size filter (Agilent/Bruker now skip it), excluded .mz5/.mzMLb/.uimf with .mbi (unmeasured), per-file
+      open failure skips only that file, dispose outside `_dataFileLock`, SRM spectra count as MS/MS read,
+      removed the 4-file cap. Dropped: a later exclusive open by a vendor library (no managed reader opens
+      data files; no failure in any run; noted in the PR), and `_FUNC*.DAT` matching `.DATbak` (false on .NET
+      10, checked). tcinspect clean.
 - [x] TestRawFilePrefetchFiles (in Test/DataSourceUtilTest.cs)
 - [x] Build, CodeInspection, tcinspect clean; full SkylineTester run (fr-FR, perf tests on)
 - [ ] Push branch, open PR (with the Agilent note and the multi-sample limitation)
