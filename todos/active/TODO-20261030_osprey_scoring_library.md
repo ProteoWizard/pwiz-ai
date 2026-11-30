@@ -1814,3 +1814,29 @@ so MACS2 can audit it, and add a TODO entry when each lands. Do not run Osprey a
 
 D: on MACS2 has 609 GB free; this queue brings it to about 400 GB. The Osprey floor is 400 GB, so the w 0.03 arms
 may stop on space unless older run directories are cleared (needs the developer's approval of specific items).
+
+### 2026-11-30 - UW8: DIA-NN 2.7.0 TDP-43 163, single-peptide: done, 18 h 06 min
+
+`diann.exe` 2.7.0 (SHA-256 above), 163 raws from local disk, 32 threads, the plan's flags (`command.txt`).
+Start 2026-11-29 13:25:51, end 2026-11-30 07:31:52: **1,086.02 min**. First pass 13 h 00 min (to 02:26, 4.7
+min/file), second pass and reports 5 h 06 min (about 1.6 min/file). DIA-NN's own count: 61,975 target precursors
+at 1% global q. Machine otherwise idle (106 load samples in `load.log`; no other user above 0.2 logical processors
+in the samples checked). Not audited here: the audit is MACS2's.
+
+Published to `U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-single-peptide-163-uw8\` (verified on the share):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `report.parquet` | 680,890,001 | `2CB4E9AB3F5211199100FC62C35AED06B2350492E471034E75CF330C6378EC14` |
+| `report-first-pass.parquet` | 394,183,914 | `D142ADF855F5698438262D78ABC0680DA49A5B58653531D6B0536CC6091A9B0E` |
+| `command.txt` | 16,513 | `929664148874147787A2A645CD4B1DF313E62CC085823912823967D48CB9FE9E` |
+| `search.log` | 367,806 | `31F7FE8C345F69AD31C4FBA98391F253F8139D849840B07C26FA3E7070EFE0C9` |
+
+Also there: `command-predict.txt`, `predict.log`, `report.log.txt`, `raws.tsv` (the 163 names and sizes), `load.log`.
+The random-protein search started 07:31:53 and should end about 01:40 on 12/01.
+
+D: on UW8 was cleaned on 11/29 (Brendan): 15 finished-sprint run folders deleted, 273 GB -> 1,935 GB free. Gone
+with them: `chs-seer\runs\chs-446files-libdecoy-r1.0-protein-compactsprintfinal`,
+`sea-ad\runs\seaad-82files-libdecoy-r1.0-default-pr5043`, `-m1perf`, `-m1final`, `stellar-recipe`,
+`stellar-recipe-4997`, `pr4997-2th`, and `sea-ad\runs-uw8\{lsweep,lrt,lrt-20,mpsweep,featset,cwtab,cwtab-ssd}`.
+Kept: `sea-ad\runs-uw8\diann270-82files` and `sea-ad\runs\seaad-82files-libdecoy-r1.0-defaultfullperrun`.
