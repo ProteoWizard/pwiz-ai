@@ -4,9 +4,9 @@
 - **Branch**: `Skyline/work/20261126_native_dialog_lookup_race`
 - **Base**: `master`
 - **Created**: 2026-11-26
-- **Status**: In Progress
+- **Status**: Completed
 - **Module**: `skyline`
-- **PR**: [#5082](https://github.com/ProteoWizard/pwiz/pull/5082)
+- **PR**: [#5082](https://github.com/ProteoWizard/pwiz/pull/5082) (merged 2026-11-30)
 - **Related**: TestNativeMessageBox intermittent on TeamCity bt209 (31 of 709 runs since #4799, on ~25
   PRs and master), e.g. build 4281937
 
@@ -46,3 +46,10 @@ bad id) and a shared FormId helper; test hides the button 1 s and joins in final
 UI threads (native dialogs are main-thread only), GetOpenForms/DialogWatcher (report state, caller
 re-queries), monotonic Create via remembered hwnds (global state, hwnd reuse), Save->Open
 reclassification (combo swap only while hidden), test IDOK constant. Re-verified red/green; PR #5082.
+
+### 2026-11-30 - Merged
+
+PR #5082 merged as commit 05837ba6a2, all checks green. Shipped the ResolveForm wait for an open but
+not-yet-ready native dialog, IsAnyOpenWithId, and the test step that hides the Save button. Nothing
+deferred. The same failure hit PR #5087 (TeamCity build 4284463, Server 2019 agent, GetModalNestingCount
+path) before this merged; it is covered by the wait.
