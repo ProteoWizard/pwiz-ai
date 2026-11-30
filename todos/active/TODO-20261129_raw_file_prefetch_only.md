@@ -29,7 +29,10 @@ pages the reader asks for are already in the OS file cache. Bytes are discarded;
 - Files chosen by vendor layout, by name only (never by size alone, never a name prefix, never
   recursively): the file itself; plus `.wiff.scan` for a `.wiff`; Waters `.raw` `_FUNC*.CDT` (ion
   mobility; the reader uses these instead of the `.DAT`), else `_FUNC*.DAT`; Bruker `analysis.baf`,
-  `.tdf_bin`, `.tsf_bin`; Agilent `AcqData\MSProfile.bin`, `MSPeak.bin`, `MSScan.bin`. Of those, the
+  `.tdf_bin`, `.tsf_bin`; Agilent `AcqData\MSProfile.bin` and/or `MSPeak.bin` by the reader's rule
+  (profile for an MS level read without vendor centroiding, peaks for one read centroided; a level
+  Skyline does not read, e.g. MS/MS when only MS1 is extracted, needs neither). The provider passes
+  `bool?` per MS level: null = not read (same rule as the skips in `ReadSpectrum`). Of those files, the
   largest and any at least 1/4 its size, at most 4. Any other directory: no prefetch.
 - Only for a source holding a single sample (`MsDataFilePath.GetSampleIndex() < 0`); multi-sample
   `.wiff` / `.wiff2` get none.
@@ -47,9 +50,25 @@ Hard drive D:, final code (`D:\bench\nonim-ab\prefetch-master-D-v2\results.csv`)
 | waters-mse | 79.3 / 79.0 | 58.3 / 58.5 | -26% |
 | sciex-stoyan | 91.8 / 91.2 | 71.7 / 73.8 | -20% |
 
-Before the review fixes, D: and NVMe C: (`D:\bench\nonim-ab\prefetch-master-D\results.csv`,
-`...\prefetch-master-C\results.csv`): NVMe gains 0-19% (thermo-mikeb 19%, waters-mse 8%, others none).
-Agilent (agilent-dia, agilent-dda): no change on either drive - CPU bound, see below.
+NVMe C:, final non-Agilent code vs a master build (`D:\bench\nonim-ab\prefetch-master-C-v2\results.csv`,
+noisy run): thermo-mikeb about -30%, waters-mse about -13%, others no measurable change. The pre-review
+NVMe run (`...\prefetch-master-C\results.csv`) agreed: mikeb -19%, waters -8%, others none.
+
+Agilent (master build vs branch, 3 reps, seconds):
+
+| Data set | D: master | D: branch | C: master | C: branch |
+|---|---|---|---|---|
+| agilent-dia profile (perf test doc; pre-review run, same file read) | 108 | 107 | 109 | 109 |
+| agilent-dia centroided 20 ppm | 5.1 | 5.1 | 5.6 | 5.5 |
+| mouse liver DDA, MS1 centroided (371 MB peaks) | 25.9 | 25.1 | 26.3 | 25.2 |
+
+Before the Agilent file choice, the prefetch read MSProfile.bin for centroided imports: BSA DIA
++10% (D:), mouse +39% (D:) (`prefetch-agilent-centroided-*`, `prefetch-agilent-mouse-*`). Fixed
+results: `prefetch-agilent-levels-D\results.csv`, `...-C\results.csv`. Profile Agilent imports are CPU
+bound in MHDAC; centroided ones (as the DIA tutorials recommend: Centroided, 20 ppm) are already
+fast - zzzNativeVsMz5_AgilentDiaChromatogramPerformanceTest: 5.6 s centroided vs 104 s profile.
+The perf test's profile document (BSA_Agilent_DIA_profile.sky) is deliberate: that test compares
+profile and centroided reads.
 
 ## Measurements behind the design
 
@@ -62,8 +81,7 @@ Agilent (agilent-dia, agilent-dda): no change on either drive - CPU bound, see b
   `.cdt` files and none of the `.DAT`.
 - Agilent profile (dotTrace, `perf-agilent-dia-master.dtp`): reader thread 86 s of ~100 s in
   MHDAC `GetSpectrum` - `AverageSpectra` / `ConvertRawDataToMassUnits` 34 s, `ReadRawData` 27 s,
-  `CreateXArrayForSteppedData` 18 s. Bundled MHDAC is 10.0 (`MassSpecDataReader` 10.0.1.10305);
-  a newer release may be worth asking Agilent about. Note for the PR.
+  `CreateXArrayForSteppedData` 18 s. Bundled MHDAC is 10.0 (`MassSpecDataReader` 10.0.1.10305).
 
 ## Tasks
 
@@ -73,6 +91,7 @@ Agilent (agilent-dia, agilent-dda): no change on either drive - CPU bound, see b
 - [x] Trailing margin from the measured estimate error
 - [x] Per-vendor file list; Waters `.cdt`
 - [x] Removed the `SKYLINE_RAW_PREFETCH_MB` experiment switch
+- [x] Agilent: read the profile or peak file by the MS levels read and their centroiding (`1997316b74`)
 - [x] TestRawFilePrefetchFiles (in Test/DataSourceUtilTest.cs)
 - [x] Build, CodeInspection, tcinspect clean; full SkylineTester run (fr-FR, perf tests on)
 - [ ] Push branch, open PR (with the Agilent note and the multi-sample limitation)
