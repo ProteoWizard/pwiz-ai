@@ -1977,7 +1977,7 @@ Osprey work left, or for a side-by-side timing comparison.
 MACS2 chain `ai/.tmp/sessions/20261121-tdp43/Start-Pr5089Chain.ps1` (started 10:29, log `chain-matched.log`;
 replaces `Start-MatchedChain.ps1`, stopped 10:29 during its step 4, the compact run 10 minutes old and deleted):
 
-1. Osprey SEA-AD 82, split-matched, bonus w 0.02 (n1128d) - running
+1. Osprey SEA-AD 82, split-matched, bonus w 0.02 (n1128d) - done 14:25, below
 2. Osprey TDP-43 163, split-matched, bonus w 0.03 (n1128d)
 3. Osprey SEA-AD 82, split-matched, bonus w 0.03 (n1128d)
 4. Osprey TDP-43 163, split-sized, protein-compact (pre-#5070 c21d734ce7, two rounds)
