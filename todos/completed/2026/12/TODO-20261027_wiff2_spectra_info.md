@@ -5,11 +5,11 @@
 - **Checkout**: `C:\Dev\Sciex`
 - **Base**: `master`
 - **Created**: 2026-10-27
-- **Status**: In Progress
+- **Status**: Closed without merging (2026-12-01)
 - **GitHub Issue**: (none - from support thread https://skyline.ms/home/support/announcements-thread.view?rowId=74951)
 - **Module**: `pwiz`
 - **Other labels**: `performance`
-- **PR**: [#5095](https://github.com/ProteoWizard/pwiz/pull/5095)
+- **PR**: [#5095](https://github.com/ProteoWizard/pwiz/pull/5095) (closed, not merged; branch left on origin)
 
 ## Objective
 
@@ -34,6 +34,8 @@ each spectrum's precursor for a whole experiment in one request.
 - [x] CI-equivalent inspection (repo-root `tcinspect.ps1`): clean
 - [x] /code-review medium (6 findings: 1 fixed, 5 dropped - see log)
 - [x] PR #5095 opened 2026-12-01
+- [x] Skyline reimport comparison (master_clean vs branch, Release)
+- [x] Closed #5095 unmerged - gain too small for the added code path
 
 ## Progress Log
 
@@ -68,3 +70,25 @@ inspections at WARNING or above".
 - Dropped (nits): silent fallback logging; lazy bulk request (0.1-0.2 s per sample).
 
 Remaining cost is SDK-side (TIC read, first touch per experiment); out of scope here.
+
+### 2026-12-01 - Skyline reimport, closed
+
+Reimport of `D:\Data\Jiny\20260210-Pitera POOL Screening.sky` (PRM; replicate MPA from the legacy
+.wiff, MPA2 from the .wiff2, same acquisition) with SkylineCmd, opening a copy with no .skyd.
+Master = Release build in `C:\Dev\master_clean` (master @ 63087163d1, includes #4921/#5062);
+branch = Release build of this branch. Warm cache, 3 alternating rounds
+(`D:\Data\Jiny\reimport\bench.log`, per-run logs in `run-*\skylinecmd.log`):
+- whole reimport: master 52.7 / 55.6 / 54.9 s, branch 54.5 / 53.6 / 52.7 s - no difference
+- MPA2 (.wiff2) done after open: master 18.4 / 18.6 / 18.4 s, branch 17.4 / 18.5 / 16.9 s (~1 s)
+- MPA (.wiff) dominates at ~50 s; the wiff2 imports ~3x faster than the legacy .wiff
+- cold cache first run: 141 s, of which the .wiff replicate 131 s - disk reads dominate
+
+Re-reading the support thread: the user asked how to import more than ~10 files at once (40% CPU
+on "many"); "slow wiff2 reader" was our interpretation. It was reported against the C++ reader;
+the C# port (78dec00eca) already skips the full-read emptiness probe on wiff2, and the files in
+D:\Data\Jiny (230 MB wiff2, dated 2026-05-15) are not the 21.5 GB set from the post. Whether
+that size of import is still slow on current master is untested - needs a file that large.
+
+Closed #5095: ~2 s per wiff2 sample open and ~1 s on a real reimport does not justify a second,
+position-matched way of answering precursor info in the reader. If GetSpectraInfo is revisited,
+start from these numbers.
