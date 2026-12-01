@@ -9,7 +9,7 @@
 - **GitHub Issue**: (none - from support thread https://skyline.ms/home/support/announcements-thread.view?rowId=74951)
 - **Module**: `pwiz`
 - **Other labels**: `performance`
-- **PR**: (pending)
+- **PR**: [#5095](https://github.com/ProteoWizard/pwiz/pull/5095)
 
 ## Objective
 
@@ -33,7 +33,7 @@ each spectrum's precursor for a whole experiment in one request.
 - [x] Re-time on the reporter's 9-sample ZenoTOF 8600 file against master
 - [x] CI-equivalent inspection (repo-root `tcinspect.ps1`): clean
 - [x] /code-review medium (6 findings: 1 fixed, 5 dropped - see log)
-- [ ] PR
+- [x] PR #5095 opened 2026-12-01
 
 ## Progress Log
 
