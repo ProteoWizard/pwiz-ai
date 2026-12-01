@@ -1894,3 +1894,18 @@ all-entrapment gain throughout.
 * The bonus is applied inside each run before that run's q-values are recomputed
   (`PercolatorEngine.ScoreRunWithOwnModel`), and experiment-wide q starts from the same bonused scores, so the
   per-run q 1% requirement includes the bonus. Deck designs slide reworded (v30); size slide random cell filled (v32).
+
+### 2026-11-30 - TDP-43 163 matched library, protein-best: the gain holds (+16.8% against +17.5% reduced)
+
+* Osprey protein-best aa864c3d2e on target+decoy+entrapment-20260817-split-matched, 163 runs (7 h 07 min):
+  68,226 kept at true FDP 1% over all entrapment, against 68,603 on the reduced library and 58,388 single-peptide
+  (+16.8% against +17.5%); FDP 0.77% at q 1% (66,847 reported, reduced 66,908 at 0.75%).
+  `ai/.tmp/sessions/20261121-tdp43/audit-tdp43-163-matched-allentrap.log`
+* Halves at q 1%: shared 1.07%, own 0.09% (reduced 1.09% / 0.04%); own precursors 19 against 9.
+  False proteins 17 of 6,742 (16 one-hit, one with 3+ peptides; reduced 8 of 26,720); shared-half false
+  precursors 239 (reduced 243). `audit-tdp43-163-matched-halves.log`, `false-proteins-tdp43-163-matched.log`,
+  `single-hits-tdp43-163-matched.log`, `boost-response-tdp43-163-matched.log` (same session folder).
+* As at 82 runs, the matched library changes protein-best's count by under 1%; its own half rises slightly with the
+  run count. Deck v35: frontier, halves, matched, proteins and size slides filled.
+* Disk: run intermediates trimmed per the standing approval (584 GB, D: 543 -> 1,127 GB free); a watcher
+  (`Start-TrimWatcher.ps1`) trims each chain run on its exit=0. `trim-20261130.log`.
