@@ -68,6 +68,62 @@ for each one, copy the value to the new name and remove the old (then open a new
 [Environment]::SetEnvironmentVariable('OSPREYDEV_SEAAD_DIR', [Environment]::GetEnvironmentVariable('OSPREY_SEAAD_DIR','User'), 'User'); [Environment]::SetEnvironmentVariable('OSPREY_SEAAD_DIR', $null, 'User')
 ```
 
+## What each cohort measures
+
+The three cohorts in active use are all human, all Orbitrap Astral DIA, all searched against
+the same SEA-AD Carafe library, and very different as samples. Sources: the Panorama folder
+pages, wikis, plate layouts and metadata tables, read 2026-12-01. Only design-level facts are
+recorded here (this repository is public); donor and sample metadata stays on Panorama.
+
+| | SEA-AD Pilot-MTG | TDP-43 Plasma EV-Quant | CHS-SeerData |
+|---|---|---|---|
+| Material | brain tissue: middle temporal gyrus (MTG) | plasma extracellular vesicles | plasma, nanoparticle protein corona |
+| Enrichment | none (tissue digest) | Mag-Net bead EV capture | Seer Proteograph XT, two nanoparticles (NP A, NP B) |
+| Subjects | 75 donors + 7 pooled QC injections = 82 runs | ~130 plasma samples + batch QC / reference wells = 164 runs (163 usable) | 200 subjects x 2 nanoparticles + direct digests + assay controls = 446 runs |
+| Question the study asks | Alzheimer's disease neuropathology | TDP-43 proteinopathy | cardiovascular health / aging cohort |
+| Complexity per run | highest (tissue) | middle (EV-enriched plasma) | lowest (bead subset of plasma, short gradient) |
+| Acquired | UW, May 2026 | UW, July 2025 (plate 2 re-acquired later, see below) | at Seer, March 2025 |
+
+**SEA-AD** (`MacCoss/Collaborations/SEA-AD_2.0/Pilot-MTG-Tissue-May2026/DIA_Data`) is the
+proteomics pilot of the Seattle Alzheimer's Disease Brain Cell Atlas (Allen Institute for Brain
+Science with the UW ADRC). Rapid-frozen precision slices of MTG, blocks A6/A7, from donors of
+the ACT (Adult Changes in Thought) study and the ADRC Clinical Core. The donors span the whole
+AD neuropathologic change range, from "Not AD" to "High", with and without dementia, so protein
+content varies with disease stage as well as with the drift described in the SEA-AD README. The
+7 pools are one pooled sample injected across the series. The folder also holds a
+phosphoproteomics Skyline document (`2026-05-SEA-AD-Pilot-MTG-phos`) next to the main one, and
+the metadata tables (`Metadata/`). The earlier `Pilot-MTG-Tissue` folder has an empty
+`RawFiles`.
+
+**TDP-43** (`MacCoss/Collaborations/UW-Latimer/2025-TDP43-CSF-Plasma`): ante-mortem plasma and
+CSF from the VA, mostly paired, from donors with post-mortem neuropathological confirmation of
+TDP-43 aggregates. Only the plasma was processed here, by Mag-Net EV enrichment; the v3
+metadata assigns the samples to five groups (the wiki attaches the neuropathology
+dichotomization that defines them). **The folder this benchmark uses (`TDP-43 Plasma
+EV-Quant`, acquired 2025-07-24: plate 1 78 runs, plate 2 86) is the acquisition whose plate 2
+had a significant RT artifact.** The same samples were re-acquired in November 2025 to limit
+the batch effect: `TDP-43 Plasma EV-Quant-v3` (167 files, 160 plate runs, `Metadata/metadata_for_nextflow.csv`);
+`-v2` is empty. Benchmarks here were all measured on the July acquisition; keep it that way
+for comparability, and use v3 if the plate-2 artifact ever matters.
+
+**CHS** (`MacCoss/Collaborations/UW-Floyd Lab/CHS-SeerData`): about 200 plasma samples from
+the Cardiovascular Health Study (an NHLBI cohort study of older adults), sent to SomaLogic,
+Olink, Seer and other immunoassays for a platform comparison. The Seer arm was processed on a
+Proteograph SP100 with the XT kit across six plates (P1-P6 = `2025us0059`-`0064`, one plate per
+working day), and acquired at Seer on an Orbitrap Astral with a short (~20 min) gradient. Each
+subject appears twice, once per nanoparticle, and the two runs see different protein subsets.
+From the plate layouts (`PlateLayouts/`): 212 NP A runs, 212 NP B runs, 22 "Naked" runs (direct
+digests without nanoparticles, plus some controls) and 30 assay control wells (process,
+digestion, peptide cleanup and mass spec controls, five per plate). The nanoparticle is
+recorded only in the layout, not in the file name beyond its `a`/`b` letter
+(`2025us0059aX10` = plate 0059, letter a). Seer's own DIA-NN library-free results and a
+service report are in the folder (`ProcessedResultsFromSeer/`, `ResultsTables_DIANN_LibraryFree/`).
+
+Why the composition differs most in CHS: the two nanoparticles enrich different proteins from
+the same plasma, and direct digests and controls sit beside them, so a protein can be strongly
+present in half the runs and absent from the other half. That is the condition that stresses
+cross-run reconciliation and protein-level inference (section 1).
+
 ## Quick comparison
 
 All four MEASURED 2026-07-28 (Agents group granted read on the three collaboration
@@ -94,10 +150,11 @@ containers that day).
   names, not the layout. Sibling dirs: `PlateLayouts`, `ProcessedResultsFromSeer`,
   `ResultsTables_DIANN_LibraryFree`, plus 4 x ~9 GB `.sky.zip` at the root.
 
-Seer dataset. ~200 samples, each run twice with a different bead, so **~400 runs**. Plates
-annotated 59 through 64; the Skyline convention is one document per plate, and here also
-divided by bead. Astral data collected with unusual acquisition parameters, but the samples
-themselves are valuable.
+Seer dataset. ~200 Cardiovascular Health Study plasma samples, each run twice with a different
+nanoparticle (Proteograph XT NP A and NP B), plus direct digests and assay controls: **446
+runs** (see "What each cohort measures" above). Plates annotated 59 through 64; the Skyline
+convention is one document per plate, and here also divided by bead. Acquired at Seer with a
+short gradient, but the samples themselves are valuable.
 
 **Why this one for Osprey:** samples differ in composition, which is exactly the condition
 that stresses **reconciliation and cross-run consensus RT** - the Stage 6 code path. SEA-AD
@@ -114,7 +171,10 @@ of the experiment, not the start.
 * WebDAV raw: `https://panoramaweb.org/_webdav/MacCoss/Collaborations/UW-Latimer/2025-TDP43-CSF-Plasma/TDP-43%20Plasma%20EV-Quant/%40files/RawFiles/`
 * **Access: OK (207).** MEASURED: **164 files, 784.2 GB, avg 4.78 GB**, flat directory.
 
-Human plasma extracellular vesicles. Mike's "2x SEA-AD" is exact in both dimensions:
+Human plasma extracellular vesicles (Mag-Net), from donors with neuropathologically confirmed
+TDP-43 status; this is the July 2025 acquisition, whose plate 2 was later re-acquired as
+`TDP-43 Plasma EV-Quant-v3` (see "What each cohort measures"). Mike's "2x SEA-AD" is exact
+in both dimensions:
 82 -> 164 runs, 484 -> 784 GB. The natural "one step up in scale" option, and the cheapest
 of the three to stage.
 
