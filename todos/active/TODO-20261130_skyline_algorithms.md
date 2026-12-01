@@ -57,8 +57,14 @@ readers for Skyline's binary formats (for example `.skyd`), written so that:
 
 ## Open questions
 
-- Does MathNet.Numerics 4.15 survive Native AOT? If not, write the few routines calibration needs
-  (weighted least squares, mean/stddev) directly.
+- ~~Does MathNet.Numerics 4.15 survive Native AOT?~~ Yes (2026-11-30): one ILC warning, IL3000 in
+  its native-provider (MKL) loader, which never runs because the exports call
+  `Control.UseManaged()` (what Skyline always gets, shipping no MKL). Suppressed in the csproj.
+- Weighting by name (`none`, `1/x`, `1/(x*x)`) is not in the C interface: callers pass weights.
+  `RegressionWeighting` stays in SkylineCore. Move it if LabKey wants to pass the name.
+- LOQ (CV/bias based, `FiguresOfMerit`) is still in SkylineCore; not exported yet.
+- The SDK restores Microsoft.DotNet.ILCompiler 10.0.12, flagged NU1903 (GHSA-p3jp-9v83-76w9);
+  a newer SDK patch should clear it.
 - Which Java version LabKey requires: FFM API (final in Java 22) vs JNA.
 - Native AOT cannot cross-compile between OSes: the Linux `.so` must be built on Linux (WSL,
   container, or Linux CI agent).
@@ -67,10 +73,10 @@ readers for Skyline's binary formats (for example `.skyd`), written so that:
 
 - [x] Phase 1: create `SkylineAlgorithms` (net10.0, AOT analyzers on), move the calibration math
   and the parts of `Statistics.cs` it needs; SkylineCore's `CalibrationCurve` classes delegate to it.
-  Existing quantification tests must pass unchanged. (Built, tests pass; NOT committed - API under
-  review with Nick)
-- [ ] Phase 2: `SkylineAlgorithmsNative` - Native AOT publish with a few C entry points (fit a curve,
-  compute LOD/LOQ) and the C header.
+  Existing quantification tests must pass unchanged. (Built, tests pass; Nick approved the API
+  2026-11-30; not yet committed)
+- [x] Phase 2: `SkylineAlgorithmsNative` - Native AOT publish with a few C entry points (fit a curve,
+  compute LOD) and the C header. Windows x64 published and smoke-tested; not yet committed.
 - [ ] Phase 3: a small Java (JNA) harness on WSL comparing results with Skyline's.
 
 ## Progress Log
@@ -96,3 +102,19 @@ readers for Skyline's binary formats (for example `.skyd`), written so that:
   - Verified: full Release build 0 warnings/0 errors; BilinearCurveFitTest, LinearInLogSpaceTest,
     CalibrationCurveFitterTest (9), CodeInspection, and 8 functional calibration tests all pass.
   - Not yet checked: whether MathNet 4.15 survives an actual Native AOT publish (Phase 2).
+- Nick approved the Phase 1 API ("Looks good. Keep going.").
+- Phase 2 in the working tree (uncommitted): `pwiz_tools/Shared/SkylineAlgorithmsNative`
+  - `include/skyline_algorithms.h` is the contract: `skyline_fit_calibration_curve` (fit chosen by
+    the document name, `"linear"` etc.; weights array or NULL), `skyline_calibration_curve_get_x/_y`,
+    `skyline_lod_turning_point`, `skyline_lod_turning_point_std_err`,
+    `skyline_lod_blank_plus_sd_multiple`, `skyline_get_last_error_message` (per thread, size query),
+    `skyline_algorithms_abi_version`. Every call returns a `skyline_status`; the curve is a plain
+    struct with NaN for parameters it lacks.
+  - `Publish-SkylineAlgorithmsNative.ps1` publishes it (`dotnet publish` direct is hook-blocked, and
+    the Linux build needs a script anyway). It puts vswhere on PATH: VS 18's vcvarsall runs it by
+    name, and without it the AOT link step fails.
+  - Published win-x64: 1.7 MB DLL. ctypes smoke test (`ai/.tmp/sessions/20261124-separateui/
+    smoke_native.py`), 23 checks incl. BilinearCurveFitTest and LinearInLogSpaceTest expected values:
+    all pass.
+  - In Skyline.sln; Test references it for `TestNativeFitNamesMatchRegressionFits` (fit names in
+    `CalibrationExports.FITS` = `RegressionFit.All` names).
