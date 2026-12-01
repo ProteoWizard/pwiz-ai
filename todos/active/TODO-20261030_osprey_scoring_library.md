@@ -1937,3 +1937,13 @@ Published to `U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-random-protein-163-uw
 
 Split-matched: library prediction started 02:45:53, the search follows it; expected end about 21:30 on 12/01,
 published automatically to `...\diann-split-matched-163-uw8\`.
+
+### 2026-12-01 - TDP-43 163 matched library, bonus w 0.04: the gain holds (+11.6% against +11.8% reduced)
+
+* Osprey bonus w 0.04 (n1128d) on -split-matched, 163 runs (7 h 03 min): 65,134 kept at true FDP 1% over all
+  entrapment, against 65,273 reduced (+11.6% against +11.8% over single-peptide 58,388); FDP 0.89% at q 1%.
+  `ai/.tmp/sessions/20261121-tdp43/audit-tdp43-163-matched-w04-allentrap.log`
+* Halves at q 1%: shared 0.85%, own 0.49% (reduced 0.84% / 0.44%); own / shared 0.58 against 0.52.
+  False proteins 99 of 6,742 (92 one-hit; reduced 93 of 26,720); shared-half false precursors 183 (reduced 181).
+  `audit-tdp43-163-matched-w04-halves.log`, `false-proteins-tdp43-163-matched-w04.log`,
+  `single-hits-tdp43-163-matched-w04.log`. Deck v37: frontier, halves and proteins cells filled.
