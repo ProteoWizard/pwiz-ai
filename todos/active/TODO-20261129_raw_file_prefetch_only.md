@@ -94,6 +94,12 @@ D:) but reads ~the whole file at open in ~2.5 KB reads (41,533 reads for 107 MB)
 all spectra. The prefetch starts after the reader opens the file (so a reader that does not share its
 files just gets no prefetch), which is too late for .mbi; it read every file twice for nothing.
 
+TeamCity (bt209, MacCoss TeamCity Agent 1; `tc-compare-5092.txt` in the session folder): PR build #22904
+(`1061ba83d7`) vs master #22895 and #22873 on the same agent: all 1,865 common tests 48.8 min vs 48.6/49.7
+(-0.6%; the two masters differ by 2.4%), import-related tests +0.7%. No measurable change; the agent's test
+data are small and on a local SSD. The largest per-test increases were search tests (TestDdaSearchTide
++3.4 s, TestDiaSearch, TestDdaSearchMsgfPlus, TestEncyclopeDiaSearch +1.6-1.8 s), single runs, within noise.
+
 ## Measurements behind the design
 
 - Estimate error (stored data points as the proxy for bytes;
@@ -124,6 +130,10 @@ files just gets no prefetch), which is too late for .mbi; it read every file twi
       removed the 4-file cap. Dropped: a later exclusive open by a vendor library (no managed reader opens
       data files; no failure in any run; noted in the PR), and `_FUNC*.DAT` matching `.DATbak` (false on .NET
       10, checked). tcinspect clean.
+- [x] /code-review high on PR #5092 (third round, `37fb4b43f8`): MS1 not counted as read with SRM spectra,
+      test asserts the prefetcher was created, corrected Dispose and thread priority comments. Dropped: the
+      late exclusive open again (decided), and Agilent MS/MS stored peak-only beside profile MS1 (no data to
+      verify; the fix would read MSPeak.bin for every profile import). tcinspect clean.
 - [x] TestRawFilePrefetchFiles (in Test/DataSourceUtilTest.cs)
 - [x] Build, CodeInspection, tcinspect clean; full SkylineTester run (fr-FR, perf tests on)
 - [ ] Push branch, open PR (with the Agilent note and the multi-sample limitation)
