@@ -1967,3 +1967,32 @@ published automatically to `...\diann-split-matched-163-uw8\`.
   `single-hits-tdp43-163-matched-w02.log`. Deck v42: frontier, halves, proteins and halves chart filled.
 * The matched dial on 163 runs is complete except w 0.03 (protein-best +16.8% / 0.08, w 0.04 +11.6% / 0.58,
   w 0.02 +6.8% / 0.93). w 0.03 on both datasets is chain steps 8-9 (`Start-MatchedChain.ps1`).
+
+### 2026-12-01 - MACS2 chain reordered for PR #5089; DIA-NN SEA-AD 82 arms move to UW25 / UW8
+
+Decision: finish the #5089 bonus decision first (w 0.03 on both datasets), keep MACS2 on Osprey runs, and run
+DIA-NN on UW8 and UW25. DIA-NN results are identical across machines, so MACS2 runs DIA-NN only when it has no
+Osprey work left, or for a side-by-side timing comparison.
+
+MACS2 chain `ai/.tmp/sessions/20261121-tdp43/Start-Pr5089Chain.ps1` (started 10:29, log `chain-matched.log`;
+replaces `Start-MatchedChain.ps1`, stopped 10:29 during its step 4, the compact run 10 minutes old and deleted):
+
+1. Osprey SEA-AD 82, split-matched, bonus w 0.02 (n1128d) - running
+2. Osprey TDP-43 163, split-matched, bonus w 0.03 (n1128d)
+3. Osprey SEA-AD 82, split-matched, bonus w 0.03 (n1128d)
+4. Osprey TDP-43 163, split-sized, protein-compact (pre-#5070 c21d734ce7, two rounds)
+
+**For UW25 (or UW8 after its TDP-43 split-matched search, due ~21:30): DIA-NN 2.7.0 on the SEA-AD 82 .raw**, two
+arms, formerly MACS2 chain steps 6-7:
+
+* `split-matched` and `split-sized`, FASTAs in `U:\data\MacCoss\Osprey\lib-variants-20261129\target+decoy+entrapment-20260817-<variant>\target_entrapment_peptides.fasta`
+  (`M:\home\brendanx\...` on UW8 / UW25). Same library as TDP-43, so UW8's predicted `.speclib` for each variant
+  is reusable as is; otherwise predict as for the TDP-43 arms.
+* Flags as the TDP-43 arms (`command.txt` in `diann-random-protein-163-uw8`): `--qvalue 0.05 --matrices --pg-level 0
+  --cut '' --duplicate-proteins --individual-mass-acc --individual-windows --reanalyse --rt-profiling`, precursor
+  m/z 400-900, charge 2-3, fragment m/z 200-1960, length 7-35, `--unimod4`.
+* Publish `report.parquet`, `report-first-pass.parquet`, `command.txt` and the log to
+  `U:\data\MacCoss\Osprey\sea-ad\diann-split-<variant>-82-<machine>\`; MACS2 audits them (all-entrapment and halves).
+
+CHS 446 is next after #5089 merges; planning (DIA-NN distributed across MACS2 and UW8, disk) comes first, and
+nothing for it is queued. Space on MACS2 D: and E: is being freed by other users.
