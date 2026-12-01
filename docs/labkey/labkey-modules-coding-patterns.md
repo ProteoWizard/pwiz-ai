@@ -28,13 +28,15 @@ public static class MyAction extends SimpleViewAction<MyForm>
 
 ### Page title requirement
 
-Every `SimpleViewAction` must set a page title via `addNavTrail`. Without it, the LabKey test framework logs a warning that becomes a **test failure on TeamCity**:
+Every `SimpleViewAction` that renders a page must set a page title via `addNavTrail`. Without it, any Selenium test that loads the page records a warning in the run's summary:
 
 ```
 Action doesn't define a page title: mymodule-myAction
 ```
 
-The page `<title>` is derived from the last child added to the nav trail — **not** from `view.setTitle()` (that only sets the webpart frame header). The fix is always in `addNavTrail`:
+The warning does not fail the run — `Runner` only prints it — so it is easy to miss.
+
+The page `<title>` is derived from the last child added to the nav trail (`SpringActionController.getTemplate`) — **not** from `view.setTitle()` (that only sets the webpart frame header). The fix is always in `addNavTrail`:
 
 ```java
 @Override
@@ -45,6 +47,41 @@ public void addNavTrail(NavTree root)
 ```
 
 `view.setTitle()` can optionally also be set on the `JspView` to control the webpart frame header, but it does not satisfy the test framework's title check.
+
+The action's own `setTitle(...)` (`BaseViewAction.setTitle`, which sets the `PageConfig` title) also sets the page `<title>`. `getTemplate` uses the nav trail only when the `PageConfig` title is null. A `ConfirmAction` subclass sets its title by calling `setTitle` in its `getConfirmView` and `getSuccessView` overrides. When the subclass sets no title for the confirm page, `ConfirmAction.handleRequest` sets it to "Confirmation". The default `ConfirmAction.getFailView` renders a `SimpleErrorView` with no title, so an action that can fail validation needs an override:
+
+```java
+@Override
+public ModelAndView getFailView(FORM form, BindException errors)
+{
+    setTitle("My Page Title");
+    return super.getFailView(form, errors);
+}
+```
+
+An action whose `getView` streams a file and returns `null` renders no page, so an empty `addNavTrail` is correct there.
+
+`addNavTrail` still runs when `getView` returned a `SimpleErrorView`, so a title built from an object that `getView` looks up needs a null guard:
+
+```java
+@Override
+public void addNavTrail(NavTree root)
+{
+    root.addChild("My Items", new ActionURL(ListItemsAction.class, getContainer()));
+    if (_item != null)
+        root.addChild(_item.getName());
+}
+```
+
+### Gating or short-circuiting a view action
+
+To send a guest to login (or otherwise short-circuit a request) before the expensive work runs, place the check by action type:
+
+- **`SimpleViewAction`**: `getView` runs unconditionally after `validate` — there is no error-gate between them (unlike `FormViewAction`, which re-shows on a `BindException`). So any expensive work in `validate()` (or in a view object constructed there) runs *before* `getView`. To skip it, gate in `validate()` and `return` early, then return the replacement view from `getView`. Gating only in `getView` is too late.
+- **`QueryViewAction`**: `getView` dispatches the export / print / `selectAll` branches *before* it calls `getHtmlView`, so a gate in `getHtmlView` misses the export URLs (`?exportType=exportRowsTsv`, etc.). Gate at the top of `getView` (before `super.getView`) to cover both the page and its export URLs.
+- **`ExportAction`** (writes an image or file, cannot return an HTML view): redirect to login instead of returning a login view.
+
+An early-return path still needs a page title — add the nav crumb unconditionally in `addNavTrail`, not inside a guard the gated path skips (see "Page title requirement" above).
 
 ### FormViewAction — GET form + POST handler
 

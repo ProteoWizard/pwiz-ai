@@ -1,7 +1,7 @@
 # Code Review Feedback Catalog — targetedms & MacCossLabModules
 
 <!--
-generated: 2026-06-18
+generated: 2026-11-01
 sources: ~820 human code-review comments + Copilot/CodeQL findings across ALL PRs
          (repo-wide, regardless of author) in LabKey/targetedms and
          LabKey/MacCossLabModules, fetched via `gh api`.
@@ -32,6 +32,10 @@ review; flag matches with the category name.
 - **URL encoding.** URL-encode query parameters even when they look constant.
 - **No password echo.** Never write a stored credential back into a form; require
   re-entry or an explicit "change credentials" control.
+- **Privilege escalation and existence disclosure.** A group/role-change guard must
+  block every role above the caller's, not just Site Admin. Distinct "no such
+  group" vs "not permitted" responses leak existence. Return the same response for
+  both unless the distinction is a deliberate usability choice.
 - **Misc.** `rel="noopener noreferrer"` on `target="_blank"`; don't expose an
   unauthenticated email-sending action (open relay).
 
@@ -59,6 +63,9 @@ review; flag matches with the category name.
   `AuthenticationManager.isRegistrationEnabled()`; `ResponseHelper.setContentDisposition()`;
   `DOM`/`LinkBuilder`/`link()`; `Collections.unmodifiableList()`; `equals()`/`hashCode()`
   so a `Set<DomainObject>` replaces `Set<Integer>`; enhanced `switch`.
+- Grids and links: a linked aggregate must navigate to exactly the rows it counts —
+  drop the link when the target grid's row count differs from the number shown.
+  Default a picker to the value the user most likely wants, not the first option.
 
 ### Resource handling
 - Close `Results`/`ResultSet`/`Connection`/`TabLoader`/`PrintWriter` with
@@ -74,17 +81,41 @@ review; flag matches with the category name.
   `SkipMothershipLogging` rather than letting it report to mothership.
 - Don't double-log (no `ExceptionUtil` log when already logged locally).
 
+### User-visible failure feedback
+- An action returning `false` must add to `errors` — otherwise the user gets a
+  blank success page. When the requested end state already holds, succeed
+  idempotently instead of failing.
+- Client-side error text must target an element that exists in the template; a
+  selector matching nothing (and the `.val()` calls beside it) fails silently.
+- Disable the submit control or show progress during a slow save, so a second
+  click can't produce a duplicate-key violation.
+
 ### Transactions
 - Wrap multi-statement writes in a transaction; ensure early returns/exceptions
   don't skip `commit()`.
+- Validate and consume a single-use token/key in the same transaction, with a
+  conditional update that matches the verified value (and expiry); roll back when
+  no row matches, so a concurrent replacement can't slip between check and use.
 
 ### Dead code
 - Remove commented-out code, `console.log`, dead methods/params, emptied
   functions, no-op string concatenations, and unnecessary defensive copies.
 
+### Scope of a fix
+- Fix the shared cause, not the one call site that failed a test — sweep every
+  caller of the same buggy helper or format string, including a vendored script's
+  minified twin.
+- A migration is done when the old idiom is gone (no leftover Ext locators in page
+  objects, no remaining callers of the replaced parser).
+- Don't add a third copy of a helper when a shared utils module already holds the
+  other two.
+
 ### Comments and naming
 - Name methods/vars for behavior; document map-value semantics and any subtle or
   negated boolean logic; explain *why* when deviating from the standard approach.
+- One name per concept everywhere it appears — `.sql`, `.query.xml`, JSP labels,
+  and section/tab headings on related views. A config or enum key must match the
+  action name it gates, so settings correlate with real traffic.
 
 ### DB / schema scripts
 - Index foreign keys.
@@ -102,6 +133,16 @@ review; flag matches with the category name.
 ### Defensive validation / fail-fast
 - Validate inputs and throw a real exception (e.g. `IllegalArgumentException`) on
   broken invariants. Do not use bare `assert` (no message on dev, NPE on prod).
+- A multi-value form field binds to null when the param is absent — null-check
+  before iterating rather than 500-ing on a POST.
+- `type="number"` is not strict: set `min`/`step` and still guard NaN/empty on
+  read. Client validation must accept exactly what the save path treats as valid
+  (don't accept `0` and then read `0` as a sentinel).
+- When a row can hold more than one configuration, the edit UI must pick the mode
+  with the same precedence the server uses to compute from it, or the form shows
+  one setting while the server applies another.
+- Bound retry/regenerate loops: throw after a fixed number of failed attempts
+  instead of looping until success.
 
 ### Typos
 - Spell-check identifiers, comments, and user-facing strings.
@@ -118,6 +159,18 @@ review; flag matches with the category name.
 - Use descriptive AssertJ assertions with `.as(...)` messages, not bare
   `assertTrue`/`assertFalse`. Derive expected counts from named constants, not
   magic numbers.
+- Assert the value a helper actually produces (the time component, the parsed
+  field), not just that a field is non-empty or has the right shape.
+
+### Test data and teardown
+- Negative-path tests need an obviously nonexistent ID, so a gate that is off
+  can't quietly exercise the real (slow) code path and pass for the wrong reason.
+- No browser navigation in `@After` — it discards the page state needed for
+  failure screenshots. Acceptable only when the test is pure API with no browser
+  state worth capturing.
+- A test that changes site-wide settings must capture the originals first and
+  restore them through an API call in cleanup, not only undo the one value it
+  cared about. Record "saved" test state only after the save succeeds.
 
 ### Error-path helper
 - Model expected-error flows with a paired `*ExpectingError` helper that waits for
@@ -148,4 +201,9 @@ review; flag matches with the category name.
 - **Locale-safe casing:** `toLowerCase(Locale.ROOT)`.
 - **Enum-like input validation:** reject unexpected values explicitly instead of
   treating them as a default branch.
+- **Pipeline job outcomes:** a job that stops on cancellation must not then call
+  `setStatus(TaskStatus.complete)`. A failing optional dependency (external API,
+  API key) should be logged and skipped, not abort the job's main work, and the
+  job should stop calling it partway through once failures cluster rather than
+  checking only after the loop.
 - **XXE (CodeQL):** guard XML parsing against external entity expansion.

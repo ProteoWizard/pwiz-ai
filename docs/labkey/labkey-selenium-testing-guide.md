@@ -35,6 +35,26 @@ See `ai/docs/labkey-setup/phases/phase-8-test-setup.md` for full one-time test-e
 These are distinct from module **unit tests** (`junit-run.view`, no browser) — see
 `ai/docs/labkey/labkey-modules-coding-patterns.md` (Unit Tests).
 
+### Warnings in the run summary
+
+After the time report, `Runner` prints a **Test Warnings** block gathered from every page the run
+loaded:
+
+```
+INFO Runner :   Action doesn't define a page title:
+INFO Runner :     skyts-details
+```
+
+These do **not** fail the run, so they sit right next to `BUILD SUCCESSFUL` and are easy to scroll
+past. Read the block and treat an entry naming your own module's action as work to do.
+
+**Action doesn't define a page title** — the listed action rendered a page with an empty `<title>`.
+Fix it in the action's `addNavTrail`, not in the test. See the Page title requirement section in
+`ai/docs/labkey/labkey-modules-coding-patterns.md`.
+
+Only pages a test actually visited are checked, so an untested action with the same defect stays
+silent.
+
 ### Keeping test data after a run (manual verification)
 
 By default a passing test **deletes its project** (and every folder, file, and row it
@@ -89,12 +109,10 @@ mymodule/
 
 ### Base class pattern
 
-**`PostgresOnlyTest`** — Implement this marker interface for modules that only support PostgreSQL (not SQL Server). The test runner will skip these tests on SQL Server instances.
-
 ```java
 @Category({External.class, MacCossLabModules.class})
 @BaseWebDriverTest.ClassTimeout(minutes = 10)
-public class MyTest extends BaseWebDriverTest implements PostgresOnlyTest
+public class MyTest extends BaseWebDriverTest
 {
     private static final String PROJECT_NAME = "MyTest" + TRICKY_CHARACTERS_FOR_PROJECT_NAMES;
 
@@ -113,6 +131,8 @@ public class MyTest extends BaseWebDriverTest implements PostgresOnlyTest
     @Override protected BrowserType bestBrowser() { return BrowserType.CHROME; }
 }
 ```
+
+**Setup state must be `static`.** `@BeforeClass` (via `getCurrentTest().doSetup()`) runs on a *different* instance than the `@Test` methods, so anything captured in setup — URLs, ids, original settings — must be a `static` field, or it reads back `null` in the test.
 
 ### Test lifecycle
 
