@@ -77,7 +77,8 @@ readers for Skyline's binary formats (for example `.skyd`), written so that:
   2026-11-30; not yet committed)
 - [x] Phase 2: `SkylineAlgorithmsNative` - Native AOT publish with a few C entry points (fit a curve,
   compute LOD) and the C header. Windows x64 published and smoke-tested; not yet committed.
-- [ ] Phase 3: a small Java (JNA) harness on WSL comparing results with Skyline's.
+- [x] Phase 3: a small Java (JNA) harness on WSL comparing results with Skyline's. Bit-identical
+  on Linux and Windows (2026-11-30).
 
 ## Progress Log
 
@@ -118,3 +119,19 @@ readers for Skyline's binary formats (for example `.skyd`), written so that:
     all pass.
   - In Skyline.sln; Test references it for `TestNativeFitNamesMatchRegressionFits` (fit names in
     `CalibrationExports.FITS` = `RegressionFit.All` names).
+- Committed Phases 1+2 as `9761f7a9ba` (not pushed).
+- Phase 3:
+  - WSL Ubuntu 24.04, installed as root (`wsl -u root`; sudo wants a password): `dotnet-sdk-10.0`
+    (Ubuntu's 10.0.115 - its source-built SDK does Native AOT fine), `clang`, `zlib1g-dev`,
+    `openjdk-21-jdk-headless`, `libjna-java`, and `powershell` from packages.microsoft.com (so the
+    same publish script runs on Linux).
+  - Build in the WSL home from a `git archive` of the needed paths, not on /mnt/i: a linux-x64
+    restore would overwrite the Windows build's `obj/project.assets.json`.
+  - `SkylineAlgorithmsNative.so` 1.8 MB, depends only on libc/libm/ld-linux; ctypes smoke test passes.
+  - Java harness (`ai/.tmp/sessions/20261124-separateui/java-harness/`): JNA, 5 fits x 3 weightings
+    x 2 data sets + LODs, 220 values (21 fits, 9 fit failures). Run with JDK 21 on Linux against the
+    .so and JDK 25 on Windows against the .dll (Maven Central jna-5.14.0.jar; Ubuntu's jar has no
+    Windows dispatch library). `ManagedReference.ps1` computes the same cases with Skyline's
+    managed SkylineAlgorithms.dll in pwsh 7.6 (.NET 10). All three outputs identical to the bit.
+  - Java 24+ warns that JNA calls a restricted method; LabKey will need
+    `--enable-native-access=ALL-UNNAMED` before a future Java blocks it.
