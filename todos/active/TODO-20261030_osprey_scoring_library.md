@@ -1955,3 +1955,15 @@ published automatically to `...\diann-split-matched-163-uw8\`.
   sets are the same precursors (61,319 both, none in one only). DIA-NN's random-group gain is exactly zero at 5, 82
   and 163 runs. `ai/.tmp/sessions/20261121-tdp43/audit-tdp43-163-random-protein-diann.log`,
   `random-vs-single-diann-tdp43-163.log`. Deck v39 size slide filled.
+
+### 2026-12-01 - TDP-43 163 matched library, bonus w 0.02: the gain holds (+6.8%), halves near balanced
+
+* Osprey bonus w 0.02 (n1128d) on -split-matched, 163 runs (7 h 13 min): 62,356 kept at true FDP 1% over all
+  entrapment (pass 2), against 62,372 reduced (+6.8% both, over single-peptide 58,388); FDP 0.91% at q 1%.
+  `ai/.tmp/sessions/20261121-tdp43/audit-tdp43-163-matched-w02-allentrap.log`
+* Halves at q 1%: shared 0.71%, own 0.66% (reduced 0.71% / 0.64%); own / shared 0.93 against 0.90.
+  False proteins 128 of 6,742 (120 one-hit; reduced 131 of 26,720); shared-half false precursors 147 (reduced 146).
+  `audit-tdp43-163-matched-w02-halves.log`, `false-proteins-tdp43-163-matched-w02.log`,
+  `single-hits-tdp43-163-matched-w02.log`. Deck v42: frontier, halves, proteins and halves chart filled.
+* The matched dial on 163 runs is complete except w 0.03 (protein-best +16.8% / 0.08, w 0.04 +11.6% / 0.58,
+  w 0.02 +6.8% / 0.93). w 0.03 on both datasets is chain steps 8-9 (`Start-MatchedChain.ps1`).
