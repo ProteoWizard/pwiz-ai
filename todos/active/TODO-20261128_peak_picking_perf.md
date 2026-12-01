@@ -3,7 +3,11 @@
 ## Branch Information
 - **Branch**: `Skyline/work/20261128_peak_picking_perf`
 - **Checkout**: `C:\Dev\PerformanceTweaks`
-- **Base**: `master`
+- **Base**: `Skyline/work/20261129_raw_file_prefetch_only` (PR
+  [#5092](https://github.com/ProteoWizard/pwiz/pull/5092), at `087d155c71`, which includes master).
+  Rebased onto it on 2026-12-01 (pre-rebase tip kept as local branch
+  `backup/20261128_peak_picking_perf-pre-rebase`). Until #5092 merges, a PR from this branch would
+  show the prefetch commits too: open it after #5092 merges, then merge master in.
 - **Created**: 2026-11-28
 - **Status**: In Progress
 - **Module**: `skyline`
