@@ -1918,3 +1918,22 @@ all-entrapment gain throughout.
   `Start-MatchedFollowOn.ps1` (log `matched-followon.log`) waits for random-protein, then predicts the library,
   searches the 163 raws and publishes to `...\tdp43-plasma-ev\diann-split-matched-163-uw8\`. Expected end about
   20:30 on 12/01. Hashes and wall times follow in an entry per arm.
+
+### 2026-12-01 - UW8: DIA-NN 2.7.0 TDP-43 163, random-protein: done, 19 h 13 min; split-matched started
+
+Same binary, raws, flags and thread count as the single-peptide arm. Start 2026-11-30 07:31:53, end 2026-12-01
+02:44:36: **1,152.71 min** (single-peptide 1,086.02). First pass 13 h 46 min (to 21:17), second pass and reports
+5 h 27 min. DIA-NN's own count: 61,975 target precursors at 1% global q, the same number as the single-peptide arm
+(first pass 61,759). 113 load samples in `load.log`. Not audited here.
+
+Published to `U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-random-protein-163-uw8\` (verified on the share):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `report.parquet` | 699,606,321 | `2B9E481956B4BF38D97AB6F8D80C0EAFFA1099FC3F26408F61569830DBACFE8E` |
+| `report-first-pass.parquet` | 403,413,414 | `A2C4B81626405C3843DF1968D14F03E7B8A67BF27DCD0048055EF726F4AC5591` |
+| `command.txt` | 16,513 | `84B765B6A1BB883ACC4A371CEDA839865ECBFFCC01130AC3A887A5C110A1A2B2` |
+| `search.log` | 368,283 | `AAC1BBA0B8CC1C6C035E505E438CC2943083C35539945D7AEC19BE38C93B0641` |
+
+Split-matched: library prediction started 02:45:53, the search follows it; expected end about 21:30 on 12/01,
+published automatically to `...\diann-split-matched-163-uw8\`.
