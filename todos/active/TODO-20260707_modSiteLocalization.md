@@ -566,9 +566,34 @@ analyzer's span logic; MS2 sequence ruler is halfway there).
   `IsSameImage`). Gate (build + TestSiteDeterminingIonAnalyzer, TestSiteDeterminingIonFunctional,
   SerializeTransitionFilterTest, TestNeutralLoss, TestAutoSelect, TestLibraryRankedNeutralLosses,
   CodeInspection) green locally on 2026-11-19.
-- Not done: D2 (restore the Pick Children toggle), D4-D6.
+- Not done: D4-D6 (D2 done 2026-12-01, see below).
 - Dev notes 2026-11-19 after review, applied: in the tip sequence the placed site is bold +
   underlined and the other candidate sites bold only (`PlacedSites` on the analyzer); the span /
   produced-by rows and the pick-list tip appear only for ions with a badge
-  (`GetLocalizingSetSize > 0`), not for ions every isomer produces. Gate rerun green; committed on
-  the branch (not pushed).
+  (`GetLocalizingSetSize > 0`), not for ions every isomer produces. Gate rerun green; committed and
+  pushed (8bbeebb956, 877ce5009a on 2026-11-19).
+
+### D2 implemented: Pick Children localizing ions toggle restored (2026-12-01)
+Dev direction: with the fill-bar badge the button shows every ion with a non-zero bar (not only
+unique ones), sorted by specificity.
+- `ISiteDeterminingIonPicker` is back in `SrmTreeNode.cs` with the new semantics:
+  `CanShowSiteDeterminingIons` (peptide localizable) and `GetLocalizingSetSize(DocNode)`
+  (the badge size; 0 = not shown). `TransitionGroupTreeNode` implements it with the analyzer it
+  already holds, so the toggle, the badge and the tooltip read one number.
+- `PopupPickList`: `tbbSiteDetermining` (CheckOnClick, after Find) visible only when the
+  picker says the peptide is localizable; icon = `Resources.Fragment` with the full bar
+  (`SequenceTree.AddLocalizingBadge`, now public) so the button looks like the ions it
+  selects. `ShowChoices` with the toggle on keeps choices with size > 0 and orders them by
+  size ascending (LINQ `OrderBy` is stable, so ties keep list order), then applies the search
+  box on top. The empty hint (`lblSiteDeterminingEmpty`) shows only when no choice narrows the
+  placement, not when the search box empties the list. Test hooks `VisibleChoices`,
+  `SiteDeterminingFilter`, `SiteDeterminingButtonVisible`, `SiteDeterminingEmptyHintVisible`.
+  Strings in `ControlsResources.resx` + designer: `PopupPickList_SiteDetermining_ToolTip`,
+  `PopupPickList_SiteDetermining_NoneFound`.
+- Functional test: a fourth peptide SAASSAK (phospho on S0, three candidate serines) gives both
+  unique (b3) and partial (unmodified y3, S0/S3 isomers) ions, so the order is testable:
+  sizes ascending, first 1, last 2, b3 before y3, stable among the unique ions. Resolvable
+  peptide: toggle shows b3 not b7, all unique; serine run: toggle shows only size-2 ions; ELVIK:
+  button hidden. `ShowLocalizingIons` helper asserts strict non-empty subset = exactly the badged
+  ions and hint hidden. No test reaches the empty hint: every localizable peptide in the fixture
+  has at least one narrowing ion in the unfiltered list.
