@@ -1909,3 +1909,12 @@ all-entrapment gain throughout.
   run count. Deck v35: frontier, halves, matched, proteins and size slides filled.
 * Disk: run intermediates trimmed per the standing approval (584 GB, D: 543 -> 1,127 GB free); a watcher
   (`Start-TrimWatcher.ps1`) trims each chain run on its exit=0. `trim-20261130.log`.
+
+### 2026-11-30 - UW8: random-protein in its second pass; split-matched queued behind it
+
+* DIA-NN TDP-43 random-protein: first pass ended 21:17 (13 h 45 min), second pass at file 19 of 163 at 21:49;
+  expected end about 02:10 on 12/01. It is published to the share automatically when it ends.
+* Split-matched (the 11/30 plan's UW8 arm): the variant's three files are copied and match `SHA256SUMS.tsv`.
+  `Start-MatchedFollowOn.ps1` (log `matched-followon.log`) waits for random-protein, then predicts the library,
+  searches the 163 raws and publishes to `...\tdp43-plasma-ev\diann-split-matched-163-uw8\`. Expected end about
+  20:30 on 12/01. Hashes and wall times follow in an entry per arm.
