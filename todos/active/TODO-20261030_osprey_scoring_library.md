@@ -1950,7 +1950,7 @@ published automatically to `...\diann-split-matched-163-uw8\`.
 
 ### 2026-12-01 - UW8: DIA-NN 2.7.0 TDP-43 163 random-protein: bit-identical to single-peptide
 
-* Report posted 02:44 (`U:\data\MacCoss\Osprey	dp43-plasma-ev\diann-random-protein-163-uw8`, .raw input,
+* Report posted 02:44 (`U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-random-protein-163-uw8`, .raw input,
   random-protein FASTA). 61,319 kept at true FDP 1% over all entrapment, identical to single-peptide, and the kept
   sets are the same precursors (61,319 both, none in one only). DIA-NN's random-group gain is exactly zero at 5, 82
   and 163 runs. `ai/.tmp/sessions/20261121-tdp43/audit-tdp43-163-random-protein-diann.log`,
