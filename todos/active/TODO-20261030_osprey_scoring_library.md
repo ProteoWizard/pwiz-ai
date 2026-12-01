@@ -1996,3 +1996,16 @@ arms, formerly MACS2 chain steps 6-7:
 
 CHS 446 is next after #5089 merges; planning (DIA-NN distributed across MACS2 and UW8, disk) comes first, and
 nothing for it is queued. Space on MACS2 D: and E: is being freed by other users.
+
+**2026-12-01 14:25: SEA-AD 82 split-matched, bonus w 0.02 (n1128d), 3 h 56 min** (chain step 1; step 2, TDP-43 163
+matched w 0.03, started 14:25):
+
+* 93,374 kept at true FDP 1% over all entrapment, pass 2 (+6.6% over single-peptide 87,607); the reduced w 0.02 arm
+  is 93,545 (+6.8%). FDP at reported q 1%: 0.76% on both.
+  `ai/.tmp/sessions/20261121-tdp43/audit-seaad-82-matched-w02-allentrap.log`
+* Halves at q 1%: shared 0.69%, own 0.46% (own / shared 0.67; reduced 0.64).
+  `audit-seaad-split-matched-bonus-w02-n1128d-auto-fdp.log`
+* False proteins (own half): 139 of 6,742 (138 one-hit); shared-half false precursors 209 (reduced 134 / 212).
+  `false-proteins-seaad-82-matched-w02.log`, `single-hits-seaad-82-matched-w02.log`
+* Matched dial so far (82 / 163 runs, gain and own / shared): protein-best +15.6% / +16.8% at 0.03 / 0.08;
+  w 0.04 +10.7% / +11.6% at 0.36 / 0.58; w 0.02 +6.6% / +6.8% at 0.67 / 0.93. w 0.03 pending on both. Deck v44.
