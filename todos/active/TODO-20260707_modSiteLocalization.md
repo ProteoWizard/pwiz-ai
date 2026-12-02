@@ -625,3 +625,27 @@ sequence with candidates marked, per gap the ions cleaving there and their state
 around the placed site highlighted. Breaks down for two same-mass mods on one peptide (sets become
 "isomers with m sites in the prefix"). Not started; needs dev decision on where it lives
 (tooltip, pane, Library Match ruler overlay).
+
+### Isomer heat map pane - proposed design (2026-12-01, dev chose this over the lattice view)
+Dev built a Document Grid pivot (rows = fragment ion, columns = isomer x {Localization
+Specificity, Library Rank}) for the HRI peptide and found it useful for planning a quantitative
+experiment; the Document Grid cluster heat map is not usable (one color for non-null). Decision:
+a dedicated heat map pane, reusing `ClusteredHeatMapItem` (ZedGraph cells: X = column index,
+Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) without clustering.
+- Rows: product ions of the selected precursor, one row per distinct mass form of a cleavage
+  (label "b6", "b6+80"), ordered along the sequence (b ascending, y by cleavage position).
+- Columns: the isomers enumerated by the analyzer (needs `EnumerateIsomers` + per-isomer
+  `Produces(ion)` on `SiteDeterminingIonAnalyzer`; today it only counts), lexicographic site
+  order, the precursor's own isomer highlighted. Works for any number of mods: no sort key needed
+  beyond the tuple, and the matrix stays readable when the staircase does not exist.
+- Cell: filled iff the isomer produces the ion; color = library intensity from that isomer's
+  library spectrum looked up by LibKey (isomers need not be in the document), neutral fill when
+  no spectrum. Predicted spectra can fill the same cells later (parked C4).
+- Row header: the badge fraction (1 / filled cells); optional sort by it. Tooltip: ion, isomer,
+  intensity, rank, isomers sharing the ion.
+- Open decisions for dev: (1) columns = all enumerable isomers (capped) or only isomers present
+  in the document; (2) cell value intensity vs rank; (3) placement: View menu dockable pane
+  following the Targets selection, like Library Match.
+- Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
+  produced" (b3 is produced by all six isomers but N/A in two columns), so the pane must take
+  production from the analyzer and only the color from the library.
