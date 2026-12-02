@@ -2023,3 +2023,20 @@ split-sized only if wanted as a repeat), on mzML.
 SEA-AD data on MACS2, for reference: `.spectra.bin` caches in `E:\Users\brendanx\test\osprey-runs\sea-ad\mzml`
 (no mzML there); 82 .raw (447 GB) in `E:\Users\brendanx\test\sea-ad-raw`, outside the runner's convention (`raw\`
 beside the mzML folder, `Run-SeaAd.ps1 -InputFormat raw`); only DIA-NN .raw searches read it.
+
+### 2026-12-01 - UW8: SEA-AD 82 DIA-NN arms run on the mzML (Brendan); split-matched queued, split-sized exists
+
+* Decision (Brendan, 2026-12-01): the SEA-AD DIA-NN arms read the 82 mzML, not `.raw`. The mzML are the files
+  every SEA-AD Osprey result came through (the `.spectra.bin` caches were built from them), and raw-sourced and
+  mzML-sourced reads were made bit-identical in the raw reader work
+  (`todos/completed/2026/07/TODO-20260729_osprey_vendor_raw_reader.md`: m/z, intensity, isolation and scan fields
+  0 differing records of 161,099; retention time 1 ULP on 5.8% of records until #4500 / #4501; then byte-identical
+  `.spectra.bin` on TDP-43, SEA-AD Astral and Stellar files). `.raw` came into the DIA-NN plan from TDP-43, which has
+  no mzML.
+* So the existing UW8 split-sized arm stands as a like-for-like input: DIA-NN 2.7.0, 82 mzML, 2026-11-10,
+  `U:\data\MacCoss\Osprey\sea-ad\diann-search-82-uw8` (local `sea-ad\runs-uw8\diann270-82files`, 9 h 49 min). It
+  is not re-run. UW8 does not hold the SEA-AD raws.
+* Split-matched: queued behind the TDP-43 split-matched arm (`Start-SeaAdFollowOn.ps1`, log `seaad-followon.log`;
+  runner `Run-SeaAdDiann.ps1`). 82 mzML from `D:\test\osprey-runs\sea-ad\mzml`, the split-matched library predicted
+  for the TDP-43 arm, the TDP-43 arms' flags, 32 threads. Expected start about 21:45 on 12/01, end about 07:30 on
+  12/02; published to `U:\data\MacCoss\Osprey\sea-ad\diann-split-matched-82-uw8\`.
