@@ -2168,3 +2168,17 @@ and 7 ppm from raw.
 * Not established: which reading is closer to what DIA-NN's author intends, and whether the exception peaks help
   or hurt identification. The mzML run found 0.5% more precursors at 1% global q on these five files; that is
   one sample.
+
+### 2026-12-01 - UW8: exception peaks account for the whole MS1 difference; Osprey reads both formats identically
+
+* Count over all of file 0001 with RawFileReader (`Count-ExceptionPeaks.ps1`, `exception-peaks-file1.txt`): the 974
+  MS1 scans hold 1,754,493 centroid peaks without and 1,761,675 with reference and exception peaks; the difference
+  is 7,182, all flagged `Exception` (none `Reference`), in 863 scans. Those are exactly the numbers by which the
+  mzML-derived DIA-NN conversion exceeds the raw-derived one (7,182 peaks, 863 scans). MS2 (every 500th scan): no
+  such peaks.
+* Osprey check (Brendan): `--task SpectraCache` on file 0001 from `.raw` and from mzML with one vendor build
+  (`D:\test\osprey-runs\_bin\pr4997-merged-vendor`, v26.1.1.327), compared with
+  `ai/scripts/Osprey/Compare/Compare-SpectraCache.ps1`: `PARITY: 4,368,477,008 bytes identical (source fingerprint
+  masked)`, n_ms2 162,620, n_ms1 974 (`spectracache-parity-file1.txt`; caches in
+  `D:\test\osprey-runs\sea-ad\runs-uw8\spectracache-check\`). Osprey's result does not depend on the input format
+  for this file; the difference is specific to DIA-NN's own Thermo reader.
