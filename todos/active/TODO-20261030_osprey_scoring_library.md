@@ -2384,3 +2384,6 @@ reads both through ProteoWizard and keeps scan time in double precision, so neit
   value in double precision as its raw reader does.
 * Running: SEA-AD 82 split-matched from `.raw` (started 01:22, file 4 of 82 at 01:40; expected about 10:30),
   then split-sized from `.raw`. Nothing else is queued on UW8.
+* 2026-12-02: filed [#5098](https://github.com/ProteoWizard/pwiz/issues/5098) (Brendan's request; label `pwiz`,
+  assigned to Matt): both causes, with a request for a way to leave the MS1 exception peaks out of a conversion and
+  to reconsider full-precision `scan start time` (#4500, 1.5% of conversion time).
