@@ -1979,7 +1979,7 @@ replaces `Start-MatchedChain.ps1`, stopped 10:29 during its step 4, the compact 
 
 1. Osprey SEA-AD 82, split-matched, bonus w 0.02 (n1128d) - done 14:25, below
 2. Osprey TDP-43 163, split-matched, bonus w 0.03 (n1128d) - done 21:41, below
-3. Osprey SEA-AD 82, split-matched, bonus w 0.03 (n1128d)
+3. Osprey SEA-AD 82, split-matched, bonus w 0.03 (n1128d) - done 01:03 (2026-12-02), below
 4. Osprey TDP-43 163, split-sized, protein-compact (pre-#5070 c21d734ce7, two rounds)
 
 **For UW25 (or UW8 after its TDP-43 split-matched search, due ~21:30): DIA-NN 2.7.0 on the SEA-AD 82 mzML**, two
@@ -2259,3 +2259,28 @@ MS1 peaks.
 
 **2026-12-02 00:40: SEA-AD .raw copy to U: complete.** All 82 files are in `U:\data\MacCoss\Osprey\sea-ad\raw`
 (77 copied, 5 already present), each size-verified, 0 problems (`copy-seaad-raw-to-u.log`).
+
+**2026-12-02 01:03: SEA-AD 82 split-matched bonus w 0.03 (chain step 3 done).** 95,477 kept at true FDP 1%
+(+9.0% over the 87,607 single-peptide baseline, all-entrapment estimator; FDP at q 1% 0.72%). Halves at q 1%:
+own 0.39%, shared 0.69% (ratio 0.57). 120 false proteins (119 one-hit), 215 shared-half false precursors.
+Logs in `ai/.tmp/sessions/20261121-tdp43`: `audit-seaad-82-matched-w03-allentrap.log`,
+`audit-seaad-split-matched-bonus-w03-n1128d-auto-fdp.log`, `false-proteins-seaad-82-matched-w03.log`,
+`single-hits-seaad-82-matched-w03.log`. Deck tables carry the w 0.03 row (matched columns only).
+
+**#5089 weight, matched library, both datasets** (gain kept at true FDP 1% · own ÷ shared FDP at q 1%; false
+proteins / shared-half false precursors):
+
+| Arm | SEA-AD 82 | TDP-43 163 |
+|---|---|---|
+| protein-best | +15.6% · 0.03; 11 / 299 | +16.8% · 0.08; 17 / 239 |
+| bonus w 0.04 | +10.7% · 0.36; 88 / 241 | +11.6% · 0.58; 99 / 183 |
+| bonus w 0.03 | +9.0% · 0.57; 120 / 215 | +9.7% · 0.81; 119 / 158 |
+| bonus w 0.02 | +6.6% · 0.67; 139 / 209 | +6.8% · 0.93; 128 / 147 |
+| DIA-NN 2.7.0 | not run (reduced lib: +6.7% · 0.56; 144 / 259) | +10.5% · 0.72; 139 / 199 |
+
+Reading: gain and ratio move monotonically with w on both datasets. DIA-NN's gain sits at w 0.02 on SEA-AD
+(reduced library) and between w 0.03 and w 0.04 on TDP-43; its halves ratio on SEA-AD (reduced library, 0.56) sits
+near matched w 0.03's 0.57 and between w 0.04 and w 0.03 on TDP-43 (0.72 against 0.58 / 0.81). No single w matches DIA-NN
+on both readouts on both datasets; w 0.03 is the closest single choice on the halves ratio, and every bonus
+weight reports fewer false proteins than DIA-NN on the same dataset and library. The SEA-AD matched DIA-NN arm (UW25/UW8)
+is still needed to compare like for like on 82 runs.
