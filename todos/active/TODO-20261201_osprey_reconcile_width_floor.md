@@ -6,7 +6,7 @@
 - **Created**: 2026-12-01
 - **Status**: In Progress
 - **Module**: `osprey`
-- **PR**: (pending)
+- **PR**: [#5099](https://github.com/ProteoWizard/pwiz/pull/5099)
 
 ## Objective
 
@@ -66,7 +66,7 @@ Scripts and logs are on the developer's machine with the (unpublished) experimen
 - [x] regression.ps1 on all four datasets: only the golden comparisons fail (pass-2 differences);
       resume, HPC chain, warm, FDRBench and fragment-release legs pass
 - [ ] Refresh goldens (`regression.ps1 -CreateGolden`)
-- [ ] PR
+- [x] PR [#5099](https://github.com/ProteoWizard/pwiz/pull/5099)
 - [ ] Rust companion PR in maccoss/osprey (parity rule)
 
 ## Notes
