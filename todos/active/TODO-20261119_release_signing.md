@@ -4,8 +4,10 @@
 - **Branch**: `Skyline/work/20261119_monthly_release_signing` (worktree `C:\dev\pwiz-signing`) - Phase 1
 - **Base**: `master`
 - **Created**: 2026-11-19
-- **Status**: In progress - Phase 1 signs end to end on TCA1 (build 4286214); PR not merged yet
-- **PR**: [#5063](https://github.com/ProteoWizard/pwiz/pull/5063) (Phase 1); later phases get their own PRs
+- **Status**: In progress - Phases 1 and 2 in PR #5063, signed dry run of the monthly job green on
+  TCA1 (build 4290393); waiting on merge and the ProteoWizard/web change
+- **PR**: [#5063](https://github.com/ProteoWizard/pwiz/pull/5063) (Phases 1-2); ProteoWizard/web branch
+  `signed-monthly-releases` in `C:\dev\pwiz-web-help` (uncommitted); later phases get their own PRs
 - **Module**: `pwiz` (Phase 1-2); Osprey and Skyline phases carry `osprey` / `skyline`
 - **Backlog parent**: `todos/backlog/TODO-release_process_unification.md` ("Signing tenet" and Phase 1
   there; GitHub Releases, Zenodo and website re-pointing stay in the backlog)
@@ -37,8 +39,14 @@ signing in Visual Studio on a release machine (`SignAfterPublish.bat`, `SignMani
   thumbprint `586806A1F7B1C85AD63BC46CA599EC4142EBE84A`, expires 2027-02-28), shared by every
   product. Only MacCoss TeamCity Agent 1 (TCA1) has the KeyLocker tools and login; every signing
   config requires that agent.
-- **Signing parameters live once**: `sign.key.alias` / `sign.cert.file` move to the ProteoWizard
-  project parameters (Phase 2), so a certificate renewal is one change.
+- **Signing parameters** `sign.key.alias` / `sign.cert.file` are parameters of the signing config
+  (today only ProteoWizard_PublishMonthlyRelease). Not project parameters: a PR that changes
+  `.teamcity/ProteoWizard/project-config.xml` gets corrupted build logs (see the 2026-12-02 log), so
+  project-level settings change only in a PR that needs no TeamCity test runs.
+- **One config holds the release build logic.** A PR build of the publish config is the dry run (no
+  separate test config to drift from it).
+- **Test after building.** The signed installers go through Installer.Tests as a release check
+  (`PWIZ_INSTALLER_SIGNING_CERT`) before anything is published or pinned.
 - **Executables, not DLLs, for now.** Our own DLLs stay unsigned to keep signature counts low;
   third-party files are never signed. Each packaging step reports unsigned executables it ships.
 - **Uninstallers are signed** so uninstalling an "everyone" install does not show "Unknown
@@ -77,21 +85,37 @@ signing in Visual Studio on a release machine (`SignAfterPublish.bat`, `SignMani
 - [x] Signed dry run on `pull/5063`: build 4286214, all 6 signatures verified; the downloaded
       artifact passes `signtool verify /pa /tw`
 - [x] Installed the signed installer and checked the installed executables and uninstaller signatures
-- [ ] Merge #5063
+- [x] The z-testing slot was given back (restored to master's version) once Phase 2 made the publish
+      config's own PR builds the dry run
+- [ ] Merge #5063 (together with Phase 2)
 
 ## Phase 2 - pwiz monthly releases signed (scheduled)
 
-- [ ] Move `sign.key.alias` / `sign.cert.file` to the ProteoWizard project parameters
-- [ ] Publish job on TCA1: after choosing and pinning the bt83 build, rebuild its commit with all
-      three variants signed (Bundled, NoNetRuntime, WithVendorSdks: about 10 signatures), and publish
-      them as the publish build's artifacts; pin the publish build too
-- [ ] Release metadata points at the signed installers: `bt83-archive.json` gains where they live
-      (build config + build id), and ProteoWizard/web's download page builds the S3 URL from it instead
-      of assuming `ProteoWizard/bt83/<buildId>` (web PR). Artifacts are at
+The publish job (ProteoWizard_PublishMonthlyRelease, TCA1 only): plan (`--plan-file`, guest, changes
+nothing) -> check out the planned commit (a PR build uses its own) -> `clean.bat` + `build.ps1
+-AutomatedBuild -WithVendorSdks -SignKeyAlias -SignCertFile` -> Installer.Tests per-user as a release
+check -> release (`--release-plan`): verify the signed installers are the planned version, publish them
+(`##teamcity[publishArtifacts]`) and wait until S3 serves them, then pin + tag bt83, tag this build,
+write the metadata -> upload the metadata to S3. A commit from before signing is released unsigned with
+a warning. A keep rule keeps the default-branch publish builds (they hold the signed installers).
+
+- [x] Publish job rebuilds the planned commit with all three variants signed (10 signatures: 4
+      executables + an uninstaller and a Setup.exe per variant; Inno signs the uninstaller per compile)
+- [x] Installer.Tests: signature check of the installed executables, uninstaller and Setup.exe, and no
+      skips, when `PWIZ_INSTALLER_SIGNING_CERT` is set; extracts its Agilent/Bruker/Thermo/UIMF fixture
+      archives itself. Per-user only in the job: TCA1's agent does not run elevated.
+- [x] Release metadata points at the signed installers: archive entries gain `artifactsConfig` /
+      `artifactsBuildId`, `bt83-monthly.xml` gains `<artifacts config="...">`. Artifacts are at
       `mc-tca-01.s3.us-west-2.amazonaws.com/ProteoWizard/<buildTypeId>/<buildId>/<artifact path>`.
-- [ ] "Release the latest build now" (daily releases) signs the same way
-- [ ] Decide what the z-testing dry run becomes after Phase 2: keep it as the signing smoke test, or
-      give the slot back
+- [x] "Release the latest build now" (daily releases) signs the same way
+- [x] `/code-review high` (pwiz + web): 14 findings, all fixed except the deploy order below
+- [x] Signed dry run on `pull/5063`: build 4290393 (intact log): 10 signatures, release-check test
+      passed, installers published and served by S3, dry-run release and metadata as expected
+- [ ] ProteoWizard/web PR (`js/main.js`: reads `config` / `artifactsConfig` / `artifactsBuildId`,
+      falls back to bt83). **It must be live before the first signed release**: an old page builds
+      bt83 URLs from the archive's `buildId`, which silently serves bt83's unsigned installers
+- [ ] First real run after merge: "Release the latest build now" on master, or the next month-end.
+      The month #5063 merges in may end on a pre-signing commit, which is released unsigned.
 - [ ] Releases from before signing (the seeds, October/November) stay unsigned in the archive; note
       it on the download page or leave it
 
@@ -127,8 +151,8 @@ signing in Visual Studio on a release machine (`SignAfterPublish.bat`, `SignMani
 ## Phase 5 - wrap-up
 
 - [ ] Update the backlog TODO (Signing tenet done; what remains)
-- [ ] Certificate renewal before 2027-02-28: renew, update the project parameters and the .crt on TCA1,
-      run the dry run
+- [ ] Certificate renewal before 2027-02-28: renew, update `sign.key.alias` / `sign.cert.file` on the
+      signing config(s) and the .crt on TCA1, run a dry run
 
 ## Open questions
 
@@ -136,8 +160,8 @@ signing in Visual Studio on a release machine (`SignAfterPublish.bat`, `SignMani
   granted the same keypair would make CI signing revocable on its own. Worth it?
 - **Single signing agent**: if TCA1 is down, nothing can be signed. Acceptable, or enroll a second
   agent?
-- **Signature budget** (1000/year allocation, shared): pwiz about 10/month plus daily releases and
-  dry runs (6 each); Osprey about 3 per release; Skyline depends on Phase 4 (ClickOnce today uses about
+- **Signature budget** (1000/year allocation, shared): pwiz 10 per release (monthly, daily) and per
+  PR dry run of the publish job, while a run that plans nothing signs nothing; Osprey about 3 per release; Skyline depends on Phase 4 (ClickOnce today uses about
   650/year). Signing our DLLs later would add about 50 per pwiz release. Likely one $300 top-up.
 - **Officialness**: the backlog proposes Help > About / --version report "official" from the
   binary's signature instead of a build flag; in scope here, or stays in the backlog?
@@ -183,3 +207,22 @@ signing in Visual Studio on a release machine (`SignAfterPublish.bat`, `SignMani
   msconvert.exe, MSConvertGUI-sharp.exe, seems-sharp.exe, msdiff.exe and unins000.exe are Valid,
   signed by University of Washington and timestamped; 7za.exe NotSigned as intended. msconvert runs;
   the silent uninstall removed the folder and the uninstall entry.
+
+### 2026-12-02 - Phase 2 on the same PR
+* Kept "rebuild" over extracting bt83's installers or saving its payload: the rebuild is ~3 min on
+  TCA1, exact-binary reproduction was not a goal (`global.json` rolls forward the SDK feature band),
+  and the signed installers are tested after the build instead.
+* Release order guards the failure cases the review found: nothing is pinned or tagged until the
+  signed installers are tested and served by S3 (metadata never points at missing files; a build that
+  dies cannot leave a month released unsigned). `%system.teamcity.build.tempDir%`, not
+  `%teamcity.build.tempDir%`. Personal builds skip planning, so they never sign.
+* Installer.Tests in release-check mode hung locally: Windows PowerShell waits on an inherited stdin
+  pipe (fixed: own stdin, closed), and a PSModulePath inherited from PowerShell 7 broke
+  Get-AuthenticodeSignature (fixed: removed for the child).
+* Build logs of PR builds 4290192 and 4290257 were "corrupted": the log index (`buildLog.msg5.i1`)
+  held two writers' records, the second restarting at offset 0 into the first's messages. Both builds
+  ran on a branch that changed `project-config.xml` (project-level signing parameters); the same
+  no-release run without that change (4290363) had an intact log. The parameters moved into the
+  publish config.
+* Build 4290393: the full signed dry run, intact log, 10 signatures, test passed in 18 s, ~3 min from
+  plan to metadata.
