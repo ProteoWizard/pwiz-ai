@@ -2256,3 +2256,6 @@ MS1 peaks.
 * Counts and gains of several percent are far above that. Set-level comparisons between DIA-NN arms (which
   precursors, "identical kept sets") are meaningful only between arms read the same way.
 * The SEA-AD 82 arms will be run from `.raw` to match MACS2's controls (queued behind the thread test).
+
+**2026-12-02 00:40: SEA-AD .raw copy to U: complete.** All 82 files are in `U:\data\MacCoss\Osprey\sea-ad\raw`
+(77 copied, 5 already present), each size-verified, 0 problems (`copy-seaad-raw-to-u.log`).
