@@ -2370,3 +2370,17 @@ reads both through ProteoWizard and keeps scan time in double precision, so neit
 * Open, for the developers: whether ProteoWizard should go on returning exception peaks in vendor-centroided MS1
   (Skyline's MS1 extraction sees them too), and whether to tell DIA-NN's author that his mzML reader holds scan
   time in single precision. Nothing was filed.
+
+### 2026-12-02 - UW8: correction on the scan-time text; state at 01:50
+
+* **Correction to point 1 of the account above.** #4500 (full double precision in cvParam text) was closed
+  without merging; only #4501 (the wrapper's retention time round trip) merged. The C# ProteoWizard reproduces
+  the C++ number formatting (`pwiz/data/common/PwizFloat.cs`), so a current msconvert most likely still writes
+  `scan start time` with 12 fractional digits and the scan-time difference would remain for DIA-NN. Not tested:
+  the msconvert builds in the pwiz checkout on UW8 have no vendor reader ("Thermo .raw reading requires the
+  vendor SDK"), and a vendor build was not made during the DIA-NN searches.
+* What would remove the scan-time difference for DIA-NN: `scan start time` written with enough digits to
+  round-trip a double (9 significant digits suffice for the 32-bit float DIA-NN keeps), or DIA-NN reading the
+  value in double precision as its raw reader does.
+* Running: SEA-AD 82 split-matched from `.raw` (started 01:22, file 4 of 82 at 01:40; expected about 10:30),
+  then split-sized from `.raw`. Nothing else is queued on UW8.
