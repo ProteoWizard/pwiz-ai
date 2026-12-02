@@ -2217,3 +2217,42 @@ inference from their shape; Thermo's definition of the flag was not looked up.
 2. Thread count: the five raws at 16 threads against the 32-thread run.
 3. SEA-AD 82 split-matched from `.raw`, then split-sized from `.raw`, once the 82 raws are local (33 on the share
    at 23:38).
+
+### 2026-12-02 - UW8: the exception peaks are not the whole story; DIA-NN's two readers also differ in RT and window precision, and that alone moves 1.4% of the list
+
+**Causal test, hypothesis refuted.** The five files with `--no-ms1` (DIA-NN logs "MS1 information will be
+ignored"), same library, flags and 32 threads: mzML 78,055 precursors at 1% global q, `.raw` 78,234, shared
+77,127 (98.8% of the mzML set); RT differs in 80,763 of 432,534 shared rows (`compare-noms1.txt`; runs
+`runs-uw8\diann-single-peptide-5-noms1-uw8` 25.1 min, `...-5-raw-noms1-uw8` 23.3 min). If the MS1 exception
+peaks were the only input difference, these two reports would be identical. With MS1 in use the overlap was 97.4%.
+
+**The other differences are in the per-scan metadata** (`dia_directory_fields.py`, `dia-directory-fields-file1.txt`:
+every field of the 163,594 scan directory entries of the two `diann --convert` outputs of file 0001):
+* **Retention time differs in every scan** (all but one of 163,594), by up to 2.9e-6 min (0.17 ms), median
+  2.0e-7 min. Scan 3: the raw file holds 0.001385516666666667 min (0.083131 s; RawFileReader), the mzML text holds
+  `0.001385516667`, DIA-NN from `.raw` has 0.001385516666666667 and DIA-NN from mzML has 0.001385516719892621,
+  which is that value rounded to a 32-bit float. DIA-NN's mzML reader carries scan time in single precision.
+* **Isolation window bounds differ in every MS2 scan** by about 3e-9 m/z: 418.440079951744 from mzML against
+  418.44007995 from `.raw`. The mzML writes the half-width as `1.500650048256`, the 32-bit float nearest 1.50065,
+  where the raw header gives 419.9407 and a 3.0013 width.
+* Peak counts and first-peak indices: the MS1 exception peaks already described. MS2 peaks: identical.
+
+Neither metadata difference has any physical size (a sixth of a millisecond; three parts in 10^12), yet with
+MS1 out of the picture the two inputs give precursor lists that disagree on 1.2-1.4% of entries. So most of the
+mzML-against-raw disagreement is DIA-NN amplifying tiny input differences, not information in the exception
+peaks. On the first comparison the disagreeing precursors sat at the threshold (own global q about 0.75%, about
+1.4% in the other report; 12-13 of the best half of either list missing from the other) and the entrapment share
+was the same (0.410% and 0.401% of the list; `format-effect-5files.txt`).
+
+**Exception peaks in other files** (`exception-peaks-other-files.txt`): SEA-AD 0002-0005 hold 8,224, 6,829,
+7,131 and 7,773 (0.38-0.46% of MS1 peaks), none in sampled MS2. The first TDP-43 raw holds 20,947, 2.0% of its
+MS1 peaks.
+
+**What this means for the comparisons**
+* DIA-NN is bit-reproducible only on bit-identical input. Any change of reader path (mzML or `.raw`), and
+  plausibly anything else that perturbs its arithmetic, re-draws roughly 1-3% of the precursor list at 1% on
+  five files while moving the count by 0.2-0.5%. A thread-count test (16 against 32, `.raw`) is running to
+  measure a second perturbation.
+* Counts and gains of several percent are far above that. Set-level comparisons between DIA-NN arms (which
+  precursors, "identical kept sets") are meaningful only between arms read the same way.
+* The SEA-AD 82 arms will be run from `.raw` to match MACS2's controls (queued behind the thread test).
