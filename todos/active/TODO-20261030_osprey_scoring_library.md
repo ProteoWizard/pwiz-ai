@@ -2021,8 +2021,9 @@ withdrawn: the UW8 mzML arm (`U:\data\MacCoss\Osprey\sea-ad\diann-search-82-uw8`
 split-sized only if wanted as a repeat), on mzML.
 
 SEA-AD data on MACS2, for reference: `.spectra.bin` caches in `E:\Users\brendanx\test\osprey-runs\sea-ad\mzml`
-(no mzML there); 82 .raw (447 GB) in `E:\Users\brendanx\test\sea-ad-raw`, outside the runner's convention (`raw\`
-beside the mzML folder, `Run-SeaAd.ps1 -InputFormat raw`); only DIA-NN .raw searches read it.
+(no mzML there); 82 .raw (447 GB) in `E:\Users\brendanx\test\osprey-runs\sea-ad\raw`, the runner's convention
+(`raw\` beside the mzML folder, `Run-SeaAd.ps1 -InputFormat raw`). Renamed 2026-12-01 from
+`E:\Users\brendanx\test\sea-ad-raw`; the chain scripts in `ai/.tmp/sessions/20261121-tdp43` were updated.
 
 ### 2026-12-01 - UW8: SEA-AD 82 DIA-NN arms run on the mzML (Brendan); split-matched queued, split-sized exists
 
