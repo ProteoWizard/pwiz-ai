@@ -2430,3 +2430,15 @@ protein-best (shared-half precursors, before → after, matched library): protei
 (163); bonus w 0.03 215 → 149 and 158 → 76; DIA-NN (163) 199 → 109. With protein q applied, protein-best's
 remaining cost against the other designs is two to three times the false peptides on real proteins. Deck v64 adds
 slide `protq` (after the proteins chart) with this and the one-peptide protein table above.
+
+**2026-12-02: #5089 user-facing control decided.** `--protein-boost` stays `best | bonus | off`. The bonus weight
+leaves the command line's view as a literal number: a bounded dial, 1-10, mapped linearly to weight = 0.005 x dial
+(0.005-0.05), default 6 (w 0.03, the closest to DIA-NN's own / shared balance). Measured points fall on whole dial
+values: 4 = w 0.02, 6 = w 0.03, 8 = w 0.04. `OSPREY_PROTEIN_BONUS_WEIGHT` stays as the developer override; the
+.blib records both the dial and the weight it resolved to. Help text explains the range: higher reports more
+peptides from proteins with other evidence and moves more of the errors onto real proteins. Reason: the weight is
+an implementation detail of w x ln(1 + siblings); an unbounded number promoted a developer variable to a user
+control without safeguards, while a bounded dial keeps users inside the measured range and leaves the mapping free
+to change. Before the range ships, its ends are measured: `Start-DialEndsChain.ps1` (log `chain-dial-ends.log`)
+runs SEA-AD 82 split-matched w 0.05 (dial 10), then w 0.005 (dial 1), after the standard-library compact run. If
+w 0.05 collapses the own half as protein-best does, the top of the range comes down before anyone depends on it.
