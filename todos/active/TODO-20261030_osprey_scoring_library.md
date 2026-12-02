@@ -2102,3 +2102,16 @@ Published to `U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-split-matched-163-uw8
 
 UW8's three TDP-43 DIA-NN arms are complete: single-peptide 18 h 06 min, random-protein 19 h 13 min, split-matched
 19 h 00 min. Next on UW8, started 21:52: the five-file mzML format check, then SEA-AD 82 split-matched on mzML.
+
+**2026-12-01 21:51: DIA-NN 2.7.0, TDP-43 163 split-matched (UW8, .raw)**, `U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-split-matched-163-uw8`:
+
+* 67,736 kept at true FDP 1% over all entrapment (+10.5% over DIA-NN single-peptide 61,319); the reduced arm is
+  67,824 (+10.6%). FDP at reported q 1%: 1.00% (reduced 1.02%).
+  `ai/.tmp/sessions/20261121-tdp43/audit-tdp43-163-matched-diann-allentrap.log`
+* Halves at q 1%: shared 0.88%, own 0.63% (own / shared 0.72; reduced 0.91% / 0.63%, 0.69).
+  `audit-tdp43-163-matched-diann-halves.log`
+* False proteins (own half): 139 of 6,742 (135 one-hit); shared-half false precursors 199 (reduced 141 / 207).
+  `false-proteins-tdp43-163-matched-diann.log`
+* DIA-NN's gain and halves balance do not depend on the own half's protein sizes at 163 runs. On the matched
+  library at 163 runs DIA-NN (+10.5%, 0.72) sits between bonus w 0.03 (+9.7%, 0.81) and w 0.04 (+11.6%, 0.58).
+  Deck v54: frontier, halves, proteins and halves chart filled.
