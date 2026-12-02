@@ -77,11 +77,12 @@ uploaded last, as a deliberate act.
 Follow "Skyline-daily (beta)" in `ai/docs/release-guide.md`, which still describes this line
 (ClickOnce, ZIP, MSI, `Skyline-release-daily` Docker config). What differs this time:
 
-- [ ] PR to `Skyline/skyline_26_1_1` changing `InstallUrl` to
+- [x] PR to `Skyline/skyline_26_1_1` changing `InstallUrl` to
       `https://skyline.ms/software/Skyline-daily-net10/` in all three places it lives:
       `pwiz_tools/Skyline/app.config`, `Properties/Settings.settings` and
       `Properties/Settings.Designer.cs` (the `DefaultSettingValue`). `ProductName` stays.
-- [ ] `UpgradeToInstallerFunctionalTest` and the other `Upgrade*FunctionalTest` pass
+      PR #5097, branch `Skyline/work/20261201_bridge_install_url` (2026-12-01, UW6)
+- [x] `UpgradeToInstallerFunctionalTest` and the other `Upgrade*FunctionalTest` pass
 - [ ] The branch has 4 commits since `Skyline-daily-26.1.1.309` (#5010, #5017, #5026, #5014) that
       ride along; release notes cover the user-visible ones
 - [ ] Release notes: say that this release prepares Skyline-daily to move to the new installer,
@@ -190,3 +191,12 @@ The installer test did a silent per-user install, ran `SkylineCmd --version`, an
 * Found the three gaps: the install URL needs a login, no official build kind, no signing on the
   machine. KeyLocker set up and a test signature verified.
 * Agreed the contract above and the bridge release on UW6.
+
+### 2026-12-01 - Bridge release started (UW6)
+* Confirmed `https://skyline.ms/software/` serves the same T: folder as ClickOnce
+  (`Skyline-daily13-64/Skyline-daily.application` 200 on skyline.ms and skyline.gs) and
+  `Skyline-daily-net10/Skyline-daily.json` is 404 now. Git Bash `curl` fails TLS here
+  (exit 60); `pwsh Invoke-WebRequest` works.
+* Opened PR #5097 (`InstallUrl` change on `Skyline/skyline_26_1_1`); the 4 `Upgrade*`
+  functional tests pass. Release notes draft in
+  `ai/.tmp/sessions/20261201-bridge/release-notes-26.1.1.DDD.md` (local to UW6).
