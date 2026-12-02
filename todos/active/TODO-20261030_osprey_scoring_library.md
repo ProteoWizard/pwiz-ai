@@ -1982,8 +1982,10 @@ replaces `Start-MatchedChain.ps1`, stopped 10:29 during its step 4, the compact 
 3. Osprey SEA-AD 82, split-matched, bonus w 0.03 (n1128d)
 4. Osprey TDP-43 163, split-sized, protein-compact (pre-#5070 c21d734ce7, two rounds)
 
-**For UW25 (or UW8 after its TDP-43 split-matched search, due ~21:30): DIA-NN 2.7.0 on the SEA-AD 82 .raw**, two
-arms, formerly MACS2 chain steps 6-7:
+**For UW25 (or UW8 after its TDP-43 split-matched search, due ~21:30): DIA-NN 2.7.0 on the SEA-AD 82 mzML**, two
+arms, formerly MACS2 chain steps 6-7. Input is mzML, not .raw (corrected 2026-12-01, see below): UW8 already
+holds the 82 files in `D:\test\osprey-runs\sea-ad\mzml` (its earlier split search, `diann-search-82-uw8`, used
+them); the source copy is `U:\data\MacCoss\Osprey\sea-ad\mzml` (mzML and `.spectra.bin`, 82 each).
 
 * `split-matched` and `split-sized`, FASTAs in `U:\data\MacCoss\Osprey\lib-variants-20261129\target+decoy+entrapment-20260817-<variant>\target_entrapment_peptides.fasta`
   (`M:\home\brendanx\...` on UW8 / UW25). Same library as TDP-43, so UW8's predicted `.speclib` for each variant
@@ -2009,3 +2011,15 @@ matched w 0.03, started 14:25):
   `false-proteins-seaad-82-matched-w02.log`, `single-hits-seaad-82-matched-w02.log`
 * Matched dial so far (82 / 163 runs, gain and own / shared): protein-best +15.6% / +16.8% at 0.03 / 0.08;
   w 0.04 +10.7% / +11.6% at 0.36 / 0.58; w 0.02 +6.6% / +6.8% at 0.67 / 0.93. w 0.03 pending on both. Deck v44.
+
+**2026-12-01: DIA-NN input format is not a confound; mzML is the input for UW8 / UW25.** The SEA-AD mzML were
+converted from the vendor .raw, and Osprey's `.spectra.bin` caches were built from those mzML, so all three
+formats carry the same spectra. Any doubt about mzML would apply equally to every Osprey number in this TODO.
+The 2026-11-27 note's "mzML input confound" and the plan to replace the UW8 mzML split arm with a .raw search are
+withdrawn: the UW8 mzML arm (`U:\data\MacCoss\Osprey\sea-ad\diann-search-82-uw8`) stands as the DIA-NN split-sized
+82-run result, and no SEA-AD DIA-NN search needs .raw. Remaining SEA-AD DIA-NN work is the split-matched arm (and
+split-sized only if wanted as a repeat), on mzML.
+
+SEA-AD data on MACS2, for reference: `.spectra.bin` caches in `E:\Users\brendanx\test\osprey-runs\sea-ad\mzml`
+(no mzML there); 82 .raw (447 GB) in `E:\Users\brendanx\test\sea-ad-raw`, outside the runner's convention (`raw\`
+beside the mzML folder, `Run-SeaAd.ps1 -InputFormat raw`); only DIA-NN .raw searches read it.
