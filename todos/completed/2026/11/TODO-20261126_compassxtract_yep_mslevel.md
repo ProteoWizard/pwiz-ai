@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261126_compassxtract_yep_mslevel`
 - **Base**: `master` (stacked on #5076 until it merged as 7e2e1f0495 on 2026-11-26)
 - **Created**: 2026-11-26
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: [#5079](https://github.com/ProteoWizard/pwiz/issues/5079)
 - **Module**: `pwiz`
-- **PR**: [#5081](https://github.com/ProteoWizard/pwiz/pull/5081)
+- **PR**: [#5081](https://github.com/ProteoWizard/pwiz/pull/5081) (merged 2026-12-02)
 
 ## Objective
 
@@ -47,3 +47,12 @@ The FID fixture (`100 fmol BSA`) is MS1 only, so it cannot show the bug.
 ### 2026-11-26 - Session Start
 
 Branched from #5076 (it will reach master first). Test written and seen failing, then the fix.
+
+### 2026-12-02 - Merged
+
+PR #5081 merged as commit 7f4483ff8d. YEP and FID vendor centroiding now follows each spectrum's
+own ms level, with each source deciding where it knows the level, as the other vendor readers
+do. A `/code-review high` pass before merge corrected the `IBrukerData.FillSpectrum` doc (TDF /
+TSF / BAF test the index level, CompassXtract the level it reads) and extended the test to check
+the centroid term as well as the point count; 6 findings were dropped (pre-existing or cpp
+parity). Merged without Matt's review, at the developer's call. No follow-up issues.
