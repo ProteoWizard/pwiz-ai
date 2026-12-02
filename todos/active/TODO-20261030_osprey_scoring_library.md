@@ -2284,3 +2284,28 @@ near matched w 0.03's 0.57 and between w 0.04 and w 0.03 on TDP-43 (0.72 against
 on both readouts on both datasets; w 0.03 is the closest single choice on the halves ratio, and every bonus
 weight reports fewer false proteins than DIA-NN on the same dataset and library. The SEA-AD matched DIA-NN arm (UW25/UW8)
 is still needed to compare like for like on 82 runs.
+
+### 2026-12-02 - UW8: decomposition on file 0001: single-precision scan time alone redraws 4.3% of DIA-NN's list
+
+Five single-file searches of DIA-NN's own `.dia` conversions of file 0001, identical except as stated, 16 threads,
+single-peptide library, the arms' flags (`Run-DiaDecomp.ps1`, `make_dia_variants.py`, log `dia-decomp.log`,
+table `dia-decomp-summary.txt`; reports in `D:\test\osprey-runs\sea-ad\runs-uw8\dia-convert-check\decomp\`).
+Precursors at run q 1%:
+
+| Variant, against the raw-derived baseline | Precursors | In the baseline's list | Baseline list kept |
+|---|---|---|---|
+| baseline: raw-derived `.dia` | 60,835 | | |
+| the same file searched again | 60,835 | 60,835 | 100% (every value identical) |
+| only the isolation window bounds from mzML (about 3e-9 m/z) | 60,835 | 60,835 | 100% (every value identical) |
+| only the scan times from mzML (32-bit float, at most 2.9e-6 min off) | 60,295 | 58,225 | 95.71% |
+| the mzML-derived `.dia` (scan times, window bounds, MS1 exception peaks) | 60,575 | 59,122 | 97.18% |
+
+* The window-bound difference has no effect at all.
+* The scan-time rounding in DIA-NN's mzML reader, by itself, changes the count by 0.9% and replaces 4.3% of
+  the list. That is more than the full mzML difference does, so the size of the change does not track the size of
+  the input difference: the mzML result is not "raw plus the effect of the exception peaks".
+* Thread count: this 16-thread baseline gives the same first-pass numbers for file 0001 as the 32-thread `.raw`
+  search (RT window 1.05135, 60,835 IDs). The five-file 16-thread run in the night chain is the full check.
+* In flight: the same file with every scan time moved by one unit in the last place of a double
+  (`Run-DiaUlp.ps1`), the smallest perturbation there is. If that also redraws a few percent of the list, the
+  list has a numerical noise floor of that size whatever the input difference.
