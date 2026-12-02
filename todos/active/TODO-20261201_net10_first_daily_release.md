@@ -1,0 +1,192 @@
+# First .NET 10 Skyline-daily release (26.1.2) and the ClickOnce bridge release (26.1.1)
+
+## Branch Information
+- **Branch**: (pending) `Skyline/work/20261201_net10_release_build` off `master` for the build
+  changes; the bridge change is a PR to `Skyline/skyline_26_1_1`
+- **Base**: `master` (.NET 10 release) and `Skyline/skyline_26_1_1` (bridge release)
+- **Created**: 2026-12-01
+- **Status**: In Progress - release machine set up, trial build passes; build changes and the
+  bridge release not started
+- **GitHub Issue**: (none)
+- **Module**: `skyline`
+- **PR**: (pending)
+- **Related**: `TODO-20261119_release_signing.md` (TeamCity signing, PR #5063),
+  `TODO-20260903_Net10Installer.md` (the Inno installer),
+  `completed/2026/10/TODO-20261005_ClickOnce_Inno_Handoff.md` (the handoff code in 26.1.1)
+
+## Objective
+
+Ship the first Skyline-daily built from `master` (.NET 10, version 26.1.2.DDD) with the Inno
+Setup installer, signed and labeled as an official build, and move the existing ClickOnce
+Skyline-daily users (26.1.1.x, .NET Framework 4.7.2) to it automatically.
+
+Two machines, two releases:
+
+| Machine | Release | Line | Folder |
+|---|---|---|---|
+| BRENDANX-UW6 (the 4.7.2 release machine; made 26.1.1.309) | **Bridge**: ClickOnce Skyline-daily 26.1.1.DDD | `Skyline/skyline_26_1_1` | its existing `daily` folder |
+| The new release machine (this TODO was written there) | **First .NET 10**: Skyline-daily 26.1.2.DDD | `master` | `C:\proj\daily` (new clone of master) |
+
+What is learned here goes to Matt for automating Skyline releases on TeamCity (TCA1), which
+`TODO-20261119_release_signing.md` Phase 4 describes.
+
+## The contract between the two releases
+
+Both products read the same small update manifest and must agree on where it is. Everything in
+this section is the interface; neither side may change it without the other.
+
+| Item | Value |
+|---|---|
+| `InstallUrl` (application setting, both lines) | `https://skyline.ms/software/Skyline-daily-net10/` |
+| Folder on the web server | `T:\www\site\skyline.ms\html\software\Skyline-daily-net10\` (anonymous, like `Skyline-daily13-64`) |
+| `ProductName` (application setting, both lines) | `Skyline-daily` (unchanged) |
+| Update manifest | `Skyline-daily.json`, content `{ "version": "26.1.2.DDD" }` |
+| Installer | `Skyline-daily-Setup-<version>.exe` (the variant that bundles the .NET 10 runtime) |
+| File names | written by `pwiz_tools/Skyline/Executables/Installer/build.ps1` on master; uploaded unrenamed |
+
+**Why the URL changes.** 26.1.1.309 and master both have `InstallUrl` =
+`https://skyline.ms/_webdav/home/software/Skyline/daily/@files/`. Every anonymous request under
+that folder returns 401 (checked 2026-12-01), and both update checks fetch the manifest without
+credentials. LabKey permissions are per container, so making it readable would open all of
+`/home/software/Skyline/daily` to Site: Guests, which Brendan does not want. ClickOnce has
+always been served from an unadvertised anonymous folder (`Skyline-daily13-64`); the Inno
+installer gets the same arrangement.
+
+**Why a bridge release is needed.** `InstallUrl` is application-scoped: compiled into the
+assembly and shipped in `Skyline-daily.exe.config` inside the ClickOnce deployment. Nothing a
+user or the server can set overrides it, so 26.1.1.309 can never read the manifest and stays on
+ClickOnce. A ClickOnce release with the new URL reaches those users as an ordinary ClickOnce
+update, and that build then finds the manifest.
+
+**What the bridge build does** (already in 26.1.1.309, `UpgradeManager.cs`, from PR #4773):
+at each update check it downloads `<InstallUrl>/Skyline-daily.json` first. If it names a
+version newer than itself, the usual upgrade dialog offers it; on accept it downloads
+`Skyline-daily-Setup-<version>.exe` to %TEMP%, records the handoff (`InstallerHandoff.Record`:
+the ClickOnce uninstall command and `HKCU\Software\MacCossLabUW\ImportSettingsFrom`), runs the
+installer with `/SILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /LAUNCH` and exits. If the
+manifest is missing or unreadable, the ClickOnce update runs as before, with no message.
+
+**The manifest is the switch.** The bridge release can be published before the folder holds a
+manifest: its check gets a 404 and ClickOnce carries on. Migration of every ClickOnce
+Skyline-daily user starts when `Skyline-daily.json` is uploaded to the folder, and not before.
+So the order is: bridge release out, .NET 10 installer tested from the folder by hand, manifest
+uploaded last, as a deliberate act.
+
+## Bridge release: Skyline-daily 26.1.1.DDD from `Skyline/skyline_26_1_1` (UW6)
+
+Follow "Skyline-daily (beta)" in `ai/docs/release-guide.md`, which still describes this line
+(ClickOnce, ZIP, MSI, `Skyline-release-daily` Docker config). What differs this time:
+
+- [ ] PR to `Skyline/skyline_26_1_1` changing `InstallUrl` to
+      `https://skyline.ms/software/Skyline-daily-net10/` in all three places it lives:
+      `pwiz_tools/Skyline/app.config`, `Properties/Settings.settings` and
+      `Properties/Settings.Designer.cs` (the `DefaultSettingValue`). `ProductName` stays.
+- [ ] `UpgradeToInstallerFunctionalTest` and the other `Upgrade*FunctionalTest` pass
+- [ ] The branch has 4 commits since `Skyline-daily-26.1.1.309` (#5010, #5017, #5026, #5014) that
+      ride along; release notes cover the user-visible ones
+- [ ] Release notes: say that this release prepares Skyline-daily to move to the new installer,
+      with the bold "Please update to this release." paragraph and matching subject line
+- [ ] Before publishing, with the built ClickOnce bits: confirm the check falls through quietly
+      when the folder has no manifest (404), which is the state it will ship into
+- [ ] End to end, before the real manifest goes up: point a test copy at a test folder holding a
+      manifest and a 26.1.2 installer from the new machine, accept the upgrade, and confirm the
+      silent `/LAUNCH` install, the settings import and the removal of the ClickOnce copy. The
+      silent run was left unrepeated when #4773 merged (see its TODO)
+- [ ] Publish, tag `Skyline-daily-26.1.1.DDD`, announce, Docker as the guide says
+
+## First .NET 10 release: Skyline-daily 26.1.2.DDD from `master` (new machine)
+
+### Machine setup - done 2026-12-01
+
+- `C:\proj\daily`: clone of `master`, submodules initialized, `b.bat` / `bs.bat` / `bo.bat` copied
+  from `C:\proj\pwiz` (they carry the vendor license acknowledgment)
+- .NET SDK 10.0.404 installed standalone (`winget install Microsoft.DotNet.SDK.10`). A Visual
+  Studio update on 2026-11-30 had removed the 10.0.401 SDK it owned and left only 11.0.100,
+  which does not satisfy `global.json` (`10.0.100`, `latestFeature` does not cross a major
+  version). A standalone SDK is not removed by Visual Studio updates.
+- Inno Setup: fetched by the installer build (`scripts/installer/Ensure-InnoSetup.ps1`)
+- Drives: T: (web server, `T:\www\site\skyline.ms\html\software`) and M: mapped
+- Signing: DigiCert ONE Clients 1.9.0, from which **SMCTL** and the **KSP library** were
+  installed (not the PKCS11 or JCE libraries; signtool needs the KSP). Signing in to the app
+  with "Standard authentication, https://one.digicert.com" created an API key and client
+  certificate and set the user variables `SM_HOST` (`https://clientauth.one.digicert.com`) and
+  `SM_CLIENT_CERT_FILE`; the secrets are in the OS credential store. No manual
+  `smctl credentials save` was needed. Public certificate downloaded with
+  `smctl certificate download --keypair-alias=key_637015839 -f=der` to
+  `C:\KeyLocker\University of Washington (MacCoss Lab).crt` (thumbprint
+  `586806A1F7B1C85AD63BC46CA599EC4142EBE84A`, expires 2027-02-28).
+- Verified: `smctl healthcheck` reports "Can sign: Yes"; a scratch copy of `SkylineCmd.exe`
+  signed with signtool through the "DigiCert Signing Manager KSP" in 2.5 s and passes
+  `signtool verify /pa /tw`. A process started before the `SM_*` variables were set cannot sign.
+
+### Trial build - passed 2026-12-01 (unsigned, at `41da3b3dee`, 26.1.2.334)
+
+`bs.bat Release`, then `Executables/Installer/build.ps1`, then `Test-Installer.ps1`: about 3
+minutes, 0 warnings. Outputs in `C:\proj\daily\pwiz_tools\Skyline\bin\installer\`:
+`Skyline-daily-Setup-26.1.2.334.exe` (110 MB), `Skyline-daily-NoNetRuntime-Setup-26.1.2.334.exe`
+(53 MB), `Skyline-daily-26.1.2.334.zip` (87 MB), `Skyline-daily.json`, `Skyline-daily.html`.
+The installer test did a silent per-user install, ran `SkylineCmd --version`, and uninstalled.
+
+### Build changes needed on master (one PR)
+
+- [ ] **Official build kind.** `SkylineVersion.targets` stamps only "(developer build)" or
+      "(automated build)"; the trial `SkylineCmd --version` printed
+      `Skyline (64-bit : developer build) 26.1.2.334 (41da3b3dee)`. Add an official switch that
+      drops the suffix, through `build.bat` and the installer `build.ps1`.
+- [ ] **Signing in the Skyline installer build**, on the pattern of the pwiz installer in PR
+      #5063: sign Skyline's own executables in the staging folder before the zip and ISCC, have
+      Inno sign the uninstaller and each Setup.exe, report unsigned executables left in the
+      payload. Carry an identical copy of `scripts/misc/Sign-WithKeyLocker.ps1` so this PR and
+      #5063 merge in either order.
+- [ ] **`InstallUrl`** on master to the contract value (same three files as the bridge)
+- [ ] Signed, official build on the new machine; `Test-Installer.ps1`; signatures verified on the
+      installed executables and the uninstaller
+
+### Release steps (to become the "Skyline-daily (beta)" section of the release guide)
+
+- [ ] Version comes from the HEAD commit date; there is no bump commit on master
+- [ ] Release notes: 353 commits on master since `Skyline-daily-26.1.1.279` (the merge base
+      with the 4.7.2 branch), less what 26.1.1.309 and the bridge release already announced
+- [ ] Create `T:\www\site\skyline.ms\html\software\Skyline-daily-net10\`; confirm the web server
+      serves `.json` and `.exe` from it anonymously
+- [ ] Upload the installer(s), zip and download page; install from the folder by hand
+- [ ] Manual tests: fresh "for me" and "for everyone" installs, install over a ClickOnce
+      Skyline-daily (settings and tools carried over), Koina, Osprey download (the last
+      `Osprey Windows .NET` build on master failed at `41da3b3dee`; master dailies take the last
+      successful one), upgrade through Help > Check for Updates from an older 26.1.2 install
+- [ ] Wiki pages `install-disconnected-64` / `install-administrator-64` in
+      `/home/software/Skyline/daily`: rewrite for one Setup.exe plus the portable zip
+- [ ] Tag `Skyline-daily-26.1.2.DDD`
+- [ ] Docker: **Publish Docker image (Skyline-daily)**, the master config; the master container
+      build was green at `41da3b3dee`
+- [ ] AI Connector: the committed ZIP is 26.1.2.324 and matches `EXPECTED_ZIP_VERSION`; no
+      connector source has changed since. A master-built ZIP needs .NET 10, so publish it to the
+      Tool Store only once Skyline-daily users are on 26.1.2
+- [ ] Announce (skyline.ms, MailChimp) with a download link
+- [ ] Upload `Skyline-daily.json` last: this starts the automatic migration of bridge users
+- [ ] Rewrite the daily section of `ai/docs/release-guide.md` and `/pw-release` for master
+
+## Decisions (Brendan, 2026-12-01)
+
+- Anonymous install folder `https://skyline.ms/software/Skyline-daily-net10/`; the daily
+  `@files` folder stays closed to guests
+- First .NET 10 release is made from the new machine, signed locally with KeyLocker; TeamCity
+  automation follows from what is learned
+- Not waiting for PR #5063; it gets a review so it can merge soon
+- The bridge release is made on UW6
+
+## Open questions
+
+- Whether the manifest goes up the same day as the first 26.1.2 release (everyone migrates at
+  once) or after a period of email-only adoption
+- Whether the bridge build should check the downloaded installer's signature before running it
+- Signature budget: how many files a Skyline release signs, against the shared 1000 a year
+
+## Progress Log
+
+### 2026-12-01 - Session start (new release machine)
+* Cloned master to `C:\proj\daily`; found and fixed the missing .NET 10 SDK; trial unsigned
+  build, installer and installer test passed.
+* Found the three gaps: the install URL needs a login, no official build kind, no signing on the
+  machine. KeyLocker set up and a test signature verified.
+* Agreed the contract above and the bridge release on UW6.
