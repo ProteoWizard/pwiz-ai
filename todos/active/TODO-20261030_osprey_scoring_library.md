@@ -2449,3 +2449,25 @@ q 1%: 95,443 reported, estimated FDP 1.38%; 92,594 kept at FDP 1% (q 0.5%: 88,48
 figure on 82 runs was 1.51% with an older build, so the over-bound result is not a build artifact. On the split
 library the same binary gives 0.50% (own-protein entrapment), 1.25% (entrapment inside real proteins), 1.16% all.
 Deck slide 5 (compact) now cites the same-binary number. Scores parquet trimmed (153.9 GB).
+
+### 2026-12-02 - UW8: DIA-NN 2.7.0 SEA-AD 82 from .raw, split-matched: done, 10 h 56 min; split-sized started
+
+82 raws from local disk (`D:\test\osprey-runs\sea-ad\raw-diann`, copied from the share and matched by size and
+time), the split-matched library predicted for the TDP-43 arm, the TDP-43 arms' flags, 32 threads. Start
+2026-12-02 01:22:22, end 12:18:45: **656.38 min**. First pass 7 h 35 min (to 08:57), second pass and reports 3 h
+22 min. The first 17 minutes shared the machine with two single-file test searches, so the wall time is not a clean
+timing. DIA-NN's own count: 99,341 target precursors at 1% global q (first pass 99,441). 64 load samples in
+`load.log`. Not audited here.
+
+Published to `U:\data\MacCoss\Osprey\sea-ad\diann-split-matched-82-raw-uw8\` (verified on the share):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `report.parquet` | 726,276,867 | `EF88FC9312970A7E5C8D7124C2FF4554F23466CBF4185531F36AB3D3386C34E6` |
+| `report-first-pass.parquet` | 503,156,412 | `46340F31BEA00AB31D4F7D3F023636216CF2FCAA3516084B925DC75C84FB33E4` |
+| `command.txt` | 8,747 | `38E30DFFAF4986EF8E0AE3EDA0166B5EADBE0FFC399A19CBC6974E131D386AEC` |
+| `search.log` | 187,951 | `E4C76408B8FC1602E61E2489E09AE98B6EE52EF512940B4A7E801DADC83AF112` |
+
+Split-sized from `.raw` started 12:19 (library files copied and checked against `SHA256SUMS.tsv`, then predicted,
+then the search); expected about 23:15, published to `...\sea-ad\diann-split-sized-82-raw-uw8\`. It replaces the
+11/10 mzML arm for any comparison with the `.raw` controls.
