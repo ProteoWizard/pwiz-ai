@@ -81,7 +81,8 @@ Follow "Skyline-daily (beta)" in `ai/docs/release-guide.md`, which still describ
       `https://skyline.ms/software/Skyline-daily-net10/` in all three places it lives:
       `pwiz_tools/Skyline/app.config`, `Properties/Settings.settings` and
       `Properties/Settings.Designer.cs` (the `DefaultSettingValue`). `ProductName` stays.
-      PR #5097, branch `Skyline/work/20261201_bridge_install_url` (2026-12-01, UW6)
+      [#5097](https://github.com/ProteoWizard/pwiz/pull/5097) (merged 2026-12-02 as
+      `4f4ef10b80`)
 - [x] `UpgradeToInstallerFunctionalTest` and the other `Upgrade*FunctionalTest` pass
 - [ ] The branch has 4 commits since `Skyline-daily-26.1.1.309` (#5010, #5017, #5026, #5014) that
       ride along; release notes cover the user-visible ones
@@ -200,3 +201,9 @@ The installer test did a silent per-user install, ran `SkylineCmd --version`, an
 * Opened PR #5097 (`InstallUrl` change on `Skyline/skyline_26_1_1`); the 4 `Upgrade*`
   functional tests pass. Release notes draft in
   `ai/.tmp/sessions/20261201-bridge/release-notes-26.1.1.DDD.md` (local to UW6).
+
+### 2026-12-02 - Bridge InstallUrl merged
+PR #5097 merged to `Skyline/skyline_26_1_1` as `4f4ef10b80` (all 11 checks green); work
+branch deleted, `C:\proj\daily` on UW6 is back on the release branch at the merge. This
+TODO stays active: the bridge version bump, build, 404 check and publish come next, and
+the master build changes and the .NET 10 release are not started.
