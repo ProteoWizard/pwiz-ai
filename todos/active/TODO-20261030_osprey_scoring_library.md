@@ -2389,3 +2389,26 @@ reads both through ProteoWizard and keeps scan time in double precision, so neit
 * 2026-12-02: filed [#5098](https://github.com/ProteoWizard/pwiz/issues/5098) (Brendan's request; label `pwiz`,
   assigned to Matt): both causes, with a request for a way to leave the MS1 exception peaks out of a conversion and
   to reconsider full-precision `scan start time` (#4500, 1.5% of conversion time).
+
+**2026-12-02: false proteins under protein-level q.** The deck's "false proteins" are own-half entrapment proteins
+with any precursor at precursor q <= 1%; no protein q is applied. `protq_single.py` adds each tool's own protein q
+(Osprey: `Proteins.QValue` in `out.blib`; DIA-NN: `Global.PG.Q.Value`) and splits reported proteins by distinct
+peptides. One-peptide proteins, entrapment / target, and how many pass protein q <= 1%:
+
+| Arm | SEA-AD 82 entrap | SEA-AD 82 target | TDP-43 163 entrap | TDP-43 163 target |
+|---|---|---|---|---|
+| protein-best (matched) | 11 → 11 | 540 → 534 | 16 → 9 | 423 → 351 |
+| bonus w 0.04 (matched) | 88 → 9 | 1,110 → 588 | 92 → 11 | 881 → 417 |
+| bonus w 0.03 (matched) | 119 → 9 | 1,162 → 566 | 111 → 10 | 928 → 408 |
+| bonus w 0.02 (matched) | 138 → 11 | 1,216 → 542 | 120 → 9 | 964 → 403 |
+| DIA-NN 2.7.0 | reduced, mzML: 143 → 21 | 1,430 → 752 | matched: 135 → 8 | 980 → 382 |
+
+* Protein q removes most one-hit false proteins from the bonus arms and DIA-NN (9-21 left), and also about half
+  of the one-peptide target proteins. Protein-best's few one-hit false proteins mostly survive it (11 of 11, 9 of
+  16), while it keeps nearly all its one-peptide targets: its boost already did the work protein q would do.
+* Entrapment-only groups passing protein q <= 1%, all peptides, matched library: 9-11 on SEA-AD (Osprey
+  arms), 10-13 on TDP-43 (Osprey and DIA-NN).
+  Against 6,740 entrapment and 20,629 target proteins in the matched library that is an estimated protein-level
+  FDP of about 0.4% (SEA-AD) and 0.8% (TDP-43); Osprey's own `out.2nd-pass.protein-entrapment.json` estimates
+  0.54-0.61% and 0.98-1.13% at protein q 1%.
+* Logs in `ai/.tmp/sessions/20261121-tdp43`: `protq-single-matched.log`, `protq-single-sized.log`.
