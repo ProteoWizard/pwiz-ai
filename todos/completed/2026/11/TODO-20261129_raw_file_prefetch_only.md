@@ -5,9 +5,9 @@
 - **Checkout**: `C:\Dev\cmdline`
 - **Base**: `master` (`63087163d1`)
 - **Created**: 2026-11-29
-- **Status**: In Progress - PR open
+- **Status**: Completed
 - **Module**: `skyline`
-- **PR**: [#5092](https://github.com/ProteoWizard/pwiz/pull/5092)
+- **PR**: [#5092](https://github.com/ProteoWizard/pwiz/pull/5092) (merged 2026-12-02)
 - **Related**: came out of TODO-20261128_peak_picking_perf.md (`C:\Dev\PerformanceTweaks`), where seek
   tests showed hard drive imports waiting on scattered reads. This branch carries the prefetch alone,
   off master, so its effect is measured by itself.
@@ -136,7 +136,7 @@ data are small and on a local SSD. The largest per-test increases were search te
       verify; the fix would read MSPeak.bin for every profile import). tcinspect clean.
 - [x] TestRawFilePrefetchFiles (in Test/DataSourceUtilTest.cs)
 - [x] Build, CodeInspection, tcinspect clean; full SkylineTester run (fr-FR, perf tests on)
-- [ ] Push branch, open PR (with the Agilent note and the multi-sample limitation)
+- [x] Push branch, open PR (with the Agilent note and the multi-sample limitation)
 
 ## Test results
 
@@ -155,3 +155,16 @@ data are small and on a local SSD. The largest per-test increases were search te
   support thread with LCMS-9030 DIA data (62768, 2023) never shared the file. Left out on 2026-11-30.
 - One shared prefetch queue per drive for parallel imports (thermo-mikeb: 67 s in-process vs 48 s
   with a single external sequential stream).
+
+## Progress Log
+
+### 2026-12-02 - Merged
+
+PR #5092 merged as commit 1ec8b04. Shipped RawFilePrefetcher: a low-priority thread that reads a
+single-sample source's vendor data files sequentially, up to 256 MB ahead of the reader position
+estimated from the fraction of spectra read, so the OS file cache already holds the pages the vendor
+reader asks for. Cold-cache imports up to 51% faster on a hard drive and 39% on a network share, no
+case slower; TeamCity showed no change either way (test data already cached). Formats read through
+their own index (.mbi, .mz5, .mzMLb, .uimf) and multi-sample .wiff/.wiff2 get no prefetch. Deferred
+(see "Not done here"): multi-sample .wiff/.wiff2, Shimadzu measurement, a shared per-drive prefetch
+queue for parallel imports. The fleet-wide before/after check comes from the Nightly runs.
