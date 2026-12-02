@@ -1983,7 +1983,9 @@ replaces `Start-MatchedChain.ps1`, stopped 10:29 during its step 4, the compact 
 4. Osprey TDP-43 163, split-sized, protein-compact (pre-#5070 c21d734ce7, two rounds)
 
 **For UW25 (or UW8 after its TDP-43 split-matched search, due ~21:30): DIA-NN 2.7.0 on the SEA-AD 82 mzML**, two
-arms, formerly MACS2 chain steps 6-7. Input is mzML, not .raw (corrected 2026-12-01, see below): UW8 already
+arms, formerly MACS2 chain steps 6-7. Input is .raw after all (2026-12-02: msconvert mzML differs from .raw for DIA-NN, #5098; DIA-NN reads both
+with its own readers, while Osprey reads both through ProteoWizard and matches). The .raw files are in
+`U:\data\MacCoss\Osprey\sea-ad\raw` (82, copied 2026-12-02). Superseded: UW8 already
 holds the 82 files in `D:\test\osprey-runs\sea-ad\mzml` (its earlier split search, `diann-search-82-uw8`, used
 them); the source copy is `U:\data\MacCoss\Osprey\sea-ad\mzml` (mzML and `.spectra.bin`, 82 each).
 
