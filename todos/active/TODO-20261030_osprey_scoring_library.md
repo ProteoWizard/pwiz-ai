@@ -1978,7 +1978,7 @@ MACS2 chain `ai/.tmp/sessions/20261121-tdp43/Start-Pr5089Chain.ps1` (started 10:
 replaces `Start-MatchedChain.ps1`, stopped 10:29 during its step 4, the compact run 10 minutes old and deleted):
 
 1. Osprey SEA-AD 82, split-matched, bonus w 0.02 (n1128d) - done 14:25, below
-2. Osprey TDP-43 163, split-matched, bonus w 0.03 (n1128d)
+2. Osprey TDP-43 163, split-matched, bonus w 0.03 (n1128d) - done 21:41, below
 3. Osprey SEA-AD 82, split-matched, bonus w 0.03 (n1128d)
 4. Osprey TDP-43 163, split-sized, protein-compact (pre-#5070 c21d734ce7, two rounds)
 
@@ -2072,3 +2072,14 @@ favours the case entrapment peptides most often fall in. Script
 `ai/.tmp/sessions/20261121-tdp43/Start-SeaAdStdCompact.ps1` (log `chain-seaad-std-compact.log`) waits for
 `Start-Pr5089Chain.ps1` to finish, then runs, audits (all-entrapment estimator) and trims its scores.parquet.
 Slide 5 stays as is until this lands.
+
+**2026-12-01 21:41: TDP-43 163 split-matched, bonus w 0.03 (n1128d), 7 h 16 min** (chain step 2; step 3, SEA-AD
+82 matched w 0.03, started 21:41):
+
+* 64,060 kept at true FDP 1% over all entrapment, pass 2 (+9.7% over single-peptide 58,388). FDP at reported
+  q 1%: 0.89%. `ai/.tmp/sessions/20261121-tdp43/audit-tdp43-163-matched-w03-allentrap.log`
+* Halves at q 1%: shared 0.74%, own 0.60% (own / shared 0.81). `audit-tdp43-163-matched-w03-halves.log`
+* False proteins (own half): 119 of 6,742 (111 one-hit); shared-half false precursors 158.
+  `false-proteins-tdp43-163-matched-w03.log`, `single-hits-tdp43-163-matched-w03.log`
+* TDP-43 163 matched dial (gain, own / shared): w 0.02 +6.8% at 0.93; w 0.03 +9.7% at 0.81; w 0.04 +11.6% at
+  0.58; protein-best +16.8% at 0.08. Deck cells wait for SEA-AD w 0.03 so the w 0.03 row lands whole.
