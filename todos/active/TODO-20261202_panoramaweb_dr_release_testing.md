@@ -1,11 +1,11 @@
-# TODO-panoramaweb_dr_release_testing.md
+# TODO-20261202_panoramaweb_dr_release_testing.md
 
 ## Branch Information
-- **Repository**: (to be decided - see Open Questions)
+- **Repository**: `uw-maccosslab/pweb-tests` (local checkout `~/dev/ai-dev/pweb-tests`)
 - **Branch**: (not started)
-- **Base**: (to be decided)
+- **Base**: `main`
 - **Created**: 2026-12-02
-- **Status**: Backlog
+- **Status**: Active (started 2026-12-02)
 - **Objective**: Automate the manual checklist that is run on the PanoramaWeb test server
   (`panoramaweb-dr.gs.washington.edu`) each time a new major LabKey release is installed there,
   before the same release goes to panoramaweb.org
@@ -84,7 +84,7 @@ as the logged-in test user.
 
 - [ ] Find the rest of the manual checklist and copy it here (or link it) - see Open Questions
 - [ ] Sort each step into: automatable with a browser / automatable via API / stays manual
-- [ ] Choose the approach (see Approach Options) and the repository it lives in
+- [ ] Choose the approach (see Approach Options); code goes in the `pweb-tests` repo
 - [ ] Credential handling for the test user: stored outside the repo (e.g. netrc / an env file
       under `~/.config/`, as in the `panorama-access` skill), never echoed to logs or reports
 - [ ] Login flow and a session check (fail fast with a clear message if login fails)
@@ -124,7 +124,6 @@ judgment-call steps listed in the report for a human (or Claude) to do.
 - Where does the current checklist live (wiki page on skyline.ms / panoramaweb.org, a document,
   an email)? Who owns it?
 - Which test user account is used, and who manages its password?
-- Which repository should hold this (`maccosslab-agents`, `MacCossLabModules`, or a new one)?
 - Do any steps need data already present on the test server (specific folders, Skyline
   documents, Panorama Public submissions)? Is that data reset when the server is refreshed
   from production?
