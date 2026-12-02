@@ -2471,3 +2471,15 @@ Published to `U:\data\MacCoss\Osprey\sea-ad\diann-split-matched-82-raw-uw8\` (ve
 Split-sized from `.raw` started 12:19 (library files copied and checked against `SHA256SUMS.tsv`, then predicted,
 then the search); expected about 23:15, published to `...\sea-ad\diann-split-sized-82-raw-uw8\`. It replaces the
 11/10 mzML arm for any comparison with the `.raw` controls.
+
+**2026-12-02: where compact's entrapment comes from on the standard 1:1 library** (same run; `std_strata_p12.py`,
+`std-compact-strata-p12.log`, `std-compact-1pep-q.log`). Precursors at q <= 1%, split by how many distinct peptides
+their protein has at q <= 1% in that pass, search pass 1 -> pass 2: entrapment on one-peptide proteins 381 -> 462;
+entrapment on 2+-peptide proteins 32 -> 200 (entrapment proteins with 2+ peptides 16 -> 92, 84 of them with
+exactly 2). Targets on one-peptide proteins fall 2,542 -> 2,138 while targets on 3+-peptide proteins rise
+81,166 -> 90,752. Two thirds of the added entrapment (168 of 249) is on entrapment proteins that end with two or
+more peptides, so the two-peptide gate (>= 2 peptides at run q < 1% in any of 82 runs) does admit whole-entrapment
+proteins at this scale; the other third is on one-peptide proteins, which nothing in compact can exclude. No pass-2
+q equals its search-pass-1 q, and only 132 of the 462 one-peptide entrapment precursors were reported in search
+pass 1 (targets 1,597 of 2,138). Not yet measured: stratum membership itself (`out.1st-pass.stratum.json`,
+StratumBaseIds) rather than the reported peptide count used here as its proxy.
