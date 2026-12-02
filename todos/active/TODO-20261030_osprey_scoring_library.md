@@ -1980,7 +1980,7 @@ replaces `Start-MatchedChain.ps1`, stopped 10:29 during its step 4, the compact 
 1. Osprey SEA-AD 82, split-matched, bonus w 0.02 (n1128d) - done 14:25, below
 2. Osprey TDP-43 163, split-matched, bonus w 0.03 (n1128d) - done 21:41, below
 3. Osprey SEA-AD 82, split-matched, bonus w 0.03 (n1128d) - done 01:03 (2026-12-02), below
-4. Osprey TDP-43 163, split-sized, protein-compact (pre-#5070 c21d734ce7, two rounds)
+4. Osprey TDP-43 163, split-sized, protein-compact (pre-#5070 c21d734ce7, two rounds) - done 08:24 (2026-12-02), below
 
 **For UW25 (or UW8 after its TDP-43 split-matched search, due ~21:30): DIA-NN 2.7.0 on the SEA-AD 82 mzML**, two
 arms, formerly MACS2 chain steps 6-7. Input is .raw after all (2026-12-02: msconvert mzML differs from .raw for DIA-NN, #5098; DIA-NN reads both
@@ -2412,3 +2412,13 @@ peptides. One-peptide proteins, entrapment / target, and how many pass protein q
   FDP of about 0.4% (SEA-AD) and 0.8% (TDP-43); Osprey's own `out.2nd-pass.protein-entrapment.json` estimates
   0.54-0.61% and 0.98-1.13% at protein q 1%.
 * Logs in `ai/.tmp/sessions/20261121-tdp43`: `protq-single-matched.log`, `protq-single-sized.log`.
+
+**2026-12-02 08:24: TDP-43 163 split-sized protein-compact, pre-#5070 c21d734ce7, two rounds (chain step 4; chain
+done).** 60,557 kept at true FDP 1% (+3.7% over the 58,388 single-peptide baseline; protein-best 68,603, so compact
+is 11.7% behind it, against 9.0% at 82 runs). FDP at q 1% 1.28% (82 runs 1.16%, 5 runs 0.97%): the only Osprey
+design over the bound on TDP-43. Halves at q 1%: own 0.57%, shared 1.36% (82 runs 0.50% / 1.25%). 107 false
+proteins (96 one-hit), 284 shared-half false precursors. At protein q <= 1% it keeps 145 of 697 one-peptide
+target proteins and 2 of 92 one-peptide entrapment proteins. Logs: `audit-tdp43-163-compact-allentrap.log`,
+`audit-tdp43-163-compact-halves.log`, `false-proteins-tdp43-163-compact.log`, `protq-single-tdp43-compact.log`.
+Deck v62 fills the 163-run compact cells (scale, halves, proteins) and both charts. SEA-AD 82 compact on the
+standard 1:1 library started 08:24 (`chain-seaad-std-compact.log`).
