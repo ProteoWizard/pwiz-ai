@@ -2422,3 +2422,11 @@ target proteins and 2 of 92 one-peptide entrapment proteins. Logs: `audit-tdp43-
 `audit-tdp43-163-compact-halves.log`, `false-proteins-tdp43-163-compact.log`, `protq-single-tdp43-compact.log`.
 Deck v62 fills the 163-run compact cells (scale, halves, proteins) and both charts. SEA-AD 82 compact on the
 standard 1:1 library started 08:24 (`chain-seaad-std-compact.log`).
+
+**2026-12-02: precursors under protein q** (`protq_precursors.py`; `protq-precursors-matched.log`,
+`protq-precursors-sized.log`). Requiring a precursor's protein to pass protein q <= 1% removes 0-2% of reported
+precursors in every arm. It also removes false peptides on real proteins for bonus and DIA-NN, but not for
+protein-best (shared-half precursors, before → after, matched library): protein-best 299 → 299 (82) and 239 → 236
+(163); bonus w 0.03 215 → 149 and 158 → 76; DIA-NN (163) 199 → 109. With protein q applied, protein-best's
+remaining cost against the other designs is two to three times the false peptides on real proteins. Deck v64 adds
+slide `protq` (after the proteins chart) with this and the one-peptide protein table above.
