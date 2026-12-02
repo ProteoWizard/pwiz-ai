@@ -2309,3 +2309,64 @@ Precursors at run q 1%:
 * In flight: the same file with every scan time moved by one unit in the last place of a double
   (`Run-DiaUlp.ps1`), the smallest perturbation there is. If that also redraws a few percent of the list, the
   list has a numerical noise floor of that size whatever the input difference.
+
+### 2026-12-02 - UW8: DIA-NN mzML against .raw, the complete account (night session, 23:07-01:45)
+
+Supersedes the working conclusions of the four entries above; their measurements stand. Night log
+`ai/.tmp/night-session-budget-20261201.md`; files in `ai/.tmp/sessions/20261129-tdp43-uw8/`.
+
+**DIA-NN 2.7.0 is exactly reproducible when its input is bit-identical, and that includes thread count.**
+* Unchanged repeat, five files from mzML: the same `report.parquet` (SHA-256 `903FF2E0...`).
+* 16 threads against 32, five files from `.raw`: the same `report.parquet` (SHA-256 `980280AD...`,
+  `compare-threads.txt`; run `runs-uw8\diann-single-peptide-5-raw-t16-uw8`).
+* Every scan time moved by one unit in the last place of a double, file 0001: identical report
+  (`Run-DiaUlp.ps1`). DIA-NN works with scan time in single precision, so a change below that is invisible to it.
+
+**Its two readers hand it three differences for the SEA-AD files; two matter.** Single-file searches of DIA-NN's
+own `.dia` conversions of file 0001, each differing from the raw-derived baseline in one respect
+(`dia-decomp-summary.txt`; precursors at run q 1%, baseline 60,835):
+
+| Only this differs from the raw-derived input | Precursors | Baseline list kept |
+|---|---|---|
+| nothing (searched again) | 60,835 | 100% |
+| isolation window bounds (about 3e-9 m/z) | 60,835 | 100% |
+| scan times: one single-precision step (about 0.1 ms) in 9,275 of 163,593 scans | 60,295 | 95.71% |
+| the 7,182 MS1 exception peaks (`Run-DiaExc.ps1`) | 60,841 | 97.64% |
+| all three, the mzML-derived input | 60,575 | 97.18% |
+
+1. **Scan time.** The mzML of July stores `scan start time` as 12-digit text (`0.001385516667` for
+   0.001385516666666667). In 5.7% of scans that text rounds to a different 32-bit float than the raw file's
+   value does. This is the truncation found in the raw reader work, fixed in ProteoWizard by #4500: an mzML
+   written by a current msconvert round-trips the value, so this difference should not exist for it (not tested).
+2. **MS1 exception peaks.** ProteoWizard includes them (`ThermoRawFile.cs:72`, `:195`), RawFileReader's default
+   and DIA-NN's reader do not. 0.38-0.46% of MS1 peaks in five SEA-AD files, 2.0% in the first TDP-43 file; weak
+   satellites flanking intense ions. They change the first-pass RT window (1.03741 against 1.05135) and redraw
+   2.4% of the single-file list while leaving its size unchanged (+6).
+3. Window bounds: no effect.
+
+The effects do not add: scan times alone cost 0.9% of the count, the peaks alone nothing, both together 0.4%.
+Each perturbation re-draws the marginal part of the list (own q about 0.75%, about 1.4% in the other report;
+entrapment share unchanged), which is how DIA-NN's per-run classifier training responds to any change it can see.
+
+**Five files, as searched for the deck's controls**: mzML against `.raw` 97.4% of the list shared, counts 78,319
+and 77,960 (+0.46% for mzML); with `--no-ms1` 98.8% shared, 78,055 and 78,234.
+
+**Osprey**: `.spectra.bin` from `.raw` and from mzML byte-identical for file 0001 (4,368,477,008 bytes). Osprey
+reads both through ProteoWizard and keeps scan time in double precision, so neither difference reaches it.
+
+**For the comparisons**
+* A DIA-NN arm read from mzML and one read from `.raw` differ by about 0.5% in count and 2.6% in membership on
+  five files for reasons unrelated to the library. Counts and gains of several percent are unaffected; anything
+  set-level between DIA-NN arms needs both arms read the same way.
+* The cross-machine mismatch MACS2 saw is the format (MACS2 `.raw`, UW8 mzML). Thread count is cleared.
+  Whether the two machines' predicted `.speclib` files are identical is still unchecked (UW8's hash is above); the
+  UW8 `.raw` five-file report is on the share (`sea-ad\diann-single-peptide-5-raw-uw8`) for a direct comparison
+  with MACS2's, which would settle machine and library together.
+* Running on UW8 since 01:22: SEA-AD 82 split-matched from `.raw` (all 82 raws local, 483.6 GB,
+  `D:\test\osprey-runs\sea-ad\raw-diann`), then split-sized from `.raw`; each publishes to
+  `U:\data\MacCoss\Osprey\sea-ad\diann-<variant>-82-raw-uw8\`. Expected about 11:30 and 21:30 on 12/02. The first
+  17 minutes of the split-matched search shared the machine with two single-file test searches at 16 threads, so
+  its wall time is not a clean timing.
+* Open, for the developers: whether ProteoWizard should go on returning exception peaks in vendor-centroided MS1
+  (Skyline's MS1 extraction sees them too), and whether to tell DIA-NN's author that his mzML reader holds scan
+  time in single precision. Nothing was filed.
