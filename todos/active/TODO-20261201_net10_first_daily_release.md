@@ -151,13 +151,17 @@ The installer test did a silent per-user install, ran `SkylineCmd --version`, an
       with the 4.7.2 branch), less what 26.1.1.309 and the bridge release already announced
 - [ ] Create `T:\www\site\skyline.ms\html\software\Skyline-daily-net10\`; confirm the web server
       serves `.json` and `.exe` from it anonymously
-- [ ] Upload the installer(s), zip and download page; install from the folder by hand
+- [ ] Upload the Setup.exe and zip (not the manifest, and not the generated
+      `Skyline-daily.html`, which reads the manifest; see "Download pages"); install from the
+      folder by hand. Archive copies go to the daily `@files`
 - [ ] Manual tests: fresh "for me" and "for everyone" installs, install over a ClickOnce
       Skyline-daily (settings and tools carried over), Koina, Osprey download (the last
       `Osprey Windows .NET` build on master failed at `41da3b3dee`; master dailies take the last
       successful one), upgrade through Help > Check for Updates from an older 26.1.2 install
-- [ ] Wiki pages `install-disconnected-64` / `install-administrator-64` in
-      `/home/software/Skyline/daily`: rewrite for one Setup.exe plus the portable zip
+- [ ] Wiki pages in `/home/software/Skyline/daily` per "Download pages" below: `default`
+      becomes the one installer page; `install-disconnected-64` / `install-administrator-64`
+      shrink to a pointer to it (or `skyline-daily64zip.url` / `skyline-daily64admin.url` are
+      retargeted to `default`)
 - [ ] Tag `Skyline-daily-26.1.2.DDD`
 - [ ] Docker: **Publish Docker image (Skyline-daily)**, the master config; the master container
       build was green at `41da3b3dee`
@@ -165,8 +169,64 @@ The installer test did a silent per-user install, ran `SkylineCmd --version`, an
       connector source has changed since. A master-built ZIP needs .NET 10, so publish it to the
       Tool Store only once Skyline-daily users are on 26.1.2
 - [ ] Announce (skyline.ms, MailChimp) with a download link
-- [ ] Upload `Skyline-daily.json` last: this starts the automatic migration of bridge users
+- [ ] Upload `Skyline-daily.json` last: this starts the automatic migration of bridge users.
+      Then fetch it anonymously and confirm it names the new version (a forgotten manifest
+      breaks nothing visibly; installed copies are just never offered the update)
 - [ ] Rewrite the daily section of `ai/docs/release-guide.md` and `/pw-release` for master
+
+## Download pages (decided 2026-12-02)
+
+One Inno Setup.exe per product replaces the ClickOnce web install, the unplugged ZIP and the
+administrator MSI: it works offline, offers "for me" and "for everyone", and upgrades in place.
+
+**The page names its version; it never reads the manifest.** Each release edits the page: the
+current Setup.exe link (`<ProductName>-Setup-<version>.exe`) and a new archive row. Publishing
+(page, announcement) and pushing (the manifest) stay separate acts for every release, so a
+release can be announced and downloaded before installed copies are offered it, a rollout can
+be staged, and a bad release can be stopped by pulling the manifest without breaking the page.
+The build's generated `<ProductName>.html` reads the manifest, so it is not uploaded.
+
+| Page | Becomes |
+|---|---|
+| `daily/default` | The Skyline-daily installer page (from 26.1.2): Setup.exe button, offline and all-users notes, portable ZIP, no-runtime Setup as a small link. No archive (there has never been one) |
+| `daily/install-disconnected-64`, `daily/install-administrator-64` | A few lines pointing to `default` (they hold no archive) |
+| New `SkylineInstall_64_27-1` | The Skyline installer page (from 27.1), same registration / sign-in / I Agree flow as today; archive of 27.1+ Setup.exe and ZIP, then links to the two legacy archives |
+| `install-64-disconnected`, `install-administator-64` | Kept under the same names, retitled as archives of the ZIP / MSI installers through 26.1, current Download button removed, note pointing to the new page (as was done for 32-bit: `SkylineInstall_32_legacy`) |
+| `skyline64zip.url`, `skyline64admin.url` (and daily equivalents) | Retargeted to the installer page |
+
+Files: the anonymous folder holds what the update check needs (current Setup.exe and the
+manifest); archive copies of each Setup.exe and ZIP go to `@files/installers` (daily: the daily
+`@files`), as ZIP and MSI do now.
+
+## Skyline 26.1 bridge and Skyline 27.1 (decided 2026-12-02)
+
+Skyline (release) users, about 80% of the user base, need the same ClickOnce-to-Inno bridge.
+Skyline and Skyline-daily install side by side: `InstallerHandoff` keys the handoff and the
+ClickOnce uninstall on `ProductName`, and `Setup.iss` on master gives each product its own
+fixed AppId.
+
+- **27.1 install folder: `https://skyline.ms/software/Skyline-release_27_1/`**
+  (`T:\www\site\skyline.ms\html\software\Skyline-release_27_1\`). One folder per release, so the
+  manifest stays a per-line switch: a later 28.1 installer and manifest in the 27.1 folder move
+  27.1 users on when chosen. New policy, since ClickOnce never moved users across major
+  releases. No `-64`: the name marks it as an Inno folder, and the `_NN_N` pattern was last used
+  by the 32-bit `Skyline-release_20_2`.
+- **The 26.1 bridge ships early**, not just before 27.1: ClickOnce users take it only when they
+  launch Skyline, and any who have not taken it by 27.1 stay on ClickOnce until they install
+  27.1 by hand. It does nothing until a manifest is in the 27.1 folder, and a handoff bug can
+  still be fixed with another 26.1 ClickOnce patch. Ship it once the Skyline-daily migration
+  has proven the handoff in the field.
+- [ ] The bridge is a backport to `Skyline/skyline_26_1`, not a cherry-pick of #5097: that
+      branch has no `InstallUrl` setting and no handoff code. Backport #4773 (`4d2c8c5493` on
+      `Skyline/skyline_26_1_1`, 9 files, 366 lines) with `InstallUrl` =
+      `https://skyline.ms/software/Skyline-release_27_1/`; `ProductName` stays `Skyline`
+- [ ] #4773 adds one string, "Downloading the {0} installer"
+      (`UpgradeManager_InstallInnoVersion_Downloading_the__0__installer`), with no ja / zh on any
+      branch; translate it for the localized release branch
+- [ ] ClickOnce Skyline 26.1.0.DDD to `Skyline-release-64_26_1` (the "Skyline (patch)" workflow)
+- [ ] Release guide, "Skyline (release)" Phase 2: when `Skyline/skyline_YY_N` is branched from
+      master, change `InstallUrl` (and `ProductName`) from the Skyline-daily values to the
+      release's folder, in `app.config`, `Settings.settings` and `Settings.Designer.cs`
 
 ## Decisions (Brendan, 2026-12-01)
 
@@ -176,11 +236,13 @@ The installer test did a silent per-user install, ran `SkylineCmd --version`, an
   automation follows from what is learned
 - Not waiting for PR #5063; it gets a review so it can merge soon
 - The bridge release is made on UW6
+- (2026-12-02) Skyline 27.1 installs from `Skyline-release_27_1`; the 26.1 bridge ships early;
+  download pages name their version and never read the manifest (sections above)
 
 ## Open questions
 
 - Whether the manifest goes up the same day as the first 26.1.2 release (everyone migrates at
-  once) or after a period of email-only adoption
+  once) or after a period of email-only adoption. The download-page decision keeps both open
 - Whether the bridge build should check the downloaded installer's signature before running it
 - Signature budget: how many files a Skyline release signs, against the shared 1000 a year
 
@@ -207,3 +269,9 @@ PR #5097 merged to `Skyline/skyline_26_1_1` as `4f4ef10b80` (all 11 checks green
 branch deleted, `C:\proj\daily` on UW6 is back on the release branch at the merge. This
 TODO stays active: the bridge version bump, build, 404 check and publish come next, and
 the master build changes and the .NET 10 release are not started.
+
+### 2026-12-02 - Skyline 26.1 / 27.1 plan and download pages
+* Reviewed the six download pages (3 Skyline, 3 Skyline-daily; saved as
+  `ai/.tmp/wiki-skyline.ms--home-software-Skyline*` on UW6). Both main pages read the version
+  from ClickOnce `index.html`, so both need rewriting for Inno.
+* Decided the 27.1 folder, the early 26.1 bridge and the download-page plan (sections above).
