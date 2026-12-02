@@ -63,6 +63,10 @@ ai/scripts/Osprey/
     Compare-Stage7-Crossimpl.ps1
     Compare-Blib-Crossimpl.ps1
     archive/                    historical sprint-specific tools (26 scripts)
+
+  QuantPrecision/               old-vs-new A/B of two Osprey builds on the standard
+    README.md                   datasets: IDs, entrapment FDP, and Skyline + PRISM
+                                CVs (MS2-only quantification at the result's boundaries)
 ```
 
 Osprey is the primary implementation; the Compare/ folder is the
