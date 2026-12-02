@@ -2442,3 +2442,10 @@ control without safeguards, while a bounded dial keeps users inside the measured
 to change. Before the range ships, its ends are measured: `Start-DialEndsChain.ps1` (log `chain-dial-ends.log`)
 runs SEA-AD 82 split-matched w 0.05 (dial 10), then w 0.005 (dial 1), after the standard-library compact run. If
 w 0.05 collapses the own half as protein-best does, the top of the range comes down before anyone depends on it.
+
+**2026-12-02: SEA-AD 82 standard 1:1 library, protein-compact, same binary as the split-library compact arm**
+(pre-#5070, c21d734ce7; `audit-seaad-standard-compact-2round-pre5070-c21d734ce7-auto-allentrap.log`). Pass 2 at
+q 1%: 95,443 reported, estimated FDP 1.38%; 92,594 kept at FDP 1% (q 0.5%: 88,488 at 0.67%). July's FDRBench
+figure on 82 runs was 1.51% with an older build, so the over-bound result is not a build artifact. On the split
+library the same binary gives 0.50% (own-protein entrapment), 1.25% (entrapment inside real proteins), 1.16% all.
+Deck slide 5 (compact) now cites the same-binary number. Scores parquet trimmed (153.9 GB).
