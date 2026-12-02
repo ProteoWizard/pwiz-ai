@@ -597,3 +597,31 @@ unique ones), sorted by specificity.
   button hidden. `ShowLocalizingIons` helper asserts strict non-empty subset = exactly the badged
   ions and hint hidden. No test reaches the empty hint: every localizable peptide in the fixture
   has at least one narrowing ion in the unfiltered list.
+
+### LocalizationSpecificity report column (2026-12-01, dev request)
+A Transition column next to UniquelyLocalizing carrying the badge value: 1 / producing-set size.
+- `Peptide.GetLocalizationSpecificity(TransitionDocNode)` on the databinding peptide reuses the
+  memoized analyzer; `Transition.LocalizationSpecificity` (double?, `Formats.STANDARD_RATIO`,
+  N/A when null, hidden in small-molecule mode). Caption "Localization Specificity" and tooltip in
+  `ColumnCaptions` / `ColumnToolTips` resx + designer.
+- Value choice: the literal inverse for every product ion of a localizable peptide, so an ion
+  every isomer produces reports 1 / isomer count rather than blank (the badge draws nothing for
+  those). Null for precursor and custom ions (no span) and for peptides with nothing to localize.
+  Loss ions of an ambiguous mod report 1 / isomer count, since every isomer produces their m/z.
+- Test: `TestUniquelyLocalizingColumn` checks every transition of SAAAAATAAK against
+  1 / `GetProducingSetSize`, b3 = 1, b7 = 1/2, and ELVIK null.
+
+### Sankey idea retired (2026-12-01 discussion)
+Dev observation: the diagram always has the same shape. Reason: with one ambiguous mod and
+terminal ion series every producing set is a prefix or a suffix of the candidate list in
+sequence order (modified b / unmodified y give prefixes, unmodified b / modified y give
+suffixes), every set contains the placed isomer and touches one end, so the picture is fixed
+by the candidate count and the placed index. Unique ions exist only when the placed site is the
+first or last candidate; a middle site needs one ion from each side (tightest prefix and tightest
+suffix intersect in the placed isomer). The b and y ions cleaving in the same gap between
+adjacent candidates carry identical information but independent signal. What varies is only,
+per gap: which ions exist, are selected, show signal. Candidate "cut view" instead of a Sankey:
+sequence with candidates marked, per gap the ions cleaving there and their state, the two gaps
+around the placed site highlighted. Breaks down for two same-mass mods on one peptide (sets become
+"isomers with m sites in the prefix"). Not started; needs dev decision on where it lives
+(tooltip, pane, Library Match ruler overlay).
