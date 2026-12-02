@@ -2083,3 +2083,22 @@ Slide 5 stays as is until this lands.
   `false-proteins-tdp43-163-matched-w03.log`, `single-hits-tdp43-163-matched-w03.log`
 * TDP-43 163 matched dial (gain, own / shared): w 0.02 +6.8% at 0.93; w 0.03 +9.7% at 0.81; w 0.04 +11.6% at
   0.58; protein-best +16.8% at 0.08. Deck cells wait for SEA-AD w 0.03 so the w 0.03 row lands whole.
+
+### 2026-12-01 - UW8: DIA-NN 2.7.0 TDP-43 163, split-matched: done, 19 h 00 min
+
+Same binary, raws, flags and thread count as the two control arms; library predicted from the split-matched FASTA
+in 5.87 min. Search start 2026-12-01 02:51:46, end 21:51:18: **1,139.53 min**. First pass 13 h 41 min (to 16:33),
+second pass and reports 5 h 18 min. DIA-NN's own count: 68,116 target precursors at 1% global q (first pass 68,266).
+111 load samples in `load.log`. Not audited here.
+
+Published to `U:\data\MacCoss\Osprey\tdp43-plasma-ev\diann-split-matched-163-uw8\` (verified on the share):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `report.parquet` | 698,291,947 | `E9B4138E0153C9D3DA7359E05D3505735AEFDD75FBE56D208AA222A32B5CAF5A` |
+| `report-first-pass.parquet` | 420,228,499 | `72053572F11BAC322AE8E69F33695C2D617CE66653B505398C2953AD6DCD9F19` |
+| `command.txt` | 16,509 | `FC77334EF34E092C0DB69529553E847C613436FC1C159EBE4C2679985F6F96E7` |
+| `search.log` | 367,438 | `3B397CC5AE1B68B8A694383C9DFE45D8E09D66491864132624EDCD9EE489C879` |
+
+UW8's three TDP-43 DIA-NN arms are complete: single-peptide 18 h 06 min, random-protein 19 h 13 min, split-matched
+19 h 00 min. Next on UW8, started 21:52: the five-file mzML format check, then SEA-AD 82 split-matched on mzML.
