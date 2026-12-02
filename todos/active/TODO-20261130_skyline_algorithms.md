@@ -188,3 +188,24 @@ readers for Skyline's binary formats (for example `.skyd`), written so that:
   `src/win32-x86-64/SkylineAlgorithmsNative.dll`, `src/linux-x86-64/libSkylineAlgorithmsNative.so`
   (in the module jar). `SKYD_version` now comes from the library (19). `SkydHarness.java` runs
   LabKey's binding on all 15 files: identical digests on Windows (JDK 25) and Linux (JDK 21).
+- Later on 2026-12-01 (committed and pushed with the work):
+  - Java binding moved into Skyline (`SkylineAlgorithmsNative/java`, package
+    `org.proteowizard.skyline.algorithms`, Maven project for IntelliJ), published by
+    `Publish-SkylineAlgorithmsJar.ps1` as `SkylineAlgorithms.jar` with both native libraries,
+    tested by `SkylineAlgorithmsTest` on every build. Temporary Maven repository
+    `https://proteome.gs.washington.edu/~nicksh/maven` (0.1.0; 0.2.0 needs uploading).
+  - High-level `.skyd` API: `SkydFile`, `ChromatogramGroup`, group ids the same for every version
+    (`SkydGroupId` in C#, checked against Skyline by `TestSkydGroupIds` on 22 files including new
+    spectrum-filter data in `Test/SkydFileTest.zip`), `findGroups`, `findTransition`,
+    `findDataFile` (Issue 40959 path matching), `StoredChromatograms`.
+  - Calibration API: `RegressionFit`, `RegressionWeighting`, immutable `CalibrationCurve`; fitting
+    no points now returns no curve instead of a MathNet error.
+  - Interpolation: Skyline's `TimeIntensities.Interpolate` moved to
+    `SkylineAlgorithms.Chromatograms.ChromatogramInterpolation` (SkylineCore delegates);
+    `skyline_chromatograms_interpolate`; bit-identical to the old code on 278 real groups and
+    20,000 random chromatograms.
+  - targetedms (fork branch `skyline_algorithms`): knows no `.skyd` layout; its calibration port
+    replaced by the library (same numbers to 7e-7); Panorama chromatograms interpolated as Skyline
+    does (fixes LabKey's `inten = _times[i]` bug).
+  - Open: upload 0.2.0; live LabKey import; Panorama bilinear/log-space (turning-point column,
+    chart); a Blazor demo; Phase 4d writer.
