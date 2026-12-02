@@ -2182,3 +2182,38 @@ and 7 ppm from raw.
   masked)`, n_ms2 162,620, n_ms1 974 (`spectracache-parity-file1.txt`; caches in
   `D:\test\osprey-runs\sea-ad\runs-uw8\spectracache-check\`). Osprey's result does not depend on the input format
   for this file; the difference is specific to DIA-NN's own Thermo reader.
+
+### 2026-12-01 - UW8: what the exception peaks are, and where the two readers part
+
+**Repeatability, complete**: the unchanged mzML repeat is the same file as the first run (`report.parquet` SHA-256
+`903FF2E0...` both; 441,976 rows, no differing value; `compare-mzml-vs-rep2.txt`). DIA-NN 2.7.0 is deterministic
+on one machine, input, library and thread count, also with other work running beside it.
+
+**Where the readers part.** ProteoWizard asks for the peaks on purpose:
+`pwiz/data/vendor_readers/Thermo/ThermoRawFile.cs:72` sets `_raw.IncludeReferenceAndExceptionData = true`, and
+line 195 reads FTMS scans with `Raw.GetCentroidStream(scanNumber, true)`. RawFileReader's default is `false`,
+which is what DIA-NN's reader returns. The mzML in use was written in July by msconvert and carries the same peaks,
+so this behaviour predates the C# reader.
+
+**What the peaks are** (all 7,182 of file 0001, `Export-ExceptionPeaks.ps1` -> `exception-peaks-file1.tsv`,
+`analyze_exception_peaks.py` -> `exception-peaks-file1-analysis.txt`): satellites of intense MS1 peaks.
+* Every one has an ordinary peak within 0.5 m/z, and is small beside it: median 0.84% of that neighbour's
+  intensity, 99.9% under 5%, none above it. Median distance to that neighbour 0.015 m/z.
+* The neighbour is usually among the strongest peaks of the scan (median 56% of the base peak).
+* Signal to noise: median 2.8 (5th percentile 1.8). Median 6 per scan, at most 79; 3,689 / 2,290 / 1,203 by
+  thirds of the gradient.
+* They sit symmetrically beside recurring intense ions: the commonest 0.02 m/z bins are 445.14 (82 peaks) and
+  445.10 (71) either side of 445.12, then 403.22 / 403.18 beside 403.20, 680.08 / 680.12 beside 680.10, 429.08.
+  The intense neighbours cluster at 445.12 (211), 421.76, 403.20, 680.10, 927.66.
+* Flags: `Exception` 7,156, `Fragmented, Exception` 26; none `Reference`.
+
+That pattern (weak, symmetric, hugging a dominant peak, near the noise) is what Fourier-transform side lobes look
+like, which would be why the instrument software marks them as exceptions rather than as signal. This is an
+inference from their shape; Thermo's definition of the flag was not looked up.
+
+**In flight** (`Start-NightChain.ps1`, log `night-chain.log`, started 23:45):
+1. Causal test: the five files with `--no-ms1` from mzML and from `.raw`. If the exception peaks are the only
+   input difference DIA-NN acts on, the two reports must be identical.
+2. Thread count: the five raws at 16 threads against the 32-thread run.
+3. SEA-AD 82 split-matched from `.raw`, then split-sized from `.raw`, once the 82 raws are local (33 on the share
+   at 23:38).
