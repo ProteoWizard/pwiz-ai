@@ -2121,3 +2121,50 @@ the 5 files of UW8's 5-run tests (SEA-AD-0001 to 0005) now; the other 77 are cop
 484 GB in all. The copy log is `ai/.tmp/sessions/20261121-tdp43/copy-seaad-raw-to-u.log` on MACS2, and it ends
 with a `done` line and a count. Until that line, check that a file's size has stopped changing before searching
 it. Either input format can be used for the SEA-AD 82 DIA-NN arms.
+
+### 2026-12-01 - UW8: DIA-NN mzML and .raw differ because of Thermo "exception" peaks in MS1; MS2 is identical
+
+Side by side on UW8: SEA-AD files 0001-0005, DIA-NN 2.7.0, one predicted single-peptide `.speclib`, the TDP-43
+arms' flags, 32 threads; input mzML (`runs-uw8\diann-single-peptide-5-uw8`, 30.5 min) against input `.raw`
+(`runs-uw8\diann-single-peptide-5-raw-uw8`, 33.2 min). Both published under `U:\data\MacCoss\Osprey\sea-ad\`.
+Night log `ai/.tmp/night-session-budget-20261201.md`; working files `ai/.tmp/sessions/20261129-tdp43-uw8/`.
+
+**The reports differ, well beyond rounding** (`compare-mzml-vs-raw.txt`): precursors at 1% global q 78,319 (mzML)
+and 77,960 (raw), 76,316 in both (97.4% of the mzML set); report rows 441,976 and 441,525, 427,081 shared; RT
+differs in 91,587 of the shared rows (21%, median 0.024 min), quantity in 91%. The difference is there in the first
+pass of the first file (IDs at 1% 60,575 against 60,835; RT window 1.03741 against 1.05135) with identical scan
+counts (974 MS1, 162,620 MS2).
+
+**DIA-NN is repeatable on one input.** An unchanged repeat of the mzML run (`-rep2`) reproduces the first run's
+per-file numbers exactly through the files checked (RT window 1.03741, 60,575 IDs on file 1; 68,536 on file 2).
+The full row comparison follows when it ends.
+
+**Where the inputs differ** (`diann.exe --convert` of file 0001 from each format, then the two `.dia` files
+compared: `dia-directory-file1.txt`, `dia-peaks-file1.txt`, scripts `dia_directory.py`, `dia_peaks2.py`):
+* MS2: every one of the 162,620 scans has the same peak count, and everything after the MS1 block is byte-identical
+  (12 of 2,889,982,656 bytes differ).
+* MS1: the mzML carries 7,182 peaks the raw read does not (1,761,670 against 1,754,488, 0.41%), in 863 of 974
+  scans, up to 79 in a scan. The 1,754,488 shared peaks have identical m/z and intensity. The raw read has none the
+  mzML lacks.
+* The extra peaks are the ones Thermo flags `Exception` in the scan's centroid (label) stream. Scan 1, read with
+  RawFileReader (`Probe-ThermoFlags.ps1`, `thermo-flags-scan1.txt`): `GetCentroidStream(scan, false)` returns 653
+  peaks, `GetCentroidStream(scan, true)` returns 675, and the 22 added are all flagged `Exception` (385.1602,
+  385.2232, 385.2273, 385.2444, 429.0742, 429.0794, 429.1015, 430.1139, ...). DIA-NN's raw reader gives 653 and
+  the msconvert mzML (`peakPicking vendor msLevel=1-`) gives 675.
+
+So ProteoWizard includes Thermo's reference and exception peaks in vendor-centroided MS1 and DIA-NN's own Thermo
+reader leaves them out. Everything read through ProteoWizard (Osprey, Skyline, the `.spectra.bin` caches) sees the
+same peaks from `.raw` and from mzML, as the earlier parity work established; DIA-NN does not, in MS1 only. A
+0.4% difference in MS1 peaks moves 2.6% of DIA-NN's precursor set because its per-run steps (classifier training,
+`--individual-mass-acc`, `--individual-windows`) are not smooth in their input: file 0003 chose 6 ppm from mzML
+and 7 ppm from raw.
+
+**Consequences for the DIA-NN arms**
+* Arms compared with each other need one input format. MACS2's SEA-AD controls (single-peptide, random-protein)
+  read `.raw`; the UW8 split-sized arm of 11/10 read mzML. That comparison does carry an input difference.
+* UW8 is copying the 82 SEA-AD raws from the share (`copy-seaad-raws.log`, 27 of 82 there at 23:30) and will run
+  split-matched from `.raw` when they are all local, then split-sized from `.raw`. The 82-file mzML split-matched
+  search started at 22:23 was stopped at 22:35, 12 minutes in.
+* Not established: which reading is closer to what DIA-NN's author intends, and whether the exception peaks help
+  or hurt identification. The mzML run found 0.5% more precursors at 1% global q on these five files; that is
+  one sample.
