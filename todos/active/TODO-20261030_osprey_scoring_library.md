@@ -2041,3 +2041,23 @@ SEA-AD data on MACS2, for reference: `.spectra.bin` caches in `E:\Users\brendanx
   runner `Run-SeaAdDiann.ps1`). 82 mzML from `D:\test\osprey-runs\sea-ad\mzml`, the split-matched library predicted
   for the TDP-43 arm, the TDP-43 arms' flags, 32 threads. Expected start about 21:45 on 12/01, end about 07:30 on
   12/02; published to `U:\data\MacCoss\Osprey\sea-ad\diann-split-matched-82-uw8\`.
+
+### 2026-12-01 - UW8: DIA-NN format check queued (SEA-AD 0001-0005 as mzML, to compare with MACS2's .raw search)
+
+Brendan, 2026-12-01: check that DIA-NN gives the same result from mzML as from `.raw`. The ProteoWizard readers
+are proven bit-identical on these files; DIA-NN reads `.raw` through its own reader, so this is the one link not
+yet measured.
+
+* UW8 runs DIA-NN 2.7.0 on SEA-AD files 0001-0005 as mzML (`D:\test\osprey-runs\sea-ad\mzml`), single-peptide
+  library, the TDP-43 arms' flags, 32 threads; about 25 min, right after the TDP-43 split-matched arm (about 21:45)
+  and before the SEA-AD 82 split-matched search (`Start-SeaAdFollowOn.ps1`).
+* Published to `U:\data\MacCoss\Osprey\sea-ad\diann-single-peptide-5-uw8\` (`report.parquet`,
+  `report-first-pass.parquet`, `command.txt`, `search.log`, `raws.tsv`).
+* **For MACS2**: compare with the `.raw` search of the same five files and library
+  (`D:\Users\brendanx\test\diann-vs-osprey\seaad-single-peptide\diann-search-5\report.parquet`, 11/28): row count,
+  precursor set at q 1%, and per-row `Global.Q.Value`, `Q.Value`, `RT` and quantity.
+* The two searches also differ in machine, thread count (32 against 72) and in which machine predicted the library.
+  UW8's predicted single-peptide `.speclib`: 1,087,747,204 bytes, SHA-256
+  `01039BA5BBFB7D1D61DBDA944FBCB586A254B74E1BF38D3B496AE9AD7725E513`; compare with MACS2's. If the reports match,
+  format, machine and threads are all cleared at once. If they differ, the next step is both formats on one
+  machine with one library (five raws copied to UW8, about 25 GB).
