@@ -2061,3 +2061,14 @@ yet measured.
   `01039BA5BBFB7D1D61DBDA944FBCB586A254B74E1BF38D3B496AE9AD7725E513`; compare with MACS2's. If the reports match,
   format, machine and threads are all cleared at once. If they differ, the next step is both formats on one
   machine with one library (five raws copied to UW8, about 25 GB).
+
+**2026-12-01: queued protein-compact on the standard 1:1 entrapment library, same build as the split arm.** Slide 5
+of the deck juxtaposed July's FDRBench 1.51% (82 runs, July build, standard library) with November's split halves
+(c21d734ce7: 1.16% all, 1.25% shared half, 0.50% own half); different builds and libraries, so not comparable.
+This run gives the standard FDRBench placement on the November build: SEA-AD 82,
+`target+decoy+entrapment-20260817`, pre-#5070 c21d734ce7, two rounds, pfscore 4 / pfrescore 8, as the split arm.
+One compact flaw it should expose: peptides of single-peptide proteins keep their pass-1 q below 1%, which
+favours the case entrapment peptides most often fall in. Script
+`ai/.tmp/sessions/20261121-tdp43/Start-SeaAdStdCompact.ps1` (log `chain-seaad-std-compact.log`) waits for
+`Start-Pr5089Chain.ps1` to finish, then runs, audits (all-entrapment estimator) and trims its scores.parquet.
+Slide 5 stays as is until this lands.
