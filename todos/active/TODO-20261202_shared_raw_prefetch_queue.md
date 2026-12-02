@@ -63,6 +63,10 @@ Fixed (`3c50a8a806`: the last source read stays current across waits and is refi
 |---|---|---|
 | thermo-mikeb | 72.6 / 71.9 / 72.7 | 66.1 / 66.8 / 65.4 (-9%) |
 | waters-mse | 55.8 / 56.3 / 56.6 | 56.0 / 56.6 / 56.1 (even) |
+| thermo-labelfree | 156.1 / 129.2 / 129.0 | 125.3 / 132.3 / 121.9 (even to -4%) |
+| sciex-stoyan | 73.8 / 78.6 / 74.6 | 72.6 / 72.9 / 72.6 (-3%) |
+
+(labelfree and sciex: `D:\bench\nonim-ab\shared-queue-D-final-rest\results.csv`)
 
 Master's mikeb time varies run to run (71-89 s across the rounds); the branch held 65-68 s in all.
 Still short of the 48 s of a single external stream that also reads files not yet opened.
@@ -75,7 +79,7 @@ Still short of the 48 s of a single external stream that also reads files not ye
 - [x] Build, TestRawFilePrefetchFiles (committed `eff910fe5d`, not pushed)
 - [x] Measure on D: (see Results); Waters regression found and fixed (`3c50a8a806`), test extended
       (red on `eff910fe5d`: stuck at 268435456 bytes; green with the fix)
-- [ ] Re-run labelfree and sciex on D: with the fixed code (only mikeb and waters re-run)
+- [x] Re-run labelfree and sciex on D: with the fixed code: no case slower than master
 - [ ] Network share and NVMe (the NVMe data copy `C:\ABRunsNvme\nonim-data` is gone)
 - [ ] CodeInspection + tcinspect
 - [ ] /code-review medium
