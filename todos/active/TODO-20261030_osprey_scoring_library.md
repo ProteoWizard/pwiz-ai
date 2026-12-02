@@ -2115,3 +2115,9 @@ UW8's three TDP-43 DIA-NN arms are complete: single-peptide 18 h 06 min, random-
 * DIA-NN's gain and halves balance do not depend on the own half's protein sizes at 163 runs. On the matched
   library at 163 runs DIA-NN (+10.5%, 0.72) sits between bonus w 0.03 (+9.7%, 0.81) and w 0.04 (+11.6%, 0.58).
   Deck v54: frontier, halves, proteins and halves chart filled.
+
+**2026-12-01 23:03: SEA-AD .raw files on U: for UW8.** `U:\data\MacCoss\Osprey\sea-ad\raw` (beside `mzml`) holds
+the 5 files of UW8's 5-run tests (SEA-AD-0001 to 0005) now; the other 77 are copying from MACS2, one at a time,
+484 GB in all. The copy log is `ai/.tmp/sessions/20261121-tdp43/copy-seaad-raw-to-u.log` on MACS2, and it ends
+with a `done` line and a count. Until that line, check that a file's size has stopped changing before searching
+it. Either input format can be used for the SEA-AD 82 DIA-NN arms.
