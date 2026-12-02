@@ -6,8 +6,8 @@
 - **Created**: 2026-11-19
 - **Status**: In progress - Phases 1 and 2 in PR #5063, signed dry run of the monthly job green on
   TCA1 (build 4290393); waiting on merge and the ProteoWizard/web change
-- **PR**: [#5063](https://github.com/ProteoWizard/pwiz/pull/5063) (Phases 1-2); ProteoWizard/web branch
-  `signed-monthly-releases` in `C:\dev\pwiz-web-help` (uncommitted); later phases get their own PRs
+- **PR**: [#5063](https://github.com/ProteoWizard/pwiz/pull/5063) (Phases 1-2); [ProteoWizard/web#31](https://github.com/ProteoWizard/web/pull/31)
+  (download page; also adds the last 32-bit installer, pinned bt36 build 4290255); later phases get their own PRs
 - **Module**: `pwiz` (Phase 1-2); Osprey and Skyline phases carry `osprey` / `skyline`
 - **Backlog parent**: `todos/backlog/TODO-release_process_unification.md` ("Signing tenet" and Phase 1
   there; GitHub Releases, Zenodo and website re-pointing stay in the backlog)
@@ -111,7 +111,7 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
 - [x] `/code-review high` (pwiz + web): 14 findings, all fixed except the deploy order below
 - [x] Signed dry run on `pull/5063`: build 4290393 (intact log): 10 signatures, release-check test
       passed, installers published and served by S3, dry-run release and metadata as expected
-- [ ] ProteoWizard/web PR (`js/main.js`: reads `config` / `artifactsConfig` / `artifactsBuildId`,
+- [ ] Merge ProteoWizard/web#31 (`js/main.js`: reads `config` / `artifactsConfig` / `artifactsBuildId`,
       falls back to bt83). **It must be live before the first signed release**: an old page builds
       bt83 URLs from the archive's `buildId`, which silently serves bt83's unsigned installers
 - [ ] First real run after merge: "Release the latest build now" on master, or the next month-end.
