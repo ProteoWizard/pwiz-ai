@@ -88,13 +88,77 @@ Follow "Skyline-daily (beta)" in `ai/docs/release-guide.md`, which still describ
       ride along; release notes cover the user-visible ones
 - [ ] Release notes: say that this release prepares Skyline-daily to move to the new installer,
       with the bold "Please update to this release." paragraph and matching subject line
-- [ ] Before publishing, with the built ClickOnce bits: confirm the check falls through quietly
-      when the folder has no manifest (404), which is the state it will ship into
-- [ ] End to end, before the real manifest goes up: point a test copy at a test folder holding a
-      manifest and a 26.1.2 installer from the new machine, accept the upgrade, and confirm the
-      silent `/LAUNCH` install, the settings import and the removal of the ClickOnce copy. The
-      silent run was left unrepeated when #4773 merged (see its TODO)
+- [ ] End-to-end handoff test, per "End-to-end test" below, before the bump commit and before
+      the real publish (Brendan, 2026-12-02: hold both for it). It covers the 404 fall-through
+      the bridge ships into, and the silent `/LAUNCH` install left unrepeated when #4773 merged
+- [ ] Version bump commit `Skyline-daily 26.1.1.DDD version bump` on the release day, after
+      the test passes (the build takes DDD from HEAD's commit date)
+- [ ] Before the real publish: the built `bin\x64\Release\Skyline-daily.exe.config` contains
+      `Skyline-daily-net10` and not `Skyline-test`; after it, the same for
+      `Skyline-daily13-64\Application Files\...\Skyline-daily.exe.config.deploy`. A bridge that
+      shipped with the test URL would leave every user on ClickOnce with no fix but another
+      ClickOnce release
 - [ ] Publish, tag `Skyline-daily-26.1.1.DDD`, announce, Docker as the guide says
+
+## End-to-end test (planned 2026-12-02)
+
+Signed builds from both machines, published to anonymous folders no user will find, following
+the `test-upgrade` wiki page in `/home/development` and the existing `Skyline-test-64_*` folders.
+Local changes only: nothing here is pushed.
+
+| Folder (`T:\www\site\skyline.ms\html\software\`) | Built on | Contains | Update check reads |
+|---|---|---|---|
+| `Skyline-test-64_26_1_1` | UW6 | Signed ClickOnce Skyline-daily, published as 26.1.1.335, then .336 | `https://skyline.ms/software/Skyline-test-net10/` |
+| `Skyline-test-net10` | UW25 | Signed `Skyline-daily-Setup-26.1.2.DDD.exe` and ZIP; `Skyline-daily.json` last | itself |
+
+`ProductName` stays `Skyline-daily` on both sides, so the real names are exercised
+(`Skyline-daily.json`, `Skyline-daily-Setup-*.exe`, the `Skyline-daily.application` uninstall
+lookup, Skyline-daily's AppId, `ImportSettingsFrom`). The client therefore must not have a
+production Skyline-daily installed: ClickOnce refuses one identity from two locations, and the
+Inno installer would upgrade a real copy.
+
+**UW6: ClickOnce test build**
+- [ ] Local edits: `InstallUrl` setting = `https://skyline.ms/software/Skyline-test-net10/` in
+      `app.config`, `Settings.settings`, `Settings.Designer.cs`; ClickOnce `PublishUrl` =
+      `T:\...\Skyline-test-64_26_1_1\`, `InstallUrl` / `UpdateUrl` =
+      `https://skyline.gs.washington.edu/software/Skyline-test-64_26_1_1/`; publish version
+      26.1.1.335; `SignManifests` true
+- [ ] `clean.bat`, `bso.bat`, Publish Now, `SignAfterPublishKey.bat` against the test folder
+- [ ] Published `Skyline-daily.exe` signed by UW; published `.config.deploy` names `Skyline-test-net10`
+- [ ] During the run: publish again as 26.1.1.336 (same build) for the ClickOnce update step
+- [ ] Afterwards: revert all of it, `SignManifests` false, rebuild clean (then the checks above)
+
+**UW25: .NET 10 test build** (local branch off master, never pushed)
+- [ ] Signing in the installer build (at least locally) and `InstallUrl` =
+      `https://skyline.ms/software/Skyline-test-net10/` in the three files, so the migrated copy
+      keeps checking the test folder. Signing is what gates the test
+- [ ] `bs.bat Release`, `build.ps1`, `Test-Installer.ps1`; signatures on Setup.exe, the installed
+      executables and the uninstaller. Count the `signtool` calls (the open budget question)
+- [ ] Upload `Skyline-daily-Setup-26.1.2.DDD.exe` and the ZIP to `Skyline-test-net10`; hold back
+      `Skyline-daily.json` (the production order)
+- [ ] Optional: a second installer for an in-place upgrade. DDD comes from
+      `git log -1 --format=%cs`, so a throwaway local commit dated a day later gives a newer one
+
+**Client: Brendan's laptop, in Windows Sandbox** (clean Windows, no .NET 10 runtime, so the
+bundled runtime is exercised too; closing it discards everything, so stage both folders first
+and run the steps in one session)
+1. [ ] Install from `https://skyline.gs.washington.edu/software/Skyline-test-64_26_1_1/setup.exe`;
+       note SmartScreen and the publisher shown. Launch
+2. [ ] Leave state to check later: a custom report, a non-default setting, a recent document, a
+       Tool Store tool
+3. [ ] No manifest yet: Help > Check for Updates reports no update, with no error
+4. [ ] UW6 publishes 26.1.1.336; restart the client: ClickOnce updates it and 336 runs
+5. [ ] Upload `Skyline-daily.json` (fetch it anonymously to confirm); restart or Help > Check for
+       Updates: offer of 26.1.2.DDD, accept, "Downloading the Skyline-daily installer", the
+       ClickOnce copy exits, silent install, the new Skyline-daily starts
+6. [ ] Verify: Help > About shows 26.1.2.DDD; Programs and Features has the Inno Skyline-daily and
+       no ClickOnce one (note any ClickOnce removal dialog and what it needed); step 2's state
+       carried over and the tool runs; `.sky` opens in it; Start menu shortcut; installed to
+       `%LOCALAPPDATA%\Programs\Skyline-daily`; `Get-AuthenticodeSignature` Valid (UW) on the
+       installed executables and the uninstaller
+7. [ ] Optional: second installer and manifest, Help > Check for Updates, in-place upgrade
+8. [ ] Optional: a manifest naming a version with no Setup.exe: the bridge reports the error
+       and stays on ClickOnce
 
 ## First .NET 10 release: Skyline-daily 26.1.2.DDD from `master` (new machine)
 
@@ -208,8 +272,9 @@ fixed AppId.
 - **27.1 install folder: `https://skyline.ms/software/Skyline-release_27_1/`**
   (`T:\www\site\skyline.ms\html\software\Skyline-release_27_1\`). One folder per release, so the
   manifest stays a per-line switch: a later 28.1 installer and manifest in the 27.1 folder move
-  27.1 users on when chosen. New policy, since ClickOnce never moved users across major
-  releases. No `-64`: the name marks it as an Inno folder, and the `_NN_N` pattern was last used
+  27.1 users on when chosen. ClickOnce could only send an older release's users to the new
+  release's install page (a republish whose upgrade URL points at the new release, as the
+  `test-upgrade` wiki page in `/home/development` describes); the manifest installs it. No `-64`: the name marks it as an Inno folder, and the `_NN_N` pattern was last used
   by the 32-bit `Skyline-release_20_2`.
 - **The 26.1 bridge ships early**, not just before 27.1: ClickOnce users take it only when they
   launch Skyline, and any who have not taken it by 27.1 stay on ClickOnce until they install
@@ -275,3 +340,10 @@ the master build changes and the .NET 10 release are not started.
   `ai/.tmp/wiki-skyline.ms--home-software-Skyline*` on UW6). Both main pages read the version
   from ClickOnce `index.html`, so both need rewriting for Inno.
 * Decided the 27.1 folder, the early 26.1 bridge and the download-page plan (sections above).
+* UW6 is the last .NET 4.7.2 release machine (2018 i7, Windows 10): it makes both ClickOnce
+  bridges (Skyline-daily 26.1.1.DDD now, Skyline 26.1.0.DDD later) and retires with 4.7.2.
+* Planned the end-to-end test (section above); the bump commit and the real bridge publish
+  wait for it. Release notes keep the AI Connector bullet with a link to the bioRxiv preprint
+  (https://doi.org/10.64898/2026.11.26.769389).
+* Checked: master's version stamp has no zero padding (`PwizVersionDayOfYearRaw`), so the exe,
+  the installer file name, the manifest and the bridge's request all agree for DDD < 100.
