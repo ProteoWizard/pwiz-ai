@@ -2753,3 +2753,28 @@ library reads 1.56% shared and 1.08% own, the standard library's 1.38% between t
 82 reduced (`split-halves-b-82.log`): best 95,746 (+9.3% over 87,607), w 0.04 94,022 (+7.3%), w 0.03 93,488 (+6.7%),
 w 0.02 92,164 (+5.2%), compact 88,053 (+0.5%); PR #5089 draft table updated. Blind-spot rules
 (`strict-rule-b.log`): own half 0.81% / 0.04% / 0.27%, shared 0.84% / 0.42% / over 100%. Deck v86.
+
+### 2026-12-03 - UW8: DIA-NN 2.7.0 SEA-AD 82 from .raw, single-peptide: done, 10 h 57 min; UW8 queue empty
+
+The baseline read the same way as the two split arms: same binary, 82 raws, flags and 32 threads; the
+single-peptide library predicted for the TDP-43 arm. Start 2026-12-02 23:41:47, end 2026-12-03 10:39:10:
+**657.38 min**, nothing else on the machine. First pass 7 h 37 min (to 07:19), second pass and reports 3 h 20 min.
+DIA-NN's own count: 94,535 target precursors at 1% global q (first pass 94,079). 64 load samples in `load.log`.
+Not audited here.
+
+Published to `U:\data\MacCoss\Osprey\sea-ad\diann-single-peptide-82-raw-uw8\` (verified on the share):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `report.parquet` | 714,110,860 | `83D04E4A86B016C3BC3B4A11A0B3119FE2CF7584A50715E0B1D6447A4BCC2272` |
+| `report-first-pass.parquet` | 493,057,986 | `DF38143D28050534A529402E8831E2D46B3390E7FF0F3078764251FBF116608E` |
+| `command.txt` | 8,751 | `D421D8654024460D88E106FC9C6B2CD891BA5BFAD82CC9E9215EAEE832FE6200` |
+| `search.log` | 188,393 | `22258A8BA9B7AC6D9368EBB8FBC0427A12BF29B33F4551AF3FCBF4FF2051AC96` |
+
+The three SEA-AD 82 `.raw` arms on UW8, DIA-NN's own target precursors at 1% global q (unaudited): single-peptide
+94,535, split-matched 99,341, split-sized 99,580. For the audit: use this report as the single-peptide baseline
+for the two `.raw` split arms in place of the mzML one (94,767 kept at true FDP 1%).
+
+Nothing further is queued on UW8. Local inputs kept for more arms: 82 SEA-AD raws
+(`D:\test\osprey-runs\sea-ad\raw-diann`, 484 GB) and 163 TDP-43 raws (`...\tdp43-plasma-ev\raw-diann`, 784 GB);
+D: has about 1.35 TB free. Night log `ai/.tmp/night-session-budget-20261202.md`.
