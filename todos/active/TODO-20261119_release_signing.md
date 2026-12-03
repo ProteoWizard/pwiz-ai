@@ -158,6 +158,12 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
 
 - **Credential**: TCA1 signs unattended with Matt's DigiCert ONE user. A DigiCert ONE service user
   granted the same keypair would make CI signing revocable on its own. Worth it?
+- **Accepted risk (2026-12-03): any build on TCA1 can sign.** The KeyLocker login is the agent
+  account's (`maccoss-teamcity` user environment variables + Credential Manager), not this config's, and
+  TCA1 also builds PRs (bt83, bt209). A PR's code running there, or a PR build of the publish job (which
+  signs the PR's own commit as its dry run), can sign with the production key. Accepted because only
+  people with TeamCity run permission start builds. Options if that changes: move the login into secure
+  parameters on the publish config and sign only on master, or keep TCA1 out of the PR-building pool.
 - **Single signing agent**: if TCA1 is down, nothing can be signed. Acceptable, or enroll a second
   agent?
 - **Signature budget** (1000/year allocation, shared): pwiz 10 per release (monthly, daily) and per
@@ -226,5 +232,9 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
   publish config.
 * Renamed MSConvertGUI-sharp.exe and seems-sharp.exe to MSConvertGUI.exe and seems.exe in #5063;
   Setup.iss [InstallDelete] removes the old -sharp files on an in-place upgrade (tested).
+* `/code-review high 5063` (third pass): cancelled publish builds now found (`canceled:any`), S3 polling
+  retries network errors, timestamping retried separately (no extra signature), the release test fails
+  when its filter matches nothing (`TreatNoTestsAsError`), msconvert output read concurrently in the
+  installer test, bench scripts default to msconvert.exe. The TCA1 signing exposure was accepted (above).
 * Build 4290393: the full signed dry run, intact log, 10 signatures, test passed in 18 s, ~3 min from
   plan to metadata.
