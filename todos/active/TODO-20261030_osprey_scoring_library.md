@@ -2539,3 +2539,22 @@ cells (frontier, halves, proteins, protq, size) and the 163-matched size cell (6
   `...\sea-ad\diann-single-peptide-82-raw-uw8\`. Random-protein is not repeated: it is identical to
   single-peptide for DIA-NN.
 * Night log: `ai/.tmp/night-session-budget-20261202.md`.
+
+**2026-12-02 night: why compact reads 1.38% on the standard library but 0.50% (own) / 1.25% (shared) on the split
+library** (SEA-AD 82, pre-#5070 c21d734ce7 two-round compact; session logs `stratum-split-compact.log`,
+`stratum-select-compact.log`, `twin-gate-std-compact.log`; scripts `stratum_map.py`, `stratum_split.py`,
+`stratum_select.py`, `twin_gate.py`; budget log `ai/.tmp/night-session-budget-20261202.md`).
+- The two libraries hold the same peptides and pass 1 is protein-blind, so pass 1 is identical (86,097 targets and
+  413 entrapment at q 1%, 0.95%). Compact's pass 2 reports only precursors in its gated set
+  (`out.1st-pass.stratum.json`; base id = blib RefSpectra id - 1, verified: 10,109 proteins wholly in, 1,059 mixed).
+- Standard: the gate removed 215 of the 413 pass-1 entrapment and 486 of 86,097 targets, then the boost added 467
+  entrapment, giving 662 (1.38%). The set holds 19.0% of entrapment library precursors and 56.5% of targets.
+- Split-sized: the set holds 60.1% of the shared half but only 8.2% of the own half (half-size twins, median 51
+  library peptides against 101). Inside the set own-protein entrapment is reported at the same rate in both libraries
+  (2.25 vs 2.44 per 1,000), so the own half's 0.50% is a protein-size effect of the reduced library. Shared-half
+  entrapment inside the set: 0.83 per 1,000 (entrapment proteins enter only through their own false hits; twins in the
+  set shadow a target in the set 73% vs 42%; size-confounded, not separated).
+- Arithmetic: each half uses r = 0.5 (estimate 3E/(T+E)) where the whole uses 2E/(T+E), so the halves do not average:
+  387 shared + 155 own = 542 give 1.16% pooled, the figure beside 1.38%. Deck v72 rewrites slide 5 (compact) on this.
+- In flight: compact on split-matched (`Start-SeaAdMatchedCompact.ps1`, after the w 0.03 split-sized run) to test
+  that the own half rises when its proteins are sized like real ones.
