@@ -2558,3 +2558,28 @@ library** (SEA-AD 82, pre-#5070 c21d734ce7 two-round compact; session logs `stra
   387 shared + 155 own = 542 give 1.16% pooled, the figure beside 1.38%. Deck v72 rewrites slide 5 (compact) on this.
 - In flight: compact on split-matched (`Start-SeaAdMatchedCompact.ps1`, after the w 0.03 split-sized run) to test
   that the own half rises when its proteins are sized like real ones.
+
+### 2026-12-02 - UW8: DIA-NN 2.7.0 SEA-AD 82 from .raw, split-sized: done, 11 h 15 min; format effect at 82 runs
+
+Same binary, raws, flags and thread count as the split-matched arm; library predicted from the split-sized FASTA
+in 5.77 min. Start 2026-12-02 12:25:10, end 23:40:20: **675.17 min**. First pass 7 h 52 min (to 20:17), second
+pass and reports 3 h 23 min. DIA-NN's own count: 99,580 target precursors at 1% global q (first pass 99,799).
+66 load samples in `load.log`. Not audited here.
+
+Published to `U:\data\MacCoss\Osprey\sea-ad\diann-split-sized-82-raw-uw8\` (verified on the share):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `report.parquet` | 728,296,205 | `77AC2608E85EECF81660E74AC5BA45B83C6C0096ECB10EFA41BE028273567941` |
+| `report-first-pass.parquet` | 504,410,649 | `BDE4A47337F4A73D7D3ECAC70AEC39E3E402BA8660BF08FC813ED555AE35B6CF` |
+| `command.txt` | 8,739 | `710AF55D3DECAADDB284CC40FF22EBD4141D2205FF815D1472ABBCCC587E2201` |
+| `search.log` | 187,703 | `922848C4598B3FA59D2833444B18646A9E223A7516AFDB3E9A490F80144292E1` |
+
+**Format effect at 82 runs** (`compare-82-split-sized-mzml-vs-raw.txt`): this report against the 11/10 mzML arm
+(`runs-uw8\diann270-82files`, the same split-sized peptides, same machine, flags and threads). Precursors at 1%
+global q: mzML 99,979, `.raw` 99,580 (mzML +0.40%), 97,586 in both (97.6% of the mzML list, 98.0% of the raw
+list); report rows 7,890,581 and 7,849,687, 7,572,865 shared. The same size of effect as on five files (+0.46%,
+97.4%). One caution: the two searches used library files predicted on different days (11/09 and 12/02) from
+FASTAs that should be the same peptides; the files were not compared.
+
+Started 23:41: SEA-AD 82 single-peptide from `.raw` (`night2-chain.log`), expected about 10:30 on 12/03.
