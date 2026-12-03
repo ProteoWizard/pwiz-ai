@@ -2493,3 +2493,13 @@ reported at experiment q 1% in pass 1 (run.log), and it is the route by which 92
 with two or more reported peptides (entry above). The #5089 bonus does not share this: `ProteinBonus.Apply`
 builds its evidence set S from one run's own targets at run precursor q <= 0.05, per run, so evidence does not
 accumulate across runs.
+
+**2026-12-02: top of the #5089 dial, w 0.05 (dial 10), SEA-AD 82 split-matched** (`chain-dial-ends.log`;
+`audit-seaad-82-matched-w05-allentrap.log`, `audit-seaad-split-matched-bonus-w05-n1128d-auto-halves.log`,
+`false-proteins-seaad-82-matched-w05.log`, `protq-single-matched-w05.log`, `protq-precursors-matched-w05.log`).
+Kept at true FDP 1%: 98,120, +12.0% over single-peptide (87,607); w04 +10.7%, protein-best +15.6%. At q 1%: own half
+0.18%, shared half 0.77% (own / shared 0.23; w04 0.36, w03 0.57, protein-best 0.03), all 0.63%. 56 false proteins
+(all one-hit), 245 false peptides on real proteins (w04 88 / 241, protein-best 11 / 299). Protein q <= 1% leaves 10
+false proteins and 211 shared-half false peptides. Dial 10 continues the monotone trend from w02 toward
+protein-best and does not collapse the own half as protein-best does; overall FDP stays under the bound. Dial 1
+(w 0.005) running, due about 19:00. Intermediates trimmed (22 GB).
