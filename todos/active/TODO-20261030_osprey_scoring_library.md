@@ -2626,3 +2626,44 @@ split library reads compact at 1.32%, beside the standard library's 1.38%, and a
 peptides per protein); bonus, protein-best and DIA-NN read the same on both split libraries. Deck slide 5 and the
 halves table now use the matched figures (deck v78). Next on MACS2: bonus w 0.03 on the standard 1:1 library
 (started 04:14).
+
+### 2026-12-03 - CORRECTION: every split-half FDP read low; each half must count the other half's entrapment
+
+Every per-half FDP in this TODO and the deck before this entry used E_half (1 + 1/r) / (T + E_half), r = 0.5. The
+r correction was applied, but the denominator and the entrapment term hold only that half's entrapment. A split
+search reports one list holding both halves, and the tool's q controls that list, so the estimate left the other
+half's false hits out and read each half low. The validity test: the two halves must average to the combined
+estimator over all entrapment. They did not (compact, reduced library: 1.25% and 0.50% against 1.16% pooled).
+
+Corrected estimator: each half samples the false targets, E_half / r_half; the list holds every reported entrapment
+precursor. FDP_half = (E_half / r_half + E_own + E_shared) / (T + E_own + E_shared). The halves now average to the
+pooled figure. Checked against a real search: the shared-only library (no own half, where the standard estimator is
+exact) reads protein-best's shared half at 0.98% (82 runs) and 0.99% (5 runs); the corrected split-library shared
+half reads 0.94% and 0.94%; the old form 0.93%; scaling each half to a full 1:1 library would read 1.24%. The July
+ratio-invariance result (TODO-20260706_osprey_model_diagnostics_partial_entrapment) holds for separate searches; it
+does not license dropping one pool from a list that contains it.
+
+Fixed in `ai/scripts/Osprey/SEA-AD/tools/split_calibration.py` (`list_fdp`, used by `report` and `fdp_cut`, so
+every shared-half "kept at true FDP" count and halves audit through it changes; the all-entrapment estimator is
+unchanged) and in the session's `halves_fdp.py`. Recomputed, 36 arms: `halves-wholelist.log`; 82-run kept counts:
+`split-halves-wholelist-82.log` (both in `ai/.tmp/sessions/20261121-tdp43`).
+
+What moves, at q 1%, own / shared (old in brackets):
+
+| Arm | 82 reduced | 82 matched | 163 reduced | 163 matched |
+|---|---|---|---|---|
+| protein-best | 0.34% / 0.94% (0.03 / 0.93) | 0.34% / 0.93% | 0.40% / 1.10% (0.04 / 1.09) | 0.44% / 1.10% |
+| bonus w 0.04 | 0.53% / 0.87% (0.27 / 0.78) | 0.53% / 0.86% | 0.71% / 0.98% (0.44 / 0.84) | 0.77% / 1.01% |
+| bonus w 0.03 | 0.60% / 0.81% (0.37 / 0.69) | 0.62% / 0.82% | - | 0.84% / 0.94% |
+| bonus w 0.02 | 0.68% / 0.84% (0.45 / 0.70) | 0.69% / 0.84% | 0.87% / 0.92% (0.64 / 0.71) | 0.89% / 0.93% |
+| DIA-NN 2.7.0 (.raw) | 0.70% / 0.87% (0.46 / 0.72) | 0.70% / 0.89% | 0.93% / 1.12% | 0.92% / 1.09% |
+| compact (pre-#5070) | 0.91% / 1.41% (0.50 / 1.25) | 1.20% / 1.44% (0.82 / 1.17) | 1.02% / 1.55% | - |
+
+What holds: the own / shared ratio of estimated false targets (protein-best 0.04, w 0.04 0.35, w 0.03 0.53, w 0.02
+0.65, DIA-NN 0.63 at 82 reduced), so the ordering of tools and levels and the DIA-NN bracketing stand; the
+all-entrapment FDPs and gains. New over the bound at q 1%: bonus w 0.04 on the 163-run matched library (1.01%).
+Shared-half kept at true FDP 1%, 82 reduced (old in brackets): best 98,101 (98,244), w 0.04 95,525 (96,387),
+w 0.03 94,344 (95,811), w 0.02 92,787 (94,934), compact 89,260 (90,589); gains over 87,607 +12.0%, +9.0%, +7.7%,
++5.9%, +1.9%. Slide 5's puzzle resolves: on the matched library compact's shared half reads 1.44%, above the
+standard library's 1.38%, and its own half 1.20%, below it. The blind-spot slide keeps the per-half form on purpose:
+it simulates a library holding only one kind of entrapment. Deck v80.

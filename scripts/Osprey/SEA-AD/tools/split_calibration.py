@@ -47,10 +47,20 @@ UNIMOD_BY_MASS = {'57.02': 'UniMod:4', '15.99': 'UniMod:35', '42.01': 'UniMod:1'
 QS = (0.005, 0.01, 0.02, 0.05)
 
 
-def report(name, q, tg, on, n_on, n_t):
+def list_fdp(tg, on, n_on, n_t):
+    """Cumulative FDP of the reported list estimated from the 'on' entrapment pool: false targets E_on / r, plus
+    every entrapment precursor in the list, over targets plus every entrapment precursor in the list. Rows that are
+    neither target nor 'on' are the other entrapment pool of a split library (or nothing, when 'on' is all
+    entrapment, where this is the combined estimator E (1 + 1/r) / (T + E)). Each half of a split search must count
+    the other half's hits: they are in the list the tool's q controls, and leaving them out reads each half low."""
     r = n_on / n_t
-    T, E = np.cumsum(tg), np.cumsum(on)
-    fd = E * (1 + 1 / r) / np.maximum(T + E, 1)
+    T, E, X = np.cumsum(tg), np.cumsum(on), np.cumsum(~(tg | on))
+    return (E / r + E + X) / np.maximum(T + E + X, 1)
+
+
+def report(name, q, tg, on, n_on, n_t):
+    T = np.cumsum(tg)
+    fd = list_fdp(tg, on, n_on, n_t)
     m = np.minimum.accumulate(fd[::-1])[::-1]
     cells = []
     for lv in QS:
@@ -70,9 +80,7 @@ def report(name, q, tg, on, n_on, n_t):
 
 def fdp_cut(q, tg, on, n_on, n_t, lv=0.01):
     """Rows (a prefix of the q-sorted table) kept at true on-target FDP lv - the cut report() counts."""
-    r = n_on / n_t
-    T, E = np.cumsum(tg), np.cumsum(on)
-    fd = E * (1 + 1 / r) / np.maximum(T + E, 1)
+    fd = list_fdp(tg, on, n_on, n_t)
     m = np.minimum.accumulate(fd[::-1])[::-1]
     stop = int(np.searchsorted(q, 1.0, side='left')) - 1
     return min(np.searchsorted(m, lv, side='right') - 1, stop) + 1
