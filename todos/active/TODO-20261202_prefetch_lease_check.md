@@ -36,6 +36,16 @@ Without a lease, the client caches only under an oplock, which a second open wit
 - `FileOptions.SequentialScan` is kept. Removing it was tried and passed the tests, but left out by decision
   (2026-12-02); a "Consider:" comment at the `FileStream` in `PrefetchFile.TryOpen` (`6ae2a213f3`) and the
   PR description mention it as a possible change (see below).
+- Brian's review on #5100 (`304493aa73`):
+  - The check runs only on Windows (`RuntimeInformation.IsOSPlatform(OSPlatform.Windows)`), since other
+    operating systems always share the page cache. Without it, once #5078 moves Model into SkylineCore, the
+    P/Invoke would throw `DllNotFoundException` on Linux and `Run()`'s catch would silently turn the prefetch
+    off. #5078 also marks `Kernel32` `[SupportedOSPlatform("windows")]` and makes CA1416 an error in
+    SkylineCore, so the unguarded call would fail that build after it merges master; the analyzer accepts
+    this guard. #5078 leaves the Kernel32 count in CodeInspectionTest at 10, so no conflict is expected there.
+  - `TestLocalFolderSharesPageCache` (DataSourceUtilTest) asserts `SharesPageCache(Path.GetTempPath())`, so
+    a local folder never turns the prefetch off. It uses the temp folder, not the test results folder,
+    because a checkout on a share without leasing would rightly return false there. Test.dll only, Windows.
 
 ## SequentialScan (nicksh9, `Z:` = `\\192.168.8.1\disk1_part1`)
 
@@ -95,3 +105,5 @@ and per-run logs; also `folder`). Scripts: `ai/.tmp/sessions/20261202-d23bf70a/`
 - [x] In the PR description, mention removing `FileOptions.SequentialScan` as a possible change, with the
       memory-pressure result above (not changed in this branch, by decision)
 - [x] Open the PR (#5100)
+- [x] Brian's review: Windows-only check and TestLocalFolderSharesPageCache (`304493aa73`); build,
+      CodeInspection and both prefetch tests pass; pushed and both threads answered (left for Brian to resolve)
