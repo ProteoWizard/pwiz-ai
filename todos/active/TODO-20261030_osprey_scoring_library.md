@@ -2778,3 +2778,30 @@ for the two `.raw` split arms in place of the mzML one (94,767 kept at true FDP 
 Nothing further is queued on UW8. Local inputs kept for more arms: 82 SEA-AD raws
 (`D:\test\osprey-runs\sea-ad\raw-diann`, 484 GB) and 163 TDP-43 raws (`...\tdp43-plasma-ev\raw-diann`, 784 GB);
 D: has about 1.35 TB free. Night log `ai/.tmp/night-session-budget-20261202.md`.
+
+### 2026-12-03 - Response curves with a protein q cut; protein-compact's response; protein-best on the standard 1:1 library
+
+Response curve (reported on the reduced split library / reported on single-peptide, by other peptides of the protein
+reported on single-peptide), with and without also requiring protein q <= 1% on the split search
+(`boost_response_protq.py`, counts in `response-protq.jsonl`, `ai/.tmp/sessions/20261121-tdp43`). 82 / 163 runs:
+
+| Arm | Targets, 0 others, precursor q | same, + protein q | Shared-half entrapment, 0 others, + protein q | Entrapment, 8+ others |
+|---|---|---|---|---|
+| protein-best | 0.43 / 0.51 | 0.42 / 0.45 | 0.07 / 0.12 | 5.95 / 10.65 |
+| bonus w 0.03 | 0.91 / 0.99 | 0.47 / 0.50 | 0.11 / 0.05 | 2.76 / 3.18 |
+| DIA-NN 2.7.0 | 0.89 / 0.89 | 0.46 / 0.52 | 0.10 / 0.11 | 1.55-1.60 / 3.50 |
+| compact (pre-#5070) | 0.97 / 0.96 | 0.27 / 0.26 | 0.05 / 0.06 | 2.68 / 3.88 |
+
+With a protein q cut every design drops one-hit proteins to the same level protein-best reaches without one; the 2-3
+and 8+ bins do not move. The protein cut removes almost nothing from protein-best (100% / 99.9% kept) and about 1%
+from w 0.03 and DIA-NN. Compact is the only design whose 0-others bin rises for shared-half entrapment at precursor q
+(1.66 / 1.69: 92 -> 153 and 85 -> 144 precursors; its gate counts peptides passing run q in any run), and with protein
+q it keeps the fewest real one-hit targets. TDP-43 w 0.03 uses the matched split search until the reduced one lands.
+
+Protein-best on the standard 1:1 library (82 runs, n1128d): 102,635 reported at q 1%, FDP 0.08% over all entrapment,
+124,087 kept at true FDP 1% (`audit-seaad-standard-best-n1128d-auto-allentrap.log`); the shared-only library reads
+0.98% (n1128c). Bonus w 0.03 over all entrapment, 82 reduced: 95,539 kept at true FDP 1% (+9.1% over single-peptide
+87,607; `audit-seaad-82-sized-w03-allentrap.log`); matched 95,477 (+9.0%); TDP-43 163 matched 64,060 (+9.7%).
+Queued on MACS2 (`chain-chs-fill.log`): TDP-43 163 boost off; CHS 446 w 0.03; SEA-AD 82 boost off on standard,
+shared-only and own-only, w 0.03 shared-only and own-only, w 0.03 random groups; TDP-43 163 reduced w 0.03 and
+matched compact; CHS protein-best, w 0.02, boost off. Deck v134.
