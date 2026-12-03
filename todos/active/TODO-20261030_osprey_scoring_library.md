@@ -2583,3 +2583,26 @@ list); report rows 7,890,581 and 7,849,687, 7,572,865 shared. The same size of e
 FASTAs that should be the same peptides; the files were not compared.
 
 Started 23:41: SEA-AD 82 single-peptide from `.raw` (`night2-chain.log`), expected about 10:30 on 12/03.
+
+### 2026-12-03 - SEA-AD 82 reduced library: Osprey level 6 (w 0.03) and DIA-NN from .raw audited
+
+Osprey `--protein-boost bonus` w 0.03 (n1128d binary, mzML input) on the split-sized library, 82 runs
+(`seaad-82files-libdecoy-r1.0-defaultsplit-sized-bonus-w03-n1128d-auto`, 21:21 to 00:44). At reported q 1%:
+92,839 targets; FDP own 0.37% / shared 0.69% / all 0.71% (`audit-seaad-split-sized-bonus-w03-n1128d-auto-fdp.log`).
+Own / shared 0.54 (the matched library at w 0.03: 0.39% / 0.69%, 0.57). Kept at true FDP 1%: shared-half
+estimator 95,811 (+9.4% over the 87,607 single-peptide baseline), all entrapment 95,539. Level 6 sits between
+w 0.04 (96,387, 0.35) and w 0.02 (94,934, 0.64) on both axes, as on the matched library.
+
+DIA-NN 2.7.0 on the same library, 82 runs from .raw (UW8, report SHA-256 77AC2608... verified after copying to
+`D:\Users\brendanx\test\diann-vs-osprey\seaad-split-sized-82-raw-uw8`). At q 1%: 99,189 targets; FDP own 0.46% /
+shared 0.72% / all 0.79% (`halves-seaad-82-sized-diann-raw.log`), own / shared 0.64. The matched library from .raw
+read 0.45% / 0.74% (0.61), so DIA-NN's halves are size-insensitive like Osprey's bonus and protein-best. The
+earlier mzML search of this library read 0.44% / 0.78%. Kept at true FDP 1% (all-entrapment estimator,
+`assign-single-peptide-all`): DIA-NN 101,023 against Osprey w 0.03 95,539 (-5.4%; DIA-NN .raw, Osprey mzML;
+`audit-seaad-82-sized-diann-raw.log`). False own-half proteins: 148 of 26,720, 145 one-hit
+(`false-proteins-seaad-82-sized-diann-raw.log`). Logs in `ai/.tmp/sessions/20261121-tdp43`; night log
+`ai/.tmp/night-session-budget-20261202.md`.
+
+The run-count chart now has DIA-NN at all three points from .raw: 0.69% (5), 0.79% (82), 1.02% (163, second
+dataset). Next on MACS2: compact on the split-matched library (started 00:44; tests whether the own half's 0.50%
+under compact is the size of its proteins), then bonus w 0.03 on the standard 1:1 library.
