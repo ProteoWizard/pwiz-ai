@@ -111,7 +111,7 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
 - [x] `/code-review high` (pwiz + web): 14 findings, all fixed except the deploy order below
 - [x] Signed dry run on `pull/5063`: build 4290393 (intact log): 10 signatures, release-check test
       passed, installers published and served by S3, dry-run release and metadata as expected
-- [ ] Merge ProteoWizard/web#31 (`js/main.js`: reads `config` / `artifactsConfig` / `artifactsBuildId`,
+- [x] Merged ProteoWizard/web#31 2026-12-03, live on www.proteowizard.org (`js/main.js`: reads `config` / `artifactsConfig` / `artifactsBuildId`,
       falls back to bt83). **It must be live before the first signed release**: an old page builds
       bt83 URLs from the archive's `buildId`, which silently serves bt83's unsigned installers
 - [ ] First real run after merge: "Release the latest build now" on master, or the next month-end.
