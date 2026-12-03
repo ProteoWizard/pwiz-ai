@@ -5,10 +5,10 @@
 - **Worktree**: `C:\dev\pwiz-mzmlversion` (approved by developer 2026-11-30; `git worktree remove` it when the PR merges)
 - **Base**: `master`
 - **Created**: 2026-11-30
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: [#5072](https://github.com/ProteoWizard/pwiz/issues/5072)
 - **Module**: `pwiz`
-- **PR**: [#5091](https://github.com/ProteoWizard/pwiz/pull/5091)
+- **PR**: [#5091](https://github.com/ProteoWizard/pwiz/pull/5091) (merged 2026-12-03)
 - **Requester/Reporter**: Mariia (GitHub @Mariia-Cherhynska, filed the issue directly; outside the dev team)
 
 ## Objective
@@ -34,8 +34,8 @@ the hard-coded `public const string PwizVersion = "3.0.26056";` in
 - [x] `/code-review medium` on the branch before the PR (2 nits: strengthened the test to
       reject an unstamped 4.0.0; dropped the 3-part Skyline `--version` note as intended)
 - [x] Opened PR #5091 (no cherry-pick label: assumed skyline_26_1 predates the .NET msconvert, not verified)
-- [ ] TeamCity green; check whether Copilot reviewed or refused for quota
-- [ ] Check whether a fix in the release branch is wanted (release-cycle-guide.md)
+- [x] TeamCity green (all configs); no Copilot review was posted
+- [ ] Release-branch backport - not done; skyline_26_1 contents not checked (see Merged entry)
 
 ## Version Audit (developer asked to check every version property)
 
@@ -91,3 +91,15 @@ Wrote the regression test (red on master), fixed `MSData.PwizVersion`, `ProteoWi
 and `Reader_Waters`, added the harness check, audited every version property at the
 developer's request. 13 test projects green. Code review folded into f05ea5de57; pushed and
 opened PR #5091.
+
+### 2026-12-03 - Merged
+
+PR #5091 merged as commit a3fb3815ba; #5072 auto-closed. Shipped: `MSData.PwizVersion` is the
+stamped assembly version (major.minor.{YY}{DDD}), so mzML `<software>` entries from every
+reader match msconvert's "ProteoWizard release:" line; `Reader_Waters` no longer writes "1.0";
+`ProteoWizardVersion.ToString()` returns the same 3-part version. Regression test plus a vendor
+harness check guard it. All TeamCity configs green (Core Windows 767, Core Linux 514, no-vendor
+604, Docker/Wine 351, Skyline 1865 tests). Deviation: the squash subject landed without the
+`pwiz: ` module prefix ("Fixed stale ProteoWizard version written to mzML software entries
+(#5091)") - left as is, not rewritten. Not done: release-branch backport (skyline_26_1 not
+checked) and the C++ identdata/tradata pwiz-software-on-read behavior, which was never ported.
