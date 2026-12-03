@@ -373,3 +373,29 @@ the master build changes and the .NET 10 release are not started.
   (https://doi.org/10.64898/2026.11.26.769389).
 * Checked: master's version stamp has no zero padding (`PwizVersionDayOfYearRaw`), so the exe,
   the installer file name, the manifest and the bridge's request all agree for DDD < 100.
+
+### 2026-12-02 - End-to-end handoff test, first run (UW25 side)
+* Signed, official 26.1.2.336 installer and ZIP uploaded to `Skyline-test-net10`; manifest
+  uploaded once the ClickOnce 26.1.1.336 test copy was installed in Windows Sandbox (served
+  anonymously as `application/json`).
+* The handoff worked: the ClickOnce copy detected 26.1.2.336, downloaded the installer and
+  ran it, and the install completed.
+* **Runtime step looks hung.** With no .NET 10 runtime, Setup sat for several minutes on
+  "Installing .NET 10 desktop runtime..." with a full progress bar, controls disabled and the
+  window immovable. `scripts/installer/common/DotNetDesktopRuntime.iss` runs the bundled
+  runtime EXE with `/install /quiet /norestart` and waits, so nothing can show progress.
+* **Admin rights: not settled by this test, and a release blocker until it is.** No UAC prompt
+  appeared, but Windows Sandbox runs as an administrator. The runtime EXE installs per-machine
+  (`%ProgramFiles%\dotnet`); the script's own comment says it raises UAC even for a per-user
+  install. Requirement (Brendan): installing Skyline must never need admin rights, as with
+  ClickOnce. To test: the Setup as a standard user on a machine without .NET 10. Options if it
+  prompts: self-contained Skyline for "for me" installs (no machine-wide runtime, and no slow
+  step), or a private runtime beside Skyline found by an app-relative search (to verify), with
+  the per-machine runtime kept only for "for everyone" installs. Nick to weigh in.
+* **AI Connector:** the Tool Store copy (4.7.2 line: net472 connector, .NET 8 MCP server)
+  carried over and reported ".NET 8 Required" in the sandbox. Follow 26.1.2 quickly with the
+  master-built connector (both projects target `net10.0-windows`) so a new install runs on the
+  runtime Skyline already has. Two things to settle first: the Tool Store serves one ZIP to
+  Skyline 26.1 users too (still .NET Framework, most of the user base), who would then be
+  asked for .NET 10; and if Skyline ships its own private runtime, a framework-dependent
+  connector cannot find it (the MCP server is started by the chat app, not by Skyline).
