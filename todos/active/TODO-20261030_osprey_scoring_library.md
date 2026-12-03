@@ -2503,3 +2503,13 @@ Kept at true FDP 1%: 98,120, +12.0% over single-peptide (87,607); w04 +10.7%, pr
 false proteins and 211 shared-half false peptides. Dial 10 continues the monotone trend from w02 toward
 protein-best and does not collapse the own half as protein-best does; overall FDP stays under the bound. Dial 1
 (w 0.005) running, due about 19:00. Intermediates trimmed (22 GB).
+
+**2026-12-02: bottom of the #5089 range, `--protein-bonus 1` (w 0.005), SEA-AD 82 split-matched** (`chain-dial-ends.log`;
+`audit-seaad-82-matched-w005-allentrap.log`, `audit-seaad-split-matched-bonus-w005-n1128d-auto-fdp.log`,
+`false-proteins-seaad-82-matched-w005.log`, `protq-single-matched-w005.log`, `protq-precursors-matched-w005.log`).
+Kept at true FDP 1%: 89,245, +1.9% over single-peptide (87,607). At q 1%: 87,560 kept, own half 0.61%, shared half
+0.63% (own / shared 0.97), all 0.82%. 175 false proteins (172 one-hit), 183 false peptides on real proteins. The
+full range is monotone in every measure: reported 87,921 / 91,504 / 93,046 / 94,516 / 95,041 at levels 1 / 4 / 6 / 8 /
+10 (protein-best 97,480); own-half false peptides 178 / 140 / 121 / 88 / 56 (11); shared-half 183 / 209 / 215 / 241
+/ 245 (299). Level 1 splits false detections evenly between the halves, the protein-blind pattern, as the
+`--protein-bonus` help text says. Intermediates trimmed (24 GB to 1.4 GB).
