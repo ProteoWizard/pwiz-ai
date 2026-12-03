@@ -2667,3 +2667,24 @@ w 0.03 94,344 (95,811), w 0.02 92,787 (94,934), compact 89,260 (90,589); gains o
 +5.9%, +1.9%. Slide 5's puzzle resolves: on the matched library compact's shared half reads 1.44%, above the
 standard library's 1.38%, and its own half 1.20%, below it. The blind-spot slide keeps the per-half form on purpose:
 it simulates a library holding only one kind of entrapment. Deck v80.
+
+### 2026-12-03 - Reverted the whole-list halves estimator: each half is read in isolation
+
+The entry above ("CORRECTION: every split-half FDP read low") is withdrawn and `split_calibration.py` is back to
+E_half (1 + 1/r) / (T + E_half). The whole-list form borrowed information from the other half: its own-half figure
+(protein-best 0.34%) was 0.32 points of the shared half's hits and 0.02 points of its own estimate. The estimate
+wanted is what each half would report in isolation, blind to the other half. Two blinded forms were weighed:
+
+* Other half absent: E_half (1 + 1/r) / (T + E_half), r = 0.5 (the original). Protein-best 82 reduced: own 0.03%,
+  shared 0.93%. Matches a real search without the own half (shared-only library, 0.98%).
+* Other half present but unlabelled (folded into the unknown pool, r = 1/3): 4 E_half / (T + E). Shared 1.24%,
+  own 0.04%. Averages to the pooled figure but over-reads the shared half against that real search.
+
+So the halves are two separate experiments and are not expected to average to the all-entrapment figure; the
+"halves must average" test applies only to estimates of one list. Deck v82 is back on the original figures (v78) with
+the estimator stated on the halves and compact slides; the PR #5089 draft table is back on the original counts.
+
+Open: compact's own half alone reads 0.82% on the matched library, while the standard 1:1 library (all entrapment
+own-type) reads 1.38%. Check queued on MACS2, protein-best (n1128d) at 82 runs on three libraries, to compare each
+per-half estimate with a real search: the standard 1:1 library, the existing shared-only library, and a new
+own-only library (split-matched without its shared half and their paired decoys).
