@@ -2526,3 +2526,16 @@ peptides on real proteins; with protein q <= 1%, 16 and 165, one-peptide real pr
 level 6 (w 0.03, 0.57); on TDP-43 163 matched its 0.72 sits between levels 6 (0.81) and 8 (0.58); Osprey at level 6 keeps 95,477 at true FDP 1%, 5.4% below DIA-NN's 100,878
 (same split-matched library and entrapment annotation; Osprey from mzML, DIA-NN from .raw). Deck v70 fills the 82-matched DIA-NN
 cells (frontier, halves, proteins, protq, size) and the 163-matched size cell (67,736, +10.5%).
+
+### 2026-12-02 - UW8 queue for the night: split-sized (.raw) due 23:05, then single-peptide (.raw) as the matched baseline
+
+* SEA-AD 82 split-sized from `.raw`: second pass at file 28 of 82 at 21:21; expected about 23:05; publishes itself
+  to `U:\data\MacCoss\Osprey\sea-ad\diann-split-sized-82-raw-uw8\`.
+* Added (`Start-Night2Chain.ps1`, log `night2-chain.log`): DIA-NN 2.7.0 SEA-AD 82 **single-peptide from `.raw`**,
+  same binary, flags and 32 threads, the single-peptide library predicted for the TDP-43 arm. Reason: the audit of
+  the split-matched `.raw` arm measured its +6.4% against a single-peptide baseline (94,767) read from mzML, and a
+  change of input format alone moves DIA-NN's count by about 0.5% and its list by 2-3% (entries above). With this
+  run the baseline and both split arms are read the same way. Expected about 09:45 on 12/03; publishes to
+  `...\sea-ad\diann-single-peptide-82-raw-uw8\`. Random-protein is not repeated: it is identical to
+  single-peptide for DIA-NN.
+* Night log: `ai/.tmp/night-session-budget-20261202.md`.
