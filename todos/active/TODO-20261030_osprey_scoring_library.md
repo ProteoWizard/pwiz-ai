@@ -2722,3 +2722,34 @@ halves it is 4 E_half / (T + E) (protein-best 82 reduced: own 0.04%, shared 1.24
 1.55%, beside the standard library's 1.38%). Deck not yet switched; the protein-best 1:1 / shared-only / own-only
 searches (chain-seaad-isolated-best.log) come first. Log and draws: `random-subset-fdp.log`, `subset-draws.csv`;
 scripts `random_subset_fdp.py`, `subset_chart_gen.py` (ai/.tmp/sessions/20261121-tdp43). Deck v84 adds the chart.
+
+### 2026-12-03 - Adopted estimator B for split halves: each half blind to the other, which stays in the list as unknowns
+
+Decision after the random-subset test (entry above): each half of a split search is read with the other half folded
+into the unknown pool with the targets: FDP = E_half (1 + 1/r) / (T + E_own + E_shared), r = n_half / (n_target +
+n_other half), about 4 E_half / (T + E). It is blinded (uses nothing the other half knows) and unbiased for random
+subsets within one search; the halves average to the all-entrapment FDP. It assumes the other half behaves like this
+one, so for a deliberately non-random split each half reads what the list would carry if all entrapment were placed
+like it, and it can exceed 100% (rule 3 of the blind-spot slide, 131%). A library holding one half only (shared-only,
+own-only) takes the plain combined estimator. `split_calibration.py` gains `half_fdp` and `--n-other` (default
+565,882 with the default --n-on, 0 otherwise); the all-entrapment estimator is unchanged.
+
+At q 1%, own / shared (log `halves-b.log`, 36 arms; `ai/.tmp/sessions/20261121-tdp43`):
+
+| Arm | 82 reduced | 82 matched | 163 reduced | 163 matched |
+|---|---|---|---|---|
+| boost off | 0.86% / 0.80% | - | - | - |
+| protein-best | 0.05% / 1.24% | 0.05% / 1.23% | 0.05% / 1.45% | 0.11% / 1.43% |
+| bonus w 0.04 | 0.36% / 1.04% | 0.37% / 1.02% | 0.58% / 1.12% | 0.65% / 1.13% |
+| bonus w 0.03 | 0.49% / 0.92% | 0.52% / 0.92% | - | 0.80% / 0.99% |
+| bonus w 0.02 | 0.60% / 0.93% | 0.61% / 0.91% | 0.85% / 0.94% | 0.87% / 0.94% |
+| DIA-NN 2.7.0 (.raw) | 0.61% / 0.96% | 0.60% / 0.98% | 0.84% / 1.21% | 0.84% / 1.17% |
+| compact (pre-#5070) | 0.66% / 1.66% | 1.08% / 1.56% | 0.75% / 1.82% | - |
+
+Over the bound in the shared half: protein-best, bonus w 0.04, DIA-NN at 163 runs, compact. Levels 6 and 4 (w 0.03,
+w 0.02) stay at or under 1% in both halves on both datasets. Own / shared ratios of estimated false targets are
+unchanged (protein-best 0.04, w 0.04 0.35, w 0.03 0.53, w 0.02 0.65, DIA-NN 0.63). Slide 5: compact on the matched
+library reads 1.56% shared and 1.08% own, the standard library's 1.38% between them. Shared-half kept at true FDP 1%,
+82 reduced (`split-halves-b-82.log`): best 95,746 (+9.3% over 87,607), w 0.04 94,022 (+7.3%), w 0.03 93,488 (+6.7%),
+w 0.02 92,164 (+5.2%), compact 88,053 (+0.5%); PR #5089 draft table updated. Blind-spot rules
+(`strict-rule-b.log`): own half 0.81% / 0.04% / 0.27%, shared 0.84% / 0.42% / over 100%. Deck v86.

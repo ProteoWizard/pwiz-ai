@@ -47,10 +47,20 @@ UNIMOD_BY_MASS = {'57.02': 'UniMod:4', '15.99': 'UniMod:35', '42.01': 'UniMod:1'
 QS = (0.005, 0.01, 0.02, 0.05)
 
 
-def report(name, q, tg, on, n_on, n_t):
-    r = n_on / n_t
-    T, E = np.cumsum(tg), np.cumsum(on)
-    fd = E * (1 + 1 / r) / np.maximum(T + E, 1)
+def half_fdp(tg, on, n_on, n_t, n_other=0):
+    """Cumulative FDP of the reported list estimated from the 'on' entrapment pool alone, blind to any other pool.
+    Rows neither target nor 'on' (the other half of a split library, n_other library peptides) stay in the list as
+    unknowns, like targets: E (1 + 1/r) / (T + E + X), r = n_on / (n_t + n_other). With no other pool this is the
+    combined estimator. Leaving the other pool out of the list instead (E (1 + 1/r) / (T + E), r = n_on / n_t) is
+    biased low within one search: a random 50% of a 1:1 library's entrapment reads 25% under the full estimate
+    (random_subset_fdp.py, 2026-12-03)."""
+    T, E, X = np.cumsum(tg), np.cumsum(on), np.cumsum(~(tg | on))
+    return E * (1 + (n_t + n_other) / n_on) / np.maximum(T + E + X, 1)
+
+
+def report(name, q, tg, on, n_on, n_t, n_other=0):
+    T = np.cumsum(tg)
+    fd = half_fdp(tg, on, n_on, n_t, n_other)
     m = np.minimum.accumulate(fd[::-1])[::-1]
     cells = []
     for lv in QS:
@@ -68,11 +78,9 @@ def report(name, q, tg, on, n_on, n_t):
     print(f'{name:40s} ' + ' | '.join(cells) + ' || ' + ' '.join(find), flush=True)
 
 
-def fdp_cut(q, tg, on, n_on, n_t, lv=0.01):
+def fdp_cut(q, tg, on, n_on, n_t, lv=0.01, n_other=0):
     """Rows (a prefix of the q-sorted table) kept at true on-target FDP lv - the cut report() counts."""
-    r = n_on / n_t
-    T, E = np.cumsum(tg), np.cumsum(on)
-    fd = E * (1 + 1 / r) / np.maximum(T + E, 1)
+    fd = half_fdp(tg, on, n_on, n_t, n_other)
     m = np.minimum.accumulate(fd[::-1])[::-1]
     stop = int(np.searchsorted(q, 1.0, side='left')) - 1
     return min(np.searchsorted(m, lv, side='right') - 1, stop) + 1
@@ -113,12 +121,12 @@ def precursor_mz(modseq, charge):
     return (mass + charge * PROTON) / charge
 
 
-def osprey_found(path, assign, n_on, n_t, space=None):
+def osprey_found(path, assign, n_on, n_t, space=None, n_other=0):
     """Real-target precursor ids (DIA-NN Precursor.Id form) an Osprey FDRBench table reports at true FDP 1%,
     optionally only those inside a search space (mz_lo, mz_hi, charges, len_lo, len_hi)."""
     t = osprey_table(path, assign)
     tg = ~(t.on.values | t.own.values)
-    k = fdp_cut(t.q_value.values, tg, t.on.values, n_on, n_t)
+    k = fdp_cut(t.q_value.values, tg, t.on.values, n_on, n_t, n_other=n_other)
     head = t.iloc[:k][tg[:k]]
     if space is not None:
         mz_lo, mz_hi, charges, len_lo, len_hi = space
@@ -177,6 +185,7 @@ def main():
     ap.add_argument('--diann', nargs='*', default=[], help='DIA-NN report.parquet files')
     ap.add_argument('--n-target', type=int, default=1131671)
     ap.add_argument('--n-on', type=int, default=565555)
+    ap.add_argument('--n-other', type=int, default=None, help='library peptides in the other entrapment half (split library); default: 565,882 with the default --n-on, else 0')
     ap.add_argument('--diann-assign', help='assignment of a DIA-NN library split by its own draw')
     ap.add_argument('--diann-n-target', type=int, help='target peptides in that DIA-NN library')
     ap.add_argument('--agree', help='DIA-NN report.parquet to measure each Osprey arm\'s agreement against')
@@ -192,6 +201,7 @@ def main():
                     help='DIA-NN\'s search space as mz_lo,mz_hi,charges,len_lo,len_hi: Osprey precursors outside it '
                          'cannot agree and are left out of the agreement counts; "none" keeps them all')
     a = ap.parse_args()
+    n_other = a.n_other if a.n_other is not None else (1131437 - 565555 if a.n_on == 565555 else 0)
     assign = pd.read_csv(os.path.join(a.lib_dir, 'assign.tsv'), sep='\t', usecols=['sequence', 'on_target']) \
         .drop_duplicates('sequence').set_index('sequence').on_target
     print(f'{"arm":40s} ' + ' | '.join(f'q{lv * 100:g}%: kept    FDP' for lv in QS) + ' || at FDP 0.5%   1%')
@@ -203,12 +213,12 @@ def main():
     else:
         da, dn_on, dn_t = assign, a.n_on, a.n_target
     for rep in a.diann:
-        report('DIA-NN ' + os.path.basename(os.path.dirname(os.path.abspath(rep))), *diann(rep, da), dn_on, dn_t)
+        report('DIA-NN ' + os.path.basename(os.path.dirname(os.path.abspath(rep))), *diann(rep, da), dn_on, dn_t, n_other)
     for d in a.osprey:
         for ps in ('1', '2'):
             f = fdrbench_path(d, ps)
             if f:
-                report(f'{os.path.basename(os.path.normpath(d))[-32:]} p{ps}', *osprey(f, assign), a.n_on, a.n_target)
+                report(f'{os.path.basename(os.path.normpath(d))[-32:]} p{ps}', *osprey(f, assign), a.n_on, a.n_target, n_other)
     print("* = stops at the last row with q < 1 (pass-2 FDRBench holds only rows that reached pass 2), not a find rate")
     if a.agree:
         agreement(a, assign)
@@ -240,7 +250,7 @@ def agreement(a, assign):
             f = fdrbench_path(d, ps)
             if not f:
                 continue
-            o = osprey_found(f, assign, a.n_on, a.n_target, space)
+            o = osprey_found(f, assign, a.n_on, a.n_target, space, n_other)
             found[(d, ps)] = (o, dn)
             both = len(o & dn)
             print(f'{(os.path.basename(os.path.normpath(d))[-37:] + " p" + ps):40s} {len(o):8d} {both:8d} '
