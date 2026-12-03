@@ -2523,6 +2523,6 @@ true FDP 1% 100,878, +6.4% over DIA-NN's own single-peptide 94,767 (that baselin
 kept, own half 0.45%, shared half 0.74% (own / shared 0.61), all 0.79%. 149 false proteins (148 one-hit), 243 false
 peptides on real proteins; with protein q <= 1%, 16 and 165, one-peptide real proteins 1,317 to 598. Against the
 #5089 range on the same library: DIA-NN's own / shared 0.61 sits between level 4 (w 0.02, 0.67) and the default
-level 6 (w 0.03, 0.57), as on TDP-43; Osprey at level 6 keeps 95,477 at true FDP 1%, 5.4% below DIA-NN's 100,878
+level 6 (w 0.03, 0.57); on TDP-43 163 matched its 0.72 sits between levels 6 (0.81) and 8 (0.58); Osprey at level 6 keeps 95,477 at true FDP 1%, 5.4% below DIA-NN's 100,878
 (same split-matched library and entrapment annotation; Osprey from mzML, DIA-NN from .raw). Deck v70 fills the 82-matched DIA-NN
 cells (frontier, halves, proteins, protq, size) and the 163-matched size cell (67,736, +10.5%).
