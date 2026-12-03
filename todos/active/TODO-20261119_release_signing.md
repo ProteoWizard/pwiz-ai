@@ -73,8 +73,8 @@ signing in Visual Studio on a release machine (`SignAfterPublish.bat`, `SignMani
 ## Phase 1 - pwiz installer signing and a TeamCity dry run (PR #5063)
 
 - [x] `Sign-WithKeyLocker.ps1`; diagnostics name which SM_* settings are present, never values
-- [x] `scripts/installer/build.ps1`: -SignKeyAlias/-SignCertFile (signs MSConvertGUI-sharp, msconvert,
-      seems-sharp, msdiff in staging; Setup.iss SignTool signs uninstaller + Setup.exe), -Variants,
+- [x] `scripts/installer/build.ps1`: -SignKeyAlias/-SignCertFile (signs MSConvertGUI, msconvert,
+      seems, msdiff in staging; Setup.iss SignTool signs uninstaller + Setup.exe), -Variants,
       -AutomatedBuild
 - [x] `publish_monthly_release.py --commit-file`
 - [x] Dry-run config in the z-testing slot (ProteoWizard_ZTestingSkylineMasterAndPRsWindowsX8664),
@@ -204,7 +204,7 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
 * Installed it isolated on a dev machine: `/VERYSILENT /CURRENTUSER /INSTALLTYPE=versioned
   /DIR=<scratch> /TASKS=""` writes only the files and its own versioned uninstall entry (every
   shortcut and Explorer verb is task-gated), so an existing standard install is untouched.
-  msconvert.exe, MSConvertGUI-sharp.exe, seems-sharp.exe, msdiff.exe and unins000.exe are Valid,
+  msconvert.exe, MSConvertGUI.exe, seems.exe, msdiff.exe and unins000.exe are Valid,
   signed by University of Washington and timestamped; 7za.exe NotSigned as intended. msconvert runs;
   the silent uninstall removed the folder and the uninstall entry.
 
@@ -224,5 +224,7 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
   ran on a branch that changed `project-config.xml` (project-level signing parameters); the same
   no-release run without that change (4290363) had an intact log. The parameters moved into the
   publish config.
+* Renamed MSConvertGUI-sharp.exe and seems-sharp.exe to MSConvertGUI.exe and seems.exe in #5063;
+  Setup.iss [InstallDelete] removes the old -sharp files on an in-place upgrade (tested).
 * Build 4290393: the full signed dry run, intact log, 10 signatures, test passed in 18 s, ~3 min from
   plan to metadata.
