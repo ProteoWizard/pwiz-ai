@@ -395,7 +395,36 @@ the master build changes and the .NET 10 release are not started.
 * **AI Connector:** the Tool Store copy (4.7.2 line: net472 connector, .NET 8 MCP server)
   carried over and reported ".NET 8 Required" in the sandbox. Follow 26.1.2 quickly with the
   master-built connector (both projects target `net10.0-windows`) so a new install runs on the
-  runtime Skyline already has. Two things to settle first: the Tool Store serves one ZIP to
-  Skyline 26.1 users too (still .NET Framework, most of the user base), who would then be
-  asked for .NET 10; and if Skyline ships its own private runtime, a framework-dependent
-  connector cannot find it (the MCP server is started by the chat app, not by Skyline).
+  runtime Skyline already has. The Tool Store listing ("Requires Skyline-daily 26.1.1.083 or
+  later and the .NET 8.0 Desktop Runtime") changes to .NET 10.0; Skyline 26.1 cannot use the
+  connector at all (no JSON RPC interface), so no one else is affected (Brendan). To settle:
+  if Skyline ships its own private runtime, a framework-dependent connector cannot find it
+  (the MCP server is started by the chat app, not by Skyline).
+
+### 2026-12-02 - Private-runtime installer experiment (UW25)
+Local commits `d86538eb5f` and `98549443c1` (never to be pushed): `build.ps1 -PrivateRuntime`
+copies the .NET 10.0.15 runtime (host/fxr, Microsoft.NETCore.App, Microsoft.WindowsDesktop.App;
+477 files, 171 MB) into `<stage>/dotnet`, restamps the seven .NET executables to search there,
+and compiles one installer that runs no runtime installer. Official, unsigned.
+
+| | Bundled (today) | NoNetRuntime (today) | Private runtime |
+|---|---|---|---|
+| Setup.exe | 110.3 MB | 53.0 MB | 102.3 MB |
+| Portable ZIP | 86.7 MB (needs the runtime installed) | same | 159.3 MB (runs anywhere) |
+| Installed | 598 files, 239 MB, plus a machine-wide runtime | same | 1,074 files, 410 MB |
+| Silent "for me" install on UW25 | 4.3 s with the runtime present; minutes without (sandbox) | 4.3 s | 8 s, always |
+| Admin rights | needed when the runtime is missing | never, but refuses to install without the runtime | never |
+
+* Verified with the host trace (`COREHOST_TRACE`) on a machine that has a machine-wide .NET 10:
+  SkylineCmd, msconvert, BlibBuild, BlibFilter, bullseye-sharp, SkylineProcessRunner and
+  Skyline-daily all report "Using app-relative location [...Skyline-daily/dotnet]", and the
+  running Skyline-daily has `coreclr.dll` loaded from the private folder. Uninstall leaves
+  nothing behind.
+* `AppHostRelativeDotNet` is applied by the SDK only on publish (`_UpdateAppHostForPublish`); a
+  build's executables keep the machine-wide search, and the first attempt silently ran on the
+  machine's runtime. The experiment restamps the staged executables with
+  `HostWriter.CreateAppHost` (Microsoft.NET.HostModel.dll in the SDK), which is what the publish
+  target calls. A real implementation needs that as a build step, and the runtime from
+  Microsoft's zip, not from the build machine's install.
+* Not done: a run on a machine with no .NET 10 and a standard user (the point of it), signing,
+  the method builders (still .NET Framework, unaffected), external tools and the AI Connector.
