@@ -2699,3 +2699,26 @@ halves, own / shared): reduced 0.37% / 0.69%, matched 0.39% / 0.69%. The standar
 own-type, reads well above the own half alone and near the shared half; compact showed the same (1.38% against own
 0.82% matched). The protein-best searches of the 1:1, shared-only and own-only libraries (chain-seaad-isolated-best.log,
 started 07:49) test whether an own half searched alone reads like its isolated estimate or like the standard library.
+
+### 2026-12-03 - Random-subset test: the isolated per-half estimator (A) is biased low within one search
+
+Test: in one protein-blind search, draw entrapment library peptides at random (fraction f = 50%, 20%, 10%; 300 draws
+each) and estimate the FDP of the full list reported at q 1% from the sample alone. With no protein signal every
+unbiased estimator must centre on the all-entrapment figure. SEA-AD 82, standard 1:1 library, Osprey pass 1 of the
+pre-#5070 compact run (86,097 targets, 413 entrapment; all entrapment 0.955%), mean / SD over draws:
+
+| f | A: rest left out, E_s(1 + N_T/n_s)/(T + E_s) | B: rest folded into the unknown, E_s(1 + 1/r')/(T + E) | W: rest counted false |
+|---|---|---|---|
+| 50% | 0.719% / 0.036 | 0.956% / 0.048 | 0.955% / 0.024 |
+| 20% | 0.573% / 0.056 | 0.952% / 0.094 | 0.953% / 0.047 |
+| 10% | 0.535% / 0.078 | 0.968% / 0.142 | 0.961% / 0.071 |
+
+(r' = n_s / (N_T + N_E - n_s).) B and W are unbiased; B's SD grows about as 1/sqrt(f) and W's is half of B's. A falls
+25% short at 50% and 44% at 10%: the q-values were computed with all entrapment present, and A drops part of it. The
+boost-off reduced split search (pass 2, 0.834%) and pass 1 of the level-6 standard search (0.654%) give the same
+pattern. So the isolated form restored above (A) is not the right within-search per-half estimator; its agreement with
+the separate shared-only search (0.93% vs 0.98%) compares different searches. B is the blinded alternative: for the
+halves it is 4 E_half / (T + E) (protein-best 82 reduced: own 0.04%, shared 1.24%; compact matched: own 1.08%, shared
+1.55%, beside the standard library's 1.38%). Deck not yet switched; the protein-best 1:1 / shared-only / own-only
+searches (chain-seaad-isolated-best.log) come first. Log and draws: `random-subset-fdp.log`, `subset-draws.csv`;
+scripts `random_subset_fdp.py`, `subset_chart_gen.py` (ai/.tmp/sessions/20261121-tdp43). Deck v84 adds the chart.
