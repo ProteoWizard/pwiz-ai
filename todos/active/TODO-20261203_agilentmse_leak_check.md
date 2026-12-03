@@ -1,0 +1,48 @@
+# TODO-20261203_agilentmse_leak_check.md
+
+## Branch Information
+- **Branch**: `Skyline/work/20261203_agilentmse_leak_check`
+- **Base**: `master`
+- **Created**: 2026-12-03
+- **Status**: In Progress
+- **Module**: `skyline`
+- **Checkout**: `C:\Dev\testissues`
+- **PR**: (pending)
+
+## Objective
+
+Stop the false-positive "LEAKED ~40 KB Heap bytes" reports for the four
+`AgilentMseChromatogramTest*` tests in the pass-1 leak check (Nightly x64 Leak Detection,
+Integration Leak Detection), by giving them the expanded leak check (up to 48 iterations),
+the same remedy #4835 applied to TestTicChromatogram.
+
+## Evidence
+
+- Nightly x64 Leak Detection (records start 2026-10-10): 16 of 21 memory-leak rows are this
+  family, 24-66 KB "Heap" (native committed memory), about one night in ten, on DT1, DEV4,
+  DEV6, UW2. Integration Leak Detection (records start 2026-09-19): leaked from its second
+  night. Nightly x64 has older reports for the family (e.g. 2026-02-24), so not new with .NET 10.
+- The test imports `AgilentMse\BSA-AI-0-10-25-41_first_100_scans.mzML` (mzML, not the Agilent
+  vendor reader).
+- dotMemory, 20 warmup + 50 analysis iterations: managed heap flat at 11.80 MB.
+- 60-iteration loop, tiered JIT on: native heap climbs ~50-60 KB/iteration for 15-25
+  iterations, then drops back (20.5 -> 21.3, 12.8 -> 14.0, 11.3, 7.7 MB). With
+  `DOTNET_TieredCompilation=0`: flat at 4.11 MB after one early drop.
+- The pass-1 check (`TestRunner/Program.cs`) flags a mean heap delta >= 20 KB over 7
+  trailing deltas within 24 iterations; a run whose 24 iterations sit inside one climb
+  never sees the drop.
+
+## Tasks
+
+- [x] Diagnose (above)
+- [ ] Add the four tests to `LeakCheckIterationsOverrideByTestName` with `new ExpandedLeakCheck()`
+- [ ] Baseline: pass-1 leak check on master, repeated, count LEAKED reports
+- [ ] After: same runs with the change, expect no LEAKED reports
+- [ ] CodeInspection
+- [ ] /code-review, PR
+
+## Progress Log
+
+### 2026-12-03
+- Diagnosis complete; branch created in C:\Dev\testissues (moved off #5065's branch, which
+  was clean and fully pushed).
