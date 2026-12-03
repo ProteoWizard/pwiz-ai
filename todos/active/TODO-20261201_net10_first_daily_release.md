@@ -326,6 +326,8 @@ fixed AppId.
   automation follows from what is learned
 - Not waiting for PR #5063; it gets a review so it can merge soon
 - The bridge release is made on UW6
+- (2026-12-02) Skyline ships the .NET runtime inside its install folder (private runtime); no
+  machine-wide runtime install and no admin rights
 - (2026-12-02) Skyline 27.1 installs from `Skyline-release_27_1`; the 26.1 bridge ships early;
   download pages name their version and never read the manifest (sections above)
 
@@ -428,3 +430,24 @@ and compiles one installer that runs no runtime installer. Official, unsigned.
   Microsoft's zip, not from the build machine's install.
 * Not done: a run on a machine with no .NET 10 and a standard user (the point of it), signing,
   the method builders (still .NET Framework, unaffected), external tools and the AI Connector.
+
+### 2026-12-02 - Second handoff run: private runtime, decided
+* Signed, official private-runtime build (`8177bb2ed8`, 5 signatures: three executables, the
+  uninstaller, one Setup.exe) replaced the installer and ZIP in `Skyline-test-net10` under the
+  standard names (Setup.exe 107,344,424 bytes). On UW25: Setup.exe and the installed
+  executables and uninstaller Valid; `SkylineCmd` reports the app-relative runtime; silent
+  install 7.4 s; `Test-Installer.ps1` passed.
+* Brendan reran the test in a fresh Windows Sandbox: ClickOnce 26.1.1.336, manifest written,
+  upgrade offered and installed. Fast, no hang at the end, no runtime step.
+* **Decision (Brendan): Skyline ships the .NET runtime in its own install folder.** No
+  machine-wide runtime install, so no admin rights and no slow step.
+* To make it real (it is two experimental commits now): restamp the executables as a build
+  step, not in the installer script; take the runtime from Microsoft's
+  `windowsdesktop-runtime-<ver>-win-x64.zip` with a pinned version and hash, not from the build
+  machine; decide whether "for everyone" installs carry it too (one installer and one code
+  path if so, and the Bundled / NoNetRuntime variants go away); update `Test-Installer.ps1`
+  to fail if an executable resolves a machine-wide runtime; a release now also ships .NET
+  security updates, so a runtime update is a reason to release.
+* Next on UW25: AI Connector sharing Skyline's runtime (Skyline sets `DOTNET_ROOT` for the
+  .NET tools it starts; the connector records it in the chat app's MCP server entry and
+  accepts it in its runtime check), with a matching installer and a ZIP to install from disk.
