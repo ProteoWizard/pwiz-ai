@@ -136,16 +136,29 @@ Inno installer would upgrade a real copy.
       and `SkylineCmd.exe` is unsigned, exactly as in production 26.1.1.309
 - [ ] Afterwards: revert all of it, `SignManifests` false, rebuild clean (then the checks above)
 
-**UW25: .NET 10 test build** (local branch off master, never pushed)
-- [ ] Signing in the installer build (at least locally) and `InstallUrl` =
-      `https://skyline.ms/software/Skyline-test-net10/` in the three files, so the migrated copy
-      keeps checking the test folder. Signing is what gates the test
-- [ ] `bs.bat Release`, `build.ps1`, `Test-Installer.ps1`; signatures on Setup.exe, the installed
-      executables and the uninstaller. Count the `signtool` calls (the open budget question)
-- [ ] Upload `Skyline-daily-Setup-26.1.2.DDD.exe` and the ZIP to `Skyline-test-net10`; hold back
-      `Skyline-daily.json` (the production order)
+**UW25: .NET 10 test build** (local branch `Skyline/work/20261201_net10_release_build` in
+`C:\proj\daily`, off master `0e59f73bdf`, never pushed)
+- [x] Official build kind and signing in the installer build (`1074a71ff7`, fix `307c1c90df`):
+      `build.bat --official`, `build.ps1 -Official -SignKeyAlias key_637015839 -SignCertFile <crt>`.
+      `InstallUrl` = `https://skyline.ms/software/Skyline-test-net10/` in the three files is a
+      separate test-only commit (`7856ac050b`) to drop before the real PR
+- [x] 2026-12-02: `clean.bat`, `bs.bat Release --official`, `build.ps1`, `Test-Installer.ps1`
+      passed in 3 minutes (log `ai/.tmp/sessions/20261201-daily-release/signed-build.log` on
+      UW25). `SkylineCmd --version`: `Skyline-daily (64-bit) 26.1.2.336 (307c1c90df)`, no
+      "developer build". **7 signatures per release**: `Skyline-daily.exe`, `SkylineCmd.exe`,
+      `SkylineProcessRunner.exe`, and the uninstaller and Setup.exe of each of the two installer
+      variants. Both Setup.exe files and, in an installed copy, the three executables and
+      `unins000.exe` are Valid (UW, thumbprint `586806A1...`, timestamped); the installed
+      `Skyline-daily.dll.config` names `Skyline-test-net10`. Left unsigned and reported by the
+      build: 7za, BlibBuild, BlibFilter, bullseye-sharp, Hardklor, msconvert and the 11 method
+      builders
+- [x] 2026-12-02: created `Skyline-test-net10` and uploaded `Skyline-daily-Setup-26.1.2.336.exe`
+      (115,664,272 bytes) and `Skyline-daily-26.1.2.336.zip`; both served anonymously (200) and
+      `Skyline-daily.json` is 404. The manifest (`{ "version": "26.1.2.336" }`) waits in
+      `C:\proj\daily\pwiz_tools\Skyline\bin\installer\` for client step 4
 - [ ] Optional: a second installer for an in-place upgrade. DDD comes from
       `git log -1 --format=%cs`, so a throwaway local commit dated a day later gives a newer one
+- [ ] Afterwards: delete `Skyline-test-net10`; drop the test-only commit
 
 **Client: Brendan's laptop, in Windows Sandbox** (clean Windows, no .NET 10 runtime, so the
 bundled runtime is exercised too; closing it discards everything, so stage both folders first
@@ -319,7 +332,8 @@ fixed AppId.
 - Whether the manifest goes up the same day as the first 26.1.2 release (everyone migrates at
   once) or after a period of email-only adoption. The download-page decision keeps both open
 - Whether the bridge build should check the downloaded installer's signature before running it
-- Signature budget: how many files a Skyline release signs, against the shared 1000 a year
+- Signature budget: a Skyline release as built on 2026-12-02 uses 7 signatures (see the end-to-end
+  test), against the shared 1000 a year; whether to also sign the other executables we build
 
 ## Progress Log
 
