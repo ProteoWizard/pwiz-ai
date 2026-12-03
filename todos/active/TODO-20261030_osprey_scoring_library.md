@@ -2688,3 +2688,14 @@ Open: compact's own half alone reads 0.82% on the matched library, while the sta
 own-type) reads 1.38%. Check queued on MACS2, protein-best (n1128d) at 82 runs on three libraries, to compare each
 per-half estimate with a real search: the standard 1:1 library, the existing shared-only library, and a new
 own-only library (split-matched without its shared half and their paired decoys).
+
+### 2026-12-03 - Level 6 (w 0.03) on the standard 1:1 library: FDRBench reads 0.65% at q 1%
+
+Osprey `--protein-boost bonus` w 0.03 (n1128d), SEA-AD 82, standard 1:1 entrapment library
+(`seaad-82files-libdecoy-r1.0-defaultstandard-bonus-w03-n1128d-auto`, 04:14 to 07:48). At reported q 1%: 94,794
+precursors, FDP 0.65% (q 2%: 1.41%); kept at true FDP 1%: 98,087
+(`audit-seaad-standard-bonus-w03-n1128d-auto-allentrap.log`). Beside the split libraries at the same level (isolated
+halves, own / shared): reduced 0.37% / 0.69%, matched 0.39% / 0.69%. The standard library, whose entrapment is all
+own-type, reads well above the own half alone and near the shared half; compact showed the same (1.38% against own
+0.82% matched). The protein-best searches of the 1:1, shared-only and own-only libraries (chain-seaad-isolated-best.log,
+started 07:49) test whether an own half searched alone reads like its isolated estimate or like the standard library.
