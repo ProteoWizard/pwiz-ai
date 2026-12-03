@@ -12,7 +12,9 @@
 ## Problem
 
 On `\\gs-ddn2\maccoss-vol6` (U:), the #5092 prefetch made MikeB imports slower: .raw 33% (2.08x the file
-bytes received), .mzML about 2.3x (3.09x the bytes). Removing `FileOptions.SequentialScan` changed nothing.
+bytes received), .mzML about 2.3x (3.09x the bytes). Removing `FileOptions.SequentialScan` changed nothing
+there, because without a lease the cache was lost whatever the flag. The flag matters on a server that
+does share the cache (see "SequentialScan" below).
 
 Cause, measured with plain FileStreams: two handles on one file with identical access and sharing share the
 client cache; with different sharing (Read vs ReadWrite|Delete), cached pages are dropped and every read on
@@ -26,6 +28,35 @@ Without a lease, the client caches only under an oplock, which a second open wit
   to a server that offers leasing. The protocol details and the `GetFileInformationByHandleEx` import are
   private to Kernel32 (CodeInspection allows P/Invoke only under SystemUtil\PInvoke; Kernel32 count 10 -> 11).
 - `RawFilePrefetcher.PrefetchFile.TryOpen` returns null (no prefetch of that file) when it is false.
+- `FileOptions.SequentialScan` is kept. Removing it was tried and passed the tests, but left out by decision
+  (2026-12-02); a "Consider:" comment at the `FileStream` in `PrefetchFile.TryOpen` (`6ae2a213f3`) and the
+  PR description mention it as a possible change (see below).
+
+## SequentialScan (nicksh9, `Z:` = `\\192.168.8.1\disk1_part1`)
+
+`Z:` is a USB disk on a GL.iNet GL-MT6000 router: SMB 3.1.1, encrypted, server capabilities 0x4F
+(DFS, LEASING, LARGE_MTU, MULTI_CHANNEL, ENCRYPTION), so the lease check keeps the prefetch on. Bytes from the
+per-share `SMB Client Shares` counters (readable without admin); every file read cold through a server-side
+alias (`Z:\test1`..`test8` all point at `Z:\test`; the client caches per path, verified).
+
+- Different sharing on the two handles (reader `Read` or `ReadWrite`, prefetch `ReadWrite|Delete`): the reader
+  got every page from the cache, 6 of 6 files, also after the prefetch handle closed. This server keeps the
+  cache across differently-opened handles, unlike gs-ddn2.
+- Identical sharing, prefetch handle with vs without `SequentialScan`, 6 files each, alternating:
+
+| Memory available | With SequentialScan: reader re-read | Without |
+|---|---|---|
+| 1.7 GB of 64 (Visual Studio and MSBuild open) | 196, 219, 163, 70, 66, 84 MB of 212-231 MB (61%) | 0.0 MB, 6 of 6 |
+| 24 GB free + 4.4 GB standby | 0.0 MB, 6 of 6 | 0.0 MB, 6 of 6 |
+
+  Under memory pressure, pages read through a `SequentialScan` handle were lost within the 1-2 s before the
+  reader read them, and the prefetch's own read over-read up to 5%. In an import the reader trails the
+  prefetch by up to 256 MB, much longer. Earlier, noisier runs also showed a `SequentialScan` read evicting
+  pages that were already cached. Nothing here is specific to SMB: on a local drive the loss costs a seek
+  instead of a transfer. The #5092 timings were all taken with the flag on, likely with ample free memory.
+- Results and scripts: `I:\git_i\ai\.tmp\sessions\20261202-a94f3e8e\` on nicksh9
+  (`smbcache-seqscan-lowmem.txt`, `smbcache-seqscan-freemem.txt`, `smbcache-sharemismatch.txt`,
+  `Test-SmbCache.ps1`; `Get-SmbFileProtocol.ps1` reports dialect and server capabilities without admin).
 
 ## Results (MikeB, 40 .raw, 8.5 GB, SkylineCmd, every run through a path not read before on this machine)
 
@@ -52,4 +83,6 @@ and per-run logs). Scripts: `ai/.tmp/sessions/20261202-d23bf70a/` (`bench-*.ps1`
       likely drops the reader's cached pages there (unverified). A check on a directory handle would avoid it
       (one more Kernel32 import).
 - [x] Commit and push (`ad7088ce61`)
+- [ ] In the PR description, mention removing `FileOptions.SequentialScan` as a possible change, with the
+      memory-pressure result above (not changed in this branch, by decision)
 - [ ] Open the PR
