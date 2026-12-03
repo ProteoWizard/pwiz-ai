@@ -165,12 +165,14 @@ bundled runtime is exercised too; closing it discards everything, so stage both 
 and run the steps in one session). The test is the one upgrade a bridge user meets,
 26.1.1.336 ClickOnce to 26.1.2.DDD Inno; the ClickOnce update to the bridge itself is ordinary
 ClickOnce and is not retested.
-1. [ ] Install from `https://skyline.gs.washington.edu/software/Skyline-test-64_26_1_1/setup.exe`;
-       note SmartScreen and the publisher shown. Launch
-2. [ ] Leave state to check later: a custom report, a non-default setting, a recent document, a
-       Tool Store tool
-3. [ ] No manifest yet (the state every real bridge user starts in): Help > Check for Updates
-       reports no update, with no error
+1. [x] Install from `https://skyline.gs.washington.edu/software/Skyline-test-64_26_1_1/setup.exe`;
+       note SmartScreen and the publisher shown. Launch (2026-12-02, Windows Sandbox on the laptop)
+2. [x] Leave state to check later: a saved document (recent files), the AI Connector from the
+       Tool Store (the .NET Framework 26.1.1.316 build; after migration, note whether it still runs
+       or 26.1.2, which carries 26.1.2.324 and `EXPECTED_ZIP_VERSION`, asks to update it), a new
+       custom report
+3. [x] No manifest yet (the state every real bridge user starts in): Help > Check for Updates
+       reports no update, with no error (2026-12-02)
 4. [ ] Upload `Skyline-daily.json` (fetch it anonymously to confirm); restart or Help > Check for
        Updates: offer of 26.1.2.DDD, accept, "Downloading the Skyline-daily installer", the
        ClickOnce copy exits, silent install, the new Skyline-daily starts
