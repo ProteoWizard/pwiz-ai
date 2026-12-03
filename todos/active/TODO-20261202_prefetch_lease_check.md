@@ -25,10 +25,14 @@ Without a lease, the client caches only under an oplock, which a second open wit
 
 ## Change
 
-- `Kernel32.SharesPageCache(FileStream)`: true for a local file, and for a network file only over SMB 2+
-  to a server that offers leasing. The protocol details and the `GetFileInformationByHandleEx` import are
-  private to Kernel32 (CodeInspection allows P/Invoke only under SystemUtil\PInvoke; Kernel32 count 10 -> 11).
-- `RawFilePrefetcher.PrefetchFile.TryOpen` returns null (no prefetch of that file) when it is false.
+- `Kernel32.SharesPageCache(string folderPath)`: true for a local folder, and for a network folder only over
+  SMB 2+ to a server that offers leasing. It opens the folder with `CreateFile` (FILE_READ_ATTRIBUTES,
+  FILE_FLAG_BACKUP_SEMANTICS), which breaks no oplock on the files in it. The protocol details and the
+  `CreateFile` and `GetFileInformationByHandleEx` imports are private to Kernel32 (CodeInspection allows
+  P/Invoke only under SystemUtil\PInvoke; Kernel32 count 10 -> 12).
+- `RawFilePrefetcher.Run` checks the folder holding the data once, before opening any file, and stops when
+  it is false (`3fd0398226`). The first version (`ad7088ce61`) checked each data file after opening it,
+  which could itself break the reader's oplock; my review and Copilot's on #5100 both raised it.
 - `FileOptions.SequentialScan` is kept. Removing it was tried and passed the tests, but left out by decision
   (2026-12-02); a "Consider:" comment at the `FileStream` in `PrefetchFile.TryOpen` (`6ae2a213f3`) and the
   PR description mention it as a possible change (see below).
@@ -69,9 +73,15 @@ alias (`Z:\test1`..`test8` all point at `Z:\test`; the client caches per path, v
 | BSPRATT-UW3 | master | 179.1 | 1.01 |
 | gs-ddn2 | lease check | 258.6 | 1.04 (was 2.08 with the #5092 prefetch) |
 | gs-ddn2 | master | 232.1 | 1.01 |
+| gs-ddn2 | folder check (`3fd0398226`), test4 | 204.8 | 1.04 |
+| gs-ddn2 | master, test5 | 220.9 | 1.01 |
+
+The folder check never opens a data file for the prefetch on gs-ddn2, yet bytes stayed at 1.04x, so the
+extra ~370 MB is not from the prefetch. Unexplained; likely the older `sky_master` baseline build
+(`41da3b3dee`) or other traffic counted by the adapter totals. One run per build.
 
 Results: `E:\Users\nicksh\test\prefetch\bench\` (`mzml`, `net`, `noss`, `lease`, each with `results.csv`
-and per-run logs). Scripts: `ai/.tmp/sessions/20261202-d23bf70a/` (`bench-*.ps1`, `two-handles.ps1`,
+and per-run logs; also `folder`). Scripts: `ai/.tmp/sessions/20261202-d23bf70a/` (`bench-*.ps1`, `two-handles.ps1`,
 `open-variants.ps1`). Fresh, uncached paths for U: are the `U:\test1`..`test5` symlinks, combined with
 `\\128.208.8.65\...` and `\\gs-ddn2.gs.washington.edu\...` server names.
 
@@ -80,9 +90,7 @@ and per-run logs). Scripts: `ai/.tmp/sessions/20261202-d23bf70a/` (`bench-*.ps1`
 - [x] Kernel32.SharesPageCache and the prefetcher check
 - [x] Release build; CodeInspection and TestRawFilePrefetchFiles pass
 - [x] Benchmark on gs-ddn2 and BSPRATT-UW3
-- [ ] Decide on the remaining ~1.04x on gs-ddn2: the check opens the data file with different sharing, which
-      likely drops the reader's cached pages there (unverified). A check on a directory handle would avoid it
-      (one more Kernel32 import).
+- [x] Check the folder instead of each data file (`3fd0398226`); build, both tests and gs-ddn2 benchmark
 - [x] Commit and push (`ad7088ce61`)
 - [x] In the PR description, mention removing `FileOptions.SequentialScan` as a possible change, with the
       memory-pressure result above (not changed in this branch, by decision)
