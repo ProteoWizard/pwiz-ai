@@ -2513,3 +2513,16 @@ full range is monotone in every measure: reported 87,921 / 91,504 / 93,046 / 94,
 10 (protein-best 97,480); own-half false peptides 178 / 140 / 121 / 88 / 56 (11); shared-half 183 / 209 / 215 / 241
 / 245 (299). Level 1 splits false detections evenly between the halves, the protein-blind pattern, as the
 `--protein-bonus` help text says. Intermediates trimmed (24 GB to 1.4 GB).
+
+**2026-12-02: UW8's DIA-NN 2.7.0 SEA-AD 82 split-matched (.raw) audited** (report copied to
+`D:\Users\brendanx\test\diann-vs-osprey\seaad-split-matched-82-raw-uw8`, SHA-256 matches; session logs
+`audit-seaad-82-matched-diann-raw.log`, `halves-seaad-82-matched-diann-raw.log`,
+`false-proteins-seaad-82-matched-diann.log`, `protq-single-matched-diann-sea.log`,
+`protq-precursors-matched-diann-sea.log`). Split-matched library, all-entrapment estimator. Reported 99,341; kept at
+true FDP 1% 100,878, +6.4% over DIA-NN's own single-peptide 94,767 (that baseline is from mzML). At q 1%: 98,948
+kept, own half 0.45%, shared half 0.74% (own / shared 0.61), all 0.79%. 149 false proteins (148 one-hit), 243 false
+peptides on real proteins; with protein q <= 1%, 16 and 165, one-peptide real proteins 1,317 to 598. Against the
+#5089 range on the same library: DIA-NN's own / shared 0.61 sits between level 4 (w 0.02, 0.67) and the default
+level 6 (w 0.03, 0.57), as on TDP-43; Osprey at level 6 keeps 95,477 at true FDP 1%, 5.4% below DIA-NN's 100,878
+(same split-matched library and entrapment annotation; Osprey from mzML, DIA-NN from .raw). Deck v70 fills the 82-matched DIA-NN
+cells (frontier, halves, proteins, protq, size) and the 163-matched size cell (67,736, +10.5%).
