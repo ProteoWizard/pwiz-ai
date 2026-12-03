@@ -119,15 +119,20 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
 - [ ] Releases from before signing (the seeds, October/November) stay unsigned in the archive; note
       it on the download page or leave it
 
-## Phase 3 - Osprey signed releases (on click)
+## Phase 3 - Osprey signed releases (on click) - PR #5102
 
-- [ ] `pwiz_tools/Osprey/package.ps1 -Sign`: replace the generic `signtool /a` + OSPREYDEV_SIGN_PFX
-      path (wrong for KeyLocker) with Sign-WithKeyLocker, for Osprey.exe and as Inno's sign tool
-- [ ] TeamCity config "Osprey - signed release" on TCA1, manual trigger: builds a chosen commit
-      (default: master head), `package.ps1 -Setup -Sign`, publishes the zip + Setup.exe, pins and tags
-      the build (about 3 signatures: Osprey.exe, uninstaller, Setup.exe)
-- [ ] Decide where an Osprey release is published (pinned TeamCity artifacts, GitHub Release per the
-      backlog, the Carafe handoff)
+- [x] `pwiz_tools/Osprey/package.ps1 -Sign -SignKeyAlias -SignCertFile`: Osprey.exe in the stage and Inno's
+      sign tool through Sign-WithKeyLocker (3 signatures); the PFX / `signtool /a` / OSPREYDEV_SIGN path is gone
+      (OSPREYDEV_SIGN without -Sign fails)
+- [x] `pwiz_tools/Osprey/Installer/Test-OspreyInstaller.ps1`: per-user versioned install, files + EULAs,
+      `Osprey.exe --version`, signatures, uninstall (also after a failed install)
+- [x] "Osprey - Publish signed release" (ProteoWizard_OspreyPublishSignedRelease), TCA1, manual: clean.bat,
+      package both ZIPs + Setup.exe signed with vendor readers, installer test, master builds tagged
+      `osprey-<version>-<commit>` and kept. Tested in the z testing slot as build 4292140 (green, signed,
+      verified); slot restored.
+- [x] Destination: TeamCity artifacts only (decided 2026-12-03); artifacts at
+      `mc-tca-01.s3.us-west-2.amazonaws.com/ProteoWizard/ProteoWizard_OspreyPublishSignedRelease/<build>/`
+- [ ] Merge #5102, then a master run (tagged)
 - [ ] Linux zip: Authenticode does not apply; leave unsigned (or a later GPG/sigstore signature)
 
 ## Phase 4 - Skyline signed releases (on click)
@@ -238,3 +243,10 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
   installer test, bench scripts default to msconvert.exe. The TCA1 signing exposure was accepted (above).
 * Build 4290393: the full signed dry run, intact log, 10 signatures, test passed in 18 s, ~3 min from
   plan to metadata.
+
+### 2026-12-03 - Phase 2 live, Phase 3 PR
+* Phase 2 merged (#5063, e0e1b9e4aa); the first signed daily release ran on master (publish build
+  4292109, release-daily-2026-12-03-e0e1b9e) and downloads from the website.
+* Phase 3 (Osprey) on Skyline/work/20261203_osprey_signed_release, PR #5102; signed run 4292140 green.
+* The per-commit Osprey build's artifacts are in S3 under `ProteoWizard_VersionedConfigs/...` (its Kotlin
+  subproject), not `ProteoWizard/...`.
