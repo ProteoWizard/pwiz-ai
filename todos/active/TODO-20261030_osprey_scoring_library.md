@@ -2483,3 +2483,13 @@ proteins at this scale; the other third is on one-peptide proteins, which nothin
 q equals its search-pass-1 q, and only 132 of the 462 one-peptide entrapment precursors were reported in search
 pass 1 (targets 1,597 of 2,138). Not yet measured: stratum membership itself (`out.1st-pass.stratum.json`,
 StratumBaseIds) rather than the reported peptide count used here as its proxy.
+
+**2026-12-02: compact's stratum gate was a union over runs.** In c21d734ce7, `ProteinFdr.RunFirstPassProteinFdr`
+puts a peptide in the detected set if it passes run peptide q <= 1% in ANY run, and
+`FirstPassFdrTask.BuildProteinCompactStratum` admits a protein with >= 2 such peptides. Per-run q, counted
+experiment-wide: a protein whose two peptides each pass once, in 2 of 82 runs, enters the stratum. On the SEA-AD
+82 standard-library run this set was 112,084 peptides (10,151 stratum proteins) against about 86,500 precursors
+reported at experiment q 1% in pass 1 (run.log), and it is the route by which 92 whole-entrapment proteins ended
+with two or more reported peptides (entry above). The #5089 bonus does not share this: `ProteinBonus.Apply`
+builds its evidence set S from one run's own targets at run precursor q <= 0.05, per run, so evidence does not
+accumulate across runs.
