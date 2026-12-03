@@ -2606,3 +2606,23 @@ earlier mzML search of this library read 0.44% / 0.78%. Kept at true FDP 1% (all
 The run-count chart now has DIA-NN at all three points from .raw: 0.69% (5), 0.79% (82), 1.02% (163, second
 dataset). Next on MACS2: compact on the split-matched library (started 00:44; tests whether the own half's 0.50%
 under compact is the size of its proteins), then bonus w 0.03 on the standard 1:1 library.
+
+### 2026-12-03 - Compact on the split-matched library: the reduced library's low pooled figure was protein size
+
+Same pre-#5070 two-round compact binary (c21d734ce7), SEA-AD 82, split-matched library
+(`seaad-82files-libdecoy-r1.0-defaultsplit-matched-compact-2round-pre5070-c21d734ce7-auto`, 00:44 to 04:13). At
+reported q 1%: 91,997 targets; FDP own 0.82% / shared 1.17% / all 1.32%
+(`audit-seaad-split-matched-compact-2round-pre5070-c21d734ce7-auto-fdp.log`). On the reduced library the same binary
+read 0.50% / 1.25% / 1.16%; on the standard 1:1 library 1.38%.
+
+Gated-set decomposition (`stratum-split-compact-matched.log`, `stratum_split.py`): own-half library precursors in
+compact's gated set 25.4% (756 proteins) against 8.2% (674) on the reduced library and 19.0% for standard-library
+entrapment; shared half unchanged at 60.1%. Reported entrapment 251 own + 360 shared = 611 (reduced: 155 + 387 =
+542). Inside the set: own 1.28 and shared 0.78 per 1,000 library precursors (reduced: 2.44 and 0.83; standard 2.25).
+
+Conclusion: the prediction from the 2026-12-02 night entry holds. With own-half proteins sized like real ones the
+split library reads compact at 1.32%, beside the standard library's 1.38%, and also shows where the excess falls
+(shared half 1.17%). Compact is the one design whose own half is size-sensitive (its gate needs two detected
+peptides per protein); bonus, protein-best and DIA-NN read the same on both split libraries. Deck slide 5 and the
+halves table now use the matched figures (deck v78). Next on MACS2: bonus w 0.03 on the standard 1:1 library
+(started 04:14).
