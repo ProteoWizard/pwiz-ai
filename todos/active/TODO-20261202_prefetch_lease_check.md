@@ -5,8 +5,9 @@
 - **Checkout**: `E:\Users\nicksh\git_e\sky_prefetch`
 - **Base**: `master` (`0e59f73bdf`, includes #5092)
 - **Created**: 2026-12-02
-- **Status**: In Progress - branch pushed (`ad7088ce61`), PR not yet opened
+- **Status**: PR open
 - **Module**: `skyline`
+- **PR**: #5100
 - **Related**: PR #5092 (RawFilePrefetcher), TODO-20261129_raw_file_prefetch_only.md
 
 ## Problem
@@ -83,6 +84,6 @@ and per-run logs). Scripts: `ai/.tmp/sessions/20261202-d23bf70a/` (`bench-*.ps1`
       likely drops the reader's cached pages there (unverified). A check on a directory handle would avoid it
       (one more Kernel32 import).
 - [x] Commit and push (`ad7088ce61`)
-- [ ] In the PR description, mention removing `FileOptions.SequentialScan` as a possible change, with the
+- [x] In the PR description, mention removing `FileOptions.SequentialScan` as a possible change, with the
       memory-pressure result above (not changed in this branch, by decision)
-- [ ] Open the PR
+- [x] Open the PR (#5100)
