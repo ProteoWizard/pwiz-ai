@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20261126_quasar`
 - **Base**: `master` (branched from the .NET 10 port branch, which merged into master 2026-10-08; master merged in 2026-11-27 at 85a758d0b0)
 - **Created**: 2026-11-26
-- **Status**: In Progress - preparing the PR (2026-12-03). Docs updated; the CCS fix waits for its build and tests until the search-space matrix finishes (no builds during timed runs). Checklist: "Before the PR" at the end.
+- **Status**: In Progress - ready for the PR (2026-12-04). Branch at 926b986a4b, local, not pushed. Builds, tests, review fixes, re-time and Stellar regression done; PR description awaiting Mike's approval. Checklist: "Before the PR" at the end.
 - **GitHub Issue**: (none yet)
 - **Module**: `osprey`
 - **PR**: (pending)
@@ -270,15 +270,24 @@ awrescore2\summary.txt, timing.tsv): raw deisotoped scans -> index candidates ->
 - 2026-12-03, ROOT CAUSE OF THE SLOW .qsr PREDICTION: LibraryGenerator loaded the CCS model for every precursor table; Osprey never reads the CCS. Per precursor MS2 0.52 ms and RT 0.07 ms on both routes; CCS 0.17 ms on the qsr route only (phospho: 889 of 3,980 s). Fix (uncommitted, unbuilt): `LibraryGenerator.PredictTableIonMobility` (default on, for Skyline's Build Library), off in `CandidateLibraryTask`; `PrecursorTableLibraryTest` checks the no-CCS library has the same precursors, RTs and peaks and no CCS. Remaining cost: the unpaired -> paired blib rewrite (84-168 s tryptic, ~430 s phospho); writing the paired library from the generator directly is an open item in the doc.
 - 2026-12-03, DOCS FOR THE PR: Quasar docs/01-candidate-search.md gained the prediction mechanics and the CCS ("In Osprey"), the whole-FASTA comparison and the SEA-AD comparison (Measurements), and open items (defaults, the paired library in one step); docs/README.md index; Osprey docs/20-command-line.md gained the `candidates` mode, the `.qsr` form of `--precursors` and the files it writes.
 
+- 2026-12-04, PRE-PR CHECKLIST (logs C:\temp\quasar-runs\pre-pr: summary.log, osprey.log, carafesharp.log, quasar.log, retime-tryp-q09.log, regression-stellar.log; scripts ai/.tmp/sessions/20261129-rawport/pre-pr-build.sh, pre-pr-retime.sh).
+  - Matrix stopped after the phospho FASTA arm (stop-matrix-after-phos1.ps1). Phospho FASTA: 4,165,448 searched, 126,768 precursors, 107,107 peptides; predict 6,156 s, search 66 min; Osprey 10,120 s against 6,846 s (Quasar 203 + Osprey 6,643) for q 0.9/512, which searches 55% and keeps 98.1% of the peptides and 86% of the phospho precursors (2,026 of 2,365); filtered 8,641, missed 2,074, gained 6,053. Not run: ox1-q09, ox1-fasta, phos2-q09, semi-q07, warm tryp-q07.
+  - Code review (medium) on the branch, 5 findings. Fixed: .qsr entrapment rows paired as targets (QuasarCandidates.Entry now sets IsEntrapment; EntrapmentLibraryClassifier knows only FDRBench's marker and the flag) and PeptideForm.MassText naming a negative mod mass as positive (Math.Abs removed); comment fixed in HyperscoreFilter.Compete. No change needed: the fragment-tolerance validity key (typing is not persisted; the search reloads with its own tolerance) and PinFeatureMask.FAMILY_FIRST_FEATURES (it is the family list).
+  - Commits: b8b28a5175 CCS skipped in Osprey's candidate prediction; 3f9de025b9 review fixes with tests; 610464df30 phospho comparison in the doc; 926b986a4b re-time in the doc. a20ad0a7c9 is the merge of origin/master.
+  - Builds and tests, zero inspection warnings: Osprey 669/669, CarafeSharp 111/111 (TestPredictPrecursorTable with the no-CCS check), Quasar 48/48.
+  - Re-time of tryp-q09 on the fixed Release build (quasar-osprey-610464df30): PredictLibrary 1,735 s against 2,192 s (2,587,256 precursors; MS2 0.52 ms and RT 0.069 ms each, the FASTA arm's rates), search 26.2 min, the same 110,456 peptides. Quasar to results 3,449 s against the FASTA arm's 3,785 s: q 0.9 now saves 9% (before the fix it saved nothing).
+  - Osprey regression -Dataset Stellar -NoBuild: PASSED (mode 1 vs golden, 1c, 4, streamed join, 6), 918 s. -NoBuild because regression.ps1's own build uses VS 2022's build tools, which cannot load the .NET 10 SDK here; it ran the Release build Build-QuasarOsprey.ps1 left in the tree.
+  - CarafeSharp parity gate not run: the change only skips the CCS model on the precursor-table path (no prediction, digestion, fragment or masking change), and PrecursorTableLibraryTest pins the rest of the output.
+
 ## Before the PR
 
-- [ ] Search-space matrix finished; the whole-FASTA table in 01-candidate-search.md completed with the phospho FASTA arm (filtered / missed / gained) and the ox1 and semi arms
-- [ ] Build the CCS fix and run the tests: `pwsh -File ./ai/scripts/Osprey/Build-Osprey.ps1 -SourceRoot C:/Dev/pwiz-quasar -Configuration Debug -RunTests -RunInspection`, the CarafeSharp tests (PrecursorTableLibraryTest), `pwsh -File ./ai/scripts/Quasar/Build-Quasar.ps1 -SourceRoot C:/Dev/pwiz-quasar -IAgreeToVendorLicenses -RunTests -RunInspection`
-- [ ] Re-time one .qsr arm with the fix (prediction time per precursor should match the FASTA arm's)
-- [ ] fix-crlf on LibraryGenerator.cs (working copy LF), then commit the fix and the docs
-- [ ] Osprey regression (`pwiz_tools/Osprey/regression.ps1 -Dataset Stellar` at least): the .qsr route touches BlibLoader, LibraryBlibWriter, the feature calculators (peptide specificity) and the CLI
-- [ ] CarafeSharp parity gate? The change is in the precursor-table path only (no prediction, digestion or fragment change); decide whether Compare-CarafeParity.ps1 is needed
-- [ ] `git merge origin/master` and rebuild
-- [ ] `/code-review medium` (or high: 150 files, 27k lines) on the branch, from C:\Dev\pwiz-quasar
+- [x] Search-space matrix: stopped after the phospho FASTA arm (in the doc); ox1, phos2, semi and warm tryp-q07 arms to rerun after the PR
+- [x] Build the CCS fix and run the tests: `pwsh -File ./ai/scripts/Osprey/Build-Osprey.ps1 -SourceRoot C:/Dev/pwiz-quasar -Configuration Debug -RunTests -RunInspection`, the CarafeSharp tests (PrecursorTableLibraryTest), `pwsh -File ./ai/scripts/Quasar/Build-Quasar.ps1 -SourceRoot C:/Dev/pwiz-quasar -IAgreeToVendorLicenses -RunTests -RunInspection`
+- [x] Re-time one .qsr arm with the fix (prediction time per precursor should match the FASTA arm's)
+- [x] fix-crlf on LibraryGenerator.cs (working copy LF), then commit the fix and the docs
+- [x] Osprey regression (`pwiz_tools/Osprey/regression.ps1 -Dataset Stellar` at least): the .qsr route touches BlibLoader, LibraryBlibWriter, the feature calculators (peptide specificity) and the CLI
+- [x] CarafeSharp parity gate: not needed (precursor-table path only; PrecursorTableLibraryTest pins the output)
+- [x] `git merge origin/master` and rebuild
+- [x] `/code-review medium` (or high: 150 files, 27k lines) on the branch, from C:\Dev\pwiz-quasar
 - [ ] PR: `osprey: Added Quasar, a candidate search that shrinks Osprey's library to what a few runs show evidence of` (title to confirm), label `osprey`
 - [ ] Decide with Mike: Quasar defaults (q 0.7/128 vs 0.9/512), and whether the inline pairing goes in this PR or a follow-up
