@@ -2893,3 +2893,57 @@ pwsh -File Start-ChsDiann.ps1 -Diann <dir>\diann.exe -SplitSizedSpecLib <...>.pr
 * Still needed for the CHS DIA-NN arms (asked of the MACS2 session): the peptide FASTA per arm with checksums,
   which arms, whether the TDP-43 flags and m/z ranges apply, how the 446 files are split between machines, and the
   output folder names.
+
+### 2026-12-04 - CHS 446 DIA-NN split across two machines: UW8 split-sized, DEV6 single-peptide
+
+**Change to the UW8 instructions above**: UW8 runs `split-sized` only (`-Arms split-sized`); SKYLINE-DEV6 runs
+`single-peptide` at the same time, so both arms land in about two days instead of four. U: is mapped the same way on
+MACS2, UW8 and DEV6, so every path below is the same on all three machines.
+
+On U: (MACS2, 2026-12-04):
+* `U:\data\MacCoss\Osprey\chs-seer\chs-raw-manifest.tsv`: the Panorama folder's 446 `.raw` (name, bytes), from a
+  PROPFIND; 1,905.3 GB (1,774 GiB). The launcher reads it with `-ManifestTsv`, so no Panorama credentials are needed.
+* `U:\data\MacCoss\Osprey\chs-seer\scripts\Start-ChsDiann.ps1` (SHA-256 `1CA515A4D49215F5D3153AC1A8D361FCA5F32EC2D32EB5B1DE071F6355E06167`,
+  replaces the earlier copy): adds `-ManifestTsv`, `-Machine` (output folder suffix) and predicts an arm's library
+  when no speclib is passed. Tested on MACS2 through the guards (parse clean; against UW8's partial upload it stops
+  with "168 of 446 server .raw files complete"); the predict and search steps are the commands UW8 has run before.
+* `U:\data\MacCoss\Osprey\DIA-NN\2.7.0\`: MACS2's DIA-NN 2.7.0 Academia folder (`diann.exe`, the Thermo
+  `RawWrapper`, and the `.msi`), the version every DIA-NN arm so far used.
+
+#### Instructions for SKYLINE-DEV6 (single-peptide arm)
+
+Assumes a basic configuration: pwiz at `C:\proj\pwiz`, pwiz-ai at `C:\proj\ai`, U: mapped. Nothing here builds or
+commits pwiz code. Report each numbered step's outcome in this TODO (pull with `--rebase` first, push the TODO only).
+
+1. **Disk**: pick the local drive with the most free space. It needs about 2.2 TB: 1.9 TB of `.raw` plus DIA-NN's
+   temporary files. If no drive has that, stop and report the free space on each drive before copying anything.
+   Below, `<data>` is that drive's test folder, for example `D:\test\osprey-runs\chs-seer`.
+2. **DIA-NN**: copy `U:\data\MacCoss\Osprey\DIA-NN\2.7.0\` to a local folder (for example `C:\DIA-NN\2.7.0`) and check
+   `diann.exe` starts: its first line must read `DIA-NN 2.7.0 Academia` and "Compiled on Sep 15 2026". Thermo `.raw`
+   reading needs the .NET 8 runtime (the `RawWrapper` dll); if a test search below says it cannot open a `.raw`,
+   install the .NET 8 runtime (x64) or run the `.msi`.
+3. **Copy the `.raw` from U:, not Panorama**: UW8 is uploading them to `U:\data\MacCoss\Osprey\chs-seer\raw-diann\`
+   (168 of 446 at 13:18 on 12/04) and DEV6 cannot catch up downloading from Panorama. Copy what is there now and
+   repeat until all 446 are complete; robocopy re-copies a file whose size changed, which covers a file still uploading:
+   ```
+   robocopy U:\data\MacCoss\Osprey\chs-seer\raw-diann <data>\raw-diann *.raw /R:3 /W:30 /NP /LOG+:<data>\copy.log
+   ```
+   This is a multi-hour copy: launch it detached, as `ai/docs/long-running-jobs-guide.md` describes.
+4. **Dry run** (checks the copy against the manifest, verifies the FASTA on U:, writes the commands):
+   ```
+   pwsh -File U:\data\MacCoss\Osprey\chs-seer\scripts\Start-ChsDiann.ps1 -Diann C:\DIA-NN\2.7.0\diann.exe `
+       -Arms single-peptide -Machine dev6 -RawDir <data>\raw-diann -OutRoot <data>\runs `
+       -ManifestTsv U:\data\MacCoss\Osprey\chs-seer\chs-raw-manifest.tsv -WhatIf
+   ```
+   It stops with "N of 446 server .raw files complete" until the copy is done. Once it passes, read
+   `<data>\runs\diann-single-peptide-446-dev6\command-predict.txt` and `command-search.txt`.
+5. **Run**: the same command without `-WhatIf`, launched detached (about 6 minutes of prediction, then the search;
+   roughly two days at UW8's pace, longer with fewer cores). The launcher log is `<data>\runs\chs-diann-launcher.log`.
+   Note the machine's logical processors and RAM in the TODO when it starts.
+6. **Publish**: copy `report.parquet`, `command-predict.txt`, `command-search.txt`, `predict.log`, `search.log` and
+   `report.log.txt` (if written) to `U:\data\MacCoss\Osprey\chs-seer\diann-single-peptide-446-dev6\`, with a
+   `SHA256SUMS.tsv` (file, bytes, SHA-256) for them; check the copies against it, then report here. MACS2 audits the
+   report (shared-half FDP at q 1%) for the run-count slides.
+
+If DEV6 cannot hold the `.raw` locally, do not point `-RawDir` at U: without asking: DIA-NN reads each file at least
+twice, about 4 TB over the network.
