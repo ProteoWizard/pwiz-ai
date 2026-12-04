@@ -2879,3 +2879,17 @@ only. Tested on MACS2 as far as the guards: the PROPFIND lists 446 `.raw`, and b
 pwsh -File Start-ChsDiann.ps1 -Diann <dir>\diann.exe -SplitSizedSpecLib <...>.predicted.speclib `
     -SinglePeptideSpecLib <...>.predicted.speclib -WhatIf
 ```
+
+### 2026-12-04 - UW8: all 446 CHS raws local and size-verified; copy to the share under way
+
+* The machine rebooted at 23:30 on 12/03 with 342 of 446 files complete; the fetcher was re-run at 07:27 and
+  resumed. Finished about 12:20: "all 446 file(s) present and size-verified", 1,774.4 GB in
+  `D:\test\osprey-runs\chs-seer\raw-diann` (`chs-download-2.log`). D: has 885 GB free.
+* Copy to the share for other machines (Brendan, 12/04), started 08:15:
+  `M:\home\brendanx\data\MacCoss\Osprey\chs-seer\raw-diann\` (MACS2: `U:\data\MacCoss\Osprey\chs-seer\raw-diann\`),
+  132 of 446 there at 12:21 (`chs-copy-to-share.log`); files arrive in name order and each is complete once it
+  shows its final size. It is a folder of its own because `chs-seer\raw` holds the 446 `.spectra.bin` caches and
+  these raws carry download-time timestamps.
+* Still needed for the CHS DIA-NN arms (asked of the MACS2 session): the peptide FASTA per arm with checksums,
+  which arms, whether the TDP-43 flags and m/z ranges apply, how the 446 files are split between machines, and the
+  output folder names.
