@@ -72,9 +72,17 @@ as the logged-in test user.
 - [ ] Implemented
 
 ### Test 6: Electronic Notebook printing works
-- Steps and URL to be defined (see Open Questions). Automating "print" likely means checking
-  the print view / PDF export renders, not driving a printer dialog
-- [ ] Implemented
+- Open `/MacCoss/samplemanager-app.view#/notebooks/172` (notebook "TPAD Complete Redux Nov 2026"); page must
+  load cleanly and show the title
+- Then GET `/MacCoss/notebook-exportNotebook.api?exportType=PDF&notebookId=172&respFormat=JSON&fitToPage=false&format=Letter&orientation=Portrait`
+  in the same session. It returns the PDF directly (`application/pdf`, ~390 KB, 13 pages) despite
+  `respFormat=JSON`; no CSRF header needed for GET
+- Validation: HTTP 200, PDF content type, `%PDF-` header, > 0 pages and notebook title in page 1 text (`pypdf`,
+  added to `browser/requirements.txt`). PDF saved to `test-results/notebook-172.pdf`
+- [x] Implemented (2026-12-04): `browser/test_notebook_print.py` - PASSES on DR (3 runs). Bad notebook id fails
+  with "Notebook <id> did not open"
+- Side finding: the DR home page (`/home/project-begin.view`, where login lands) requests
+  `/_webdav/home/@files/Slides/Blank_600x400.png`, which returns 404. Not covered by any test
 
 ### Test 7: Page performance
 - Pages: `/MacCoss/System_Suitability/project-begin.view`, `/MacCoss/System_Suitability/Stellar/project-begin.view`,
@@ -173,8 +181,7 @@ judgment-call steps listed in the report for a human (or Claude) to do.
 
 - Phase 1 details still needed:
   - Test 4: which Sample Manager folder/pages, and what counts as "works"?
-  - Tests 5-6: which Electronic Notebook folder/notebook to use, and how is printing done today
-    (browser print, a print view, PDF export)?
+  - Test 5: which Electronic Notebook page(s) to check (notebook 172 in /MacCoss is used by test 6)?
   - Test 1: what does a correct Morpheus page look like for plate 96 (expected content to check)?
 - Where does the current checklist live (wiki page on skyline.ms / panoramaweb.org, a document,
   an email)? Who owns it?
