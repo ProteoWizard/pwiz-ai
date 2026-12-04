@@ -76,7 +76,7 @@ logs and README in `D:\test\leakcheck-runtime`; scripts in `ai/.tmp/sessions/202
 - [x] TestRunner shortens the leak check to 18 under the quiet settings
 - [x] `leaksamples=` / `-LeakSamples`
 - [ ] Nick: test on another machine
-- [ ] LibraryMultipleTest: real leak or slow settling? (heap +7-12 KB/run in every round, both modes)
+- [x] LibraryMultipleTest: not a leak (see Progress Log)
 - [ ] Decide whether thresholds tighten (managed and private bytes have room; heap little)
 - [ ] Consider the quiet settings for the build.bat / TeamCity pass-1 subsets
 - [ ] Optional: a third mode (workstation GC, default PGO) to separate the two effects
@@ -87,3 +87,15 @@ logs and README in `D:\test\leakcheck-runtime`; scripts in `ai/.tmp/sessions/202
 ### 2026-12-03 - Session Start
 
 Branch created from origin/master in `sky_leakchecking`; built, measured, and pushed for testing.
+
+**LibraryMultipleTest is not a leak.** With a temporary (uncommitted) override, ran 144 and then 480
+leak-check iterations in each mode (`D:\test\leakcheck-runtime\librarymultiple-*.csv`):
+
+- Workstation + TieredPGO=0: native heap climbs from 7 MB to 12 MB over the first ~60 runs, falls back to
+  6.7 MB by run 120 and stays flat at 6,732 KB through run 440.
+- Server GC: heap climbs from 16 MB to 27 MB over ~160 runs, drops to 16 MB at ~200, then flat for 280 runs.
+- Managed: 2.41 to 2.47 MB in steps, flat from run 241. Handles bounded (403-412, 505-509).
+
+The heap grows and is later released, so the leak check fails if it ends during the growth phase
+(the nightly's 19-24 iterations). Whether to add an `ExpandedLeakCheck` for it should wait for the
+quiet-mode nightlies; it needed more than 18 in only one of three rounds.
