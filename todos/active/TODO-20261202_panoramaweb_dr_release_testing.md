@@ -145,6 +145,18 @@ Not done yet:
 - [ ] GitHub Actions run (workflow_dispatch only appears once the workflow is on `main`)
 - [x] Commit and open the PR in pweb-tests (#14)
 
+## Progress (2026-12-04): tests 6 and 7 in pweb-tests
+
+- Test 7 (`browser/test_page_performance.py` + `browser/perf_history.py`) committed `84f7aab`; DR baseline
+  in `perf/page-load-history.csv`. Test 6 (`browser/test_notebook_print.py`, adds `pypdf`) committed
+  `01d1542`. Both pushed to PR #14; PR description updated for both.
+- Full suite (7 tests: 1, 2, 3, 6 and test 7's 3 pages) passes on DR locally.
+- Next: tests 4 and 5 need details from the developer (see Open Questions); production run and the
+  GitHub Actions run are still open (see "Not done yet" above).
+
+**Next session handoff**: For detailed startup protocol, read
+`ai/.tmp/handoff-20261202_browser_tests.md` before starting work.
+
 ## Tasks
 
 - [ ] Find the rest of the manual checklist and copy it here (or link it) - see Open Questions
