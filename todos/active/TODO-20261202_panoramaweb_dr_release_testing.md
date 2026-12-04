@@ -77,11 +77,26 @@ as the logged-in test user.
 - [ ] Implemented
 
 ### Test 7: Page performance
-- Measure time to render for 3 pages (which pages: see Open Questions)
-- Store each run's timings with the LabKey version under test, and compare against earlier
-  versions. Take several samples per page (first load is cold) and report median
-- Pass/fail threshold to be decided (e.g. flag a page more than X% slower than the last release)
-- [ ] Implemented
+- Pages: `/MacCoss/System_Suitability/project-begin.view`, `/MacCoss/System_Suitability/Stellar/project-begin.view`,
+  `/project/Panorama%20Public/begin.view`
+- Per page: first load in a new browser (empty cache), second load in the same browser
+- Time = navigation start until the last same-origin request ends (performance timeline; includes webpart
+  API calls such as `targetedms-GetQCMetricOutliers.api` and `query-executeSql.api`; third-party excluded)
+- History: `perf/page-load-history.csv` committed in pweb-tests (run_id, server, labkey_version from
+  `LABKEY.versionString`, runner, page, empty_cache_s, second_load_s). CI uploads it as an artifact, no
+  auto-commit
+- Report (terminal, `test-results/page-load-report.md`, GitHub job summary): this run vs previous run on the
+  same server vs last panoramaweb.org run; >25% slower flagged. Report only, never fails on slowness
+- Load timeout 120 s (first System Suitability request after a server restart can take ~40 s)
+- [x] Implemented (2026-12-04): `browser/test_page_performance.py` + `browser/perf_history.py` - PASSES on DR.
+  First DR baseline (26.11-SNAPSHOT): System_Suitability 5.9 s / 4.9 s, Stellar 3.3 s / 2.0 s,
+  Panorama Public 2.1 s / 0.8 s (empty cache / second load)
+- Note: the ~40 s first load is server-side (cold after restart), not browser cache; the server was warm
+  during these runs. Run test 7 first after an upgrade to capture it
+- GA beacons can be cancelled (`net::ERR_ABORTED`) when the test reloads the page; the developer extended
+  the GA exception to allow that (GA `/g/collect` only)
+- [ ] No production rows yet, so the "last production run" column is empty until test 7 runs against
+  panoramaweb.org
 
 ## Progress (2026-12-02): tests 1-3 in pweb-tests
 
@@ -160,8 +175,6 @@ judgment-call steps listed in the report for a human (or Claude) to do.
   - Test 4: which Sample Manager folder/pages, and what counts as "works"?
   - Tests 5-6: which Electronic Notebook folder/notebook to use, and how is printing done today
     (browser print, a print view, PDF export)?
-  - Test 7: which 3 pages, and where do the previous versions' timings come from (is there a
-    record, or does the first automated run set the baseline)?
   - Test 1: what does a correct Morpheus page look like for plate 96 (expected content to check)?
 - Where does the current checklist live (wiki page on skyline.ms / panoramaweb.org, a document,
   an email)? Who owns it?
