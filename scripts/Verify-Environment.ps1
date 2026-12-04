@@ -212,13 +212,27 @@ if (Test-Path $settingsPath) {
 # Discover git repositories in project root
 Write-Host "Discovering git repositories..." -ForegroundColor Gray
 $gitRepos = @()
+$gitOwnershipProblems = @()
 $dirs = Get-ChildItem $projRoot -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne '.claude' }
 foreach ($dir in $dirs) {
     $gitDir = Join-Path $dir.FullName ".git"
     if (Test-Path $gitDir) {
         try {
             Push-Location $dir.FullName
-            $branch = & git rev-parse --abbrev-ref HEAD 2>$null
+            $branchOutput = & git rev-parse --abbrev-ref HEAD 2>&1
+            if ($LASTEXITCODE -ne 0) {
+                # git refuses to operate on a checkout another Windows account owns. Without
+                # this the row read "ai -> unknown ()" with status OK while every git command
+                # in the checkout was failing.
+                if ("$branchOutput" -match 'dubious ownership') {
+                    $gitOwnershipProblems += $dir.Name
+                } else {
+                    $gitRepos += "$($dir.Name) -> (git failed: $("$branchOutput".Split("`n")[0].Trim()))"
+                }
+                Pop-Location
+                continue
+            }
+            $branch = "$branchOutput".Trim()
             $remoteUrl = & git remote get-url origin 2>$null
             # Extract repo name from URL (e.g., "ProteoWizard/pwiz.git" -> "pwiz")
             $repoName = if ($remoteUrl -match '/([^/]+?)(\.git)?$') { $Matches[1] } else { "unknown" }
@@ -231,7 +245,9 @@ foreach ($dir in $dirs) {
     }
 }
 
-if ($gitRepos.Count -gt 0) {
+if ($gitOwnershipProblems.Count -gt 0) {
+    Add-Result "Git repositories" "ERROR" "owned by another Windows account, so git refuses them (dubious ownership): $($gitOwnershipProblems -join ', '). See new-machine-setup.md, 'New Windows Profile on an Existing Machine'" $false
+} elseif ($gitRepos.Count -gt 0) {
     # Check if 'ai' is among the repos (required)
     $hasAi = $gitRepos | Where-Object { $_ -match '^ai ->' }
     if ($hasAi) {
@@ -308,7 +324,11 @@ if (Test-Command "python") {
                 Add-Result "Python" "WARN" "$($Matches[1]) (recommend 3.10+)" $false
             }
         } else {
-            Add-Result "Python" "OK" $pythonVersion $true
+            # No version printed: `python` resolved to the zero-byte Microsoft Store alias in
+            # %LOCALAPPDATA%\Microsoft\WindowsApps, which prints an install hint to stderr and
+            # nothing to stdout. That is not an installed Python. Typical of a new Windows
+            # profile on a machine where another account installed Python per-user.
+            Add-Result "Python" "MISSING" "only the Microsoft Store alias stub is on PATH. Run: winget install Python.Python.3.12" $false
         }
     } catch {
         Add-Result "Python" "ERROR" "python found but version check failed" $false

@@ -107,6 +107,59 @@ You don't need to do anything special to record these. I'll take notes as we go 
 
 Record their choice and reference it throughout setup.
 
+### New Windows Profile on an Existing Machine
+
+A third case looks like existing mode and is not: **the machine is set up, but the developer is
+signed in to a Windows account that has never been used for development on it.** Observed
+2026-12-04 on SKYLINE-DEV6, where everything had been installed under one account and the
+session ran under a second account created that morning.
+
+Recognize it from the first `Verify-Environment.ps1` run: machine-wide tools are all OK while
+nearly everything else is MISSING at once. The split is per-machine against per-user:
+
+| Per-machine - already there | Per-user - absent in the new profile |
+|---|---|
+| Git, Node.js, PowerShell 7, GitHub CLI | Git global config (`~/.gitconfig`), SSH key, `gh auth` |
+| Visual Studio and its workloads, .NET SDK | Python (a per-user install) and its packages |
+| TortoiseGit, Notepad++ | .NET global tools: `jb`, `dotCover`, `dottrace` |
+| The repositories and their build output | Claude Code CLI, MCP registrations (`~/.claude.json`), statusline |
+| | `~/.netrc`, `~/.teamcity-mcp/config.json`, `PWIZ_LSP_DIR`, VS Code + C# extension |
+| | TortoiseGit SSH client setting, all of Phase 5 (Visual Studio settings) |
+
+Do not read the long MISSING list as a broken machine and start reinstalling machine-wide
+tools. Work through the per-user column only. Four things are specific to this case:
+
+- **The repositories belong to the other account, so git refuses them** with
+  `fatal: detected dubious ownership in repository`. Nothing git-related works until this is
+  settled, and it is the developer's decision, not the assistant's. Either take ownership, from
+  an **elevated** PowerShell (name the account explicitly - in an elevated shell opened with
+  another account's credentials, `$env:USERNAME` is that other account):
+
+  ```powershell
+  icacls C:\proj /setowner "<MACHINE>\<user>" /T /C /L /Q
+  ```
+
+  or leave ownership alone and run `git config --global --add safe.directory <path>` once per
+  repository. Taking ownership moves the same error to the original account if it is still in
+  use; `safe.directory` does not. `/L` matters: it changes the `.claude` junction itself rather
+  than following it.
+- **`python` resolves to the Microsoft Store alias stub**, not an interpreter. Install Python
+  for the new user (`winget install Python.Python.3.12 --scope user`), then the packages.
+- **`npm install -g` succeeds but `claude` is not found.** The Node.js installer adds
+  `%APPDATA%\npm` to the PATH of the account that ran it, not to every account's. Add it:
+
+  ```powershell
+  $u = [Environment]::GetEnvironmentVariable("Path","User")
+  [Environment]::SetEnvironmentVariable("Path", "$($u.TrimEnd(';'));$env:APPDATA\npm", "User")
+  ```
+- **The account may not be an administrator.** Use `--scope user` on winget installs where the
+  package supports it (Python, VS Code, WinMerge), and expect a credential prompt rather than a
+  Yes/No UAC dialog for anything machine-wide.
+
+A session started before these installs keeps its old PATH, so `Verify-Environment.ps1` goes on
+reporting the new tools MISSING until the app or terminal is restarted (see the stale-PATH note
+in 7.1).
+
 ---
 
 ## Check CPU Architecture (Do This First)
