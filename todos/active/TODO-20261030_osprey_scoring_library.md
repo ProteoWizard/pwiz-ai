@@ -2838,3 +2838,5 @@ per-protein, single-hit and frontier slides (pooled FDP, dropped weights) and re
   disturbed). Log `ai/.tmp/sessions/20261129-tdp43-uw8/chs-download.log`. About 46 MB/s over the first five
   minutes, so roughly 11 hours, to about 04:00 on 12/04; D: will have about 885 GB free afterwards.
 * Nothing is queued behind it: the CHS DIA-NN arms (library variant, flags, which machine) are not yet specified.
+
+**2026-12-04 - TDP-43 163 boost off (split-sized, reduced).** Shared-half FDP at q 1% 0.91% (57,938 kept; own 0.93%, both 0.92%), against 0.80% at SEA-AD 82. Run-count readout at 163 runs: Osprey single-peptide 0.84%, boost off 0.91%, w 0.03 0.99% (matched), DIA-NN single-peptide 1.01%, DIA-NN split 1.21%, protein-best 1.45%, compact 1.82%. Protein-blind arms move about 0.1 points or less from 82 to 163 runs; DIA-NN split and protein-best climb 0.2-0.25. The dataset changes with the run count, so CHS 446 (now running, w 0.03 first) is the test. Log: ai/.tmp/sessions/20261121-tdp43/audit-tdp43-split-sized-off-n1128d-auto-fdp.log.
