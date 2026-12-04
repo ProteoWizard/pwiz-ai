@@ -2840,3 +2840,42 @@ per-protein, single-hit and frontier slides (pooled FDP, dropped weights) and re
 * Nothing is queued behind it: the CHS DIA-NN arms (library variant, flags, which machine) are not yet specified.
 
 **2026-12-04 - TDP-43 163 boost off (split-sized, reduced).** Shared-half FDP at q 1% 0.91% (57,938 kept; own 0.93%, both 0.92%), against 0.80% at SEA-AD 82. Run-count readout at 163 runs: Osprey single-peptide 0.84%, boost off 0.91%, w 0.03 0.99% (matched), DIA-NN single-peptide 1.01%, DIA-NN split 1.21%, protein-best 1.45%, compact 1.82%. Protein-blind arms move about 0.1 points or less from 82 to 163 runs; DIA-NN split and protein-best climb 0.2-0.25. The dataset changes with the run count, so CHS 446 (now running, w 0.03 first) is the test. Log: ai/.tmp/sessions/20261121-tdp43/audit-tdp43-split-sized-off-n1128d-auto-fdp.log.
+
+### 2026-12-04 - Instructions for UW8: CHS 446 DIA-NN arms
+
+For the run-count readout (shared-half FDP at q 1% across 5 / 82 / 163 / 446 runs). MACS2 is running the CHS Osprey arms
+on the same two libraries (`chain-chs-fill.log`), so it has no room for DIA-NN.
+
+1. **Arms**: `split-sized` (the split row of the run-count table), then `single-peptide` (the protein-blind control).
+   Not split-matched, not random-protein.
+2. **Library**: the shared set, the same peptides as SEA-AD and TDP-43; CHS has no library of its own. MACS2's CHS
+   Osprey libraries match `U:\data\MacCoss\Osprey\lib-variants-20261129\SHA256SUMS.tsv` (`assign.tsv`,
+   `osprey_library_db_pairing.tsv`). Peptide FASTAs, `...\target+decoy+entrapment-20260817-<arm>\target_entrapment_peptides.fasta`:
+   * split-sized: 127,100,995 bytes, `22E39AE9CF491D98CAFE9E57D18D8FD1BC95CC1E5FAF22E5437C6A7297C7F54C`
+   * single-peptide: 155,076,728 bytes, `3ABBA4034B2291BC09442CDF61043E24E26A805C6B2E1182DC50EDA7F2004BEC`
+   * Reuse the predicted speclib of the SEA-AD `.raw` arm of the same variant (`sea-ad\diann-<arm>-82-raw-uw8`):
+     prediction depends only on the FASTA and the filter flags, and neither changes.
+3. **Flags**: the TDP-43 / SEA-AD `.raw` flags unchanged: precursor m/z 400-900, charge 2-3, fragment m/z 200-1960,
+   length 7-35, `--unimod4`, `--qvalue 0.05 --matrices --pg-level 0 --cut '' --duplicate-proteins
+   --individual-mass-acc --individual-windows --reanalyse --rt-profiling`. CHS acquires 200 windows of 3 m/z from
+   381.9 to 979.2 (Osprey calibration, first CHS file); the library's precursors start at 400.16, so the 400-900
+   filter removes nothing the data covers and keeps DIA-NN on the precursors Osprey searches.
+4. **Files**: all 446 `.raw` (the server lists 446; the CHS README plate table sums to 445) in ONE search per arm.
+   Do not divide files across searches or machines: experiment-level q over all 446 runs is the measurement. Arms run
+   one after the other on UW8 (about 2 days each at the TDP-43 pace), unless a third machine is free for one of them.
+5. **Output**: `U:\data\MacCoss\Osprey\chs-seer\diann-split-sized-446-uw8\` and `...\diann-single-peptide-446-uw8\`,
+   with `report.parquet`, `command-search.txt`, `search.log` and `SHA256SUMS.tsv`, as for TDP-43.
+
+**Optional launcher**: `U:\data\MacCoss\Osprey\chs-seer\scripts\Start-ChsDiann.ps1` (SHA-256 `C3C25B7433B9C82EDEF8470FEC5050B2165806A0064F8AB9F9821397B59D15C5`).
+UW8 can use it or its own TDP-43 script. Before searching, it stops unless every `.raw` on the Panorama folder
+(PROPFIND, netrc) is present locally at the server's size (a partial `.raw` fails as "Corrupt RAW file"), each FASTA
+matches `SHA256SUMS.tsv`, and each speclib exists. It runs the arms in order with the flags above, into
+`<OutRoot>\diann-<arm>-446-uw8`. Defaults: `-RawDir D:\test\osprey-runs\chs-seer\raw-diann`, `-OutRoot
+D:\test\osprey-runs\chs-seer\runs`, all logical processors. `-WhatIf` runs the guards and writes `command-search.txt`
+only. Tested on MACS2 as far as the guards: the PROPFIND lists 446 `.raw`, and both FASTAs on U: match. If curl reports
+000 from Git Bash, `HOME` points away from the netrc; run from pwsh, or set `HOME=%USERPROFILE%`.
+
+```
+pwsh -File Start-ChsDiann.ps1 -Diann <dir>\diann.exe -SplitSizedSpecLib <...>.predicted.speclib `
+    -SinglePeptideSpecLib <...>.predicted.speclib -WhatIf
+```
