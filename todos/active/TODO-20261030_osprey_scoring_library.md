@@ -2824,3 +2824,17 @@ Real proteins on the reduced library, one-peptide at precursor q -> + protein q,
 protein-best and w 0.03 keep nearly the same real proteins, and w 0.03 keeps fewer false peptides (149 vs 303 at 82
 runs) at shared-half FDP 0.92% vs 1.24%. Default under review: bonus w 0.03 against protein-best. Deck v143 cut the
 per-protein, single-hit and frontier slides (pooled FDP, dropped weights) and rebuilt the scale slides on this basis.
+
+### 2026-12-03 - UW8: CHS raws downloading from Panorama for DIA-NN; D: cleared first
+
+* D: 1,361 -> 2,659 GB free (Brendan asked for room; `remove-local-raws.log`): deleted the local TDP-43 and
+  SEA-AD raws (`...\tdp43-plasma-ev\raw-diann`, `...\sea-ad\raw-diann`) after checking every file has a same-size
+  copy on the share (`M:\home\brendanx\data\MacCoss\Osprey\{tdp43-plasma-ev,sea-ad}\raw`), and the scratch of the
+  format investigation (`runs-uw8\dia-convert-check`, `spectracache-check`). The published DIA-NN arms and the
+  `.spectra.bin` caches are untouched.
+* Download started 17:25 with `ai/scripts/Osprey/Get-PanoramaFiles.ps1` (4 parallel, resumable, size-verified):
+  446 `.raw`, 1,774.4 GB, from `.../UW-Floyd%20Lab/CHS-SeerData/%40files/RAW%20data%20files/` to
+  `D:\test\osprey-runs\chs-seer\raw-diann` (a folder of its own, so the 446 caches in `chs-seer\raw` are not
+  disturbed). Log `ai/.tmp/sessions/20261129-tdp43-uw8/chs-download.log`. About 46 MB/s over the first five
+  minutes, so roughly 11 hours, to about 04:00 on 12/04; D: will have about 885 GB free afterwards.
+* Nothing is queued behind it: the CHS DIA-NN arms (library variant, flags, which machine) are not yet specified.
