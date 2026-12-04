@@ -279,6 +279,8 @@ awrescore2\summary.txt, timing.tsv): raw deisotoped scans -> index candidates ->
   - Osprey regression -Dataset Stellar -NoBuild: PASSED (mode 1 vs golden, 1c, 4, streamed join, 6), 918 s. -NoBuild because regression.ps1's own build uses VS 2022's build tools, which cannot load the .NET 10 SDK here; it ran the Release build Build-QuasarOsprey.ps1 left in the tree.
   - CarafeSharp parity gate not run: the change only skips the CCS model on the precursor-table path (no prediction, digestion, fragment or masking change), and PrecursorTableLibraryTest pins the rest of the output.
 
+- 2026-12-04, CCS FOR timsTOF (Mike: CCS will be used with Osprey; on by default with timsTOF). 0f0a446b4d: OspreyCommandArgs.PredictTimsTofIonMobility sets --ccs on every library when an -i or --training-input run is a Bruker .d with analysis.tdf (SpectrumFileReader.IsTimsTof); --ccs already reached the .qsr route (LibraryGenerator loads the CCS model when PredictIonMobility is set, whatever PredictTableIonMobility says); a --tf rt/ms2 tuned library goes without (LibrarySettings.CanPredictIonMobility, shared with CarafeSharp's refusal). No off switch for timsTOF (--ccs is Carafe's flag); timsTOF mzML not detected. TestTimsTofPredictsIonMobility; Osprey 670/670, CarafeSharp 111/111, inspection clean.
+
 ## Before the PR
 
 - [x] Search-space matrix: stopped after the phospho FASTA arm (in the doc); ox1, phos2, semi and warm tryp-q07 arms to rerun after the PR
