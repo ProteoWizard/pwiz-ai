@@ -10,7 +10,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Demux-Roots.ps1')
-$diann = 'C:\DIA-NN\2.3.2\diann.exe'
+# Under $env:OSPREYDEV_DIANN_DIR when it is set, else under C:\DIA-NN (the installer's location).
+$diann = Join-Path ($env:OSPREYDEV_DIANN_DIR ?? 'C:\DIA-NN') '2.3.2\diann.exe'
 $lib = if ($Library) { $Library } else { Join-Path $runRoot 'ztscan\library\ztscan_carafe_lib.parquet' }
 $outDir = Join-Path $runRoot "ztscan\slices\diann\$Arm"
 New-Item -ItemType Directory -Force (Join-Path $outDir 'tmp') | Out-Null

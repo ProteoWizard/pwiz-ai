@@ -59,7 +59,9 @@ param(
     [string]$WorkDir,
     [string]$DataDir,
     [Parameter(Mandatory = $true)] [string]$OspreyExe,
-    [string]$DiannExe = 'C:\DIA-NN\2.6.1\diann.exe',
+    # DIA-NN's version folders (2.6.1, 2.7.0, ...) are under $env:OSPREYDEV_DIANN_DIR when it is set, else under
+    # C:\DIA-NN, where the DIA-NN installer puts them.
+    [string]$DiannExe = (Join-Path ($env:OSPREYDEV_DIANN_DIR ?? 'C:\DIA-NN') '2.6.1\diann.exe'),
     [int]$Threads = 16,
     # Where Osprey's one command predicts and tunes. gpu needs an Osprey built with
     # Build-Osprey.ps1 -Torch cuda; a CPU build falls back to the CPU with a warning.

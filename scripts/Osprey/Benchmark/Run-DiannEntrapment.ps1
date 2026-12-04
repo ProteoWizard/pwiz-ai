@@ -36,7 +36,9 @@ param(
     [string]$WorkDir,
     [string]$DataDir,
     [Parameter(Mandatory = $true)] [string]$OspreyExe,
-    [string]$DiannExe = 'C:\DIA-NN\2.6.1\diann.exe',
+    # DIA-NN's version folders (2.6.1, 2.7.0, ...) are under $env:OSPREYDEV_DIANN_DIR when it is set, else under
+    # C:\DIA-NN, where the DIA-NN installer puts them.
+    [string]$DiannExe = (Join-Path ($env:OSPREYDEV_DIANN_DIR ?? 'C:\DIA-NN') '2.6.1\diann.exe'),
     # The fine-tuned model of the timing comparison: the entrapment library is predicted with it.
     [string]$Model,
     [string]$EntrapmentFasta = 'D:\UW\MacCoss Lab - Documents\Mike MacCoss\Fasta and Libraries\uniprot_arabidopsis_feb2023.fasta',
