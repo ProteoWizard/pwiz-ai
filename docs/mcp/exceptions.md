@@ -77,7 +77,7 @@ Each developer uses a personal `+claude` account for MCP access:
 >
 > **Important**: The `+claude` suffix works with Google-backed email providers (@proteinms.net, @gmail.com, @uw.edu).
 
-Credentials are stored in the user's netrc file (not in the repository):
+The account's API key is stored in the user's netrc file (not in the repository):
 - **Unix/macOS**: `~/.netrc`
 - **Windows**: `~/.netrc` or `~/_netrc`
 
@@ -139,13 +139,13 @@ Create a netrc file in your home directory:
 
 ```
 machine skyline.ms
-login yourname+claude@domain.com
-password <password>
+login apikey
+password <api-key>
 ```
 
-> **Note**: Use your personal `+claude` account. Ask a team lead to add your account to the "Agents" group on skyline.ms.
+> **Note**: The login is the literal word `apikey`; the password is an API key generated while
+> signed in as your personal `+claude` account (see [setup.md](setup.md#labkey-api-credentials)). Ask a team lead to add your account to the "Agents" group on skyline.ms.
 
-To authenticate with an API key instead of a password, use `login apikey` and put the key in `password` - see [setup.md](setup.md#labkey-api-credentials).
 
 ### Verify Setup
 

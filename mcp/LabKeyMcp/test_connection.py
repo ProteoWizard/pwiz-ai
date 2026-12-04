@@ -76,14 +76,14 @@ def main():
         print("  1. Check that _netrc exists at C:\\Users\\<YourName>\\_netrc")
         print("  2. Verify the file contains:")
         print("     machine skyline.ms")
-        print("     login yourname+claude@proteinms.net  (or @gmail.com / @uw.edu)")
-        print("     password <your-password>")
+        print("     login apikey")
+        print("     password <api-key generated while signed in as your +claude account>")
         print("  3. Ensure your +claude account has been added to the 'Agents' group on skyline.ms")
         print()
         print("  Note: The +claude suffix works with Google-backed email providers")
         print("        (@proteinms.net, @gmail.com, @uw.edu).")
-        print("  If you are using an API key instead of a password, set 'login apikey'")
-        print("  (not your email) and put the key in 'password'.")
+        print("  The login must be the literal word 'apikey' (not your email) when the")
+        print("  password is an API key; pairing a key with an email login returns 401.")
 
 
 if __name__ == "__main__":

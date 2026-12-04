@@ -14,8 +14,8 @@ Authentication is handled via netrc file.
 Setup:
 1. Create _netrc file (Windows) or .netrc (Unix) in your home directory:
    machine skyline.ms
-   login your-email@example.com
-   password your-password
+   login apikey
+   password your-api-key      (generated on skyline.ms: user menu > API Keys)
 
 2. Install dependencies:
    pip install mcp labkey

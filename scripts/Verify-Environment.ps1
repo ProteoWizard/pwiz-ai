@@ -690,7 +690,7 @@ if ($hasNetrc) {
 } elseif ($Skip -contains "netrc") {
     Add-Result "netrc credentials" "SKIPPED" "Deferred (use -Skip netrc to acknowledge)" $true -SkipId "netrc"
 } else {
-    Add-Result "netrc credentials" "MISSING" "Needs a +claude account on skyline.ms (see new-machine-setup.md, search for +claude)" $false -SkipId "netrc"
+    Add-Result "netrc credentials" "MISSING" "Needs an API key for a +claude account on skyline.ms (see ai/docs/mcp/setup.md, LabKey API Credentials)" $false -SkipId "netrc"
 }
 
 # 11. LabKey MCP Server registration

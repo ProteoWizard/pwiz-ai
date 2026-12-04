@@ -19,25 +19,28 @@ Request a dedicated `+claude` account for MCP access:
 
 > **Important**: The `+claude` suffix works with Google-backed email providers (@proteinms.net, @gmail.com, @uw.edu).
 
-Create a netrc file with your credentials in the standard location:
+Sign in to skyline.ms as the `+claude` account, generate an API key (**username > External
+Tool Access > Generate API Key**), and put it in a netrc file in the standard location:
 
 - **Unix/macOS**: `~/.netrc`
 - **Windows**: `~/.netrc` or `~/_netrc`
 
-File contents:
+File contents - the login is the literal word `apikey`, the password is the key:
 ```
 machine skyline.ms
-login yourname+claude@domain.com
-password your-password
+login apikey
+password your-api-key
 ```
 
-To authenticate with an API key instead of a password, use the literal login `apikey` (not your email) and put the key in `password`:
+Other servers get their own block and their own key, generated on that server:
 ```
 machine panoramaweb.org
 login apikey
 password your-api-key
 ```
-See [LabKey API Credentials](../../docs/mcp/setup.md#labkey-api-credentials) for details and a verification command.
+Use the key rather than the account password: the file is plain text, and a key can be revoked
+without touching the account. See [LabKey API Credentials](../../docs/mcp/setup.md#labkey-api-credentials)
+for details and a verification command.
 
 > **Why +claude accounts?** Individual accounts provide attribution for any edits made via Claude, while the Site:Agents group has appropriate permissions for LLM agents.
 

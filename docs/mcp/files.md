@@ -119,11 +119,11 @@ These tools use the same `~/.netrc` credentials as other LabKey MCP tools:
 
 ```
 machine skyline.ms
-login yourname+claude@domain.com
-password <password>
+login apikey
+password <api-key>
 ```
 
-The `+claude` account must be a member of the "Agents" group on skyline.ms. See [exceptions.md](exceptions.md) for full authentication setup. To use an API key instead of a password, set `login apikey` and put the key in `password` (see [setup.md](setup.md#labkey-api-credentials)).
+The `+claude` account must be a member of the "Agents" group on skyline.ms. See [exceptions.md](exceptions.md) for full authentication setup. The key is generated as described in [setup.md](setup.md#labkey-api-credentials).
 
 ## Technical Notes
 

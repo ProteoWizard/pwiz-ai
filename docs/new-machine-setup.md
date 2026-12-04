@@ -1380,7 +1380,7 @@ Follow the detailed instructions in **[ai/docs/mcp/setup.md](mcp/setup.md)** to 
 > If a sibling checkout is also registered as its own project, its server list can legitimately
 > differ from the root's. That is not drift to "fix" - just confirm the root scope is complete.
 
-The setup guide covers LabKey API credentials (`~/.netrc`), TeamCity API tokens (`~/.teamcity-mcp/config.json`), server registration commands, and verification steps.
+The setup guide covers LabKey API keys (`~/.netrc`, with `login apikey` - an API key, not the account password), TeamCity API tokens (`~/.teamcity-mcp/config.json`), server registration commands, and verification steps.
 
 ### 7.5 Browser Markdown Viewer (Recommended)
 

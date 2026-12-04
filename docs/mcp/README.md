@@ -61,14 +61,15 @@ Each developer uses a personal `+claude` account:
 
 > **Important**: The `+claude` suffix works with Google-backed email providers (@proteinms.net, @gmail.com, @uw.edu).
 
-Credentials are stored in `~/.netrc`:
+The account's **API key** (not its password) is stored in `~/.netrc`, with the literal login
+`apikey`:
 ```
 machine skyline.ms
-login yourname+claude@domain.com
-password <password>
+login apikey
+password <api-key>
 ```
+See [setup.md](setup.md#labkey-api-credentials) for generating the key.
 
-To authenticate with an API key instead of a password, use `login apikey` and put the key in `password` - see [setup.md](setup.md#labkey-api-credentials).
 
 ## Tool Selection
 

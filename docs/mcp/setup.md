@@ -35,7 +35,7 @@ See [status.md](status.md) for tool documentation.
 
 Access to skyline.ms (nightly tests, exceptions, wiki, support).
 
-**Requires** `~/.netrc` credentials — see [LabKey API Credentials](#labkey-api-credentials) below.
+**Requires** an API key in `~/.netrc` — see [LabKey API Credentials](#labkey-api-credentials) below.
 
 ```powershell
 claude mcp add labkey -- python ./ai/mcp/LabKeyMcp/server.py
@@ -176,8 +176,11 @@ The LabKey MCP server needs credentials for skyline.ms access.
 > **Existing machines**: Check if credentials are already configured:
 > ```powershell
 > Test-Path "$env:USERPROFILE\.netrc"
-> Get-Content "$env:USERPROFILE\.netrc" | Select-String "skyline.ms"
+> Get-Content "$env:USERPROFILE\.netrc" | Select-String "^machine|^login"
 > ```
+> Each `machine` line should be followed by `login apikey`. A `login` that is an email address
+> means the file still holds an account password - see the note on existing machines below.
+> (The pattern deliberately leaves the `password` lines out of the output.)
 
 There needs to be a separate skyline.ms user account using a special "+claude" version of your current email address:
 - **Team members**: `yourname+claude@proteinms.net`
@@ -188,28 +191,21 @@ There needs to be a separate skyline.ms user account using a special "+claude" v
 > **Why?** Individual +claude skyline.ms accounts provide attribution for any edits made via Claude, while the Site:Agents group has appropriate permissions for LLM agents.
 > To be clear, you aren't creating a new email address - Google ignores the +claude part for routing purposes.
 
-Once your +claude account is created, create a `.netrc` file:
+Once your +claude account is created, generate an **API key** for it and put the key - not
+the account password - in a `.netrc` file. skyline.ms and panoramaweb.org both let a user
+create API keys.
+
+1. Sign in to the server **as the +claude account**. A key acts as the account that generated
+   it, so this is what gives the key that account's Site:Agents permissions and attribution;
+   a key generated while signed in as yourself would carry your own.
+2. **username > External Tool Access > Generate API Key**. Describe it with the machine name
+   (e.g. `BRENDANX-LT26 Claude Code`); the description appears in the audit log. The key is
+   shown once, so copy it immediately.
+3. Create the file with the literal login `apikey` and the key as the password. One block per
+   server, each with a key generated on *that* server - a key is only valid where it was issued:
 
 ```powershell
 @"
-machine skyline.ms
-login yourname+claude@proteinms.net
-password your-password-here
-"@ | Out-File -FilePath "$env:USERPROFILE\.netrc" -Encoding ASCII
-```
-
-**Prefer an API key to the account password.** skyline.ms and panoramaweb.org both let a user
-create API keys, and the netrc entry then holds a key that can be revoked on its own, without
-changing the password:
-
-1. Sign in to the server **as the +claude account**, so the key carries that account's
-   Site:Agents permissions and attribution.
-2. **username > External Tool Access > Generate API Key**. Describe it with the machine name
-   (e.g. `BRENDANX-LT26 Claude Code`); the description appears in the audit log. The key is
-   shown once.
-3. Use the literal login `apikey` and the key as the password. One block per server:
-
-```
 machine skyline.ms
 login apikey
 password <key generated on skyline.ms>
@@ -217,14 +213,18 @@ password <key generated on skyline.ms>
 machine panoramaweb.org
 login apikey
 password <key generated on panoramaweb.org>
+"@ | Out-File -FilePath "$env:USERPROFILE\.netrc" -Encoding ASCII
 ```
+
+**Why a key rather than the password:** the file is plain text. A key can be revoked on its
+own from the same External Tool Access page, without changing the account password.
 
 Create one key per machine and do not copy a netrc between machines: retiring a machine is
 then a matter of deleting its keys. Generate an **API key**, not a *session key* - a session
-key dies with the browser session that created it. No MCP code change is needed; the server
-sends the netrc login and password as HTTP Basic auth, which LabKey accepts for `apikey`.
-Verified 2026-11-20 against both servers with `python ai/mcp/LabKeyMcp/test_connection.py`
-and the `labkey` MCP tools.
+key dies with the browser session that created it. No MCP code change is needed; the server,
+the `labkey` Python SDK and `curl --netrc` all send the netrc login and password as HTTP Basic
+auth, which LabKey accepts for `apikey`. Verified 2026-11-20 and 2026-12-04 against both
+servers with `python ai/mcp/LabKeyMcp/test_connection.py` and the `labkey` MCP tools.
 
 Pairing a key with your email as the login fails with HTTP 401 ("The email address and password
 you entered did not match any accounts on file"). To confirm a key works without the MCP
@@ -235,5 +235,9 @@ curl.exe -s --netrc https://panoramaweb.org/login-whoami.api
 ```
 
 A good key returns `"success" : true` and the account's email; a bad one returns a 401.
+
+> **Existing machines with a password in `.netrc`:** it keeps working, so nothing breaks, but
+> replace it. Generate a key as above, then change the `login` line to `apikey` and the
+> `password` line to the key.
 
 > **Deferring LabKey setup:** If you don't have a +claude account yet, use `-Skip netrc` when running `Verify-Environment.ps1`. The LabKey MCP server will still be registered but will have limited functionality until credentials are configured.
