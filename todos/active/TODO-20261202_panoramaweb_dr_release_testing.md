@@ -2,7 +2,8 @@
 
 ## Branch Information
 - **Repository**: `uw-maccosslab/pweb-tests` (local checkout `~/dev/ai-dev/pweb-tests`)
-- **Branch**: `bconn-proteinms/20261202_browser_tests` (pweb-tests, not yet committed)
+- **Branch**: `bconn-proteinms/20261202_browser_tests` (pweb-tests)
+- **PR**: [uw-maccosslab/pweb-tests#14](https://github.com/uw-maccosslab/pweb-tests/pull/14)
 - **Base**: `main`
 - **Created**: 2026-12-02
 - **Status**: Active (started 2026-12-02)
@@ -119,7 +120,7 @@ Not done yet:
 - [ ] Run against production (`--base-url https://panoramaweb.org`) - blocked in session (would have sent the
       DR `~/.netrc` credentials to production); developer to decide
 - [ ] GitHub Actions run (workflow_dispatch only appears once the workflow is on `main`)
-- [ ] Commit and open the PR in pweb-tests
+- [x] Commit and open the PR in pweb-tests (#14)
 
 ## Tasks
 
