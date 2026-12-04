@@ -35,14 +35,19 @@ the same remedy #4835 applied to TestTicChromatogram.
 ## Tasks
 
 - [x] Diagnose (above)
-- [ ] Add the four tests to `LeakCheckIterationsOverrideByTestName` with `new ExpandedLeakCheck()`
-- [ ] Baseline: pass-1 leak check on master, repeated, count LEAKED reports
-- [ ] After: same runs with the change, expect no LEAKED reports
-- [ ] CodeInspection
-- [ ] /code-review, PR
+- [x] Add the four tests to `LeakCheckIterationsOverrideByTestName` with `new ExpandedLeakCheck()`
+- [x] Baseline: pass-1 leak check on master, repeated, count LEAKED reports
+- [x] After: same runs with the change, expect no LEAKED reports
+- [x] CodeInspection
+- [x] /code-review (no findings), PR
 
 ## Progress Log
 
 ### 2026-12-03
 - Diagnosis complete; branch created in C:\Dev\testissues (moved off #5065's branch, which
   was clean and fully pushed).
+- Baseline on master: 15 sweeps x 4 tests = 60 checks, 2 LEAKED (AsSmallMolecules, 47,567
+  and 25,342 bytes).
+- With the change: 42 sweeps = 168 checks, 0 LEAKED; 4 checks needed 25-28 iterations
+  (AsSmallMolecules x3, AsNegativeSmallMolecules x1) and passed.
+- CodeInspection passed; /code-review medium found nothing in the diff.
