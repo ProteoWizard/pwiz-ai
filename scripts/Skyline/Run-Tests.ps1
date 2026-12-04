@@ -205,6 +205,11 @@ param(
     [double]$LeakRSquared = -1,  # Linearity a rising axis must show to be reported (-1 = default 0.9)
 
     [Parameter(Mandatory=$false)]
+    [string]$LeakSamples = "",  # leaksamples=<csv>: write every pass-1 memory and handle sample in bytes, and
+                                # run every leak check its full iteration count so no series stops at
+                                # the current thresholds. For choosing thresholds offline.
+
+    [Parameter(Mandatory=$false)]
     [switch]$Coverage = $false,  # Run with dotCover code coverage and export to JSON
 
     [Parameter(Mandatory=$false)]
@@ -1000,6 +1005,9 @@ try {
             # Invariant formatting: TestRunner parses this as an invariant double, and a machine
             # with a comma decimal separator would otherwise send "0,9".
             $runnerArgs += "leakrsquared=" + $LeakRSquared.ToString([System.Globalization.CultureInfo]::InvariantCulture)
+        }
+        if ($LeakSamples) {
+            $runnerArgs += "leaksamples=$LeakSamples"
         }
         
         if ($TeamCityCleanup) {
