@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20261126_quasar`
 - **Base**: `master` (branched from the .NET 10 port branch, which merged into master 2026-10-08; master merged in 2026-11-27 at 85a758d0b0)
 - **Created**: 2026-11-26
-- **Status**: In Progress
+- **Status**: In Progress - preparing the PR (2026-12-03). Docs updated; the CCS fix waits for its build and tests until the search-space matrix finishes (no builds during timed runs). Checklist: "Before the PR" at the end.
 - **GitHub Issue**: (none yet)
 - **Module**: `osprey`
 - **PR**: (pending)
@@ -12,15 +12,16 @@
 
 ## Objective
 
-Quasar: a spectrum-centric companion to Osprey. It turns the peptide-like MS2 signal that no
-document peptide explains into deconvoluted, background-subtracted pseudo-spectra (one per
-co-eluting cluster), searches them semi-tryptic / non-specific / modified, and writes an
-FDR-controlled blib that Skyline and Osprey can use directly, plus an add-on library Osprey
-searches beside its unmodified library.
+Quasar: one command in front of Osprey. It searches a few runs (a GPF set or representative runs)
+with a fragment index over the FASTA's enzyme and variable modifications, keeps the peptide forms
+those runs show any evidence of, label-blind with their decoys, and writes them as a candidate file
+(`.qsr`). `Osprey --precursors x.qsr` predicts, optionally tunes on, and searches that library, so
+search spaces 10-160x tryptic (semi-specific, phospho) become practical. Design, file format and
+measurements: `pwiz_tools/Quasar/docs/01-candidate-search.md`.
 
-The spec is `pwiz_tools/Quasar/docs/00-spec.md` (from Mike's "Spec: Quasar, Spectrum-Centric
-Search of Unassigned MS2 Signal", 2026-11-26). It is the source of truth for stages, file
-formats and milestones; this TODO tracks progress and decisions.
+History: Quasar began as a spectrum-centric search of deconvoluted pseudo-spectra (spec
+`docs/00-spec.md`, Phase 1 below). That pipeline and the Osprey-model rescoring were removed on
+2026-12-01 (cf8cc5593c); they are in the branch history before that commit.
 
 ## Decisions (2026-11-26)
 
@@ -257,3 +258,27 @@ awrescore2\summary.txt, timing.tsv): raw deisotoped scans -> index candidates ->
   - 586ab7f3d2: docs/01-candidate-search.md (search steps, .qsr format, Osprey use, all the measurements above, open items), docs/02-quasar-search.md (was 06, intro rewritten), the pseudo-spectrum docs removed (in history before cf8cc5593c); README rewritten. scripts/Build-QuasarOsprey.ps1 (Quasar's build.ps1, then Osprey.sln through the .NET SDK's MSBuild, because Osprey's build.ps1 uses VS 2022 MSBuild 17.14, which cannot load the .NET 10 SDK on this machine; stages dist\quasar-osprey-<commit> with build.json; tested, 49 s incremental), scripts/Run-QuasarOsprey.ps1 (-Runs/-LibraryRuns folders, files or .txt lists, -Config, -Fasta, -OutputDir, -CacheDir, -NoTuning/-Model, -FragmentMz "200,1960", -DryRun; Quasar then Osprey with the lab tuning rules; timing.tsv; dry-run tested), scripts/configs tryptic/phospho-sty/semi-tryptic.json.
   - Phospho needs no code change: PeptideForm names Phospho at its own residue (Phospho@S/T/Y).
 - 2026-12-01 00:30, RUNNING: SEA-AD MTG PILOT PHOSPHO TIMING (Mike: time Quasar -> Osprey -> Skyline against Carafe -> DIA-NN -> Skyline on R:\2026-05-SEA-AD-Pilot-MTG, 82 Astral runs, single phospho S/T/Y, GPF library runs Library\Chrlib400-900 x5 for Quasar and for fine-tuning; results local; machine otherwise idle). Both arms: full human uniprot_human_march2026_yeastENO1_contam_ADpeps.fasta (20,668; May's Carafe-phos used the 9,471-protein subset), trypsin K*,R*, 1 MC, 7-35, CAM, phospho STY max 1 var mod, charges 2-3, precursor 400-902 / fragment 200-1960 (RawMethodCheck), 1%, 20 threads, CPU. Quasar arm: quasar-cf8cc + osprey-cf8cc snapshots, Quasar defaults (q 0.7, 128 hits, prefilter), Osprey tuned on the 5 GPF runs (--training-input-list), chronologer RT, spectra cache on R:\2026-05-SEA-AD-Pilot-MTG\Phospho-Timing-2026-12 (6 GB/run, too big for C:). DIA-NN arm: panorama-dia-pipeline plan (DIA-NN 2.6.1 --individual-mass-acc --individual-windows, Carafe 3.0.0.20261106 RT foundation) plus -mode phosphorylation, --peptidoforms, DIA-NN --temp local. Driver C:\temp\sea-ad-phospho\run-timed.sh -> timing.tsv, driver.log; Skyline imports timed after. Night log ai/.tmp/night-session-budget-20261201.md.
+- 2026-12-03, SEA-AD MTG PILOT PHOSPHO TIMING DONE (82 Astral runs, human, phospho S/T/Y at most 1; night log ai/.tmp/night-session-budget-20261201.md, outputs C:	emp\sea-ad-phospho, timing.tsv there).
+  - Quasar on the 5 GPF runs 229 s: 1,857,437 target precursors kept of 4,828,889. Osprey (predict, tune on GPF, search 82 runs) 52,002 s. Total 14.5 h.
+  - Carafe + DIA-NN: msconvert 560 s, DIA-NN training search 3,604 s, Carafe 15,945 s, DIA-NN search 139,002 s (6.6 h of it contended with the Osprey Skyline import). Total 44.2 h.
+  - Detections: Osprey 87,485 precursors, 77,963 sequences, 1,112 phospho precursors, 6,859 protein groups; DIA-NN pr_matrix 110,088 precursors, 99,974 sequences, 418 phospho precursors, 8,084 protein groups.
+  - Skyline import (82 runs, 3 threads): DIA-NN document 4.0 h on a quiet machine; Osprey document 6.6 h under contention, to be re-timed on a quiet machine.
+- 2026-12-03, SEARCH-SPACE MATRIX (HeLa Astral 49/55/60, run 55's candidates vs the whole FASTA, Astral-tuned model, CPU, 20 threads; C:	emp\quasar-runs\space-matrix, analysis ai/.tmp/sessions/20261129-rawport/analyze_matrix.py).
+  - Tryptic FASTA: 1,410,970 searched, 131,169 precursors, 111,549 peptides; predict 1,926 s, search 31.0 min.
+  - Tryptic q 0.7/128: 719,977 searched, 119,072 / 104,663 (93.8%); filtered (never candidates) 18,629, missed 730, gained 7,262. q 0.9/512: 1,210,839 searched (86%), 129,071 / 110,456 (99.0%), 3,880 / 2,932 / 4,714; no time saved for tryptic.
+  - Phospho at most 1, q 0.9/512: 2,465,319 kept, 2,282,526 searched, 122,106 precursors, 105,041 sequences (106,186 peptidoforms); predict 4,409 s, search 37.2 min. FASTA arm running; then ox1 q0.9 + FASTA, phos2 q0.9, semi q0.7, warm tryp q0.7.
+- 2026-12-03, ROOT CAUSE OF THE SLOW .qsr PREDICTION: LibraryGenerator loaded the CCS model for every precursor table; Osprey never reads the CCS. Per precursor MS2 0.52 ms and RT 0.07 ms on both routes; CCS 0.17 ms on the qsr route only (phospho: 889 of 3,980 s). Fix (uncommitted, unbuilt): `LibraryGenerator.PredictTableIonMobility` (default on, for Skyline's Build Library), off in `CandidateLibraryTask`; `PrecursorTableLibraryTest` checks the no-CCS library has the same precursors, RTs and peaks and no CCS. Remaining cost: the unpaired -> paired blib rewrite (84-168 s tryptic, ~430 s phospho); writing the paired library from the generator directly is an open item in the doc.
+- 2026-12-03, DOCS FOR THE PR: Quasar docs/01-candidate-search.md gained the prediction mechanics and the CCS ("In Osprey"), the whole-FASTA comparison and the SEA-AD comparison (Measurements), and open items (defaults, the paired library in one step); docs/README.md index; Osprey docs/20-command-line.md gained the `candidates` mode, the `.qsr` form of `--precursors` and the files it writes.
+
+## Before the PR
+
+- [ ] Search-space matrix finished; the whole-FASTA table in 01-candidate-search.md completed with the phospho FASTA arm (filtered / missed / gained) and the ox1 and semi arms
+- [ ] Build the CCS fix and run the tests: `pwsh -File ./ai/scripts/Osprey/Build-Osprey.ps1 -SourceRoot C:/Dev/pwiz-quasar -Configuration Debug -RunTests -RunInspection`, the CarafeSharp tests (PrecursorTableLibraryTest), `pwsh -File ./ai/scripts/Quasar/Build-Quasar.ps1 -SourceRoot C:/Dev/pwiz-quasar -IAgreeToVendorLicenses -RunTests -RunInspection`
+- [ ] Re-time one .qsr arm with the fix (prediction time per precursor should match the FASTA arm's)
+- [ ] fix-crlf on LibraryGenerator.cs (working copy LF), then commit the fix and the docs
+- [ ] Osprey regression (`pwiz_tools/Osprey/regression.ps1 -Dataset Stellar` at least): the .qsr route touches BlibLoader, LibraryBlibWriter, the feature calculators (peptide specificity) and the CLI
+- [ ] CarafeSharp parity gate? The change is in the precursor-table path only (no prediction, digestion or fragment change); decide whether Compare-CarafeParity.ps1 is needed
+- [ ] `git merge origin/master` and rebuild
+- [ ] `/code-review medium` (or high: 150 files, 27k lines) on the branch, from C:\Dev\pwiz-quasar
+- [ ] PR: `osprey: Added Quasar, a candidate search that shrinks Osprey's library to what a few runs show evidence of` (title to confirm), label `osprey`
+- [ ] Decide with Mike: Quasar defaults (q 0.7/128 vs 0.9/512), and whether the inline pairing goes in this PR or a follow-up
