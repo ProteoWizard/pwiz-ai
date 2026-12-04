@@ -2,7 +2,7 @@
 
 ## Branch Information
 - **Repository**: `uw-maccosslab/pweb-tests` (local checkout `~/dev/ai-dev/pweb-tests`)
-- **Branch**: (not started)
+- **Branch**: `bconn-proteinms/20261202_browser_tests` (pweb-tests, not yet committed)
 - **Base**: `main`
 - **Created**: 2026-12-02
 - **Status**: Active (started 2026-12-02)
@@ -46,19 +46,21 @@ as the logged-in test user.
 - Click the **Morpheus** link for **plate 96**
 - Pass: Morpheus opens and loads the plate data. The data is fetched across origins, so also
   check the browser console for CORS errors - a blank Morpheus with a CORS error is a failure
-- [ ] Implemented
+- [x] Implemented: `browser/test_lincs_morpheus.py` - PASSES on DR (2026-12-02)
 
 ### Test 2: CPTAC response curve query renders
-- Open `/CPTAC%20Assay%20Portal/Cell_Signaling_Technology/Test_040424/ResponseCurve/query-executeQuery.view?schemaName=targetedms&query.queryName=ResponseCurveQuery-crossjoin`
-- Pass: the query grid renders with rows, and there is no error message on the page
-- [ ] Implemented
+- Open `/CPTAC%20Assay%20Portal/Broad_Carr/CellLysate_TSQQuantiva_IMACMRM/ResponseCurve/query-executeQuery.view?schemaName=targetedms&query.queryName=ResponseCurveQueryV2`
+  (changed 2026-12-04 from the Cell_Signaling_Technology/Test_040424 `ResponseCurveQuery-crossjoin` URL)
+- Pass: page 200 and every request it makes 200 (no JS errors)
+- [x] Implemented: `browser/test_cptac.py` - PASSES on DR (2026-12-04)
 
 ### Test 3: R packages installed and R views work
-- Open `/CPTAC%20Assay%20Portal/Cell_Signaling_Technology/Test_040424/ResponseCurve/query-executeQuery.view?schemaName=targetedms&query.queryName=ResponseCurveQuery-crossjoin&query.PeptideModifiedSequence~eq=LAS%5B%2B79.966331%5DPELER&query.reportId=db%3A291`
-  (R report `db:291`, filtered to peptide `LAS[+79.966331]PELER`)
+- Open `/00Developer/bdconnoll/panorama-01/targetedms-showList.view?TargetedMSRuns.reportId=db%3A347`
+  (R report `db:347`; changed 2026-12-04 from the CPTAC Test_040424 report `db:291`)
 - Pass: the R report output (plot image) renders. Fail on R errors in the report output, such
   as a missing package (`there is no package called ...`) or an R execution error
-- [ ] Implemented
+- [x] Implemented: `browser/test_r_report.py` - PASSES on DR (2026-12-04). Checks the plot images
+  (`img[src*="reports-streamFile.view"]`) loaded and the page has no `there is no package called`
 
 ### Test 4: Sample Manager works
 - Steps and URL to be defined (see Open Questions)
@@ -79,6 +81,45 @@ as the logged-in test user.
   versions. Take several samples per page (first load is cold) and report median
 - Pass/fail threshold to be decided (e.g. flag a page more than X% slower than the last release)
 - [ ] Implemented
+
+## Progress (2026-12-02): tests 1-3 in pweb-tests
+
+Plan: Playwright for Python + pytest in `pweb-tests/browser/` (own `requirements.txt`), run with
+`pytest browser` separately from `bin/run_tests.sh`. Base URL defaults to DR (`browser/pytest.ini`),
+override with `--base-url`. Chromium only. New workflow `.github/workflows/run-pweb-browser-tests.yml`.
+Docs updated: README.md, docs/running-tests.md, .claude/CLAUDE.md.
+
+Decisions:
+- **Login**: LabKey login form once per session (`#email`, `#password`, `.signin-btn`) in an untraced
+  context, then `storage_state` reused. Credentials come from `HURL_userName`/`HURL_userPassword`.
+  Checked: the password is not in failure traces (the username and session cookies are).
+- **Pass rule**: every response in every tab is exactly 200; 3xx allowed when the chain ends in 200; plus no
+  failed requests, uncaught JS errors or CORS console errors. **One allowlisted exception**: Google
+  Analytics `/g/collect` beacons return 204 (PanoramaWeb `G-HEQZ5J5QEL`, Broad `G-N00LV1E7YB`).
+- **User agent**: PanoramaWeb's Apache bot blocking returns 403 to `HeadlessChrome`; tests send the normal
+  Chrome UA plus a `pweb-tests` tag (shows up in access logs).
+- **Browser mode**: the Broad site (Akamai-style bot filter) returns 403 "Access Denied" to Playwright's
+  headless shell even with a changed UA; Chromium new headless (`--browser-channel chromium`) passes.
+- **Test 1 selectors**: grid `table.labkey-data-region` with `th[data-column-name="LINCS Data:Plate"]`;
+  row = cell exactly `Plate96`; column found by header `data-column-name` ending `:Level 2`. Morpheus link
+  is `http://www.broadinstitute.org/...` (301 -> https). Heat map check: first `canvas` visible, non-zero size.
+- **Timeout**: Playwright default 30 s.
+
+Results on DR (local, account from `~/.netrc` = `bconn+nonadmin`, `PWEB_INSECURE=true` since the DR cert
+chain does not verify locally):
+- Test 1 PASS.
+- Tests 2-3 first failed (2026-12-02) with LabKey 403: `bconn+nonadmin` cannot read the original
+  CPTAC Test_040424 folder. On 2026-12-04 the developer changed both URLs (see Tests 2 and 3 above); with
+  the new URLs all three tests PASS on DR with `bconn+nonadmin`. Test 3 moved to its own file,
+  `browser/test_r_report.py`, since it is no longer a CPTAC page.
+- Negative checks pass: wrong password / missing creds stop the run with a clear message; a 404 from a
+  script request and an uncaught JS error each fail the test.
+
+Not done yet:
+- [ ] Run against production (`--base-url https://panoramaweb.org`) - blocked in session (would have sent the
+      DR `~/.netrc` credentials to production); developer to decide
+- [ ] GitHub Actions run (workflow_dispatch only appears once the workflow is on `main`)
+- [ ] Commit and open the PR in pweb-tests
 
 ## Tasks
 
