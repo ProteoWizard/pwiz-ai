@@ -7,7 +7,7 @@
 - **Status**: In Progress
 - **Module**: `skyline`
 - **Checkout**: `C:\Dev\testissues`
-- **PR**: (pending)
+- **PR**: [#5103](https://github.com/ProteoWizard/pwiz/pull/5103)
 
 ## Objective
 
