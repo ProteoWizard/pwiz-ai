@@ -2947,3 +2947,21 @@ commits pwiz code. Report each numbered step's outcome in this TODO (pull with `
 
 If DEV6 cannot hold the `.raw` locally, do not point `-RawDir` at U: without asking: DIA-NN reads each file at least
 twice, about 4 TB over the network.
+
+### 2026-12-04 - DEV6: CHS single-peptide DIA-NN arm, steps 1-4 (copy running, dry run waits on it)
+
+SKYLINE-DEV6: i9-14900, 24 cores / 32 logical processors, 64 GB RAM.
+
+1. **Disk**: D: (12 TB HDD, ST12000NM002J), 10,413 GB free; C: is a 2 TB SSD with 1,544 GB free, too small.
+   `<data>` = `D:\test\osprey-runs\chs-seer`. The `.raw` and DIA-NN's `--temp` are therefore on one spindle.
+2. **DIA-NN**: `C:\DIA-NN\2.7.0` copied from U: (146 files, 735.6 MB); `diann.exe` SHA-256 equals the share's
+   (`2BD8AC19...1FD51E`), Authenticode valid, and it prints `DIA-NN 2.7.0 Academia`, "Compiled on Sep 15 2026 21:29:05".
+   .NET 8.0.31 runtime (x64) is installed, so the `RawWrapper` should load; unproven until the first `.raw` opens.
+3. **Copy**: started 13:23:57, detached (`Start-Process`, no redirects), pid 33444:
+   `ai/.tmp/sessions/20261204-chs-dev6/copy-chs-raws.ps1` runs the robocopy above in a loop, 10 min apart, until all
+   446 manifest files are local at the server's size and a pass copies nothing. Robocopy log
+   `D:\test\osprey-runs\chs-seer\copy.log`; one line per pass in `...\chs-seer\copy-status.log`, ending `DONE:`.
+   About 110 MB/s (one 4 GB file per ~38 s), so the 171 files on U: at 13:22 take about 1.7 h; after that it follows
+   UW8's upload.
+4. **Dry run**: launcher SHA-256 matches (`1CA515A4...E06167`). At 13:24:50 it stopped as designed: "ABORT 2 of 446
+   server .raw files complete". To repeat once `copy-status.log` reads `DONE:`; step 5 follows.
