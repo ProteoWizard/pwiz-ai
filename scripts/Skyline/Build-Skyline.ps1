@@ -437,7 +437,10 @@ if ($isNet8) {
     $buildOutput = @()
     foreach ($proj in $net8Projects) {
         Write-Host "dotnet $net8Verb $proj ($Configuration, $SdkTfm)" -ForegroundColor Cyan
-        $dotnetArgs = @($net8Verb, $proj, '-f', $SdkTfm, '-nologo') + $net8Extra + $net8Props + @("-v:$Verbosity")
+        # The AI Connector is a .NET Framework project (it must start without a .NET runtime) that
+        # publishes its .NET MCP server itself, so it is built for its own framework, not $SdkTfm.
+        $frameworkArgs = if ($Target -eq 'AiConnector') { @() } else { @('-f', $SdkTfm) }
+        $dotnetArgs = @($net8Verb, $proj) + $frameworkArgs + @('-nologo') + $net8Extra + $net8Props + @("-v:$Verbosity")
         if ($Summary) {
             $buildOutput += & dotnet $dotnetArgs 2>&1
         } else {
