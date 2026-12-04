@@ -2805,3 +2805,22 @@ Protein-best on the standard 1:1 library (82 runs, n1128d): 102,635 reported at 
 Queued on MACS2 (`chain-chs-fill.log`): TDP-43 163 boost off; CHS 446 w 0.03; SEA-AD 82 boost off on standard,
 shared-only and own-only, w 0.03 shared-only and own-only, w 0.03 random groups; TDP-43 163 reduced w 0.03 and
 matched compact; CHS protein-best, w 0.02, boost off. Deck v134.
+
+### 2026-12-03 - Run count on the shared-half basis; protein q cost on the reduced library
+
+Shared-half FDP at reported q 1% (estimator B, split-sized lib-dir), 5 / 82 runs SEA-AD, 163 runs TDP-43:
+Osprey single-peptide 0.74 / 0.84 / 0.84%; DIA-NN single-peptide 0.76 / 0.96 / 1.01%; boost off 0.73 / 0.80 / queued;
+bonus w 0.03 not run / 0.92 / 0.99% (matched); DIA-NN split 0.81 / 0.96 / 1.21%; protein-best 1.24 / 1.24 / 1.45%;
+compact not run / 1.66 / 1.82%; w 0.04 0.93 / 1.04 / 1.12%; w 0.02 0.80 / 0.93 / 0.94%. Within SEA-AD, 5 to 82 runs
+adds 0.1-0.2 points to most arms, protein-blind included; protein-best is over 1% from 5 runs. 82 to 163 changes the
+dataset with the run count, so CHS 446 (and subsets of one cohort) must separate the two. Logs:
+scale-5run-shared-half.log, scale-82-163-shared-half.log, size-shared-half.log (ai/.tmp/sessions/20261121-tdp43).
+A CHS 446 single-peptide control (protein-best build n1128d) is now step 2 of chain-chs-fill.log, after CHS w 0.03.
+
+Real proteins on the reduced library, one-peptide at precursor q -> + protein q, and all real proteins + protein q
+(protq-single-reduced.log), 82 runs: boost off 1,292 -> 519 (6,565); protein-best 565 -> 561 (6,763); w 0.03
+1,171 -> 567 (6,704); DIA-NN 1,323 -> 647 (7,184); compact 861 -> 203 (6,396). 163 runs: protein-best 420 -> 354
+(4,690); w 0.03 matched 928 -> 408 (4,626); DIA-NN 978 -> 501 (4,851); compact 697 -> 145 (4,336). With protein q,
+protein-best and w 0.03 keep nearly the same real proteins, and w 0.03 keeps fewer false peptides (149 vs 303 at 82
+runs) at shared-half FDP 0.92% vs 1.24%. Default under review: bonus w 0.03 against protein-best. Deck v143 cut the
+per-protein, single-hit and frontier slides (pooled FDP, dropped weights) and rebuilt the scale slides on this basis.
