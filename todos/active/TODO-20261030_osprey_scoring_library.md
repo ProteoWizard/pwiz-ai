@@ -2991,3 +2991,41 @@ SKYLINE-DEV6: i9-14900, 24 cores / 32 logical processors, 64 GB RAM.
   (`chs-copy-to-share.log`).
 * **Confirmed reading the list**: the first file's .quant (EXP25033_2025us0059aX1_A, 48.3 MB) was written at 16:41, 20 minutes
   after the start (library load included); diann.exe at 7.8 GB.
+
+### 2026-12-04 - DEV6: use `Start-ChsDiann-perf.ps1` (perfviz-compatible DIA-NN log); UW8 pace while the copy runs
+
+**For SKYLINE-DEV6, replaces the launcher named in steps 4 and 5** (Brendan, 12/04: the DEV6 DIA-NN log should be
+readable by `ai/scripts/perfviz.py` / `perfviz.html`, to compare DIA-NN with Osprey on memory, disk and log gaps):
+
+* `U:\data\MacCoss\Osprey\chs-seer\scripts\Start-ChsDiann-perf.ps1`
+  (SHA-256 `7929B15A563C1282D6E1074DA65AF1EABD20F095992B0CB98A9940CA8249777D`). Same arguments as before:
+  `-Diann C:\DIA-NN\2.7.0\diann.exe -Arms single-peptide -Machine dev6 -RawDir <data>\raw-diann -OutRoot <data>\runs
+  -ManifestTsv U:\data\MacCoss\Osprey\chs-seer\chs-raw-manifest.tsv`, first with `-WhatIf`, then without.
+  It is `Start-ChsDiann-cfg.ps1` (file list in `raw-files.cfg`, passed with `--cfg`; DIA-NN's arguments unchanged)
+  with one more change: the search step writes two logs line by line as DIA-NN prints.
+  * `search.log`: DIA-NN's text, unchanged. It now grows during the run (the earlier launchers wrote it only at exit).
+  * `search.perf.log`: the same lines as `[yyyy/MM/dd HH:mm:ss]<TAB>MB<TAB>MB<TAB>message`. Both memory columns are
+    `diann.exe` private bytes (DIA-NN is C++; there is no managed heap). Every 60 s a sampler adds
+    `[DISK] used: +N GB since start, M GB free on D:` and, when the count changes, `[FILES] n .quant written`.
+    `[TASK] Load / FirstPass / SecondPass / CrossRun:starting` lines mark DIA-NN's phases for the per-phase table.
+  * Read it at any time during the run: `python C:\proj\ai\scripts\perfviz.py <dir>\search.perf.log --html run.html`.
+* Two differences from an Osprey `--diskstamp` log to keep in mind when comparing:
+  * `[DISK] used` is the growth of the run folder (DIA-NN's `--temp`: `.quant` files, first-pass library, reports),
+    not the drive's change in used space, so other writers on the drive do not show.
+  * The 60 s `[DISK]` lines are log lines, so perfviz's "largest gap" cannot exceed about 60 s. For DIA-NN's own
+    silences, filter those lines out first (`Select-String -NotMatch '\[DISK\]|\[FILES\]'`) or read `search.log`.
+* Tested on UW8: the stamping function against a stand-in executable (lines, sampler, exit code; perfviz parses the
+  result and reports phases and disk), and the full launcher through `-WhatIf`. Not yet run through a real search.
+* Publish `search.perf.log` with the other files in step 6.
+
+**UW8 run (started before this launcher existed)**: a sidecar, `...\scripts\Watch-DiannPerf.ps1`
+(`2243801F...6AF9D0`), has sampled the running `diann.exe` from outside since 18:12 into
+`D:\test\osprey-runs\chs-seer\runs\diann-split-sized-446-uw8\search.sidecar.perf.log`: memory and `[DISK]` /
+`[FILES]` lines only, no DIA-NN text (that arrives in `search.log` when the process exits).
+
+**UW8 pace so far**: 6 `.quant` files by 18:04 (16:41, 16:58, 17:13, 17:27, 17:41, 18:04), about 16 minutes per file,
+against roughly 5 minutes per file for SEA-AD on this machine. Measured at 18:20: `diann.exe` using 0.1 cores, the D:
+drive (one 7.3 TB HDD holding the raws and the run folder) at an average queue length of 55, 12,800 pages/s of
+paging I/O, 110 GB of RAM free. The raw reader maps the file and the copy of the raws to U: is reading the same
+disk at 38-40 MB/s, so the search is waiting on the disk. The copy is left running because DEV6 needs the files
+(about 320 of 446 on U: at 18:12); the pace will be measured again once it ends.
