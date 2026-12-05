@@ -3269,3 +3269,17 @@ Night log: `ai/.tmp/night-session-budget-20261204.md`.
   8-file re-copy; file 5's, 84 s, overlapped a first read test. Neither is a clean number.)
 * **Pace**: files 2-5 started 3 min 45 s to 4 min 8 s apart, so the first pass should take about 29 h; with a second
   pass of about 1.2 min per file (9 h) the arm should finish Sunday 12/06, late afternoon.
+
+### 2026-12-05 - DEV6 at 05:34: 84 of 446 first-pass files after 7 h 49 min; perfviz plot
+
+* Pace: last 10 files 364 s each (the plate's `b` runs); files 10-39 were about 290 s. At 364 s the first pass ends
+  about 18:00 on 12/06. `diann.exe`, the launcher (3192) and the prefetch sidecar (30388) all running; loads 7-9 s.
+* perfviz (`D:\test\osprey-runs\chs-seer\runs\perfviz\dev6-single-peptide.png`, `.html`, `-summary.txt`; copies
+  of the PNG and HTML in `ai/.tmp/sessions/20261204-chs-dev6/`):
+  * Private bytes: peak 14.3 GB, mostly 9-12 GB, floor 7.1 -> 8.1 GB over the 84 files; sustained 10.6 GB.
+    The 13-14 GB peaks appear only from file 40 on (the low-ID runs).
+  * Run folder: +2.6 GB (the `.quant` files), about 50 MB per run for the first 39 and about 20 MB after.
+  * Log gaps with the 60 s sampler lines included: max 61 s. DIA-NN's own lines only
+    (`perfviz\dev6-search-nodisk.perf.log`): max 183 s, p95 92 s, 345 gaps of 30 s or more - the silent steps are
+    mass-accuracy optimisation, the main search and network training, every file.
+* Night-session timeline: `ai/.tmp/night-session-budget-20261204.md` (22:08-05:35, 7 h 27 min).
