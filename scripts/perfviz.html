@@ -50,8 +50,10 @@
 
 	// One sample per log line: x is elapsed seconds since the first line, kept strictly
 	// increasing (the log is second-resolution, so same-second lines get 1 ms apart) and the
-	// gap is the true second gap to the previous line.
-	function parseLog(text) {
+	// gap is the true second gap to the previous line. Lines whose message matches ignoreRe
+	// (a sampler's own minute lines, say) keep their memory sample but do not count as the
+	// program reporting: their gap is 0 and the next counted line's gap spans them.
+	function parseLog(text, ignoreRe) {
 		var lines = text.split("\n");
 		var hasMemStamps = false;
 		// Detect memstamp format from ANY bracketed line with tab-delimited columns, so a log
@@ -81,14 +83,18 @@
 			var x = (ms - t0) / 1000;
 			if (x <= lastX)
 				x = lastX + 0.001;
+			var msg = hasMemStamps ? (items.length > 3 ? items.slice(3).join('\t') : '') : parsed[2].substring(1);
+			var ignored = ignoreRe != null && ignoreRe.test(msg);
 			samples.push({
 				x: x, ms: ms,
-				gap: lastMs == null ? 0 : (ms - lastMs) / 1000,
+				gap: ignored || lastMs == null ? 0 : (ms - lastMs) / 1000,
+				ignored: ignored,
 				managed: hasMemStamps ? +items[1] / 1024 : null,
 				total: hasMemStamps ? +items[2] / 1024 : null,
-				msg: hasMemStamps ? (items.length > 3 ? items.slice(3).join('\t') : '') : parsed[2].substring(1)
+				msg: msg
 			});
-			lastMs = ms;
+			if (!ignored)
+				lastMs = ms;
 			lastX = x;
 		}
 		// [TASK] stages, each running to the next stage's start or the end of the log.
@@ -191,8 +197,10 @@
 
 	function summaryHtml(run, disk, name) {
 		var s = run.samples;
-		var maxGap = 0, nOver = 0, peak = 0;
+		var maxGap = 0, nOver = 0, peak = 0, nIgnored = 0;
 		for (var i = 0; i < s.length; i++) {
+			if (s[i].ignored)
+				nIgnored++;
 			maxGap = Math.max(maxGap, s[i].gap);
 			if (s[i].gap >= GAP_THRESHOLD)
 				nOver++;
@@ -204,6 +212,8 @@
 		if (run.hasMemStamps)
 			html += ' &nbsp; peak <b>' + peak.toFixed(1) + ' GB</b>';
 		html += ' &nbsp; max gap <b>' + Math.round(maxGap) + ' s</b>, ' + nOver + ' gap(s) &ge; ' + GAP_THRESHOLD + ' s';
+		if (nIgnored)
+			html += ' (' + nIgnored + ' line(s) ignored for gaps)';
 		if (disk) {
 			var dvals = disk.gb.slice(1);
 			var dmax = Math.max.apply(null, dvals);
@@ -225,9 +235,22 @@
 	}
 
 	var current = null;     // { run, disk, name } - kept so the time-axis toggle can redraw
+	var lastInput = null;   // { log, disk, name } - kept so a new gap-ignore pattern can re-parse
+
+	function gapIgnoreRe() {
+		var pattern = $('#gapignore').val();
+		if (isBlank(pattern))
+			return null;
+		try {
+			return new RegExp(pattern);
+		} catch (e) {
+			return null;        // a half-typed pattern ignores nothing
+		}
+	}
 
 	function render(logText, diskText, name) {
-		var run = parseLog(logText);
+		lastInput = { log: logText, disk: diskText, name: name };
+		var run = parseLog(logText, gapIgnoreRe());
 		if (run.samples.length < 2) {
 			$('#summary').text('No timestamped lines found. Was the run given --timestamp (and --memstamp)?');
 			return;
@@ -357,6 +380,10 @@
 
 	$( document ).ready(function() {
 		$('input[name=axis]').change(draw);
+		$('#gapignore').change(function () {
+			if (lastInput)
+				render(lastInput.log, lastInput.disk, lastInput.name);
+		});
 		$( "#loginput" ).submit(function( event ) {
 			event.preventDefault();
 			if (isBlank($('#logtext').val())) {
@@ -368,6 +395,7 @@
 		// Written by perfviz.py --html: the run's log (and disk CSV) embedded in the page.
 		if (window.PERFVIZ_DATA) {
 			$('#inputs').prop('open', false);
+			$('#gapignore').val(window.PERFVIZ_DATA.gapIgnore || '');
 			render(window.PERFVIZ_DATA.log, window.PERFVIZ_DATA.disk || '', window.PERFVIZ_DATA.name);
 		}
 	});
@@ -405,6 +433,9 @@
   Time axis:
   <label><input type="radio" name="axis" id="axis-elapsed" value="elapsed" checked> elapsed</label>
   <label><input type="radio" name="axis" id="axis-wall" value="wall"> wall clock</label>
+  &nbsp; Ignore for gaps (regex on the message):
+  <input type="text" id="gapignore" size="28" placeholder="e.g. \[DISK\]|\[FILES\]"
+         title="Lines matching this keep their memory sample but do not count as the program reporting, so a sampler's own minute lines do not hide the program's silences">
 </div>
 <div id="summary"></div>
 <div id="chart"></div>

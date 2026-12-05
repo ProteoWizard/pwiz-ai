@@ -46,6 +46,7 @@ and, with --diskstamp, messages of the form
 Usage:
     python perfviz.py run.log
     python perfviz.py run.log --png run.png --gap-threshold 30
+    python perfviz.py search.perf.log --gap-ignore "\\[DISK\\]|\\[FILES\\]"   # a sampler's own lines
     python perfviz.py run.log --png run.png                 # disk from [DISK] lines, if any
     python perfviz.py run.log --png run.png --disk disk.csv  # a build without --diskstamp
     python perfviz.py run.log --html run.html --disk disk.csv   # interactive, one file
@@ -101,9 +102,22 @@ def parse(path):
     return samples, failed, nlines
 
 
-def gaps(samples, threshold):
+def gap_samples(samples, ignore=None):
+    """The samples that count as the program reporting: all of them, or, with an
+    --gap-ignore pattern, those whose message does not match it. A wrapper that samples
+    a process from outside (memory, [DISK]) writes a line every minute whatever the
+    program is doing, which caps every gap at the sampling interval and hides the
+    program's own silences. Those lines still feed the memory and disk series."""
+    if ignore is None:
+        return samples
+    kept = [s for s in samples if not ignore.search(s.msg)]
+    return kept if len(kept) >= 2 else samples
+
+
+def gaps(samples, threshold, ignore=None):
     """Gaps >= threshold seconds, each with the line that PRECEDED the silence -
     that is the operation that was running, and the thing to add progress to."""
+    samples = gap_samples(samples, ignore)
     out = []
     for i in range(1, len(samples)):
         d = (samples[i].t - samples[i - 1].t).total_seconds()
@@ -215,7 +229,7 @@ def pct(vals, q):
     return s[int((len(s) - 1) * q)]
 
 
-def summarize(path, threshold, force, files=0):
+def summarize(path, threshold, force, files=0, ignore=None):
     samples, failed, nlines = parse(path)
     name = os.path.basename(path)
     print('=' * 72)
@@ -239,14 +253,18 @@ def summarize(path, threshold, force, files=0):
         dur // 3600, (dur % 3600) // 60, dur % 60,
         samples[0].t.strftime('%H:%M:%S'), samples[-1].t.strftime('%H:%M:%S')))
 
-    deltas = [(samples[i].t - samples[i - 1].t).total_seconds()
-              for i in range(1, len(samples))]
+    counted = gap_samples(samples, ignore)
+    if ignore is not None:
+        print('gap lines     : %d of %d (%d ignored by --gap-ignore %s)' % (
+            len(counted), len(samples), len(samples) - len(counted), ignore.pattern))
+    deltas = [(counted[i].t - counted[i - 1].t).total_seconds()
+              for i in range(1, len(counted))]
     deltas_sorted = sorted(deltas)
     print('reporting gap : max %.0fs   median %.0fs   p95 %.0fs' % (
         deltas_sorted[-1], deltas_sorted[len(deltas_sorted) // 2],
         deltas_sorted[int(len(deltas_sorted) * 0.95)]))
 
-    over = gaps(samples, threshold)
+    over = gaps(samples, threshold, ignore)
     if over:
         print('gaps >= %ds   : %d   <-- OVER THRESHOLD' % (threshold, len(over)))
         for d, t, msg in over[:10]:
@@ -382,7 +400,8 @@ def format_elapsed(sec):
     return '%d:%02d:%02d' % (sec // 3600, sec % 3600 // 60, sec % 60)
 
 
-def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_label='Disk (GB)'):
+def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_label='Disk (GB)',
+         ignore=None):
     """Render the run as two panes sharing one time axis, so a PNG can be handed
     straight to a person instead of asking them to locate the log and paste it
     into the page (perfviz.html draws the same panes):
@@ -428,9 +447,10 @@ def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_l
     managed = [s.managed / 1024.0 for s in samples]
     total = [s.total / 1024.0 for s in samples]
     # Time gap belongs to the interval ENDING at each sample; the first has none.
-    gapx = ts[1:]
-    gapy = [(samples[i].t - samples[i - 1].t).total_seconds()
-            for i in range(1, len(samples))]
+    counted = gap_samples(samples, ignore)
+    gapx = [when(s.t) for s in counted[1:]]
+    gapy = [(counted[i].t - counted[i - 1].t).total_seconds()
+            for i in range(1, len(counted))]
     duration = (samples[-1].t - t0).total_seconds()
 
     fig, (ax, axg) = plt.subplots(2, 1, figsize=(16, 8.5), sharex=True,
@@ -499,7 +519,7 @@ def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_l
     print('png           : %s' % out)
 
 
-def write_html(path, out, disk_path=None):
+def write_html(path, out, disk_path=None, gap_ignore=None):
     """Write perfviz.html with this run's log (and disk CSV) embedded, so the
     interactive view - fly-over tips, zoom, the elapsed/wall-clock toggle - can be
     handed to a person as one file instead of a log they must find and paste.
@@ -523,7 +543,7 @@ def write_html(path, out, disk_path=None):
             disk_text = fh.read()
     data = {'name': os.path.basename(os.path.dirname(os.path.abspath(path))) + os.sep +
                     os.path.basename(path),
-            'log': log_text, 'disk': disk_text}
+            'log': log_text, 'disk': disk_text, 'gapIgnore': gap_ignore or ''}
     # '</' would close the script element early if a log line contained '</script>'.
     payload = json.dumps(data).replace('</', '<\\/')
     with open(out, 'w', encoding='utf-8') as fh:
@@ -623,6 +643,11 @@ def main():
     ap.add_argument('logs', nargs='+')
     ap.add_argument('--gap-threshold', type=float, default=30.0,
                     help='report gaps at least this many seconds (default 30)')
+    ap.add_argument('--gap-ignore', metavar='REGEX',
+                    help='lines whose message matches do not count as the program reporting: '
+                         'they still feed memory and disk, but gaps are measured between the '
+                         'other lines. For a log stamped from outside by a sampler, e.g. the '
+                         "DIA-NN launcher's minute lines: --gap-ignore \"\\[DISK\\]|\\[FILES\\]\"")
     ap.add_argument('--png', help='also write a PNG (single log only)')
     ap.add_argument('--html', help='also write perfviz.html with this log (and --disk) '
                                    'embedded: the interactive view as one file (single log only). '
@@ -641,6 +666,7 @@ def main():
                     help='elapsed-matched compare interval in minutes (default 10); '
                          'only used when exactly two logs are given')
     a = ap.parse_args()
+    ignore = re.compile(a.gap_ignore) if a.gap_ignore else None
 
     rc = 0
     for p in a.logs:
@@ -648,7 +674,7 @@ def main():
             print('missing: %s' % p)
             rc = 1
             continue
-        rc |= summarize(p, a.gap_threshold, a.force, a.files)
+        rc |= summarize(p, a.gap_threshold, a.force, a.files, ignore)
         disk, disk_source = None, None
         if len(a.logs) == 1:
             disk, disk_source, free = load_disk(p, a.disk)
@@ -660,9 +686,9 @@ def main():
                 if a.png:
                     from_log = disk_source is not None and disk_source.startswith('from log')
                     plot(p, s, a.png, a.gap_threshold, disk, a.wall_clock,
-                         'Disk used since start (GB)' if from_log else 'Disk (GB)')
+                         'Disk used since start (GB)' if from_log else 'Disk (GB)', ignore)
                 if a.html:
-                    write_html(p, a.html, a.disk)
+                    write_html(p, a.html, a.disk, a.gap_ignore)
     if len(a.logs) == 2 and all(os.path.exists(p) for p in a.logs):
         rc |= compare(a.logs[0], a.logs[1], a.force, a.every)
     return rc
