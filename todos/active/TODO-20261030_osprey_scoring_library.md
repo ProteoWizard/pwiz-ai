@@ -3251,3 +3251,21 @@ Night log: `ai/.tmp/night-session-budget-20261204.md`.
   40 in name order (0059aX81; files 36-44 are 0059aX5, 0059aX6, 0059aX7, 0059aX8, 0059aX81, 0059aX82, 0059aX9, 0059aX96, 0059bX41).
 * So a per-file pace measured on the first files of a plate does not project the cohort. At 350 s per file the
   first pass would end about 16:30 on 12/06; the mix over all six plates is not known yet.
+
+### 2026-12-05 - UW8: CHS split-sized DIA-NN arm running since 02:53 on contiguous raws; HDD load time measured
+
+* **Re-copy finished 02:53** (robocopy: 446 files, 124.6 MB/s over the 8-stream part). All 446 local raws match the
+  share by size and timestamp. Extent counts (`chs-recopy-extents.tsv` in the session folder): 437 files with 1-2
+  extents; 8 consecutive files (`...0061bX48` to `...0061bX55`) had 4,000-6,200 and were re-copied at 02:56
+  (now 1-2 extents, size and timestamp match).
+* **Search**: started 02:53:40 with `Start-ChsDiann-perf.ps1`, 32 threads, into
+  `D:\test\osprey-runs\chs-seer\runs\diann-split-sized-446-uw8` (`search.log`, `search.perf.log`, `raw-files.cfg`).
+* **Load time from a contiguous file on the HDD**: files 2-4 loaded in 49, 51 and 47 s (3.9-4.0 GB each, about
+  80 MB/s) with nothing else on the disk. A plain sequential `ReadFile` of a cold contiguous raw
+  (`...0062bX42`, 4.08 GB), timed while DIA-NN was in pre-processing and not reading, took 29.4 s (142 MB/s).
+  The SSD load, which is mostly decoding, was 8-9 s. So DIA-NN's memory-mapped load takes about 1.7 times a
+  plain sequential read of the same file on this drive, roughly 20 s more per file; against the fragmented
+  copies (mean 94 s) the re-copy halved it. (File 1's load, 4 min 48 s, overlapped the extent survey and the
+  8-file re-copy; file 5's, 84 s, overlapped a first read test. Neither is a clean number.)
+* **Pace**: files 2-5 started 3 min 45 s to 4 min 8 s apart, so the first pass should take about 29 h; with a second
+  pass of about 1.2 min per file (9 h) the arm should finish Sunday 12/06, late afternoon.
