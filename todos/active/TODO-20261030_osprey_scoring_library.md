@@ -2965,3 +2965,29 @@ SKYLINE-DEV6: i9-14900, 24 cores / 32 logical processors, 64 GB RAM.
    UW8's upload.
 4. **Dry run**: launcher SHA-256 matches (`1CA515A4...E06167`). At 13:24:50 it stopped as designed: "ABORT 2 of 446
    server .raw files complete". To repeat once `copy-status.log` reads `DONE:`; step 5 follows.
+
+### 2026-12-04 - UW8: CHS split-sized DIA-NN arm started 16:21; the launcher needs a `--cfg` file list (DEV6 too)
+
+* **Launcher change needed on every machine**: `Start-ChsDiann.ps1` (`1CA515A4...E06167`) passes the dry run and
+  then stops silently at the search step. With 446 `--f <path>` arguments the command line is 33,239 characters,
+  over Windows' 32,767-character limit, so `& $Diann @a` throws before DIA-NN starts: the launcher log ends at
+  `START diann split-sized files=446` with no `exit=` line, no `diann.exe` process, and no `search.log`. The dry run
+  cannot show this because it only writes `command-search.txt`. DEV6's paths are the same length
+  (`D:\test\osprey-runs\chs-seer\raw-diann`), so it will stop the same way.
+* **Fix**: `U:\data\MacCoss\Osprey\chs-seer\scripts\Start-ChsDiann-cfg.ps1`
+  (SHA-256 `B4A35447A952FC2D3230BA33C6C35F49BEE7E4413A2DFB8FC780CB1541DE721B`), the same launcher with one change:
+  the file list is written to `<arm dir>\raw-files.cfg` (one `--f <path>` per line, name order) and passed as
+  `--cfg <file>`; every other argument is unchanged and stays on the command line. The original launcher on U: is
+  untouched. DEV6 step 4/5: use `Start-ChsDiann-cfg.ps1` with the same arguments.
+* **UW8 run**: started 16:21:29, detached, 32 threads, 883 GB free on D:.
+  `-Arms split-sized -Machine uw8 -ManifestTsv ...\chs-raw-manifest.tsv`, speclib reused from
+  `D:\test\osprey-runs\sea-ad\runs-uw8\diann-split-sized-82-raw-uw8\library.predicted.speclib` (748,520,538 bytes).
+  Guards: 446 of 446 raws match the manifest by size; FASTA `22E39AE9...C7F54C` verified. Output
+  `D:\test\osprey-runs\chs-seer\runs\diann-split-sized-446-uw8` (`command-search.txt`, `raw-files.cfg`).
+* **Monitoring note**: the launcher captures DIA-NN's output with `| Set-Content search.log`, which writes nothing
+  until DIA-NN exits, so `search.log` stays at 0 bytes for the whole run. Progress is read from the per-file
+  `.quant` files in the output folder instead.
+* The copy of the raws to U: is still running beside the search: 276 of 446 at 16:18, about 38 MB/s
+  (`chs-copy-to-share.log`).
+* **Confirmed reading the list**: the first file's .quant (EXP25033_2025us0059aX1_A, 48.3 MB) was written at 16:41, 20 minutes
+  after the start (library load included); diann.exe at 7.8 GB.
