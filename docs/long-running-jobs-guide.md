@@ -161,6 +161,30 @@ Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" |
 
 Zero new `cmd.exe` children after a launch means no console was created.
 
+## Hidden-window jobs on a hybrid CPU: check which cores they run on
+
+A job launched with `-WindowStyle Hidden` has no visible window, and Windows 11 may then
+schedule it on the efficiency cores only. Measured 2026-12-04 on SKYLINE-DEV6 (i9-14900,
+8 P-cores + 16 E-cores, Windows 11 build 26300, Ultimate Performance plan): a 32-thread
+DIA-NN search launched this way held a steady 15.7 of 32 logical processors, 0-4% on the
+16 P-core threads and 67-83% on the 16 E-cores, at Normal priority with full affinity.
+Per-file time was about 400 s; with the fix below it used all 32 and took about 300 s.
+Whether another machine or Windows build does the same is not known, so measure before
+trusting a timing from a hidden launch:
+
+```powershell
+(Get-Counter '\Processor Information(*)\% Processor Time' -SampleInterval 10 -MaxSamples 1).CounterSamples |
+    Where-Object InstanceName -match '^0,\d+$' | Sort-Object { [int]($_.InstanceName -split ',')[1] } |
+    ForEach-Object { [int]$_.CookedValue }
+```
+
+A block of idle processors beside a block of busy ones, with the job's process at about
+half the machine, is the signature. It can be corrected on the running process, no restart:
+`SetProcessInformation(handle, ProcessPowerThrottling, ...)` with `ControlMask =
+PROCESS_POWER_THROTTLING_EXECUTION_SPEED` (1) and `StateMask = 0`, which opts the process
+out of the automatic choice (explicit HighQoS). `ai/scripts/Set-HighQos.ps1 -ProcessId <pid>[,<pid>]` does it and prints the
+state it found. No launcher sets this at start yet.
+
 ## Monitoring, waiting, and chaining
 
 **Watch with the Monitor tool, not a background-bash waiter** — the waiter is subject to
