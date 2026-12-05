@@ -3089,3 +3089,16 @@ disk at 38-40 MB/s, so the search is waiting on the disk. The copy is left runni
    stays at 0 bytes until DIA-NN exits (the launcher's `Set-Content` holds it), so progress is the count of `.quant`
    files in `D:\test\osprey-runs\chs-seer\runs\diann-single-peptide-446-dev6`; launcher log
    `...\runs\chs-diann-launcher.log`.
+
+### 2026-12-04 - DEV6: restarted with `Start-ChsDiann-perf.ps1` at 21:44 (correction to the entry above)
+
+* The 21:13 launch above used the original `Start-ChsDiann.ps1` through a short junction: DEV6 had not pulled pwiz-ai
+  since 13:26, so it missed the `-cfg` and `-perf` launcher entries (16:42, 18:13). Stopped at 21:44 after 2 files;
+  folder kept as `D:\test\osprey-runs\chs-seer\runs\diann-single-peptide-446-dev6-stopped-2145` (it holds the
+  predicted speclib, `command-predict.txt` and `predict.log`). The `D:\chs-raw` junction is removed.
+* **Restarted 21:44:25** with `Start-ChsDiann-perf.ps1` (`7929B15A...49777D`, verified), launcher pid 3192, diann pid
+  18244, `-RawDir D:\test\osprey-runs\chs-seer\raw-diann`, `-SinglePeptideSpecLib` = the speclib predicted at 21:22
+  in the stopped folder (same FASTA and flags, so not predicted again). 32 logical processors, 64 GB RAM, 8,637 GB
+  free on D:. Output `...\runs\diann-single-peptide-446-dev6`: `raw-files.cfg` (446 lines), `search.log` and
+  `search.perf.log` both growing; `[TASK]`, `[DISK]` and DIA-NN's lines appear, private bytes 7.2 GB in file 1.
+* Publish (step 6) takes `command-predict.txt` and `predict.log` from the stopped folder, the rest from the run folder.
