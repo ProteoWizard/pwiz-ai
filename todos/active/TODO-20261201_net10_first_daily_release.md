@@ -451,3 +451,29 @@ and compiles one installer that runs no runtime installer. Official, unsigned.
 * Next on UW25: AI Connector sharing Skyline's runtime (Skyline sets `DOTNET_ROOT` for the
   .NET tools it starts; the connector records it in the chat app's MCP server entry and
   accepts it in its runtime check), with a matching installer and a ZIP to install from disk.
+
+### 2026-12-05 - Switched to PR #5107 (UW25)
+* Nick's [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (draft,
+  `Skyline/work/20261204_mcp_server_aot`) implements the private-runtime installers for real
+  (pinned Microsoft zips with SHA-512, `HostWriter`, a host-trace check that fails the build),
+  download-and-run upgrades, a Native AOT MCP server (ZIP 2 -> 6 MB, no runtime needed), and
+  `DOTNET_ROOT` for the tools Skyline starts so the .NET 10 connector window runs. The
+  experimental commits and the runtime link of `TODO-20261204_ai_connector_netfx.md` are
+  superseded by it; that branch stays as a reference for a .NET Framework connector window.
+* Not in #5107: the official build kind, KeyLocker signing, the `Skyline-daily-net10`
+  `InstallUrl`. Ported the first two onto its `build.ps1` as local commit `2b43015d51` on
+  `test/pr5107` in `C:\proj\daily` (not pushed; #5063 has merged, so
+  `Sign-WithKeyLocker.ps1` is in master). A signed release is now **10 signatures**: three
+  executables in each of the two stages, two uninstallers, two Setup.exe.
+* Signed, official build of the PR with the test URL: 26.1.2.339 (`a6f99fa9ba`), 4 minutes,
+  `Test-Installer.ps1` passed ("SkylineCmd ran on the private runtime"). `Skyline-test-net10`
+  now holds both Setup.exe, both zips and the PR's `SkylineAiConnector.zip` (the .NET
+  Framework prototype is beside it as `SkylineAiConnector-netfx.zip`); the 336 build and the
+  manifest were removed, and the manifest is held back.
+* PR checks: code inspection has one finding (`UpgradeManager.cs(156)`,
+  RedundantLambdaParameterType); the Docker container check was cancelled four times with
+  "Could not connect to build agent" (infrastructure).
+* Open: whether these contributions go onto Nick's branch or a follow-up PR; whether the
+  connector window stays .NET 10 with `DOTNET_ROOT` or goes back to .NET Framework (a .NET 10
+  connector in the Tool Store stops working for ClickOnce Skyline-daily users who have not
+  migrated and have no .NET 10).
