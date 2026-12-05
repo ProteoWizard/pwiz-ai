@@ -3232,3 +3232,22 @@ Night log: `ai/.tmp/night-session-budget-20261204.md`.
   from the SSD, so on this machine there is no idle CPU or I/O wait for a second instance to use. (The 2 x 16
   totals include a slower library load, 139 s against 21 s, because the speclib is on D: and the re-copy was
   writing there; the first-pass row excludes it.)
+
+### 2026-12-05 - DEV6 at 02:46: 56 of 446 first-pass files; DIA-NN's per-file time follows the sample, not the machine
+
+* Files 10-39 (23:00-01:03, all cores, next raw pinned): 256-347 s, mean about 290 s. Files 40-56: 295-444 s, mean
+  about 350 s. Checked at 01:47 and 02:46: `diann.exe` at 28 of 32 processors on all cores, QoS setting intact,
+  loads 7-9 s, nothing else using CPU.
+* The difference is DIA-NN's pre-processing step ("Pre-processing" to "Main search": calibration and mass-accuracy
+  optimisation), which is longer on runs with fewer identifications. Per file, from `search.perf.log`:
+
+  | Files | IDs at 1% (run) | Pre-processing | Main search | Network training | Whole file |
+  |---|---|---|---|---|---|
+  | 30, 34, 38 | 27,286-35,629 | 126-147 s | 64-70 s | 35-52 s | 266-269 s |
+  | 40, 41, 43 | 5,257-14,488 | 306-332 s | 76-91 s | 7-22 s | 404-444 s |
+  | 46-56 | 11,271-19,875 | 196-287 s | 50-70 s | 14-28 s | 295-386 s |
+
+  MS2 scan counts are the same throughout (188,425-189,840), so it is not file size. The low-ID runs begin at file
+  40 in name order (0059aX81; files 36-44 are 0059aX5, 0059aX6, 0059aX7, 0059aX8, 0059aX81, 0059aX82, 0059aX9, 0059aX96, 0059bX41).
+* So a per-file pace measured on the first files of a plate does not project the cohort. At 350 s per file the
+  first pass would end about 16:30 on 12/06; the mix over all six plates is not known yet.
