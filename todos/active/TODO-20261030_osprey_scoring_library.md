@@ -3352,7 +3352,8 @@ sidecar and a grep of `pwiz_tools/Osprey` on `Skyline/work/20261019_skyline_blib
   have it).
 * **Hidden-window launches on hybrid CPUs**: DEV6 ran DIA-NN on its E-cores only until the QoS was set
   (`ai/scripts/Set-HighQos.ps1`, long-running-jobs-guide.md). UW8 is not affected. An Osprey timing taken on DEV6
-  from a hidden launch needs the same check; MACS2's Xeons have no E-cores.
+  from a hidden launch needs the same check. MACS2's CPU type is not known to DEV6; the per-processor counter read
+  in the guide settles it.
 
 **DEV6 at 06:24**: 94 of 446 first-pass files, last 10 mean 325 s. perfviz now takes `--gap-ignore <regex>`
 (and `perfviz.html` an "Ignore for gaps" field) so a sampler's own lines do not hide the program's silences:
