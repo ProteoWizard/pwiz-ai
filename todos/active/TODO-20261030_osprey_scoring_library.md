@@ -3302,3 +3302,59 @@ Night log: `ai/.tmp/night-session-budget-20261204.md`.
   the prefetched one (DEV6).
 * perfviz at 06:00 (`...\runs\diann-split-sized-446-uw8\perfviz.png`, `.html`): private bytes mostly 7-9 GB, peak
   12.4 GB, floor 5.8 -> 6.6 GB over 43 files; run folder +1.6 GB.
+
+### 2026-12-05 - For UW8: start the raw prefetch sidecar (Brendan). For MACS2: the same idea inside Osprey
+
+**Instructions for UW8** (Brendan, 12/05 morning: use DEV6's prefetch to speed the split-sized arm; this replaces
+the 06:15 choice to leave UW8 without it). No restart of the search; nothing DIA-NN computes changes.
+
+1. Pull pwiz-ai. The sidecar is now a committed script: `ai/scripts/Osprey/Benchmark/Start-DiannRawPrefetch.ps1`
+   (the one DEV6 has run since 22:40 on 12/04, with `-Dir` made a parameter). Its header says what it does, what
+   was tried and failed, and the caveat on timings.
+2. Start it detached against the running search (`<pid>` = the `diann.exe` process id):
+   ```
+   Start-Process pwsh -WindowStyle Hidden -ArgumentList '-NoProfile','-File','C:\proj\ai\scripts\Osprey\Benchmark\Start-DiannRawPrefetch.ps1','-DiannPid','<pid>','-Dir','D:\test\osprey-runs\chs-seer\runs\diann-split-sized-446-uw8'
+   ```
+   It needs `search.perf.log` and `raw-files.cfg` in `-Dir` (the `-perf` launcher writes both), holds one raw in
+   RAM (about 4 GB), and exits when DIA-NN does. Log: `D:\test\osprey-runs\chs-seer\runs\prefetch.log`, one line
+   per file ("pinned <raw> N GB in S s"); a `STOP:` line means it failed and DIA-NN simply loads as before.
+3. Check after two files: "Loading run" to "Pre-processing" in `search.perf.log` should drop from about 48 s to
+   under 10 s. On DEV6 the pin takes 60-70 s per file and finishes well inside the file's 4-6 minutes; if a file
+   on UW8 ever finishes before the pin does, that load will share the disk with it and be slow - report it.
+4. Record the file number at which it started. From that file on, UW8's load times are not DIA-NN's own HDD
+   load; files 2-45 (47-51 s) remain that measurement. Expected saving: about 40 s per load, for the remaining
+   first-pass files and all 446 second-pass loads, roughly 9 h.
+5. It also covers the second pass: after the last file it wraps to the first.
+
+**For MACS2 to consider: the same thing inside Osprey** (not built or measured on Osprey; ideas from the DIA-NN
+sidecar and a grep of `pwiz_tools/Osprey` on `Skyline/work/20261019_skyline_blib_io`):
+
+* What worked for DIA-NN: the next file's bytes are read sequentially at the drive's full rate WHILE the current
+  file computes, and kept resident until wanted. The load then costs seconds. It pays only where the disk is slow
+  and the read is not already overlapped with compute: hard drives and network shares, not NVMe. UW8 already
+  reported that case for Osprey: stage 6 on its SATA drive was bound by reading the 4.1 GB `.spectra.bin` and
+  3.6 GB `.scores.parquet` per run, not by scoring (2026-11-08 to 11-10 entry).
+* **One-file read-ahead in process.** Osprey knows its own file order, so a background thread can read (or fully
+  load) file N+1's `.spectra.bin` and `.scores.parquet` while file N scores, with no sidecar and no log-following.
+  Two rules from the DIA-NN attempts: start it only after file N's own load has finished (two readers on one
+  spindle made both slower, 45 s -> 62-64 s), and hold the data (a loaded object or a mapped view), because a
+  plain cached read was evicted within seconds under the search's memory churn. Cost: one extra file in memory.
+* **`FileOptions.SequentialScan` on the big readers.** `SpectraCache.cs` (269, 338), `SpectraWindowIndex.cs`
+  (181-339), `BlockReadStream.cs` (74, 125) and the sidecar readers open `new FileStream(path, FileMode.Open,
+  FileAccess.Read[, FileShare.Read])` with no options. A one-argument change per reader; whether it moves
+  anything on an HDD is unmeasured.
+* **Preallocate what Osprey writes.** UW8's raws were slow because four files grew at once and interleaved
+  (about 31,000 extents each, 38 MB/s); the same raws written one at a time with the size set first are 1 extent
+  (243 MB/s on DEV6). Osprey's writers (`SpectraCache.cs:192`, `ParquetScoreCache.cs:854` and `:1882`) create the
+  file and append, and no writer calls `SetLength`, so caches and parquets written under `--parallel-files` on a
+  hard drive may interleave the same way. First measurement, before any code: `fsutil file queryextents` on a
+  `.spectra.bin` and a `.scores.parquet` from a parallel run on an HDD (MACS2's D: findings of 12/04 may already
+  have it).
+* **Hidden-window launches on hybrid CPUs**: DEV6 ran DIA-NN on its E-cores only until the QoS was set
+  (`ai/scripts/Set-HighQos.ps1`, long-running-jobs-guide.md). UW8 is not affected. An Osprey timing taken on DEV6
+  from a hidden launch needs the same check; MACS2's Xeons have no E-cores.
+
+**DEV6 at 06:24**: 94 of 446 first-pass files, last 10 mean 325 s. perfviz now takes `--gap-ignore <regex>`
+(and `perfviz.html` an "Ignore for gaps" field) so a sampler's own lines do not hide the program's silences:
+with `"\[DISK\]|\[FILES\]"` this run reads max gap 183 s, p95 92 s, 374 gaps of 30 s or more, against 61 s / 58 s /
+457 with every line counted. Plot: `D:\test\osprey-runs\chs-seer\runs\perfviz\dev6-single-peptide-diann-gaps.png`.

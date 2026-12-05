@@ -52,6 +52,8 @@ ai/scripts/Osprey/
                                 each step waits for a quiet machine and logs contention
     plot_diann_comparison.py    library and search timing figures (separate), ID overlap
     Run-DiannEntrapment.ps1     both tools on the same target + natural-entrapment peptides
+    Start-DiannRawPrefetch.ps1  sidecar for a running DIA-NN search on a hard drive: holds the
+                                next raw in memory so its load takes seconds (changes timing only)
     library_peptide_fasta.py    a predicted .blib's peptides as DIA-NN's peptide FASTA
     plot_entrapment.py          IDs vs entrapment FDP; overlaps at matched FDP (run,
                                 experiment, protein)
