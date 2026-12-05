@@ -3283,3 +3283,22 @@ Night log: `ai/.tmp/night-session-budget-20261204.md`.
     (`perfviz\dev6-search-nodisk.perf.log`): max 183 s, p95 92 s, 345 gaps of 30 s or more - the silent steps are
     mass-accuracy optimisation, the main search and network training, every file.
 * Night-session timeline: `ai/.tmp/night-session-budget-20261204.md` (22:08-05:35, 7 h 27 min).
+
+### 2026-12-05 - UW8 at 06:15: 46 of 446 first-pass files; not confined to E-cores; pace beside DEV6
+
+* **E-core check** (DEV6's note above): UW8 (i9-14900K) is not affected. A 10 s sample of
+  `\Processor Information(*)\% Processor Time` at 06:15, during calibration of file 46: processors 0-15 at 87-95%,
+  16-31 at 87-89%. Same hidden-window launch (`Start-Process pwsh -WindowStyle Hidden`), nothing changed on the
+  process.
+* **Pace** ("File #N" to "File #N+1", `search.perf.log`): files 2-11 mean 246 s, the last 10 (36-45) mean 302 s,
+  range 224-478 s. The slower stretch begins at the same files as on DEV6 (the low-identification runs from
+  0059aX81 on). DEV6's single-peptide arm ran 290 s then 364 s over the same file ranges with 7-9 s loads
+  (prefetch sidecar); UW8's split-sized arm has no prefetch and loads in about 48 s, so excluding the load UW8
+  is about 85-100 s per file faster. The two arms search different libraries (split-sized FASTA 127 MB,
+  single-peptide 155 MB) on different CPUs (14900K, 14900), so this is not a like-for-like machine comparison.
+* **Memory-mapped load, both HDDs**: UW8 47-51 s against 29 s for a sequential `ReadFile` (142 MB/s drive); DEV6
+  39-45 s against 17 s (243 MB/s drive). DIA-NN's load runs at about 80-100 MB/s on both, whatever the drive's
+  sequential rate. UW8 is left without a prefetch sidecar, so the pair gives DIA-NN's own HDD load (UW8) beside
+  the prefetched one (DEV6).
+* perfviz at 06:00 (`...\runs\diann-split-sized-446-uw8\perfviz.png`, `.html`): private bytes mostly 7-9 GB, peak
+  12.4 GB, floor 5.8 -> 6.6 GB over 43 files; run folder +1.6 GB.
