@@ -5,9 +5,9 @@
 - **Checkout**: `E:\Users\nicksh\git_e\sky_prefetch`
 - **Base**: `master` (`0e59f73bdf`, includes #5092)
 - **Created**: 2026-12-02
-- **Status**: PR open
+- **Status**: Completed
 - **Module**: `skyline`
-- **PR**: #5100
+- **PR**: [#5100](https://github.com/ProteoWizard/pwiz/pull/5100) (merged 2026-12-05)
 - **Related**: PR #5092 (RawFilePrefetcher), TODO-20261129_raw_file_prefetch_only.md
 
 ## Problem
@@ -27,9 +27,12 @@ Without a lease, the client caches only under an oplock, which a second open wit
 
 - `Kernel32.SharesPageCache(string folderPath)`: true for a local folder, and for a network folder only over
   SMB 2+ to a server that offers leasing. It opens the folder with `CreateFile` (FILE_READ_ATTRIBUTES,
-  FILE_FLAG_BACKUP_SEMANTICS), which breaks no oplock on the files in it. The protocol details and the
-  `CreateFile` and `GetFileInformationByHandleEx` imports are private to Kernel32 (CodeInspection allows
-  P/Invoke only under SystemUtil\PInvoke; Kernel32 count 10 -> 12).
+  FILE_FLAG_BACKUP_SEMANTICS), which breaks no oplock on the files in it. `GetFileInformationByHandleEx`
+  fills a declared `FILE_REMOTE_PROTOCOL_INFO` (`d48624a6a7`; layout from the 10.0.26100 SDK WinBase.h, the
+  ProtocolSpecific union as its Smb2 member, `ByValArray` for the reserved fields, 116 bytes), not a byte
+  buffer read at offsets. The struct, that import and the info class constant are internal so CommonTest
+  can see them; the rest is private (CodeInspection allows P/Invoke only under SystemUtil\PInvoke; Kernel32
+  count 10 -> 12). `fixed` buffers were considered and rejected: CommonUtil does not allow unsafe code.
 - `RawFilePrefetcher.Run` checks the folder holding the data once, before opening any file, and stops when
   it is false (`3fd0398226`). The first version (`ad7088ce61`) checked each data file after opening it,
   which could itself break the reader's oplock; my review and Copilot's on #5100 both raised it.
@@ -43,9 +46,14 @@ Without a lease, the client caches only under an oplock, which a second open wit
     off. #5078 also marks `Kernel32` `[SupportedOSPlatform("windows")]` and makes CA1416 an error in
     SkylineCore, so the unguarded call would fail that build after it merges master; the analyzer accepts
     this guard. #5078 leaves the Kernel32 count in CodeInspectionTest at 10, so no conflict is expected there.
-  - `TestLocalFolderSharesPageCache` (DataSourceUtilTest) asserts `SharesPageCache(Path.GetTempPath())`, so
-    a local folder never turns the prefetch off. It uses the temp folder, not the test results folder,
-    because a checkout on a share without leasing would rightly return false there. Test.dll only, Windows.
+  - A local folder must never turn the prefetch off. `TestLocalFolderSharesPageCache` checked
+    `Path.GetTempPath()`, but TestRunner puts TMP under the test results folder, so `8331220b67` replaced it
+    with a check in `TestRawFilePrefetchFiles`: the test folder shares the page cache unless it is on a
+    network drive, and then the system folder must.
+- `Kernel32UnitTest.TestGetFileRemoteProtocolInfo` (CommonTest, `d48624a6a7`): struct size 116 and the
+  offsets of Protocol (4), ProtocolMajorVersion (8) and Smb2ServerCapabilities (52); the call on a local file
+  returns false (Windows fills nothing there, error 87). A loopback `\\localhost\X$` check of the filled
+  struct worked on nicksh9 but was dropped: admin shares may be missing or slow to fail in Docker and Wine.
 
 ## SequentialScan (nicksh9, `Z:` = `\\192.168.8.1\disk1_part1`)
 
@@ -107,3 +115,16 @@ and per-run logs; also `folder`). Scripts: `ai/.tmp/sessions/20261202-d23bf70a/`
 - [x] Open the PR (#5100)
 - [x] Brian's review: Windows-only check and TestLocalFolderSharesPageCache (`304493aa73`); build,
       CodeInspection and both prefetch tests pass; pushed and both threads answered (left for Brian to resolve)
+- [x] Declared FILE_REMOTE_PROTOCOL_INFO and added Kernel32UnitTest (`d48624a6a7`)
+- [x] Squash-merge (`489aa03d24`)
+
+## Progress Log
+
+### 2026-12-05 - Merged
+
+PR #5100 merged as commit `489aa03d24`, with all 19 checks green on `d48624a6a7`. The #5092 raw file prefetch
+is now skipped for data on network shares whose server does not offer SMB leasing (gs-ddn2), where it doubled
+the network bytes and made imports about 25% slower than no prefetch; local drives and shares with leasing
+still prefetch. The squash message says it refines #5092, so release notes can fold it into #5092's entry
+if no Skyline-daily ships between the two. Not changed, by decision: `FileOptions.SequentialScan` (a
+"Consider:" comment records the memory-pressure result). The unexplained ~1.04x bytes on gs-ddn2 remains.
