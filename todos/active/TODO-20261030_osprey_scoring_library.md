@@ -3029,3 +3029,46 @@ drive (one 7.3 TB HDD holding the raws and the run folder) at an average queue l
 paging I/O, 110 GB of RAM free. The raw reader maps the file and the copy of the raws to U: is reading the same
 disk at 38-40 MB/s, so the search is waiting on the disk. The copy is left running because DEV6 needs the files
 (about 320 of 446 on U: at 18:12); the pace will be measured again once it ends.
+
+### 2026-12-04 - UW8: upload done 20:47; DIA-NN I/O profile on SSD and HDD; split-sized arm restarted 21:16
+
+* **Upload**: all 446 raws (1,774.4 GB) on `U:\data\MacCoss\Osprey\chs-seer\raw-diann` at 20:47
+  (`chs-copy-to-share.log`). M: is no longer needed by any UW8 job.
+* **Search stopped and restarted** (Brendan, 12/04): the 16:21 search shared the D: hard drive with the upload and
+  ran at about 16 minutes per file, so it was stopped at 18:16 (6 files done; folder kept as
+  `...\runs\diann-split-sized-446-uw8-stopped-1816`). Restarted from scratch at 21:16:24 with
+  `Start-ChsDiann-perf.ps1`; output `D:\test\osprey-runs\chs-seer\runs\diann-split-sized-446-uw8`, stamped log
+  `search.perf.log` there. This is the first real search through that launcher: the stamped lines, `[DISK]`,
+  `[FILES]` and `[TASK]` markers all appear.
+* **I/O profile test** (`Run-DiannIoTest.ps1`, `summarize_io.py` in `ai/.tmp/sessions/20261129-tdp43-uw8/`): the
+  split-sized flags on the first 5 CHS raws (3.2-4.0 GB each), 32 threads, once with raws and output on the NVMe
+  SSD (19:37, while the upload ran on D:) and once on the D: hard drive with nothing else reading it (20:47).
+  Each run has `search.perf.log` and `io.tsv` (5 s samples: `diann.exe` CPU and `ReadFile` counters, hard
+  page-ins, per-disk read bytes and queue). SSD: `C:\proj\ai\.tmp\ssd-test\ssd-5`; HDD:
+  `D:\test\osprey-runs\chs-seer\io-test\hdd-5`.
+
+  | Per file | SSD | HDD |
+  |---|---|---|
+  | Loading run, first pass | 8-9 s | 57-115 s (mean 94 s) |
+  | Pre-processing | 79-174 s | 78-171 s |
+  | Main search | 71-102 s | 70-101 s |
+  | Second pass, whole file | about 30 s | load from the file cache in this test |
+  | Whole run, 5 files | 21.4 min | 28.4 min |
+
+  * DIA-NN reads the raw through a memory-mapped file: zero bytes through `ReadFile` during "Loading run", hard
+    page-ins of 90,000-99,000/s on the SSD and 8,500-15,000/s on the HDD. It reads the whole file once, up front
+    (2.5-3.4 GB from the SSD per 8 s load; 3.2-3.9 GB from the HDD per load), and nothing from the raw's disk during
+    pre-processing or the main search. CPU is 27-28 of 32 cores in those steps and 0.4-0.6 cores during an HDD load.
+  * Private bytes: peak 9.9 GB, mostly 7-9 GB. `.quant` files: about 0.2 GB for 5 runs.
+  * **The HDD load rate here is the files' fragmentation, not DIA-NN's read method.** A plain sequential `ReadFile`
+    of a cold raw from D: (`EXP25033_2025us0061aX36_A.raw`, 3.90 GB, 4 MB buffer, at 21:20 with the main search
+    running) took 105 s, 38 MB/s, the same rate as DIA-NN's load, and `fsutil file queryextents` lists about
+    31,000 extents for that file (about 125 KB each). The raws were downloaded four at a time, which interleaved
+    them on the disk. So this test does not show how DIA-NN loads an unfragmented file from an HDD.
+  * Correction to the 18:20 note above: the D: queue length of 55 and the 12,800 pages/s measured then were the
+    upload's own load on the drive (the same figures appear on D: throughout the SSD run, which read no raws from
+    D:), not evidence about DIA-NN.
+* **Estimate for the 446-file arm on UW8** at the HDD test's pace: first pass about 4.8 min per file (36 h), second
+  pass about 2 min per file if each load is again about 94 s (15 h).
+* DEV6 note: its raws were copied from U: in one stream onto a mostly empty disk, so they should be far less
+  fragmented; `fsutil file queryextents <a raw>` shows the count.
