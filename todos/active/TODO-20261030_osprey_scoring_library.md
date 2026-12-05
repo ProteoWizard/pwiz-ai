@@ -3205,3 +3205,30 @@ were run back to back. Tools and logs in `ai/.tmp/sessions/20261121-tdp43` (`wri
   * TDP-43, 164 on D: (HDD): median 13,368 fragments, max 43,273; only 18 contiguous. This is the UW8 pattern
     (parallel download streams). Cold unbuffered read: contiguous 211 / 290 MB/s, ~37,000 fragments 92 / 92 MB/s.
     Both MACS2 TDP-43 DIA-NN arms read these files.
+
+### 2026-12-04 - UW8: raws re-copied from U: to remove fragmentation; two DIA-NN instances gain nothing over one
+
+Night log: `ai/.tmp/night-session-budget-20261204.md`.
+
+* **Re-copy** (Brendan, 12/04): the 21:16 search was stopped at 22:04 (11 files done; folder kept as
+  `...\runs\diann-split-sized-446-uw8-stopped-fragmented`, its `search.perf.log` is DIA-NN on the fragmented
+  files). The 446 local raws were deleted after the share's copies were checked against the manifest by size, and
+  are being copied back with `robocopy /MT:8 /J` (`Recopy-ChsRaws.ps1`, `chs-recopy.log`). The first file back has
+  1 extent (about 31,000 before). Rate: 72-81 MB/s with 4 streams, 108 MB/s with 8, which is UW8's 1 Gb link.
+  Due about 02:50; the script then checks sizes, logs extent counts and starts the split-sized arm.
+* **File parallelism, SSD, 5 raws** (`C:\proj\ai\.tmp\ssd-test\ssd-5-2x16-{a,b}`, 22:16-23:00): two DIA-NN
+  instances at once, 16 threads each, same files and flags as the single 32-thread run (`ssd-5`).
+
+  | | 1 x 32 threads | 2 x 16 threads, concurrent |
+  |---|---|---|
+  | Wall time for 5 files | 21.4 min | 44.8 min each |
+  | First pass, File #1 start to cross-run | 17.3 min (3.46 min/file) | 34.7 min each (6.94 min/file) |
+  | File analyses per hour, first pass | 17.3 | 17.3 (two instances together) |
+  | Second pass, per file | about 30 s | about 53 s each |
+  | Peak private bytes | 9.9 GB | 9.9 GB each |
+
+  Two instances finish the same work in the same time as one and use twice the memory. A single instance already
+  keeps 27-28 of 32 logical processors busy in pre-processing and main search and spends 8-9 s of each file on I/O
+  from the SSD, so on this machine there is no idle CPU or I/O wait for a second instance to use. (The 2 x 16
+  totals include a slower library load, 139 s against 21 s, because the speclib is on D: and the re-copy was
+  writing there; the first-pass row excludes it.)
