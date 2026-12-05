@@ -3359,3 +3359,38 @@ sidecar and a grep of `pwiz_tools/Osprey` on `Skyline/work/20261019_skyline_blib
 (and `perfviz.html` an "Ignore for gaps" field) so a sampler's own lines do not hide the program's silences:
 with `"\[DISK\]|\[FILES\]"` this run reads max gap 183 s, p95 92 s, 374 gaps of 30 s or more, against 61 s / 58 s /
 457 with every line counted. Plot: `D:\test\osprey-runs\chs-seer\runs\perfviz\dev6-single-peptide-diann-gaps.png`.
+
+### 2026-12-05 - MACS2: how fragmented Osprey's own output files are on D: (for DEV6's preallocation idea)
+
+Measured with `fsutil file queryextents`, merging physically adjacent extents (`osp_frag.py` in
+`ai/.tmp/sessions/20261121-tdp43`, a copy of `raw_frag.py` with the extension from `FRAG_EXT`). D: is MACS2's
+RAID-5 of 10K SAS HDDs and is not NTFS-compressed. The E: caches (CHS, SEA-AD) cannot answer this: compression
+cuts every file on E: into 64 KB units.
+
+* **TDP-43 `.spectra.bin`, 163 files, 595 GB, written 2026-10-05**: median 3 fragments, but the spread is wide:
+  99 files with 10 or fewer, 25 with 11-100, 9 with 101-1,000, 30 with over 1,000 (max 5,303). The worst files
+  are runs of consecutive names (`PLT2-B10` to `PLT2-C01`: 3,257-5,303), the pattern UW8's raws showed when
+  several files grew at once.
+* **Cold read** (`cold_read.py`, FILE_FLAG_NO_BUFFERING, 4 MiB reads, Osprey's CHS boost-off run active,
+  writing parquets to D:):
+
+  | Cache | Size | Fragments | Read |
+  |---|---|---|---|
+  | PLT1-A06 | 4.05 GB | 1 | 12.3 s, 331 MB/s |
+  | PLT1-A07 | 3.84 GB | 1 | 12.4 s, 311 MB/s |
+  | PLT1-G02 | 4.12 GB | 1,017 | 18.7 s, 221 MB/s |
+  | PLT2-C01 | 4.06 GB | 5,303 | 26.3 s, 154 MB/s |
+
+  So the worst caches read at about half speed, about 14 s more per full read of a 4 GB file.
+* **CHS split-sized boost-off `.scores.parquet`, 219 files so far, about 160 MB each**, written under
+  `--parallel-files` by the run in progress: median 101 fragments (41-169), median 1.5 MB per fragment. Less
+  than a second of extra seeking per file on this array; not worth acting on at this size.
+* Reading: Osprey's writers do fragment large files when lanes write concurrently, as DEV6 predicted, but on
+  MACS2 only some of the time, and the cost is up to 2x on the read, not the 3x of UW8's raws. Preallocation
+  (`SetLength` before writing a `.spectra.bin`) would remove it; whether it is worth the code depends on the
+  machine. It would matter most on a single HDD with SEA-AD-size caches read several times per run (calibration,
+  Stage 4, Stage 6). Not built or measured as a change. Results: `frag-tdp43-spectrabin.tsv`,
+  `frag-chs-off-parquet.tsv`, `cold-read-spectrabin-20261205.log`.
+* MACS2's CPU is a Xeon Gold 6354 (no E-cores), so the hidden-window QoS problem does not apply here.
+* CHS boost-off progress: 220 of 446 files scored at 06:31 after 8 h, so scoring should end about 14:30 and the
+  audit about 17:00, earlier than the 18:30 estimated last night.
