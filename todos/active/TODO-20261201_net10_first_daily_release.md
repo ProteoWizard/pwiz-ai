@@ -477,3 +477,13 @@ and compiles one installer that runs no runtime installer. Official, unsigned.
   connector window stays .NET 10 with `DOTNET_ROOT` or goes back to .NET Framework (a .NET 10
   connector in the Tool Store stops working for ClickOnce Skyline-daily users who have not
   migrated and have no .NET 10).
+
+### 2026-12-05 - Contributed to PR #5107 (UW25)
+Pushed to Nick's branch, built and tested first (comment on the PR lists them): `120e5dd57f`
+official build kind and KeyLocker signing; `4e5df98c55` `InstallUrl` =
+`https://skyline.ms/software/Skyline-daily-net10/` and the code inspection fix; `95f7322012`
+the connector window back on .NET Framework (see `TODO-20261204_ai_connector_netfx.md`). So
+the "Build changes needed on master" items above are all in #5107 now. The combined
+`SkylineAiConnector.zip` (6.5 MB, nothing in it needs a .NET runtime) replaced the one in
+`Skyline-test-net10`; the signed 26.1.2.339 installers there are from the PR head before
+these commits plus the first of them, with the test URL.

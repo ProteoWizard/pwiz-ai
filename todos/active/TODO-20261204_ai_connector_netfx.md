@@ -5,10 +5,12 @@
   `210a463e5c`, not pushed)
 - **Base**: `master`
 - **Created**: 2026-12-04
-- **Status**: In Progress - builds, `TestSkylineMcp` passes, awaiting a sandbox run
+- **Status**: In Progress - moved into Nick's PR #5107 on 2026-12-05 (see the last Progress Log
+  entry); the design below is superseded except for the .NET Framework connector window
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: (pending; Matt to review, since it brings a .NET Framework target back into master)
+- **PR**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (Nick's; commit `95f7322012`). The local
+  branch `Skyline/work/20261204_ai_connector_netfx` was never pushed and is now only a reference
 - **Related**: `TODO-20261201_net10_first_daily_release.md` (the private-runtime installer this
   depends on)
 
@@ -101,3 +103,37 @@ The AI Connector should just work from that Skyline, with nothing else to instal
 * Nick (lab meeting) expected the default installer to embed .NET 10 already. It embeds
   Microsoft's runtime installer and runs it (per-machine, UAC, slow); the private-runtime
   installer embeds the runtime's files. Same download size, no second installer.
+
+### 2026-12-05 - Moved into PR #5107
+* Nick's #5107 compiles the MCP server with Native AOT: one native executable, no .NET runtime,
+  ZIP 2 -> 6 MB. That removes the reason for the runtime link, its rule and the
+  `AppHostDotNetSearch` publish: the server has nothing to find, so nothing goes stale when a
+  Skyline is uninstalled or two are installed. Dropped all of it.
+* Kept from this branch, with Brendan and Nick agreeing: the connector window on .NET Framework,
+  so the tool keeps working from pre-.NET 10 Skyline-daily releases. Pushed to Nick's branch as
+  `95f7322012`: connector `net472`, `SkylineTool` `net10.0-windows;net472`, System.Text.Json
+  10.0.0 for net472 (his source-generated `SkylineJsonSerializerContext` compiles there
+  unchanged), his Claude Code registration kept with the .NET Framework forms of
+  `ArgumentList` / `EnumerationOptions`, the .NET runtime removed from the tool's prerequisites,
+  ZIP rebuilt as 26.1.2.339 (6.5 MB). His `DOTNET_ROOT` for tools Skyline starts is untouched.
+* Verified on UW25: `-Target AiConnector`, the Skyline build, SkylineMcpTest, the three Upgrade
+  functional tests, CodeInspection; the native server lists the same 67 tools; the connector
+  window starts on the .NET Framework CLR. Not yet: a sandbox run from a Skyline.
+* UW25 only: the Native AOT link fails unless `vswhere.exe` is on PATH (Visual Studio 2026
+  preview's `vcvarsall.bat` calls it by name and its error text lands in the linker path).
+  `ai/.tmp/sessions/20261201-daily-release/pr5107-verify.ps1` adds it.
+
+## Follow-up (Nick and Brendan, 2026-12-05): tool-inf-ex and a minimum Skyline version
+
+The connector window stays .NET Framework only because Skyline releases already in the field
+would otherwise start a tool they cannot run. Two changes to the tool-inf specification would
+let a tool move on without leaving old releases with a crash:
+
+- **`tool-inf-ex`**: a second description folder that newer Skylines read in preference to
+  `tool-inf`. A tool carries both. Old releases see `tool-inf`, whose command only shows a
+  message box saying a newer Skyline is needed; new releases see `tool-inf-ex`, whose command
+  runs the real executable, which may then depend on .NET 10.
+- **A minimum Skyline version in the tool-inf specification**, so that Skyline itself shows
+  that message and no backward-compatible message-box program is needed the next time.
+
+Not started; neither is part of #5107.
