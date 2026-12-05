@@ -3143,3 +3143,37 @@ disk at 38-40 MB/s, so the search is waiting on the disk. The copy is left runni
   zero-filled writes ran 33x faster than real data. Test pending a quiet window (unbuffered copy of a real
   `.spectra.bin` to a compressed vs a `compact /u` folder on E:, and to D:). Night log
   `ai/.tmp/night-session-budget-20261204.md`.
+
+### 2026-12-04 - DEV6 night session: DIA-NN was confined to the E-cores; per-file time 400 s -> about 270 s
+
+Timeline in `ai/.tmp/night-session-budget-20261204.md`. Per-file numbers from `search.perf.log` with
+`ai/.tmp/sessions/20261204-chs-dev6/pace.ps1` ("File #N" to "File #N+1"; load = "Loading run" to "Pre-processing").
+
+* **Baseline, files 1-4 (21:45-22:12): 381-430 s per file**, the disk idle (queue 0). `diann.exe` held a steady
+  15.7 of 32 logical processors: per-processor load was 0-4% on processors 0-15 (the 8 P-cores' 16 threads) and
+  67-83% on 16-31 (the 16 E-cores). Priority Normal, affinity all 32, power plan Ultimate Performance.
+* **Cause**: the launcher is started with `Start-Process pwsh -WindowStyle Hidden`, as the long-running-jobs guide
+  says. On this machine (i9-14900, Windows 11 build 26300) a process with no visible window and default QoS
+  (`ProcessPowerThrottling` ControlMask 0) is scheduled on the E-cores only.
+* **Fix on the running process, 22:11:45** (no restart): `SetProcessInformation(ProcessPowerThrottling,
+  ControlMask = EXECUTION_SPEED, StateMask = 0)` on diann.exe (18244) and the launcher (3192), i.e. explicit
+  HighQoS. `diann.exe` then reached 31.7 processors in the network training step, P and E threads all at 100%.
+  Files 6-7: 320 and 294 s; main search 131 s -> 86 s.
+* **UW8 and MACS2 should check the same thing** on any hidden-window launch on a hybrid CPU: per-processor load
+  from `\Processor Information(*)\% Processor Time`. UW8's i9-14900K reported 27-28 of 32 in its I/O test, so it
+  may not be affected; it costs one counter read to know. A launcher fix (set HighQoS on the child, or on the
+  launcher itself before starting DIA-NN) is not written yet.
+* **Raw load from the HDD**: a cold DIA-NN load takes 39-45 s for a 4 GB single-extent file (about 100 MB/s through
+  the memory map, CPU idle), against 17 s for a sequential `ReadFile` and 6-13 s when the file is already in memory.
+  A sidecar, `ai/.tmp/sessions/20261204-chs-dev6/prefetch-next-raw.ps1` (pid 30388, log
+  `D:\test\osprey-runs\chs-seer\runs\prefetch.log`), now reads the NEXT file once DIA-NN has finished loading the
+  current one and holds it in a mapped view (about 4 GB of RAM) until DIA-NN has loaded it. Files 10-12 loaded in
+  6-7 s; files 10 and 11 took 256 and 286 s in all.
+  * A first version (22:24-22:36) only read the next file through the file cache at the moment DIA-NN started its
+    own load: loads rose to 62-64 s (two readers on one disk) and the cached pages did not last (a 3.5 GB file read
+    back in 1.7 s, then 7 s seven seconds later with the main search running). Stopped; files 8-9 carry that cost.
+  * It changes when the disk is read, not what DIA-NN computes. **For timing comparisons, this run's first-pass
+    load times from file 10 on are not DIA-NN's own HDD load times**; files 4-7 (39-45 s) are.
+* **Projection** at 270 s per file: first pass about 33 h (to roughly 07:00 on 12/06), second pass to follow.
+* perfviz: matplotlib installed on DEV6 (Brendan). Plots in `D:\test\osprey-runs\chs-seer\runs\perfviz\`
+  (`dev6-single-peptide.png` / `.html`), refreshed during the night.
