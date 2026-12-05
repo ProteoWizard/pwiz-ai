@@ -101,6 +101,14 @@ param(
                                      # pwiz-sharp vendor projects link their real readers
 )
 
+# Claude Code's shell sets NoDefaultCurrentDirectoryInExePath, which stops cmd.exe from running a
+# program in the current directory by name. Visual Studio's VsDevCmd.bat does exactly that (pushd
+# to the installer folder, then 'vswhere.exe ...'), so under an AI session vcvarsall.bat prints
+# "'vswhere.exe' is not recognized", and the Native AOT targets, which capture that script's
+# output as the linker's folder, fail the MCP server's link with exit code 123. A developer's own
+# terminal and TeamCity do not set it; clear it so the builds here behave the same.
+Remove-Item Env:NoDefaultCurrentDirectoryInExePath -ErrorAction SilentlyContinue
+
 # Ensure UTF-8 output for status symbols (must be set before any Write-Host)
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 

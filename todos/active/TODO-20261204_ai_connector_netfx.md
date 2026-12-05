@@ -119,9 +119,12 @@ The AI Connector should just work from that Skyline, with nothing else to instal
 * Verified on UW25: `-Target AiConnector`, the Skyline build, SkylineMcpTest, the three Upgrade
   functional tests, CodeInspection; the native server lists the same 67 tools; the connector
   window starts on the .NET Framework CLR. Not yet: a sandbox run from a Skyline.
-* UW25 only: the Native AOT link fails unless `vswhere.exe` is on PATH (Visual Studio 2026
-  preview's `vcvarsall.bat` calls it by name and its error text lands in the linker path).
-  `ai/.tmp/sessions/20261201-daily-release/pr5107-verify.ps1` adds it.
+* The Native AOT link failed in the AI session until `vswhere.exe` was on PATH. Not Visual
+  Studio (18.12.1, stable) and not the PR: Claude Code's shell sets
+  `NoDefaultCurrentDirectoryInExePath`, VsDevCmd.bat runs `vswhere.exe` by name from its own
+  folder, and the "not recognized" message lands in the linker path `findvcvarsall.bat`
+  returns. With the variable removed the script returns the path cleanly. `Build-Skyline.ps1`
+  now clears it. A developer terminal and TeamCity are unaffected.
 
 ## Follow-up (Nick and Brendan, 2026-12-05): tool-inf-ex and a minimum Skyline version
 
