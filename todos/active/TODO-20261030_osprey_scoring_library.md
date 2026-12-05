@@ -3115,3 +3115,31 @@ disk at 38-40 MB/s, so the search is waiting on the disk. The copy is left runni
   identification filtering and network training; still on file 1 at 21:51, 6.5 min after its load. D: queue length 0,
   `diann.exe` at about 16 of 32 logical processors (one 10 s sample), 41 GB RAM free. The per-file time here is CPU,
   not disk; pace over more files to follow from `search.perf.log`.
+
+### 2026-12-04 - CHS 446 w 0.03: shared-half FDP 1.04%; CHS boost arms reordered to share one scoring pass
+
+* **CHS 446, split-sized, bonus w 0.03** (MACS2, exe `_bin\n1128d-bonus`, finished 21:43, exit 0): **74,633 kept,
+  shared-half FDP 1.04%**, own 0.65%, both 0.84% at q 1% (`audit-chs-split-sized-bonus-w03-n1128d-auto-fdp.log`).
+  First w 0.03 cell above the 1% criterion. Run-count row for w 0.03: 0.92% (82 SEA-AD), 0.99% (163 TDP-43),
+  1.04% (446 CHS). The dataset changes with each column, so the CHS boost-off and single-peptide controls on the
+  same 446 runs are needed before reading this as a run-count effect.
+* Wall: PerFileScoring 64,308 s (17.9 h, 21-27 files/h), FirstPassFDR 1,864 s, PerFileRescoring 4,530 s,
+  SecondPassFDR 975 s. Peak private 189 GB in the first 30 min, then 60-135 GB with no upward trend; managed floor
+  +4.2 GB over the run (perfviz, `chs-w03-perfviz-1446.png`).
+* **The protein boost does not key PerFileScoring** (`TaskValidityKeyTest.AssertTreeClassifierKeysTheModelTasks`:
+  only FirstPassFDR, PerFileRescoring and SecondPassFDR change key; the bonus weight term sits in
+  `GbdtValidityKeySuffix`). So arms on one library share per-file scoring: a linked arm costs the ~2.1 h of FDR and
+  rescoring, not ~20 h. New chain `Start-Chs446Boost.ps1` (session folder, log `chain-chs-fill.log`):
+  1. CHS split-sized **boost off**, full run, scores KEPT (started 22:29, expected about 18:30 on 12/05);
+  2. CHS split-sized **w 0.02** and 3. **protein-best**, each `-LinkFrom` step 1 (Run-Chs default boundary
+     FirstPassFDR; `-WhatIf` confirmed it links the 446 scores.parquet + 1st-pass model files);
+  4. CHS single-peptide (protein-blind control), `-Resume`; 5. the remaining SEA-AD and TDP-43 cells.
+  The boost-off scores stay on D: after step 3, so further weights at 446 cost ~2-3 h each.
+* The CHS single-peptide run started at 21:43 was killed at 22:22 by an error in the first version of the new chain
+  (its handover check matched a word in its own log line). 18 files had been scored; `-Resume` keeps them.
+* E: on MACS2 is an NTFS-compressed volume (C: and D: are not). SEA-AD `.raw` there compress 1.1:1, CHS
+  `.spectra.bin` 1.2:1, and a 6.1 GB SEA-AD `.raw` has 163,839 extents (64 KB compression units). Compression is an
+  untested alternative cause of E:'s slow writes: all-zero units are stored as holes, which would also explain why
+  zero-filled writes ran 33x faster than real data. Test pending a quiet window (unbuffered copy of a real
+  `.spectra.bin` to a compressed vs a `compact /u` folder on E:, and to D:). Night log
+  `ai/.tmp/night-session-budget-20261204.md`.
