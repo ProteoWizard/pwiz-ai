@@ -3072,3 +3072,20 @@ disk at 38-40 MB/s, so the search is waiting on the disk. The copy is left runni
   pass about 2 min per file if each load is again about 94 s (15 h).
 * DEV6 note: its raws were copied from U: in one stream onto a mostly empty disk, so they should be far less
   fragmented; `fsutil file queryextents <a raw>` shows the count.
+
+### 2026-12-04 - DEV6: CHS single-peptide DIA-NN arm running (steps 3-5); command-line length warning for UW8
+
+3. **Copy done** 21:12:12: all 446 `.raw` local at the manifest's size (1,774 GiB) after 18 robocopy passes, the last
+   copying nothing (`D:\test\osprey-runs\chs-seer\copy-status.log`). It kept pace with UW8's upload from about 15:00.
+4. **Dry run passed** 21:12:47: 446 of 446, FASTA `3ABBA403...004BEC` verified, both command files written with the
+   flags specified above.
+   **For UW8**: with `-RawDir D:\test\osprey-runs\chs-seer\raw-diann` the search command is 33,225 characters, over
+   Windows' 32,767-character command-line limit, so `& $Diann @a` would fail after the prediction. DEV6 passes
+   `-RawDir D:\chs-raw`, a junction to the same folder (20,737 characters); the launcher on U: is unchanged. UW8's
+   command is the same length within a few characters unless it has already started.
+5. **Running**: launched detached 21:13:08 (launcher pid 22576), 32 logical processors, 64 GB RAM, 8,637 GB free on D:.
+   Prediction 21:13:09-21:22:25 (9 min 16 s, `library.predicted.speclib` 1,087,747,207 bytes); search started
+   21:22:25 (diann pid 24644). The Thermo reader works: the first `.quant` was written at 21:30:16. `search.log`
+   stays at 0 bytes until DIA-NN exits (the launcher's `Set-Content` holds it), so progress is the count of `.quant`
+   files in `D:\test\osprey-runs\chs-seer\runs\diann-single-peptide-446-dev6`; launcher log
+   `...\runs\chs-diann-launcher.log`.
