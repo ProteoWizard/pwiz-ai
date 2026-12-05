@@ -3102,3 +3102,16 @@ disk at 38-40 MB/s, so the search is waiting on the disk. The copy is left runni
   free on D:. Output `...\runs\diann-single-peptide-446-dev6`: `raw-files.cfg` (446 lines), `search.log` and
   `search.perf.log` both growing; `[TASK]`, `[DISK]` and DIA-NN's lines appear, private bytes 7.2 GB in file 1.
 * Publish (step 6) takes `command-predict.txt` and `predict.log` from the stopped folder, the rest from the run folder.
+
+### 2026-12-04 - DEV6: the CHS raws here are not fragmented (1 extent each); cold HDD read 243 MB/s
+
+* `fsutil file queryextents` on all 446 raws in `D:\test\osprey-runs\chs-seer\raw-diann`: **1 extent each**
+  (`ai/.tmp/sessions/20261204-chs-dev6/raw-extents.csv`), against about 31,000 for a raw on UW8. They were written
+  one at a time by a single robocopy stream (which allocates the full size before writing) to a drive 93% empty.
+* Cold sequential `ReadFile` of `EXP25033_2025us0064bX84_A.raw` (4.11 GB, 4 MB buffer, at 21:51 with the search
+  running): 17.3 s, 243 MB/s, against 105 s / 38 MB/s for UW8's fragmented file. So a first-pass load from this HDD
+  should cost about 15-20 s per file, not UW8's 57-115 s.
+* File 1 of the search (loaded from the file cache in 13 s): pre-processing 164 s, main search 131 s, then
+  identification filtering and network training; still on file 1 at 21:51, 6.5 min after its load. D: queue length 0,
+  `diann.exe` at about 16 of 32 logical processors (one 10 s sample), 41 GB RAM free. The per-file time here is CPU,
+  not disk; pace over more files to follow from `search.perf.log`.
