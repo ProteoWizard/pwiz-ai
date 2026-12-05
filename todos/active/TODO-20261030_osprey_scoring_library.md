@@ -3177,3 +3177,31 @@ Timeline in `ai/.tmp/night-session-budget-20261204.md`. Per-file numbers from `s
 * **Projection** at 270 s per file: first pass about 33 h (to roughly 07:00 on 12/06), second pass to follow.
 * perfviz: matplotlib installed on DEV6 (Brendan). Plots in `D:\test\osprey-runs\chs-seer\runs\perfviz\`
   (`dev6-single-peptide.png` / `.html`), refreshed during the night.
+
+### 2026-12-04 - MACS2 disks: NTFS compression is the main cause of slow E: writes; D: raws fragmented like UW8's
+
+Measured overnight with the CHS Osprey run going (CPU 60-87%), so absolute numbers are low bounds; the comparisons
+were run back to back. Tools and logs in `ai/.tmp/sessions/20261121-tdp43` (`write_test.py`, `cold_read.py`,
+`raw_frag.py`; `write-test-20261204.log`, `cold-read-d-20261204.log`, `frag-tdp43-d.tsv`).
+* **E: is an NTFS-compressed volume** (`Win32_Volume.Compressed`; C: and D: are not). Every file written there is
+  compressed, although the data barely compresses (SEA-AD `.raw` 1.1:1, CHS `.spectra.bin` 1.2:1).
+* **Writes of real `.raw` data, timed through FlushFileBuffers:**
+
+  | Target | 3 GiB (x2) | 16 GiB |
+  |---|---|---|
+  | E:, compressed folder (as every E: folder is) | 35 MB/s | 38 MB/s |
+  | E:, folder with `compact /u` | 628 / 731 MB/s | 178 MB/s |
+  | D: | 616 / 619 MB/s | 375 MB/s |
+
+  Compression costs 4.6x at sustained size, and most of the compressed time is in the buffered write itself (CPU),
+  not the flush. Zero-filled writes ran fast in September because NTFS stores an all-zero compression unit as a hole.
+  Past the controller's 8 GB cache, uncompressed E: still sustains about half of D: (consumer QLC in RAID-5), so the
+  drives are a second, smaller limit. Clearing the compression flag on E: (or `compact /u` on new data folders) is
+  the change to propose; existing files stay compressed until rewritten.
+* **Fragmentation of `.raw` on MACS2** (`fsutil file queryextents`, physically adjacent extents merged):
+  * SEA-AD, 82 on E:: median 150,943 fragments per file (59,616-318,684), about 40 KB each: compression allocates
+    each 64 KB unit separately. Cold read of one: 153 MB/s (E: is SSD). A second read returned 2.7 GB/s from cache:
+    NTFS sends compressed files through the cache even with FILE_FLAG_NO_BUFFERING.
+  * TDP-43, 164 on D: (HDD): median 13,368 fragments, max 43,273; only 18 contiguous. This is the UW8 pattern
+    (parallel download streams). Cold unbuffered read: contiguous 211 / 290 MB/s, ~37,000 fragments 92 / 92 MB/s.
+    Both MACS2 TDP-43 DIA-NN arms read these files.
