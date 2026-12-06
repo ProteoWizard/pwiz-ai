@@ -3450,7 +3450,7 @@ cuts every file on E: into 64 KB units.
 
 ### 2026-12-05 - Bonus arms from a boost-off run (branch Skyline/work/20261205_osprey_features_checkpoint)
 
-* Commit 3b85c2f913 (local, not pushed): when a `--protein-boost bonus` run finds each run's stub scores parquet
+* PR [#5109](https://github.com/ProteoWizard/pwiz/pull/5109) (3b85c2f913, review fixes 2af3f0b0ef): when a `--protein-boost bonus` run finds each run's stub scores parquet
   and `.1st-pass.model.json` stamped with its own model key minus the bonus terms (a boost-off run), PerFileScoring
   loads the stored model and calibrated scores, applies the bonus with the same shared method
   (`PercolatorEngine.ApplyProteinBonus`), and writes the stub and model again. No feature extraction, no
