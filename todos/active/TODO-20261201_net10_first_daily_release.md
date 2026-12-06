@@ -487,3 +487,18 @@ the "Build changes needed on master" items above are all in #5107 now. The combi
 `SkylineAiConnector.zip` (6.5 MB, nothing in it needs a .NET runtime) replaced the one in
 `Skyline-test-net10`; the signed 26.1.2.339 installers there are from the PR head before
 these commits plus the first of them, with the test URL.
+
+### 2026-12-05 - Two fixes to #5107, and the release plan (UW25)
+* Pushed `b295e37375` to Nick's branch: the Skyline `build.ps1` now uses
+  `scripts/installer/common/PrivateDotNetRuntime.ps1` and `RewriteAppHost.proj` (identical to
+  the files in #5108, the ProteoWizard installer PR), so the executable rewrite no longer needs
+  pwsh on .NET 10, and `[InstallDelete]` removes `{app}\dotnet` only when it holds the
+  `private-runtime.txt` marker. Verified: `bs.bat Release`, `build.ps1`, `Test-Installer.ps1`.
+* Plan (Brendan): release the ClickOnce bridge Sunday night PT (2026-12-06), the first .NET 10
+  Skyline-daily early the following week once the PRs are merged and the team agrees.
+* To decide before the bridge ships, because the bridge freezes it: whether it verifies the
+  downloaded installer's signature before running it. It does not today.
+* To test before the real manifest goes up: (1) the back-to-back case, a user on a release
+  with the old URL who takes the bridge through ClickOnce and is offered 26.1.2 at the next
+  startup check, expected to be the common case; (2) the handoff against the installer built
+  from #5107 (the two sandbox passes used the earlier experimental build).
