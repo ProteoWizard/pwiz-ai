@@ -3415,3 +3415,12 @@ cuts every file on E: into 64 KB units.
 * What would make arms cheap: separate the feature extraction (the expensive part of PerFileScoring) from the
   per-run model and bonus, so a cached feature parquet keyed without the protein settings can feed any boost arm.
   Not built; a design question for the pipeline's task boundaries.
+
+### 2026-12-05 19:34 - DEV6: single-peptide run status, 240 of 446 first-pass files
+
+* Run folder `D:\test\osprey-runs\chs-seer\runs\diann-single-peptide-446-dev6`, started 12/04 21:44:25, diann pid 18244 still running; elapsed 21:50.
+* Pace: last 10 files mean 353 s/file, loads 7-8 s with the prefetch sidecar (`D:\test\osprey-runs\chs-seer\runs\prefetch.log`). First pass projected to end about 12/06 15:45; second pass after that.
+* Memory: private bytes peak 14.4 GB, mostly 9-12 GB; floor 7.1 -> 7.9 GB over the run so far. Disk written: 6.8 GB (`.quant` files).
+* Log gaps with sampler lines ignored (`--gap-ignore "\[DISK\]|\[FILES\]"`): max 183 s, median 1 s, p95 92 s.
+* Plots: `D:\test\osprey-runs\chs-seer\runs\perfviz\dev6-single-peptide-diann-gaps.png` / `.html`, summary `dev6-single-peptide-diann-gaps-summary.txt` beside them.
+* Still owed by DEV6: step 6 Publish to `U:\data\MacCoss\Osprey\chs-seer\diann-single-peptide-446-dev6\` when the search exits.
