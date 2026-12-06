@@ -589,18 +589,37 @@ has no code that runs a downloaded installer until #5107 merges, and UW25 cannot
 4.7.2 line (its `pwiz-work2` checkout is 17 commits behind and has never been built).
 
 **For the bridge (UW6), a PR to `Skyline/skyline_26_1_1`:**
-- [ ] Take `Util/AuthenticodeSignature.cs`, `Test/AuthenticodeSignatureTest.cs` and
-      `Shared/CommonUtil/SystemUtil/PInvoke/Wintrust.cs` from `3da22cc27a` unchanged (written
-      to compile on .NET Framework too; the `#pragma warning disable SYSLIB0057` is for .NET 9+
-      and harmless on 4.7.2), with the `expectedPInvokeApi` entry
-- [ ] In `UpgradeManager.InstallInnoVersion`, after the download and before
-      `handoff.Record(...)`: if `!AuthenticodeSignature.IsTrustedInstaller(installerPath,
-      Process.GetCurrentProcess().MainModule.FileName)`, throw with the new string, so the
-      existing catch shows it and returns with ClickOnce untouched. Add the string to the
-      resx and designer there
-- [ ] Build, the new tests, `UpgradeToInstallerFunctionalTest`, CodeInspection
-- [ ] With the check in the bridge, a signed bridge refuses any installer not signed by
-      "University of Washington": test installers must be signed with the real key, as the
-      ones in `Skyline-test-net10` are
-- Brendan was willing to ship the bridge without the check if it cannot be built and tested
-  comfortably by Sunday night; the bridge is a one-time switch per user
+- [x] Ported in [#5110](https://github.com/ProteoWizard/pwiz/pull/5110) (2026-12-06, branch
+      `Skyline/work/20261206_bridge_installer_signature_check`, `08cc5efb9b`). The three files as
+      in `3da22cc27a` except the test's signed file: **on .NET Framework `mscorlib.dll` is
+      catalog-signed only** (no embedded signature), so `typeof(object).Assembly` reads as
+      unsigned and three assertions fail; changed to Json.NET (`typeof(JObject)`), embedded-signed
+      on both lines. The .NET 10 copy could take the same change to stay identical. String named
+      `UpgradeManager_InstallInnoVersion_...` after the 26.1.1 method
+- [x] In `InstallInnoVersion`, after the download and before `handoff.Record(...)`; refused, it
+      throws into the existing catch and leaves ClickOnce untouched
+- [x] Debug build; `AuthenticodeSignatureTest` (4), the four `Upgrade*FunctionalTest`,
+      CodeInspection pass (a first CodeInspection failure was a BOM in an ignored, untracked 2021
+      `Model\Prosit\Config\PrositConfig_production.xml` on UW6, stripped by the inspection)
+- [x] Against real files with the built 4.7.2 assemblies
+      (`ai/.tmp/sessions/20261201-bridge/Test-InstallerTrust.ps1` on UW6): signed ClickOnce
+      26.1.1.336 exe + signed 26.1.2.339 installer accepted (both "University of Washington");
+      unsigned exe, Json.NET-signed file, altered copy of the signed installer refused; unsigned
+      Skyline accepts an unsigned installer
+- With the check in the bridge, a signed bridge refuses any installer not signed by
+  "University of Washington": test installers must be signed with the real key, as the ones in
+  `Skyline-test-net10` are
+
+**Third sandbox run: the back-to-back case, with the check (Brendan, 2026-12-06)**. A user on
+the last release, 26.1.1.309, who has not yet taken the bridge when the .NET 10 release goes up:
+1. [x] UW6: removed the 26.1.1.336 test deployment from `Skyline-test-64_26_1_1`
+2. [ ] UW6: ClickOnce test build at tag `Skyline-daily-26.1.1.309`, publish settings only
+       pointed at `Skyline-test-64_26_1_1` (its `InstallUrl` stays the 401 `_webdav` URL, as real
+       309 users have); publish version 26.1.1.309; install it in a fresh sandbox
+3. [ ] UW25: the proposed first .NET 10 release, signed, in `Skyline-test-net10` with its
+       manifest (309 cannot see it)
+4. [ ] UW6: ClickOnce test build of #5110 (tonight's release code) with the test patch
+       (`ai/.tmp/sessions/20261201-bridge/e2e-test-local-edits.patch`: `InstallUrl` =
+       `Skyline-test-net10`), publish version 26.1.1.340, to the same folder
+5. [ ] Sandbox: 309 offers the ClickOnce update to 340; after it, 340 offers 26.1.2 at once;
+       accept: signature check passes, handoff, settings carried over
