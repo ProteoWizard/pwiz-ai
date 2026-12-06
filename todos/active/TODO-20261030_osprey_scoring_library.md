@@ -3447,3 +3447,22 @@ cuts every file on E: into 64 KB units.
   in the protein-bonus key terms, reuse the stored model, recompute the bonus threshold and rewrite the stub
   scores, instead of retraining. That would need no features checkpoint at all, so it would also work from the
   existing CHS 446 boost-off run.
+
+### 2026-12-05 - Bonus arms from a boost-off run (branch Skyline/work/20261205_osprey_features_checkpoint)
+
+* Commit 3b85c2f913 (local, not pushed): when a `--protein-boost bonus` run finds each run's stub scores parquet
+  and `.1st-pass.model.json` stamped with its own model key minus the bonus terms (a boost-off run), PerFileScoring
+  loads the stored model and calibrated scores, applies the bonus with the same shared method
+  (`PercolatorEngine.ApplyProteinBonus`), and writes the stub and model again. No feature extraction, no
+  training, no features parquet needed. Log line per file: "adding the protein bonus to the scores of its model".
+* Check: `SubsetPipelineTest.TestSubsetOptionVariants` runs boost off, then `--protein-bonus 8` in the same
+  directory; no file is scored, and every run's stub and model file are byte-identical to a bonus run from
+  scratch, as is the library. Full Osprey suite 668/668, inspection clean.
+* First attempt wrote 0 for `bounds_snr` and `fragment_coelution_sum` in the rewritten stub (the stub reader
+  does not load them; the writer takes the coelution column from the feature vector). The library differed in
+  76 rows; fixed by reading both from the stub's score rows.
+* Expected CHS 446 cost per bonus arm: PerFileScoring drops from 15.7 h to minutes, so about 2.5-3 h per arm
+  (FirstPassFDR 32 min, PerFileRescoring 83 min, SecondPassFDR 17 min on the boost-off run). Protein-best still
+  needs its own scoring, or the features checkpoint (about 10 h).
+* Planned scale check: after the full w 0.02 run finishes, run w 0.02 again from the boost-off run with this
+  build and compare the two libraries.
