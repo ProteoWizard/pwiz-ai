@@ -3424,3 +3424,26 @@ cuts every file on E: into 64 KB units.
 * Log gaps with sampler lines ignored (`--gap-ignore "\[DISK\]|\[FILES\]"`): max 183 s, median 1 s, p95 92 s.
 * Plots: `D:\test\osprey-runs\chs-seer\runs\perfviz\dev6-single-peptide-diann-gaps.png` / `.html`, summary `dev6-single-peptide-diann-gaps-summary.txt` beside them.
 * Still owed by DEV6: step 6 Publish to `U:\data\MacCoss\Osprey\chs-seer\diann-single-peptide-446-dev6\` when the search exits.
+
+### 2026-12-05 - Merged #5089; features checkpoint for boost arms
+
+* PR #5089 (`--protein-boost bonus`, `--protein-bonus <1-10>`) merged as 15790a4bb6; work branch deleted
+  locally and on GitHub. This TODO stays active as the protein-boost log.
+* Runners: `-KeepScoresParquet` (Run-Chs, Run-SeaAd, Run-Tdp43) passes `--keep-scores-parquet`, which keeps each
+  run's `<stem>.features.parquet`; `-LinkUpTo Features` (Run-Chs, Run-SeaAd) links only the calibration and the
+  features from `-LinkFrom`, never the stub scores or model, so PerFileScoring trains each run's model again from
+  the features (`TryRetrainFromFeatures`) with no new feature extraction. No Osprey change was needed.
+* Test, CHS 2 files, 8 threads, box ~88% busy with the w 0.02 chain: boost off with the checkpoint 39 min
+  (PerFileScoring 2,132 s); w 0.02 arm on `-LinkUpTo Features` 21 min (PerFileScoring 1,051 s), every file logged
+  "training its first-pass model again from". Log: `ai/.tmp/sessions/20261121-tdp43/ckpt-test.log`.
+* Where the arm's time goes: the retrain is 576 s per file (two-round GBDT training); feature extraction, the part
+  the checkpoint skips, is the other half. The retrained model json is identical to the boost-off model except
+  the validity key and one added `ProteinBonusThreshold` field: the first-pass model is protein-blind, so the
+  bonus arm trains the same model again.
+* Disk: features.parquet is 1.35-1.47 GB per CHS file (7.6x the 177-192 MB stub), about 630 GB at 446 files.
+  `features-reconciled.parquet` is only 38-40 MB per file (second-pass rows only), so it adds about 3%, not a
+  second copy.
+* Next step that would make a bonus arm nearly free (not built): when the stored stub differs from this run only
+  in the protein-bonus key terms, reuse the stored model, recompute the bonus threshold and rewrite the stub
+  scores, instead of retraining. That would need no features checkpoint at all, so it would also work from the
+  existing CHS 446 boost-off run.

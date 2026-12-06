@@ -253,12 +253,14 @@ param(
     # bed: every pre-Stage-7 artifact linked in, no --task on the command line - the shape to
     # time Stage 7 with, since -Task SecondPassFDR is the HPC merge route instead.
     [ValidateSet('SpectraCache', 'PerFileScoring', 'FirstPassFDR', 'PerFileRescoring',
-                 'SecondPassFDR', 'ModelDiagnostics')]
+                 'SecondPassFDR', 'ModelDiagnostics', 'Features')]
     [string]$LinkUpTo,
     [switch]$Fresh,
     [switch]$Resume,
     [switch]$NoModelDiagnostics,
     [switch]$TrainingExport,
+    # Keep each run's features checkpoint for later arms (-LinkUpTo Features); see the module.
+    [switch]$KeepScoresParquet,
     [switch]$NoPerfStats,
     [string]$ProfileTo,
     [switch]$WhatIf

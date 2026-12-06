@@ -110,6 +110,8 @@ param(
     [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
     [switch]$NoModelDiagnostics,
     [switch]$TrainingExport,
+    # Keep each run's features checkpoint for later arms (-LinkUpTo Features); see the module.
+    [switch]$KeepScoresParquet,
     [switch]$NoPerfStats,
     [switch]$WhatIf
 )

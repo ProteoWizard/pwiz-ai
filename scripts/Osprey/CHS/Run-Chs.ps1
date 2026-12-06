@@ -17,6 +17,10 @@
     a digit run in the stem (EXP25033_2025us0059aX10_A.raw), so this composes an
     -IncludePattern rather than relying on the layout. Omit to search whatever is present.
 
+.PARAMETER ProteinBoost
+    best|bonus|compact|off passes --protein-boost to Osprey (#5043 and later), as in Run-Tdp43.ps1.
+    Empty (the default) passes nothing, so the build's own default applies.
+
 .EXAMPLE
     # Prove the wiring first - it prints every resolved path and the exact command line
     .\Run-Chs.ps1 -Plates 0059 -NumFiles 2 -WhatIf
@@ -42,6 +46,7 @@ param(
     [string]$Ratio = '1.0',
     [ValidateSet('default', 'transfer', 'transfer-compete', 'protein-compact')]
     [string]$Pass2Mode = 'default',
+    [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
     [switch]$PickProduct,
     [switch]$LogMemory,
     [string]$ExperimentAgg = '',
@@ -68,7 +73,7 @@ param(
     # whole pipeline's artifacts (diagnostics products are in no stage's list) so a later
     # -Task SecondPassFDR can run in the same bed rather than needing a second staging pass.
     [ValidateSet('SpectraCache', 'PerFileScoring', 'FirstPassFDR', 'PerFileRescoring',
-                 'SecondPassFDR', 'ModelDiagnostics')]
+                 'SecondPassFDR', 'ModelDiagnostics', 'Features')]
     [string]$LinkUpTo,
     [string]$Tag = '',
     [string]$DataDir,
@@ -82,6 +87,8 @@ param(
     [switch]$Resume,
     [switch]$NoModelDiagnostics,
     [switch]$TrainingExport,
+    # Keep each run's features checkpoint for later arms (-LinkUpTo Features); see the module.
+    [switch]$KeepScoresParquet,
     [switch]$NoPerfStats,
     [switch]$WhatIf
 )

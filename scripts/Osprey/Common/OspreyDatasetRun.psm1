@@ -314,8 +314,17 @@ function Invoke-OspreyDatasetRun {
         # completed bed: every pre-Stage-7 artifact hard-linked in, nothing on the command
         # line but the inputs. That is the shape the 446-run 91.1 GB Stage-7 measurement was
         # taken on (issue #4486), so it is the shape its re-measurement has to use.
+        #
+        # `-LinkUpTo Features` links only each run's Stages 1-4 checkpoint - its calibration and
+        # its <stem>.features.parquet, which a source run run with -KeepScoresParquet wrote - and
+        # never its scores parquet or model. Every run then trains its own model again from the
+        # checkpoint instead of scoring the run again (PerFileScoring's retrain path), and the
+        # rest of the analysis runs as usual. It is the bed for an arm that changes only model
+        # settings - --protein-boost and its bonus weight, --feature-set within the recorded
+        # columns - which otherwise extracts every run's features again: about 784 s of each
+        # run's 1,064 s in PerFileScoring at CHS 446.
         [ValidateSet('SpectraCache', 'PerFileScoring', 'FirstPassFDR', 'PerFileRescoring',
-                     'SecondPassFDR', 'ModelDiagnostics', 'TrainingExport')]
+                     'SecondPassFDR', 'ModelDiagnostics', 'TrainingExport', 'Features')]
         [string]$LinkUpTo,
         [ValidateSet('none', '1', '2', 'both')] [string]$FdrBenchPass,
         # First-pass EXPERIMENT-score aggregation: '' (the max default) or 'mean-best-<N>'.
@@ -399,6 +408,12 @@ function Invoke-OspreyDatasetRun {
         # per-run training data CarafeSharp fine-tunes on). Off by default. To regenerate the
         # exports of a finished run without re-analysis, use -Task TrainingExport -Resume.
         [switch]$TrainingExport,
+        # --keep-scores-parquet: PerFileScoring also writes each run's <stem>.features.parquet,
+        # the Stages 1-4 checkpoint a later arm links with -LinkUpTo Features, and
+        # PerFileRescoring its <stem>.features-reconciled.parquet. Each is the full layout, about
+        # 7.7x a run's stub scores parquet (SEA-AD: ~2.0 GB against 264 MB), so plan the disk.
+        # An arm that links a checkpoint does not need it: the linked files are already there.
+        [switch]$KeepScoresParquet,
         [switch]$NoPerfStats,
         # Run Osprey under dotTrace sampling and save the snapshot here (a .dtp path). The run is
         # otherwise identical - same environment, same command line - so a cohort-scale stage
@@ -698,6 +713,7 @@ function Invoke-OspreyDatasetRun {
     $mdiag = -not $NoModelDiagnostics
     if ($mdiag) { $cliArgs += '--model-diagnostics' }
     if ($TrainingExport) { $cliArgs += '--training-export' }
+    if ($KeepScoresParquet) { $cliArgs += '--keep-scores-parquet' }
     if ($ProteinBest) { $cliArgs += @('--protein-best', $ProteinBest) }
     if ($ProteinBoost) { $cliArgs += @('--protein-boost', $ProteinBoost) }
     if ($FeatureSet) { $cliArgs += @('--feature-set', $FeatureSet) }
@@ -772,9 +788,10 @@ function Invoke-OspreyDatasetRun {
                     (& $stageText $ParallelFilesCaching), (& $stageText $ParallelFilesScoring),
                     (& $stageText $ParallelFilesRescoring))
     }
-    Write-Host ("  pass 2   :{0}   fdrbench pass {1}   model-diagnostics {2}   training-export {3}" -f
+    Write-Host ("  pass 2   :{0}   fdrbench pass {1}   model-diagnostics {2}   training-export {3}   features kept {4}" -f
                 $Pass2Mode, $FdrBenchPass, $(if ($mdiag) { 'on' } else { 'OFF' }),
-                $(if ($TrainingExport -or $Task -eq 'TrainingExport') { 'on' } else { 'off' }))
+                $(if ($TrainingExport -or $Task -eq 'TrainingExport') { 'on' } else { 'off' }),
+                $(if ($KeepScoresParquet) { 'on' } else { 'off' }))
     # Nothing Osprey logs records the pick model, so this banner line and the run.log START
     # line are the only provenance a finished run carries.
     Write-Host ("  peak pick: {0}" -f $(if ($PickProduct) {
@@ -1001,6 +1018,19 @@ function Invoke-OspreyDatasetRun {
                 }
             }
             $through = 'Stages 1-4 checkpoint (calibration and features) for FirstPass'
+        } elseif ($upTo -eq 'Features') {
+            # An ordinary run on each run's Stages 1-4 checkpoint: its calibration and its
+            # features, never its scores parquet or its model, which this run's own model
+            # settings write again. Missing features fail below, naming the files: the source
+            # run did not keep them.
+            foreach ($p in (Select-Declared 'PerFileScoring' 'output')) {
+                if ($p.EndsWith('.scores.parquet')) {
+                    $wanted.Add($p.Substring(0, $p.Length - '.scores.parquet'.Length) + '.features.parquet')
+                } elseif (-not $p.EndsWith('.features.parquet') -and -not $p.EndsWith('.1st-pass.model.json')) {
+                    $wanted.Add($p)
+                }
+            }
+            $through = 'Stages 1-4 checkpoint (calibration and features); every run retrains its model'
         } else {
             $b = [array]::IndexOf($PIPELINE, $upTo)
             if ($b -lt 0) { $b = $PIPELINE.Count }   # ModelDiagnostics / TrainingExport: the whole analysis
@@ -1170,7 +1200,7 @@ function Invoke-OspreyDatasetRun {
     ("[{0}] START dataset=$($Dataset.Key) arm=$DecoyMode r=$Ratio pass2=$Pass2Mode " +
      "pick=$(if ($PickProduct) { 'product' } else { 'lda' }) trainpick=run logmem=$(if ($LogMemory) { 'on' } else { 'off' }) expagg='$(if ($ExperimentAgg) { $ExperimentAgg } else { 'max' })' " +
      "qualify=$QualifyBy csel='$SvmCTolerance' cvals='$SvmCValues' fdrlanes=$FdrFileLanes files=$($inputs.Count) threads=$Threads " +
-     "parallelfiles=$ParallelFiles pfcache=$ParallelFilesCaching pfscore=$ParallelFilesScoring pfrescore=$ParallelFilesRescoring task='$Task' mdiag=$mdiag trainexport=$([bool]$TrainingExport) perfstats=$(-not $NoPerfStats) " +
+     "parallelfiles=$ParallelFiles pfcache=$ParallelFilesCaching pfscore=$ParallelFilesScoring pfrescore=$ParallelFilesRescoring task='$Task' mdiag=$mdiag trainexport=$([bool]$TrainingExport) keepfeatures=$([bool]$KeepScoresParquet) perfstats=$(-not $NoPerfStats) " +
      "spectracache='$SpectraCache' readahead=$ReadAhead readthreads=$ReadThreads " +
      "fdrbench=$FdrBenchPass linkfrom='$($LinkFrom -join ';')'") -f (Get-Date -Format s) |
         Set-Content -Path $log
