@@ -3394,3 +3394,24 @@ cuts every file on E: into 64 KB units.
 * MACS2's CPU is a Xeon Gold 6354 (no E-cores), so the hidden-window QoS problem does not apply here.
 * CHS boost-off progress: 220 of 446 files scored at 06:31 after 8 h, so scoring should end about 14:30 and the
   audit about 17:00, earlier than the 18:30 estimated last night.
+
+### 2026-12-05 - CHS 446 boost off: shared-half FDP 0.82%; correction: linked boost arms rescore every file
+
+* **CHS split-sized, 446 runs, protein boost off** (22:29 12/04 to 16:24 12/05, about 18 h): 67,527 kept at q 1%,
+  shared-half FDP **0.82%** (own 0.85%, both 0.83%). Against w 0.03 on the same library (74,633, 1.04%), the bonus
+  keeps 10.5% more at q 1% and adds 0.22 points of shared-half FDP. Boost off across run counts: 0.73% (5), 0.80%
+  (82), 0.91% (163), 0.82% (446); w 0.03: 0.92%, 0.99%, 1.04%. Audit:
+  `ai/.tmp/sessions/20261121-tdp43/audit-chs-split-sized-off-n1128d-auto-fdp.log`.
+* **Correction to the 12/04 entry above ("CHS boost arms reordered to share one scoring pass")**: the protein
+  boost DOES key PerFileScoring. Each run trains its own model inside PerFileScoring (since #5070), the bonus is
+  applied there and stored in the stub parquet's `protein_best` column, so the stub's key carries
+  `;proteinbonus=..;proteinbonussetq=..` (bonus) or `;proteinbest=..` (best). The w 0.02 run linked from boost off
+  logged `[PATH] not current: ... (key term 33: stored 'parquet=stubscores2', this run 'proteinbonus=0.02')` for
+  every file and is scoring all 446 from the start (started 16:24). The test I relied on
+  (`TaskValidityKeyTest`) shows the bonus is in the model key; I missed that the model key is PerFileScoring's.
+* Consequence: each CHS boost arm is a full run of about 18 h. Expected: w 0.02 about 10:30 12/06, protein-best
+  about 05:00 12/07, then the single-peptide control (27 files already scored). The 446 boost-off parquets
+  (65.8 GB) are kept for now but no other arm can link to them.
+* What would make arms cheap: separate the feature extraction (the expensive part of PerFileScoring) from the
+  per-run model and bonus, so a cached feature parquet keyed without the protein settings can feed any boost arm.
+  Not built; a design question for the pipeline's task boundaries.
