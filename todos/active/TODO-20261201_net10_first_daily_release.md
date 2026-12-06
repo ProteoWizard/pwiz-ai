@@ -502,3 +502,49 @@ these commits plus the first of them, with the test URL.
   with the old URL who takes the bridge through ClickOnce and is offered 26.1.2 at the next
   startup check, expected to be the common case; (2) the handoff against the installer built
   from #5107 (the two sandbox passes used the earlier experimental build).
+
+### 2026-12-05 - Signature check before a downloaded installer is run (UW25)
+Decided (Brendan): close the gap fully, on both lines. Neither line checked: 26.1.1's
+`InstallInnoVersion` and #5107's `UpgradeManager.Install` both download the installer to
+%TEMP% and run it. ClickOnce verified the publisher of every update itself.
+
+**The check** (`pwiz_tools/Skyline/Util/AuthenticodeSignature.cs`): an installer is run only
+if Windows accepts its embedded Authenticode signature (WinVerifyTrust, revocation not
+checked) and its signer's name equals the name of the signer of the running Skyline
+executable. By name, not by certificate: the certificate is replaced every year now and its
+name stays, so this never has ClickOnce's problem of failing to upgrade across a key change.
+A Skyline that is not signed itself (a developer or test build) accepts any installer.
+
+**Done on the .NET 10 side**, local commit `3da22cc27a` on `Skyline/work/20261204_mcp_server_aot`
+in `C:\proj\pwiz` on UW25, built and tested, **not pushed** (see below):
+* `Util/AuthenticodeSignature.cs`; `Shared/CommonUtil/SystemUtil/PInvoke/Wintrust.cs` (the
+  P/Invoke must live in the common interop library, and `CodeInspectionTest`'s
+  `expectedPInvokeApi` table needs `{ typeof(Wintrust), 1 }`); `Test/AuthenticodeSignatureTest.cs`
+  (signed, unsigned, signed-then-altered, same-publisher rule); `UpdateChecker.IsTrustedInstaller`
+  (virtual, for the test fakes) called from `UpgradeManager.Install` after the download; one
+  string, `UpgradeManager_Install_The_downloaded_installer__0__is_not_signed_by_the_publisher_of__1__and_was_not_run_`.
+* The four new tests, the three Upgrade functional tests and CodeInspection pass.
+* Against real files: signed Skyline + signed 26.1.2.339 installer accepted (both report
+  "University of Washington"); unsigned installer, a Microsoft-signed file and an altered copy
+  of the signed installer all refused; unsigned Skyline accepts an unsigned installer.
+
+**Why it is on #5107's branch and not a cherry-pick from `Skyline/skyline_26_1_1`**: master
+has no code that runs a downloaded installer until #5107 merges, and UW25 cannot build the
+4.7.2 line (its `pwiz-work2` checkout is 17 commits behind and has never been built).
+
+**For the bridge (UW6), a PR to `Skyline/skyline_26_1_1`:**
+- [ ] Take `Util/AuthenticodeSignature.cs`, `Test/AuthenticodeSignatureTest.cs` and
+      `Shared/CommonUtil/SystemUtil/PInvoke/Wintrust.cs` from `3da22cc27a` unchanged (written
+      to compile on .NET Framework too; the `#pragma warning disable SYSLIB0057` is for .NET 9+
+      and harmless on 4.7.2), with the `expectedPInvokeApi` entry
+- [ ] In `UpgradeManager.InstallInnoVersion`, after the download and before
+      `handoff.Record(...)`: if `!AuthenticodeSignature.IsTrustedInstaller(installerPath,
+      Process.GetCurrentProcess().MainModule.FileName)`, throw with the new string, so the
+      existing catch shows it and returns with ClickOnce untouched. Add the string to the
+      resx and designer there
+- [ ] Build, the new tests, `UpgradeToInstallerFunctionalTest`, CodeInspection
+- [ ] With the check in the bridge, a signed bridge refuses any installer not signed by
+      "University of Washington": test installers must be signed with the real key, as the
+      ones in `Skyline-test-net10` are
+- Brendan was willing to ship the bridge without the check if it cannot be built and tested
+  comfortably by Sunday night; the bridge is a one-time switch per user
