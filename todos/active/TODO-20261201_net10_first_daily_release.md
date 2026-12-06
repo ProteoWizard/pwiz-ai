@@ -351,7 +351,7 @@ executables, the uninstaller and the Setup.exe (ProteoWizard's Installer.Tests d
 `PWIZ_INSTALLER_SIGNING_CERT`).
 
 **Deploying the installers to the fixed address**, either:
-- **A.** TCA1 copies them to the folder behind it, `\skyline\data\...\html\software\Skyline-daily-net10\`
+- **A.** TCA1 copies them to the folder behind it, `\\skyline\data\...\html\software\Skyline-daily-net10\`
   (T: on the release machines). TCA1 is the only agent on the department's private network, and
   already the only signing agent. No web server or product change.
 - **B.** skyline.ms redirects that folder to a fixed S3 prefix, and the job uploads there, as
