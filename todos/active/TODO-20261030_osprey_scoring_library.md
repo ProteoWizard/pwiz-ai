@@ -3466,3 +3466,15 @@ cuts every file on E: into 64 KB units.
   needs its own scoring, or the features checkpoint (about 10 h).
 * Planned scale check: after the full w 0.02 run finishes, run w 0.02 again from the boost-off run with this
   build and compare the two libraries.
+
+### 2026-12-06 - CHS 446 bonus w 0.02 (full run) and the reuse check launched
+
+* Full w 0.02 run (n1128d-bonus, split-sized library): 72,648 precursors at q 1%, shared / own / combined FDP
+  0.92% / 0.72% / 0.82%. Boost off 67,527 (0.82% combined), w 0.03 74,633 (1.04% shared): w 0.02 gains +7.6% over
+  boost off and stays under the bound in both halves. Log: ai/.tmp/sessions/20261121-tdp43/audit-chs-split-sized-bonus-w02-n1128d-auto-fdp.log.
+  Deck scale slide updated (v155).
+* The chain moved on to protein-best (started 10:19, about 18 h), then single-peptide.
+* #5109 scale check started 10:33 beside protein-best (36 threads): w 0.02 again from the boost-off run's 446
+  calibrations, scores parquets and models (`Start-W02FromOff.ps1`, n1206-bonusoff exe, OSPREY_VERSION_OVERRIDE
+  26.1.1.331). Every file takes the new route ("adding the protein bonus"), none is scored again; the boost-off
+  run's linked files are left unchanged. Result due early afternoon: the library must equal the full w 0.02 run's.
