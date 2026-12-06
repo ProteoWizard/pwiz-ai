@@ -137,6 +137,11 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
 
 ## Phase 4 - Skyline signed releases (on click)
 
+A proposal for this phase, with the commands the job would run and the two ways to deploy to
+Skyline's fixed install address, is in `TODO-20261201_net10_first_daily_release.md`, "Proposal for
+Matt: Skyline releases through TeamCity" (2026-12-06). The official build kind and KeyLocker
+signing for the Skyline installer build are in PR #5107.
+
 - [ ] Decide which deliverables to automate first:
       - .NET 10 Skyline: the Inno Setup.exe (TODO-20260903_Net10Installer; its build.ps1 already takes
         -SignToolCommand). The natural target: same pattern as pwiz.

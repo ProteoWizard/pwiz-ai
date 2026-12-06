@@ -318,6 +318,62 @@ fixed AppId.
       master, change `InstallUrl` (and `ProductName`) from the Skyline-daily values to the
       release's folder, in `app.config`, `Settings.settings` and `Settings.Designer.cs`
 
+## Proposal for Matt: Skyline releases through TeamCity (2026-12-06)
+
+Brendan's goal: deploying a Skyline release is something he requests on TeamCity, as he does the
+Docker image and as Osprey's #5102 does, not something built on a developer machine. On click,
+with his buy-in for every release; not scheduled like ProteoWizard's monthly release.
+
+**What does not change.** `InstallUrl` stays `https://skyline.ms/software/Skyline-daily-net10/`
+(a domain we control; the 26.1.1 bridge is frozen on it). Both update clients follow HTTP
+redirects (`HttpClientHandler`, default `AllowAutoRedirect`), so what is behind that address
+can move later without touching an installed Skyline.
+
+**The difference from ProteoWizard's model.** There, signed installers are the publish build's
+artifacts (`mc-tca-01.s3.us-west-2.amazonaws.com/ProteoWizard/<config>/<buildId>/...`) and a small
+metadata file at a fixed address (`s3://mc-tca-01/releases/`) names the current one for the
+download page. Skyline's manifest is that pointer, but Skyline looks for the installer beside
+the manifest, by name, so each release's installers must also land at Skyline's fixed address.
+
+**Job 1: "Skyline - Publish signed release"** (TCA1, manual, a branch parameter; pattern of
+`ProteoWizard_OspreyPublishSignedRelease`). On the chosen commit:
+```
+clean.bat
+pwiz_tools\Skyline\build.bat Release --build-only --i-agree-to-the-vendor-licenses --official
+pwsh -File pwiz_tools\Skyline\Executables\Installer\build.ps1 -Official -SignKeyAlias %sign.key.alias% -SignCertFile "%sign.cert.file%"
+pwsh -File pwiz_tools\Skyline\Executables\Installer\Test-Installer.ps1
+```
+(`--official`, `-Official` and the signing parameters are in #5107; 10 signatures.) Then publish
+`pwiz_tools\Skyline\bin\installer\*.exe`, `*.zip` and `Skyline-daily.json` as artifacts, tag the
+build `Skyline-daily-<version>` and keep it. It writes nothing users can see.
+Still to add to `Test-Installer.ps1` for a release check: the signatures of the installed
+executables, the uninstaller and the Setup.exe (ProteoWizard's Installer.Tests does this under
+`PWIZ_INSTALLER_SIGNING_CERT`).
+
+**Deploying the installers to the fixed address**, either:
+- **A.** TCA1 copies them to the folder behind it, `\skyline\data\...\html\software\Skyline-daily-net10\`
+  (T: on the release machines). TCA1 is the only agent on the department's private network, and
+  already the only signing agent. No web server or product change.
+- **B.** skyline.ms redirects that folder to a fixed S3 prefix, and the job uploads there, as
+  `ProteoWizard_UploadReleaseMetadataToS3` does for the metadata. Moves hosting off lab storage.
+
+Matt's choice (Brendan, 2026-12-06); the bridge works with either.
+
+**Job 2, or a second manual step: go live.** Publishes `Skyline-daily.json` for a named, tagged
+build. Separate from job 1 on purpose: the manifest is what offers the release to every
+installed copy, the download page names its version without reading it (see "Download pages"),
+so a release can be staged, tested from the folder and announced before it is pushed, and a
+rollout can be stopped. This is where Brendan's buy-in is given.
+
+**Outside the jobs for now:** the git tag, the wiki download page, the skyline.ms announcement,
+MailChimp. Docker already runs on TeamCity.
+
+**Open:** who may run these configs (also open in `TODO-20261119_release_signing.md`, Phase 4);
+whether the Skyline (release) channel is the same config with a parameter or its own.
+
+**The first .NET 10 release is not waiting for this**: Brendan makes it from UW25 into the
+folder, as tested. The second release is the target for TeamCity.
+
 ## Decisions (Brendan, 2026-12-01)
 
 - Anonymous install folder `https://skyline.ms/software/Skyline-daily-net10/`; the daily
