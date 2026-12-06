@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261205_pwiz_private_runtime_installer` (in `C:\proj\pwiz` on UW25)
 - **Base**: `master`
 - **Created**: 2026-12-05
-- **Status**: In Progress
+- **Status**: In Progress - PR open, awaiting TeamCity and review
 - **GitHub Issue**: (none)
 - **Module**: `pwiz`
-- **PR**: (pending)
+- **PR**: [#5108](https://github.com/ProteoWizard/pwiz/pull/5108)
 - **Related**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (the Skyline installers this
   follows), `TODO-20261201_net10_first_daily_release.md` (why), `TODO-20261119_release_signing.md`
   (the monthly signed release this changes the signature count of)
@@ -37,7 +37,7 @@ self-contained and never had the problem.
 - `scripts/installer/common/PrivateDotNetRuntime.ps1` (new): `Add-PrivateDotNetRuntime` puts
   the pinned .NET 10.0.15 runtime (Microsoft's zips, SHA-512 checked) in `<stage>\dotnet` and
   rewrites every framework-dependent executable in the stage to look there, with the SDK's
-  `HostWriter`; `Assert-PrivateDotNetRuntimeUsed` runs one with the host trace on. Ported from
+  `CreateAppHost` task through `common/RewriteAppHost.proj`; `Assert-PrivateDotNetRuntimeUsed` runs one with the host trace on. Ported from
   #5107's Skyline `build.ps1`, as functions so both installers can use one copy.
 - `build.ps1`: a second stage, `stage-privateruntime`, for `ProteoWizard-Setup` and the
   WithVendorSdks installer; the NoNetRuntime installer packs the plain stage as before. The
@@ -75,7 +75,9 @@ stages, three uninstallers, three Setup.exe.
 - [x] Scratch per-user versioned install: msconvert and msdiff report "Using app-relative
       location"; MSConvertGUI and SeeMS start and have `coreclr.dll` loaded from `{app}\dotnet`;
       uninstall removes `dotnet` (only SeeMS's own `seems.log` stays, as before)
-- [ ] `/code-review medium`
+- [x] `/code-review medium`: 9 findings, 7 fixed in `a37367b6be` (below)
+- [x] Reinstall over an install replaces the runtime folder; the NoNetRuntime installer over it
+      removes it; a `dotnet` folder without the marker survives install and uninstall
 - [ ] A machine with no .NET 10 and a standard user (Windows Sandbox)
 - [ ] Per-machine install (needs elevation)
 - [ ] A signed build (the monthly job on TCA1, or locally)
@@ -98,3 +100,26 @@ stages, three uninstallers, three Setup.exe.
   three installers and its default one still ran Microsoft's runtime installer; Osprey builds
   one, self-contained.
 * Implemented and verified as above on UW25.
+
+### 2026-12-05 - Code review and PR #5108
+`/code-review medium` returned 9 findings. Fixed (commit `a37367b6be`):
+* The rewrite loaded the SDK's `Microsoft.NET.HostModel.dll` into PowerShell, which works only
+  when pwsh itself runs on .NET 10 (7.6+); `build.bat` runs this on every vendor-enabled CI
+  build. Now the SDK's `CreateAppHost` task runs through `dotnet msbuild`
+  (`RewriteAppHost.proj`), which also removes the reflection on `HostWriter`'s signature.
+  #5107's Skyline `build.ps1` has the original form and the same exposure.
+* An executable skipped by the rewrite went unnoticed: the build now requires every program of
+  ours in the rewritten list.
+* The runtime check looked only at the host trace line, which is written before the runtime
+  starts: the build and the test now also require exit code 0 and the usage text.
+* The new test assertion failed for the NoNetRuntime installer (`PWIZ_INSTALLER_PATH`): it now
+  asserts the opposite for that variant.
+* `[InstallDelete]` removed any `{app}\dotnet`: now only one holding `private-runtime.txt`.
+  #5107's Skyline `Setup.iss` has the unguarded form.
+* Downloads land under a temporary name and are renamed after the hash check; the apphost
+  template is taken from the verified pack each time.
+* Stale comments (clean.bat, clean.sh, DotNetDesktopRuntime.iss, the Skyline claim).
+
+Left as they are: the runtime now goes through Inno's solid compression in two passes (build
+time; about a minute here for three installers), and signatures 10 -> 14 (inherent in two
+stages; in the PR description).
