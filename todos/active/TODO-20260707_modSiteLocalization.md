@@ -643,9 +643,20 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
   no spectrum. Predicted spectra can fill the same cells later (parked C4).
 - Row header: the badge fraction (1 / filled cells); optional sort by it. Tooltip: ion, isomer,
   intensity, rank, isomers sharing the ion.
-- Open decisions for dev: (1) columns = all enumerable isomers (capped) or only isomers present
-  in the document; (2) cell value intensity vs rank; (3) placement: View menu dockable pane
-  following the Targets selection, like Library Match.
+- Dev decisions 2026-12-07 (mock heatmap_mock.png in ai/.tmp/sessions/20261102-modsite,
+  script heatmap_mock.py; rev 2 approved "looks very good"):
+  - Left side: an isomer-group tree (protein > isomer group "SEQ [+80] (n)" > isomer
+    peptides as modified sequences) listing the groups in the document; selecting an isomer
+    drives the matrix, its column keeps the pale tint.
+  - Toolbar: Rank / Intensity switch. Intensity is normalized to 1 within each ion row so
+    isomers compare directly.
+  - Palette: green (best: rank 1 / intensity 1) through yellow to red. Rank mapping is
+    non-linear toward the top ranks, t = ln(rank) / ln(maxRank), because rank 1 vs 5 matters
+    far more than 15 vs 20. Produced-but-no-peak stays neutral grey, not produced is empty.
+  - Column header: isomer site label plus the library's predicted RT index (iRT) when the
+    library carries one, since RT separation is part of the planning.
+  - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
+    dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
   produced" (b3 is produced by all six isomers but N/A in two columns), so the pane must take
   production from the analyzer and only the color from the library.
