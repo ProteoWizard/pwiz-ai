@@ -64,12 +64,31 @@ as the logged-in test user.
   (`img[src*="reports-streamFile.view"]`) loaded and the page has no `there is no package called`
 
 ### Test 4: Sample Manager works
-- Steps and URL to be defined (see Open Questions)
-- [ ] Implemented
+- Open `/MacCoss/LK%20Sample%20and%20Freezer%20Manager/freezermanager-app.view#/items/listing` (Freezer
+  Manager "Stored Items"); it only needs to render correctly
+- Pass: page clean (monitor), `h1.detail__header--name` "Stored Items", grid `table.read-only-table` with a
+  "Sample ID" column and at least one row, `.pagination-info` `data-total` > 0 (3,452 on 2026-12-07; counts not
+  pinned)
+- `bconn+nonadmin` first got LabKey 403 ("User does not have permission") on the folder; the developer granted
+  access on 2026-12-07
+- The app cancels and immediately re-sends its `ItemSamples` grid queries (`query-getQuery.api`, page and
+  count) while rendering: the first pair ends `net::ERR_ABORTED` about 10 ms after it is sent, the identical
+  second pair returns 200. Pass rule extended in `conftest.py`: an `ERR_ABORTED` request is ignored only if an
+  identical request (method, URL, body) returned 200 by the end of the test. Checked: a forced abort with no
+  retry (route abort on every getQuery) still fails
+- [x] Implemented (2026-12-07): `browser/test_freezer_manager.py` - PASSES on DR; full suite (9 tests) passes
 
 ### Test 5: Electronic Notebook pages work
-- Steps and URL to be defined (see Open Questions)
-- [ ] Implemented
+- Open `/MacCoss/samplemanager-app.view#/notebooks/108` (notebook "TEI-REX Astral Mouse Disc Test Analysis",
+  two entries); find the entry "DIA-NN Search of Quant Data" and download its attachment
+- Pass: entry found, the download is named `2025-Astral-CIRT-Disc-Subset.fasta` (~4.3 MB) and its first line
+  contains `gi|136429|sp|P00761|TRYP_PIG`. File saved to `test-results/2025-Astral-CIRT-Disc-Subset.fasta`
+- Download path: the entry's attachment card (`.attachment-card[title=...]`) -> "Manage Attachment" menu ->
+  Download. The entry text also has an inline link to the file, but it is hard-coded to
+  `https://panoramaweb.org/MacCoss/notebook-download.view?...entryId=511`, so clicking it on DR downloads from
+  production; the test does not use it
+- [x] Implemented (2026-12-07): `browser/test_notebook_attachment.py` - PASSES on DR. Wrong entry title fails
+  with "Entry ... not found in notebook 108"; wrong expected header fails showing the actual first line
 
 ### Test 6: Electronic Notebook printing works
 - Open `/MacCoss/samplemanager-app.view#/notebooks/172` (notebook "TPAD Complete Redux Nov 2026"); page must
@@ -142,7 +161,9 @@ chain does not verify locally):
 Not done yet:
 - [ ] Run against production (`--base-url https://panoramaweb.org`) - blocked in session (would have sent the
       DR `~/.netrc` credentials to production); developer to decide
-- [ ] GitHub Actions run (workflow_dispatch only appears once the workflow is on `main`)
+- [ ] GitHub Actions run (workflow_dispatch only appears once the workflow is on `main`). CI account
+      `bconn+tester` needs read access to Broad_Carr CPTAC, `00Developer/bdconnoll/panorama-01`, /MacCoss
+      (notebooks 108 and 172) and `/MacCoss/LK Sample and Freezer Manager`
 - [x] Commit and open the PR in pweb-tests (#14)
 
 ## Progress (2026-12-04): tests 6 and 7 in pweb-tests
@@ -153,6 +174,16 @@ Not done yet:
 - Full suite (7 tests: 1, 2, 3, 6 and test 7's 3 pages) passes on DR locally.
 - Next: tests 4 and 5 need details from the developer (see Open Questions); production run and the
   GitHub Actions run are still open (see "Not done yet" above).
+
+## Progress (2026-12-07): tests 4 and 5 in pweb-tests - Phase 1 complete
+
+- Test 4 (`browser/test_freezer_manager.py`) and test 5 (`browser/test_notebook_attachment.py`), the
+  re-sent-abort pass rule in `browser/conftest.py`, and README / running-tests / CLAUDE.md committed `de33f86`
+  and pushed to PR #14; PR description updated (tests, pass rule, test plan, CI account access list)
+- Full suite (9 tests: tests 1-6 and test 7's 3 pages) passes on DR locally; flake8 clean. Check-run rows in
+  `perf/page-load-history.csv` reverted, not committed
+- All seven Phase 1 checks are implemented. Remaining: production run (account to be decided), GitHub Actions
+  run after merge (CI account access, see "Not done yet"), then the wider checklist tasks below
 
 **Next session handoff**: For detailed startup protocol, read
 `ai/.tmp/handoff-20261202_browser_tests.md` before starting work.
@@ -192,8 +223,6 @@ judgment-call steps listed in the report for a human (or Claude) to do.
 ## Open Questions
 
 - Phase 1 details still needed:
-  - Test 4: which Sample Manager folder/pages, and what counts as "works"?
-  - Test 5: which Electronic Notebook page(s) to check (notebook 172 in /MacCoss is used by test 6)?
   - Test 1: what does a correct Morpheus page look like for plate 96 (expected content to check)?
 - Where does the current checklist live (wiki page on skyline.ms / panoramaweb.org, a document,
   an email)? Who owns it?
