@@ -397,3 +397,24 @@ nickshulman/pr-assets.
 ### 2026-12-06 - Phase 5: Linux test suite
 TestUtilCore/TestUI split, SQLite branch merged, Grpc.Tools, build.sh runs Test.csproj on
 Linux. Verified as in Phase 5. Next: push and watch bt17 on PR #5078.
+
+### 2026-12-06 - TeamCity fixes after the push (all pushed, head `681777c08f`)
+- `bfe86fb9c0`: `ForeignKeys = false` on every production SQLite connection string
+  (BlibSqlite, SessionFactoryFactory, BiblioSpec SqliteRoutine/MSF/OSW/MLB readers,
+  ResourcesOrganizer). Microsoft.Data.Sqlite's e_sqlite3 enforces foreign keys and BlibFilter
+  failed inserting RetentionTimes rows. `14aa65d9b0`: same for the functional tests' own
+  writable connections (TestUnreadableBlib failed). BiblioSpec/CarafeSharp/Osprey test
+  projects' own connections left as they are.
+- `55722074ac`: merged master (Kernel32.cs conflict: kept the page-cache region, dropped the
+  exit-code region moved to ProcessExitCode); `f5d45d3373` guarded master's new
+  SharesPageCache call in TestRawFilePrefetchFiles (CA1416).
+- `00a10f086b`: unboxing inspection warning in BlibReaderTests.
+- `681777c08f`: Wine build (Docker container Wine x86_64) ran Test.dll -
+  TestNaturalFilenameCompareMatchesWindows now Inconclusive under Wine; SafeDeleteTest uses
+  `c:\blah-blah-blah` again on Windows. TestRunnerContext namespace -> pwiz.SkylineTestUtil;
+  redundant qualifier in SessionFactoryFactory.
+- Local results at `681777c08f`: Test.dll+TestUI.dll 451 pass; Linux 380 pass, 11 skipped.
+- Build-Skyline.ps1's TestUI/-f changes were moved off pwiz-ai master (`e7c5ace0`) to the
+  pwiz-ai `skylinecore_split` branch (worktree `I:\git_i\ai_skylinecore_split`). Build this
+  branch with that copy of the script; the master copy fails with NETSDK1005 on Test.csproj.
+- Next: check the new Windows, Wine and bt17 (Core Linux) TeamCity runs of `681777c08f`.
