@@ -3551,3 +3551,16 @@ cuts every file on E: into 64 KB units.
   * Run folder: +13.9 GB at the end (446 `.quant` files about 11.7 GB, reports about 3.4 GB incl. matrices).
   * Second pass per file was 88.8 s, against the 72-90 s estimated from the five-file test.
 * Estimate history: 45 h (12/05), 45-47 h (12/06), actual 47.86 h.
+
+### 2026-12-07 - CHS 446: protein-best shared half 1.50%; DIA-NN single-peptide control 1.00%
+
+* Osprey protein-best (split-sized, n1128d, MACS2) finished 05:11, 18 h 50 min. At q 1%: 79,126 targets, shared-half
+  FDP 1.50%, own 0.05% (`audit-chs-split-sized-best-n1128d-auto-fdp.log`). Kept at shared-half FDP 1%: 76,732, +11.3%
+  over CHS boost off (68,934). Its shared half climbs with run count: 1.24% (5 and 82 SEA-AD), 1.45% (163 TDP-43),
+  1.50% (446 CHS).
+* DIA-NN single-peptide (DEV6, report on U:): 74,923 at q 1%, shared-half FDP 1.00% (read by sequence against the
+  split-sized assignment), 74,908 kept at FDP 1%. The protein-blind control holds its bound at 446 runs.
+* Kept at shared-half FDP 1% for the earlier CHS arms: boost off 68,934, w 0.03 74,477, w 0.02 73,116.
+  Logs: `scale-chs-446-shared-half.log`, `scale-chs-446-best-diannsp-shared-half.log` (ai/.tmp/sessions/20261121-tdp43).
+* Running: Osprey single-peptide on MACS2 (started 05:11); UW8's DIA-NN split-sized arm finished about 02:30 and is
+  being published. Deck v159: scale slide and new appendix tables (all measured cells, 5 to 446 runs).
