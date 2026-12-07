@@ -3489,3 +3489,18 @@ cuts every file on E: into 64 KB units.
   (weight=0.02;set_q=0.05) that the pre-merge n1128d build did not, and `osprey.command` holds the run directory.
 * Stage times (shared machine, so not a speed measurement): per-file scoring with the bonus reused 4,155 s,
   first-pass FDR 2,527 s, per-file rescoring 11,014 s (boost-off run alone 4,992 s), second-pass FDR 477 s, blib 989 s.
+
+### 2026-12-06 - DIA-NN thread sweep on a 96-thread Linux server: not pursued here
+
+* External sweep (DIA-NN 2.3.0, Docker, dual 24-core, 144 mzML, per-file first and second pass tasks): 8 threads x 12
+  tasks 2 h 04 m vs 96 threads x 1 task 5 h 44 m. 4-12 threads within 3% of each other; ~22 min of each run is
+  outside the passes and does not depend on threads. A 96-thread task keeps at most ~50 cores busy and reloads the
+  library for every file, so the 2.8x is mostly per-process overhead, not DIA-NN's scaling in one process.
+* Our MACS2 logs: in the single 72-thread command, main search and NN training of one file ran ~7x faster than in
+  9-thread tasks (8 at once), and per-file jobs gained ~10% at 8 files (2026-11-27 entry).
+* Differences in that workflow: fixed `--mass-acc 5 --mass-acc-ms1 3 --window 7` from a calibration on 5 files
+  (our 82-file SEA-AD first pass spends 86 of 354 min, 63 s/file, in per-file calibration), a library without
+  entrapment, mzML input.
+* Decision: no DIA-NN performance work now; the runs as we make them are not missing a large gain. If DIA-NN wall
+  time is quoted against Osprey, note that fixing mass accuracy and splitting into per-file tasks could make
+  DIA-NN about 20-35% faster on MACS2 (estimate, not measured at scale).
