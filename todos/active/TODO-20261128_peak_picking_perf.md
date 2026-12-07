@@ -3,11 +3,9 @@
 ## Branch Information
 - **Branch**: `Skyline/work/20261128_peak_picking_perf`
 - **Checkout**: `C:\Dev\PerformanceTweaks`
-- **Base**: `Skyline/work/20261129_raw_file_prefetch_only` (PR
-  [#5092](https://github.com/ProteoWizard/pwiz/pull/5092), at `087d155c71`, which includes master).
-  Rebased onto it on 2026-12-01 (pre-rebase tip kept as local branch
-  `backup/20261128_peak_picking_perf-pre-rebase`). Until #5092 merges, a PR from this branch would
-  show the prefetch commits too: open it after #5092 merges, then merge master in.
+- **Base**: `master`. Rebased onto `Skyline/work/20261129_raw_file_prefetch_only` (PR
+  [#5092](https://github.com/ProteoWizard/pwiz/pull/5092)) on 2026-12-01; #5092 merged 2026-12-02
+  and master was merged in on 2026-12-07, so a PR now shows only this branch's changes.
 - **Created**: 2026-11-28
 - **Status**: In Progress
 - **Module**: `skyline`
@@ -34,9 +32,14 @@ the median peak shape and the signal-to-noise score. Output must be bit-identica
       copying both series into double arrays
 - [x] `NextGenFeatureCalc.GetSnValue`: pooled float buffer instead of a new List<double> per call
 - [x] `ArrayUtil.QNthItemOfSpan<T>`: quickselect over a span, same algorithm as `QNthItem`
-- [x] Test: `PeakShapeStatisticsTest.TestMedianPeakShapeCorrelation` asserts the Pearson port
-      matches MathNet bit for bit (real median-shape path, large mean/low variance, constant, 1 and 0 points)
-- [ ] Full build of the new checkout, unit tests (PeakShapeStatisticsTest, MQuest*), CodeInspection
+- [x] Test: `PeakShapeStatisticsTest.TestChromPeakCalculationsMatchReference` (added as
+      `TestMedianPeakShapeCorrelation` in `461e281c43`, renamed and extended in `675229cf77`) asserts
+      bit-for-bit agreement with independent references: the Pearson port against MathNet (real
+      median-shape path, large mean/low variance, constant, 1 and 0 points), the median peak shape
+      against the original double/full-sort formulation (even and odd counts, irregular and repeated
+      times, an all-zero chromatogram, a range past the data, none usable), and points across a peak
+      against the original binary search
+- [x] Full build of the new checkout, unit tests (PeakShapeStatisticsTest, MQuest*), CodeInspection
 - [ ] `/code-review`
 - [ ] PR
 
@@ -118,3 +121,11 @@ existing size estimates (A), spill files in the system temp folder rather than b
 
 Split from the #5083 IM peak-picking work at Brian's request, since these changes affect every
 import, not only ion mobility data. Patch applied cleanly to master 63087163d1.
+
+### 2026-12-07 - Master merged, build and tests green
+
+#5092 merged 2026-12-02; merged current master (3bcb1a1472) into the branch, no conflicts. Deleted the
+redundant local branches `backup/20261128_peak_picking_perf-pre-rebase` and
+`Skyline/work/20261129_raw_file_prefetch` (both at 7879e1b0ff, every commit rebased onto this branch);
+the spill-writer prototype branch is kept. Debug build clean (0 warnings); PeakShapeStatisticsTest (9),
+MQuestScoringTest (8), TestSpillBufferBudget and CodeInspection all pass.
