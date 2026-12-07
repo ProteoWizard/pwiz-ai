@@ -40,7 +40,7 @@ the median peak shape and the signal-to-noise score. Output must be bit-identica
       times, an all-zero chromatogram, a range past the data, none usable), and points across a peak
       against the original binary search
 - [x] Full build of the new checkout, unit tests (PeakShapeStatisticsTest, MQuest*), CodeInspection
-- [ ] `/code-review`
+- [x] `/code-review` (medium, 2026-12-07): 4 of 7 findings fixed in `c57ff889b8`, 3 dropped
 - [ ] PR
 
 ## Evidence (measured on the #5083 branch, which carries these same changes)
@@ -129,3 +129,21 @@ redundant local branches `backup/20261128_peak_picking_perf-pre-rebase` and
 `Skyline/work/20261129_raw_file_prefetch` (both at 7879e1b0ff, every commit rebased onto this branch);
 the spill-writer prototype branch is kept. Debug build clean (0 warnings); PeakShapeStatisticsTest (9),
 MQuestScoringTest (8), TestSpillBufferBudget and CodeInspection all pass.
+
+`/code-review medium`, 7 findings. Fixed (`c57ff889b8`, tests green again): ConcurrentImports now
+min(thread count, unfinished files incl. this batch) - the old max/`_loadingPaths` logic could
+under-count with incremental batches (multi-process children each over-budget) and over-count with
+finished files still in `_loadingPaths`; `SpectraChromDataProvider.Dispose` releases the spill
+reservation in a finally even if `_spectra.Dispose()` throws; TestSpillBufferBudget allows for
+`reservedAtStart`. Dropped: sorted-intensity ConditionalWeakTable memory (lives only as long as the
+intensity list; no peak-memory change measured), base `AsSpan()` copying (chromatogram lists are
+array-backed; the per-yield caller is test-only), `--import-concurrent-processes` static (internal
+child-process argument; the test restores it).
+
+Release A/B vs master 3bcb1a1472 (branch before the review fixes, which do not touch a one-batch
+SkylineCmd import), `D:\bench\nonim-ab\perf-20261207\results.csv`, script
+`C:\Dev\ai\.tmp\sessions\20261207-perfab\Run-NonImAB.ps1`: all 7 reports byte-identical. Steady-state
+reps: thermo-labelfree 121-123 -> 80-82 s (~34%), sciex-stoyan 52-59 -> 44-45 s (~21%), thermo-mikeb
+31.6-31.8 -> 29.2-29.8 s (~7%); thermo-dda, thermo-faims, waters-mse, sciex-zswath within noise. Peak
+memory comparable. Some first reps ran slow for both builds (labelfree 170.9 master / 107.9 branch);
+labelfree is slower for both builds than on 2026-11-29 (master 107-109 then).
