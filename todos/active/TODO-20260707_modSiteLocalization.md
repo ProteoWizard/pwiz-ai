@@ -670,6 +670,15 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     library-only isomers marked in the tree. Real ranks for the HRI peptide; its library
     intensities are derived from rank (identical for equal ranks, so not plausible) until real
     values are pulled from the document via the AI Connector or a report with Library Intensity.
+  - Dev 2026-12-07 after the prototype: results view stays linear (log parked); green must stay
+    rare so the best candidates pop, so the palette knee sits at t = 0.3 (green only for rank 1-2
+    or the top ~25% of intensity). Real data now in the prototype from
+    ProteoData/Phospho/IFI16/IsomerPeaks.csv (ranks, library intensities, one replicate's areas).
+  - Missing-isomer rule (dev question, proposed): columns always come from the analyzer. A column
+    whose isomer has no library spectrum (library views) or is not in the document (results
+    view) draws its produced cells in the combinatorial fill with a note in the header, so the
+    staircase still reads; grey stays reserved for "spectrum/measurement exists, ion absent".
+    Only when no column has data does the whole view fall back.
   - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
     dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
