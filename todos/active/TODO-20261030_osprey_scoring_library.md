@@ -3564,3 +3564,17 @@ cuts every file on E: into 64 KB units.
   Logs: `scale-chs-446-shared-half.log`, `scale-chs-446-best-diannsp-shared-half.log` (ai/.tmp/sessions/20261121-tdp43).
 * Running: Osprey single-peptide on MACS2 (started 05:11); UW8's DIA-NN split-sized arm finished about 02:30 and is
   being published. Deck v159: scale slide and new appendix tables (all measured cells, 5 to 446 runs).
+
+### 2026-12-07 - UW8: CHS split-sized DIA-NN log gaps with sampler lines ignored: one 68.5-minute silence
+
+* The UW8 plot published at 07:10 counted the launcher's own 60 s `[DISK]` lines as log lines, which capped every
+  gap at about 60 s. Re-rendered with DEV6's option, `perfviz.py --gap-ignore "\[DISK\]|\[FILES\]|\[TASK\]"`;
+  `perfviz.html`, `perfviz.png` and `SHA256SUMS.tsv` in `U:\data\MacCoss\Osprey\chs-seer\diann-split-sized-446-uw8\`
+  are replaced (the other 10 files are unchanged).
+* DIA-NN's own lines: max gap **4,112 s (68.5 min)**, median 1 s, p95 60 s, 2,382 gaps of 30 s or more.
+  * The 4,112 s gap is in the final cross-run step: after `[2799:16] Quantifying peptides` (01:32:58 on 12/07)
+    nothing is printed until `[2867:49] Quantification parameters: ...` (02:41:30). It is 95% of that step's 72
+    minutes, and the same interval in which private bytes sit at 60-64 GB.
+  * Next largest: 288 s (file 1's load, which overlapped the extent survey and re-copy on D:), 147 s
+    (`Quantification parameters` to `Quantifying proteins`), then 129-135 s between "Recommended MS1 mass accuracy
+    setting" and "Optimised mass accuracy" on individual first-pass files.
