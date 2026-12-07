@@ -3522,3 +3522,32 @@ cuts every file on E: into 64 KB units.
 * **DIA-NN's own counts** (from `search.perf.log`): Target precursors at 1% global q-value: 75514; Protein groups with global q-value <= 0.01: 66739; Target precursors at 1% global q-value: 75304; Protein groups with global q-value <= 0.01: 66272.
 * **Timing caveats**: raw loads were 6-9 s from file 10 on because of the prefetch sidecar (`D:\test\osprey-runs\chs-seer\runs\prefetch.log`), against 39-45 s unassisted, so about 4 h per pass was saved and this is not DIA-NN's own HDD load time; files 1-9 ran confined to the E-cores at about 400 s/file.
 * Local outputs not published but kept in the run folder: `report-first-pass.parquet` (1,110,253,802 bytes), the matrices, `report-lib.parquet`. Say if MACS2 wants any of them on U:.
+### 2026-12-07 - UW8: CHS 446 split-sized DIA-NN arm done, 47 h 51 min; published for audit
+
+* **Result**: exit 0 at 02:45:06 on 12/07, started 02:53:40 on 12/05; `diann split-sized exit=0 wall_s=172286`
+  (`chs-diann-launcher.log`). DIA-NN reports 81,400 target precursors at 1% global q-value (its own count, not the
+  entrapment audit).
+* **Published**: `U:\data\MacCoss\Osprey\chs-seer\diann-split-sized-446-uw8\`: `report.parquet` (1,873,222,408 bytes,
+  SHA-256 `8C3DC3D826E1A44F...`), `report-first-pass.parquet`, the two `stats.tsv`, `report.log.txt`,
+  `report.manifest.txt`, `command-search.txt`, `raw-files.cfg`, `search.log`, `search.perf.log`, `perfviz.html`,
+  `perfviz.png`, `SHA256SUMS.tsv` (12 files, each copy checked against it). Local run folder:
+  `D:\test\osprey-runs\chs-seer\runs\diann-split-sized-446-uw8`. The predicted library is the SEA-AD `.raw` arm's
+  (`sea-ad\diann-split-sized-82-raw-uw8`), as the instructions said.
+* **Conditions**: DIA-NN 2.7.0, 32 threads, i9-14900K, raws on a 7.3 TB HDD (1-2 extents each), no prefetch; file
+  list passed with `--cfg`, other arguments as in the instructions.
+* **Phases** (perfviz on `search.perf.log`; memory is `diann.exe` private bytes):
+
+  | Phase | Wall | Per file | Private p50 / peak |
+  |---|---|---|---|
+  | Library load | 0:16 min | | 2.3 GB peak |
+  | First pass | 35 h 33 min | 287 s | 8.5 / 12.9 GB |
+  | Cross-run analysis (builds the run library) | 5.6 min | | 20.9 / 25.3 GB |
+  | Second pass | 11 h 00 min | 88.8 s | 23.0 / 39.2 GB |
+  | Final cross-run analysis, quantification, reports | 72 min | | 62.5 / 64.4 GB |
+
+  * Memory is flat through the first pass (floor 5.8 -> 6.1 GB over 446 files) and then grows with the run count:
+    the second pass holds 11-39 GB and the final cross-run step holds 60-64 GB for its whole 72 minutes. The
+    five-file test showed none of this (its cross-run steps peaked under 9 GB).
+  * Run folder: +13.9 GB at the end (446 `.quant` files about 11.7 GB, reports about 3.4 GB incl. matrices).
+  * Second pass per file was 88.8 s, against the 72-90 s estimated from the five-file test.
+* Estimate history: 45 h (12/05), 45-47 h (12/06), actual 47.86 h.
