@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261203_agilentmse_leak_check`
 - **Base**: `master`
 - **Created**: 2026-12-03
-- **Status**: In Progress
+- **Status**: Completed
 - **Module**: `skyline`
 - **Checkout**: `C:\Dev\testissues`
-- **PR**: [#5103](https://github.com/ProteoWizard/pwiz/pull/5103)
+- **PR**: [#5103](https://github.com/ProteoWizard/pwiz/pull/5103) (merged 2026-12-07)
 
 ## Objective
 
@@ -51,3 +51,11 @@ the same remedy #4835 applied to TestTicChromatogram.
 - With the change: 42 sweeps = 168 checks, 0 LEAKED; 4 checks needed 25-28 iterations
   (AsSmallMolecules x3, AsNegativeSmallMolecules x1) and passed.
 - CodeInspection passed; /code-review medium found nothing in the diff.
+
+### 2026-12-07 - Merged
+
+PR #5103 merged as commit 3bcb1a1. The four AgilentMseChromatogramTest* tests now get
+ExpandedLeakCheck() (up to 48 iterations). The check still stops at the first passing
+window, so the added nightly time is near zero (each run is under a second; worst case
+about 24 extra runs per test, only for a test still climbing at 24). Nothing deferred;
+no follow-up issues.
