@@ -3589,3 +3589,20 @@ cuts every file on E: into 64 KB units.
   with run count the way protein-best's does (1.24, 1.24, 1.45, 1.50%); the 163-run excess looks like a property of
   the TDP-43 data (hypothesis: to separate dataset from run count, subset CHS).
 * CHS kept at shared-half FDP 1%: DIA-NN split 81,178 vs Osprey protein-best 76,732 (DIA-NN +5.8%). Deck v160.
+
+### 2026-12-07 - Counting-noise 95% intervals for split-half FDP at q 1%
+
+* `ci_fdp.py` (ai/.tmp/sessions/20261121-tdp43): the reported list at q 1% held fixed, its composition (targets,
+  shared-half and own-half entrapment) resampled 20,000 times (multinomial bootstrap), estimator B as halves_fdp.py.
+  It measures how precisely one search's list pins the FDP, not search-to-search variation (new split or seed). Log
+  `ci-fdp.log`.
+* The shared half holds 130-300 entrapment precursors per arm, so the 95% interval is about +/-0.13 to 0.17 points.
+* Protein-best is the only Osprey design whose interval excludes 1% at every run count: lower bounds 1.10% (5),
+  1.10% (82), 1.27% (163), 1.33% (446 CHS).
+* `--protein-bonus 6` (w 0.03): every interval contains 1%: 0.92% [0.80, 1.05] (82), 0.99% [0.84, 1.15] (163,
+  matched), 1.04% [0.89, 1.19] (446). `--protein-bonus 4` likewise (upper bounds 0.93-1.09%). `--protein-bonus 8`
+  contains 1% too, at 163 runs 1.12% [0.96, 1.28].
+* DIA-NN: contains 1% at 5, 82 and 446 runs; at 163 runs it excludes 1% on both libraries: 1.21% [1.05, 1.38]
+  reduced, 1.17% [1.01, 1.33] matched.
+* For the deck: present split-half FDP with these intervals; seed-to-seed variation (5 entrapment splits at 82 runs,
+  about 2 days of MACS2 for three arms) remains to measure.
