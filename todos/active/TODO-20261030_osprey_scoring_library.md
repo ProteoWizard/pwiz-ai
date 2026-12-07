@@ -3578,3 +3578,14 @@ cuts every file on E: into 64 KB units.
   * Next largest: 288 s (file 1's load, which overlapped the extent survey and re-copy on D:), 147 s
     (`Quantification parameters` to `Quantifying proteins`), then 129-135 s between "Recommended MS1 mass accuracy
     setting" and "Optimised mass accuracy" on individual first-pass files.
+
+### 2026-12-07 - CHS 446 DIA-NN split-sized (UW8): shared half 0.99%, +8.4% over its single-peptide arm
+
+* Report `U:\data\MacCoss\Osprey\chs-seer\diann-split-sized-446-uw8\report.parquet` (1,873,222,408 bytes, SHA-256
+  8C3DC3D8... as in SHA256SUMS.tsv). At q 1%: 81,062 targets, shared-half FDP 0.99%, own 0.67%, both 0.83%
+  (`audit-chs-split-sized-diann-uw8-fdp.log`). Kept at shared-half FDP 1%: 81,178, +8.4% over DIA-NN single-peptide
+  (74,908) (`scale-chs-446-diann-split-shared-half.log`, ai/.tmp/sessions/20261121-tdp43).
+* DIA-NN's shared half by run count: 0.81% (5), 0.96% (82), 1.21% (163 TDP-43), 0.99% (446 CHS). It does not rise
+  with run count the way protein-best's does (1.24, 1.24, 1.45, 1.50%); the 163-run excess looks like a property of
+  the TDP-43 data (hypothesis: to separate dataset from run count, subset CHS).
+* CHS kept at shared-half FDP 1%: DIA-NN split 81,178 vs Osprey protein-best 76,732 (DIA-NN +5.8%). Deck v160.
