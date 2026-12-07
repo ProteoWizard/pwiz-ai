@@ -84,21 +84,34 @@ Follow "Skyline-daily (beta)" in `ai/docs/release-guide.md`, which still describ
       [#5097](https://github.com/ProteoWizard/pwiz/pull/5097) (merged 2026-12-02 as
       `4f4ef10b80`)
 - [x] `UpgradeToInstallerFunctionalTest` and the other `Upgrade*FunctionalTest` pass
-- [ ] The branch has 4 commits since `Skyline-daily-26.1.1.309` (#5010, #5017, #5026, #5014) that
-      ride along; release notes cover the user-visible ones
-- [ ] Release notes: say that this release prepares Skyline-daily to move to the new installer,
-      with the bold "Please update to this release." paragraph and matching subject line
-- [ ] End-to-end handoff test, per "End-to-end test" below, before the bump commit and before
-      the real publish (Brendan, 2026-12-02: hold both for it). It covers the 404 fall-through
-      the bridge ships into, and the silent `/LAUNCH` install left unrepeated when #4773 merged
-- [ ] Version bump commit `Skyline-daily 26.1.1.DDD version bump` on the release day, after
-      the test passes (the build takes DDD from HEAD's commit date)
-- [ ] Before the real publish: the built `bin\x64\Release\Skyline-daily.exe.config` contains
-      `Skyline-daily-net10` and not `Skyline-test`; after it, the same for
-      `Skyline-daily13-64\Application Files\...\Skyline-daily.exe.config.deploy`. A bridge that
-      shipped with the test URL would leave every user on ClickOnce with no fix but another
-      ClickOnce release
-- [ ] Publish, tag `Skyline-daily-26.1.1.DDD`, announce, Docker as the guide says
+**Released 2026-12-06 as Skyline-daily 26.1.1.340** (`6b4e7d3f16`, tag `Skyline-daily-26.1.1.340`):
+- [x] The branch's commits since 309 (#5010, #5017, #5026, #5014, #5097, #5110); release notes
+      cover the user-visible ones
+- [x] Release notes: 309's announcement (thread 76212) had already told users to update for the
+      new installer and promised the offer would come, which 309 could not keep (its URL is the
+      401 `_webdav` one). So 340's says "please update again", "even if you updated to
+      26.1.1.309", in three sentences (Brendan asked for brevity). Announcement
+      [76334](https://skyline.ms/home/software/Skyline/daily/announcements-thread.view?rowId=76334);
+      MailChimp sent to the Skyline Daily Release segment
+- [x] End-to-end handoff tests (three sandbox runs, below), the last against the 340 code with
+      the signature check and the back-to-back case from 309
+- [x] Version bump commit `Skyline-daily 26.1.1.340 version bump` (`6b4e7d3f16`), after #5110
+- [x] Before the real publish: the built `Skyline-daily.exe.config` names `Skyline-daily-net10`,
+      no `Skyline-test`; after it, `Skyline-daily13-64\Application Files\Skyline-daily_26_1_1_340`
+      checked with `Check-ClickOnceDeployment.ps1`: exe Authenticode-valid (UW), both manifests
+      signed and timestamped, digests match, provider
+      `https://skyline.gs.washington.edu/software/Skyline-daily13-64/Skyline-daily.application`,
+      served `.application` names 26.1.1.340. The config has no `.deploy` suffix
+      (`MapFileExtensions` false)
+- [x] ZIP (disk publish, 98,002,206 bytes, one root folder) and MSI (95,440,896 bytes, signed UW)
+      uploaded to `/home/software/Skyline/daily`
+- [x] Download pages `install-disconnected-64` / `install-administrator-64` updated **by hand**
+      (Brendan): `update_wiki_page` now gets `HTTP 400: Illegal element <style>` on these
+      script-bearing pages, although on 2026-11-05 the MCP saved both. skyline.ms was upgraded
+      since (a security fix is suspected) and sign-in is now by API key; Brendan to investigate
+- [x] Tag `Skyline-daily-26.1.1.340` pushed
+- [ ] Docker: **Publish Docker image (Skyline-release-daily)** once the release-branch container
+      build 4297850 (pwiz revision `6b4e7d3f16`) succeeds
 
 ## End-to-end test (planned 2026-12-02)
 
