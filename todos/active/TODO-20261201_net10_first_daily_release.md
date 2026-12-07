@@ -728,3 +728,17 @@ it means finding it in the notification area. Two boxes for that were confusing.
   `ai/.tmp/sessions/20261201-daily-release/connector-one-claude.png`.
 * To do: retake `tool-inf/docs` screenshots s-04, s-06, s-07 (they show two boxes and the old
   dialogs; the text is updated and s-05 is no longer referenced); sandbox retest.
+
+### 2026-12-07 - Connector sandbox test passed; pushed to #5107 (UW25)
+Brendan's sandbox run (Skyline-daily 26.1.2.340 candidate, no .NET on the machine, ZIP
+26.1.2.341): the one "Claude" checkbox registered Skyline for the Chat tab, the Code tab and the
+`claude` CLI, closed Claude Desktop through the prompt, and unchecking it removed all three.
+Pushed the four commits (`c47360759e`, `288298d7aa`, `62c8eb030c`, `286e9035da`); PR head is
+`286e9035da`, CI restarted. Noted by the sandbox's Claude Code, neither blocking:
+* Three `SkylineMcpServer` processes after a restart: one per client (chat, Code tab, CLI) is
+  expected. Not checked: that each exits when its client does.
+* `%APPDATA%\Claude\claude_desktop_config.json` is still written when it exists beside the
+  `Claude-Data` one. Deliberate (every existing copy is kept in step); in the sandbox that
+  file was probably made by the 339 connector earlier in the same session.
+Still untested: the ZIP on ClickOnce 26.1.1.340 (the Tool Store audience that has not migrated),
+and the upgrade over a Tool Store copy with its .NET 8 server deployed.
