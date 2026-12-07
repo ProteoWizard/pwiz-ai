@@ -613,9 +613,10 @@ has no code that runs a downloaded installer until #5107 merges, and UW25 cannot
 **Third sandbox run: the back-to-back case, with the check (Brendan, 2026-12-06)**. A user on
 the last release, 26.1.1.309, who has not yet taken the bridge when the .NET 10 release goes up:
 1. [x] UW6: removed the 26.1.1.336 test deployment from `Skyline-test-64_26_1_1`
-2. [ ] UW6: ClickOnce test build at tag `Skyline-daily-26.1.1.309`, publish settings only
+2. [x] UW6: ClickOnce test build at tag `Skyline-daily-26.1.1.309`, publish settings only
        pointed at `Skyline-test-64_26_1_1` (its `InstallUrl` stays the 401 `_webdav` URL, as real
-       309 users have); publish version 26.1.1.309; install it in a fresh sandbox
+       309 users have); publish version 26.1.1.309; install it in a fresh sandbox. Checked:
+       `26.1.1.309-6a64424e3a`, exe and both manifests signed by UW, digests match
 3. [x] UW25 (2026-12-06): the proposed first .NET 10 release, signed, in `Skyline-test-net10`
        with its manifest (309 cannot see it). 26.1.2.340, built from #5107 at `3da22cc27a`
        (with the signature check) plus the test URL (`d2ced31bf3` on `test/pr5107-candidate` in
@@ -623,9 +624,10 @@ the last release, 26.1.1.309, who has not yet taken the bridge when the .NET 10 
        timestamped), `Test-Installer.ps1` passed on the private runtime. The 339 files were
        replaced; `Skyline-daily-Setup-26.1.2.340.exe` (107,449,984 bytes) and the manifest
        `{ "version": "26.1.2.340" }` are served anonymously
-4. [ ] UW6: ClickOnce test build of #5110 (tonight's release code) with the test patch
-       (`ai/.tmp/sessions/20261201-bridge/e2e-test-local-edits.patch`: `InstallUrl` =
-       `Skyline-test-net10`), publish version 26.1.1.340, to the same folder
+4. [x] UW6: ClickOnce test build of #5110 at `08cc5efb9b` (tonight's release code) with the
+       test edits applied by hand (the saved patch also carried a VS reformatting of the csproj):
+       `InstallUrl` = `Skyline-test-net10` in the three files, ClickOnce publish to
+       `Skyline-test-64_26_1_1`, publish version 26.1.1.340
 5. [x] Sandbox: 309 offers the ClickOnce update to 340; after it, 340 offers 26.1.2 at once;
        accept: signature check passes, handoff, settings carried over
 
