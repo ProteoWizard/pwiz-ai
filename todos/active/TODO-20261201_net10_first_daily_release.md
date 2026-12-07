@@ -626,5 +626,11 @@ the last release, 26.1.1.309, who has not yet taken the bridge when the .NET 10 
 4. [ ] UW6: ClickOnce test build of #5110 (tonight's release code) with the test patch
        (`ai/.tmp/sessions/20261201-bridge/e2e-test-local-edits.patch`: `InstallUrl` =
        `Skyline-test-net10`), publish version 26.1.1.340, to the same folder
-5. [ ] Sandbox: 309 offers the ClickOnce update to 340; after it, 340 offers 26.1.2 at once;
+5. [x] Sandbox: 309 offers the ClickOnce update to 340; after it, 340 offers 26.1.2 at once;
        accept: signature check passes, handoff, settings carried over
+
+   Passed (Brendan, 2026-12-06, with the 26.1.2.340 candidate): 309 took the ClickOnce update
+   to 340, 340 offered 26.1.2.340, and the upgrade completed. The bridge's signature check
+   accepted the installer and did not block it. Noted: 26.1.1.340 -> 26.1.2.340 reads like
+   the same upgrade twice; the real releases will differ in their last number and each has
+   its own email
