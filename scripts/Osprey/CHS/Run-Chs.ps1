@@ -61,6 +61,18 @@ param(
     [int]$ParallelFilesCaching = 0,
     [int]$ParallelFilesScoring = 0,
     [int]$ParallelFilesRescoring = 0,
+    # The spectra-cache options the module forwards (as Run-SeaAd.ps1 has them): -SpectraCache off reads each
+    # .raw directly and writes no .spectra.bin (point -DataDir at a folder of .raw WITHOUT caches, since an
+    # existing cache is read either way); -ReadAhead / -ReadThreads set OSPREY_READ_AHEAD / OSPREY_READ_THREADS
+    # (-1 leaves them unset); -CacheDir is --cache-dir.
+    [ValidateSet('', 'on', 'off')] [string]$SpectraCache = '',
+    [ValidateRange(-1, 64)] [int]$ReadAhead = -1,
+    [ValidateRange(-1, 64)] [int]$ReadThreads = -1,
+    [string]$CacheDir,
+    # Which delivered library set under -LibraryDir to search: '' is the original 'target+decoy+entrapment',
+    # '20260817' is 'target+decoy+entrapment-20260817' (the module's Resolve-LibraryVariant). The original set
+    # is refused by current Osprey (its pairing manifest lists 35 merged decoy rows as targets).
+    [string]$LibraryBuild = '',
     [ValidateSet('none', '1', '2', 'both')] [string]$FdrBenchPass,
     [ValidateSet('SpectraCache', 'PerFileScoring', 'FirstPassFDR', 'PerFileRescoring',
                  'SecondPassFDR', 'ModelDiagnostics', 'TrainingExport', 'FirstPass')]
