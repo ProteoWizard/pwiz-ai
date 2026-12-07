@@ -655,6 +655,13 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     far more than 15 vs 20. Produced-but-no-peak stays neutral grey, not produced is empty.
   - Column header: isomer site label plus the library's predicted RT index (iRT) when the
     library carries one, since RT separation is part of the planning.
+  - Toolbar has up to three color sources (dev 2026-12-07): library rank, library
+    intensity, and measured peak intensity from the results (peak area of the transition for
+    that isomer's precursor, normalized to 1 within the row like library intensity). Options
+    not available for the selected group are disabled, not hidden.
+  - Fallback with no library and no results: the purely combinatorial view, every produced
+    cell drawn in one neutral color, so the staircase and the badge bars still show (mock
+    heatmap_mock_nolib.png). This is the view for a document built from FASTA only.
   - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
     dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
