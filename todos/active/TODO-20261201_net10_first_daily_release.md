@@ -616,8 +616,13 @@ the last release, 26.1.1.309, who has not yet taken the bridge when the .NET 10 
 2. [ ] UW6: ClickOnce test build at tag `Skyline-daily-26.1.1.309`, publish settings only
        pointed at `Skyline-test-64_26_1_1` (its `InstallUrl` stays the 401 `_webdav` URL, as real
        309 users have); publish version 26.1.1.309; install it in a fresh sandbox
-3. [ ] UW25: the proposed first .NET 10 release, signed, in `Skyline-test-net10` with its
-       manifest (309 cannot see it)
+3. [x] UW25 (2026-12-06): the proposed first .NET 10 release, signed, in `Skyline-test-net10`
+       with its manifest (309 cannot see it). 26.1.2.340, built from #5107 at `3da22cc27a`
+       (with the signature check) plus the test URL (`d2ced31bf3` on `test/pr5107-candidate` in
+       `C:\proj\daily`): official, 10 signatures, both Setup.exe Valid (University of Washington,
+       timestamped), `Test-Installer.ps1` passed on the private runtime. The 339 files were
+       replaced; `Skyline-daily-Setup-26.1.2.340.exe` (107,449,984 bytes) and the manifest
+       `{ "version": "26.1.2.340" }` are served anonymously
 4. [ ] UW6: ClickOnce test build of #5110 (tonight's release code) with the test patch
        (`ai/.tmp/sessions/20261201-bridge/e2e-test-local-edits.patch`: `InstallUrl` =
        `Skyline-test-net10`), publish version 26.1.1.340, to the same folder
