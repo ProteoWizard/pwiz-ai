@@ -655,8 +655,11 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
   - Palette: green (best: rank 1 / intensity 1) through yellow to red. Rank mapping is
     non-linear toward the top ranks, t = ln(rank) / ln(maxRank), because rank 1 vs 5 matters
     far more than 15 vs 20. Produced-but-no-peak stays neutral grey, not produced is empty.
-  - Column header: isomer site label plus the library's predicted RT index (iRT) when the
-    library carries one, since RT separation is part of the planning.
+  - Column header: isomer site label plus a retention time, since RT separation is part of the
+    planning: the library's iRT when it carries one, else the measured RT from the results
+    (labelled RT, minutes; the IFI16 isomers elute S4 47.82, S5 47.07, S6 47.08, S7 46.60,
+    S8 45.39, T15 46.57, so S5/S6 are the pair RT cannot separate). No RT: line absent.
+    Prototype values are invented only on the synthesized groups, never on real data.
   - Toolbar has up to three color sources (dev 2026-12-07): library rank, library
     intensity, and measured peak intensity from the results (peak area of the transition for
     that isomer's precursor). Options
