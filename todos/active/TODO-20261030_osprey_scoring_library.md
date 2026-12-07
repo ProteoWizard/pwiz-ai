@@ -3504,3 +3504,21 @@ cuts every file on E: into 64 KB units.
 * Decision: no DIA-NN performance work now; the runs as we make them are not missing a large gain. If DIA-NN wall
   time is quoted against Osprey, note that fixing mass accuracy and splitting into per-file tasks could make
   DIA-NN about 20-35% faster on MACS2 (estimate, not measured at scale).
+
+### 2026-12-06 21:55 - DEV6: CHS single-peptide DIA-NN 446 finished and published (step 6 done)
+
+* **Result**: `diann.exe` exit 0, wall **48 h 10 min 33 s** (173,433 s), 12/04 21:44:25 -> 12/06 21:54:58. 446 of 446 `.quant`. Launcher log `D:\test\osprey-runs\chs-seer\runs\chs-diann-launcher.log`.
+* **Published** to `U:\data\MacCoss\Osprey\chs-seer\diann-single-peptide-446-dev6\`: `report.parquet` (1,814,658,202 bytes, SHA-256 5CF7DB5E0AE9BE8B10183821619A52F13AE2F586BB7B7116BB3280A8E2940A91), `command-predict.txt`, `command-search.txt`, `predict.log`, `search.log`, `report.log.txt`, `search.perf.log`, and `SHA256SUMS.tsv` (file, bytes, SHA-256). All seven copies re-hashed from U: and equal to the local files. `command-predict.txt` and `predict.log` come from the stopped first attempt (`...-dev6-stopped-2145`), whose `library.predicted.speclib` this search used.
+* **Phases** (perfviz, `D:\test\osprey-runs\chs-seer\runs\perfviz\dev6-single-peptide-diann-gaps-summary.txt`):
+
+  | Phase | Wall | Private memory peak |
+  |---|---|---|
+  | First pass, 446 files | 39 h 57 min (322 s/file) | 14.4 GB |
+  | Cross-run after first pass, first-pass report, library | 8 min | 32.7 GB |
+  | Second pass, 446 files | 7 h 00 min (56 s/file) | 42.2 GB |
+  | Final cross-run and reports | 65 min | 68.5 GB (single samples to 70.1 GB) |
+
+* **The final cross-run step needs more than this machine's 64 GB.** Private bytes sat at 64-68.5 GB for the whole 65 minutes (sustained 67.0 GB for 300 s from 21:33:44), with page file peak 8,261 MB of 9,728 MB allocated (`Win32_PageFileUsage`). It finished, but with one log gap of 3,593 s in that phase. A 446-run two-pass DIA-NN search with this library should be planned for a machine with more than 64 GB, or a larger page file; UW8's split-sized arm will reach the same step.
+* **DIA-NN's own counts** (from `search.perf.log`): Target precursors at 1% global q-value: 75514; Protein groups with global q-value <= 0.01: 66739; Target precursors at 1% global q-value: 75304; Protein groups with global q-value <= 0.01: 66272.
+* **Timing caveats**: raw loads were 6-9 s from file 10 on because of the prefetch sidecar (`D:\test\osprey-runs\chs-seer\runs\prefetch.log`), against 39-45 s unassisted, so about 4 h per pass was saved and this is not DIA-NN's own HDD load time; files 1-9 ran confined to the E-cores at about 400 s/file.
+* Local outputs not published but kept in the run folder: `report-first-pass.parquet` (1,110,253,802 bytes), the matrices, `report-lib.parquet`. Say if MACS2 wants any of them on U:.
