@@ -1,18 +1,43 @@
 # First .NET 10 Skyline-daily release (26.1.2) and the ClickOnce bridge release (26.1.1)
 
 ## Branch Information
-- **Branch**: (pending) `Skyline/work/20261201_net10_release_build` off `master` for the build
-  changes; the bridge change is a PR to `Skyline/skyline_26_1_1`
+- **Branch**: the build changes are in Nick's `Skyline/work/20261204_mcp_server_aot` (#5107); the
+  bridge changes went to `Skyline/skyline_26_1_1` (#5097, #5110)
 - **Base**: `master` (.NET 10 release) and `Skyline/skyline_26_1_1` (bridge release)
 - **Created**: 2026-12-01
-- **Status**: In Progress - release machine set up, trial build passes; build changes and the
-  bridge release not started
+- **Status**: In Progress - **bridge released 2026-12-06 as Skyline-daily 26.1.1.340**; the first
+  .NET 10 release (26.1.2) waits for #5107 to merge and the team's go-ahead. Start at "Where
+  this stands" below
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (.NET 10 installers, official
+  build, signing, install URL, signature check), [#5097](https://github.com/ProteoWizard/pwiz/pull/5097)
+  and [#5110](https://github.com/ProteoWizard/pwiz/pull/5110) (bridge, merged)
 - **Related**: `TODO-20261119_release_signing.md` (TeamCity signing, PR #5063),
   `TODO-20260903_Net10Installer.md` (the Inno installer),
   `completed/2026/10/TODO-20261005_ClickOnce_Inno_Handoff.md` (the handoff code in 26.1.1)
+
+## Where this stands (2026-12-06, end of the UW25 session)
+
+- **Bridge: done.** Skyline-daily 26.1.1.340 is out with `InstallUrl` =
+  `https://skyline.ms/software/Skyline-daily-net10/` and the installer signature check. That
+  folder does not exist yet (404), so ClickOnce carries on until a manifest is put there.
+- **.NET 10 release: everything is in #5107, nothing is on master yet.** The "Build changes
+  needed on master" list below is all done in that PR. To release, after it merges: in
+  `C:\proj\daily` check out `master` (the clone is on local branch `test/pr5107-candidate`,
+  whose top commit is a test-only URL change that must never be pushed or released), run
+  `ai/.tmp/sessions/20261201-daily-release/signed-build.ps1` (clean, `bs.bat Release --official`,
+  `build.ps1 -Official -SignKeyAlias key_637015839 -SignCertFile <crt>`, `Test-Installer.ps1`;
+  about 4 minutes, 10 signatures), confirm the staged `Skyline-daily.dll.config` names
+  `Skyline-daily-net10`, then follow "Release steps" below. The manifest goes up last.
+- **Tested end to end** in Windows Sandbox, three runs, the last from 309 through the 340
+  bridge code to a signed 26.1.2.340 candidate built from #5107.
+- **To clean up:** `T:\www\site\skyline.ms\html\software\Skyline-test-net10\` still serves a
+  manifest for 26.1.2.340 (read only by test builds); UW6's `Skyline-test-64_26_1_1`.
+- **Not started:** the 26.1.2 release notes; the wiki download pages (note: `update_wiki_page`
+  now fails with HTTP 400 on the script-bearing pages, see the bridge release entry).
+- **Related PRs:** #5108 (ProteoWizard installer, same private runtime), #5102 (Matt's Osprey
+  release job, the pattern for "Proposal for Matt" below).
 
 ## Objective
 
@@ -233,19 +258,19 @@ minutes, 0 warnings. Outputs in `C:\proj\daily\pwiz_tools\Skyline\bin\installer\
 (53 MB), `Skyline-daily-26.1.2.334.zip` (87 MB), `Skyline-daily.json`, `Skyline-daily.html`.
 The installer test did a silent per-user install, ran `SkylineCmd --version`, and uninstalled.
 
-### Build changes needed on master (one PR)
+### Build changes needed on master (all in #5107, not yet merged)
 
-- [ ] **Official build kind.** `SkylineVersion.targets` stamps only "(developer build)" or
+- [x] **Official build kind.** `SkylineVersion.targets` stamps only "(developer build)" or
       "(automated build)"; the trial `SkylineCmd --version` printed
       `Skyline (64-bit : developer build) 26.1.2.334 (41da3b3dee)`. Add an official switch that
       drops the suffix, through `build.bat` and the installer `build.ps1`.
-- [ ] **Signing in the Skyline installer build**, on the pattern of the pwiz installer in PR
+- [x] **Signing in the Skyline installer build**, on the pattern of the pwiz installer in PR
       #5063: sign Skyline's own executables in the staging folder before the zip and ISCC, have
       Inno sign the uninstaller and each Setup.exe, report unsigned executables left in the
       payload. Carry an identical copy of `scripts/misc/Sign-WithKeyLocker.ps1` so this PR and
       #5063 merge in either order.
-- [ ] **`InstallUrl`** on master to the contract value (same three files as the bridge)
-- [ ] Signed, official build on the new machine; `Test-Installer.ps1`; signatures verified on the
+- [x] **`InstallUrl`** on master to the contract value (same three files as the bridge)
+- [x] Signed, official build on the new machine; `Test-Installer.ps1`; signatures verified on the
       installed executables and the uninstaller
 
 ### Release steps (to become the "Skyline-daily (beta)" section of the release guide)
