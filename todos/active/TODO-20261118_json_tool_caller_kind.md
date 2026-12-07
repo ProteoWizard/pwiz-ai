@@ -7,7 +7,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: [#5053](https://github.com/ProteoWizard/pwiz/issues/5053)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: (not yet - branch pushed 2026-12-07)
 - **Checkout**: `I:\git_i\sky_mcpconnections`
 
 ## Objective
@@ -38,23 +38,64 @@ simplify drop detection since the server can accept a new connection while one j
 
 ## Tasks
 
-- [ ] Change `JsonToolServer` to accept multiple concurrent connections (`maxNumberOfServerInstances = -1`); check interaction with #4546
-- [ ] Per-connection caller kind (`SetClientInfo` or equivalent); MCP server declares itself; default = tool
-- [ ] Waits: bounded + "still finishing" for MCP; complete-or-fail for tools
-- [ ] Error and result text: `LlmInstruction` for MCP, localized user-facing text for tools
+- [x] Change `JsonToolServer` to accept multiple concurrent connections (`maxNumberOfServerInstances = -1`); check interaction with #4546
+- [x] Removed `McpConnectorDisconnectTest`: with multiple instances its client B succeeds even without disconnect-cancellation, so it proved nothing. Nick: keep the disconnect detection itself (it frees a request thread stuck on an answer nobody will read)
+- [x] MCP keeps its connections open between calls - done as a POOL in `SkylineConnection` rather than one
+  connection per session, since MCP calls can arrive concurrently. Only a connection whose last call was answered
+  goes back to the pool; one that timed out is closed, because the disconnect is what tells Skyline to abandon the call
+- [x] Per-connection settings: `SetConnectionOptions(ConnectionOptions)` instead of a caller-kind flag - each option
+  names a behavior (`MaxWaitSeconds` so far), unset = Skyline's default (the external-tool behavior). The MCP sets
+  `MaxWaitSeconds = 10` when it opens a connection and tolerates ERROR_METHOD_NOT_FOUND from an older Skyline
+- [ ] Waits: bounded + "still finishing" for MCP; complete-or-fail for tools - DONE for `ShowFullScan` only
+  (default 120 s, MCP 10 s, stops early if the caller hangs up); other waiting verbs still to convert
+- [ ] Error and result text: `LlmInstruction` for MCP, localized user-facing text for tools - plumbing DONE:
+  `JsonToolException` (code + `Instruction` + optional `UserMessage`), `ActionResult.Instruction`, JSON-RPC error
+  `data` carries the instruction and the Skyline exception chain (client rebuilds it as `SkylineException`), MCP
+  prefers the instruction. Verb throws converted to `JsonToolException`, but almost none has a localized
+  `UserMessage` yet (only ShowFullScan's "still loading"), so tools still see the LLM text
 - [ ] Audit verbs an external tool is likely to call (selection, replicate, show graphs, settings, document ops)
-- [ ] Tests for both caller kinds on a representative verb (`ShowFullScan` is a good first one)
+- [ ] Tests for both caller kinds on a representative verb (`ShowFullScan` is a good first one) - existing tests
+  updated to `JsonToolException` and the Message/Instruction split; no test yet of the short-wait path, the pooled
+  connection, or the error data over the pipe
 - [ ] External Tools documentation for the contract
+- [ ] `/code-review medium` on the branch before opening the PR
 
 ## Regression Test
 
-- **Test name**: (filled in once written)
-- **Test project**: TestFunctional (likely)
-- **Fails on master**: n/a - enhancement
-- **Passes on fix**: (pending)
+- **Test name**: TestSkylineMcp (new step `TestConcurrentConnections`)
+- **Test project**: TestFunctional
+- **Fails on master**: yes - with the instance count set back to 1, the second `Connect` throws TimeoutException
+- **Passes on fix**: yes (TestSkylineMcp + TestMcpConnectorDisconnect, 2026-11-18)
 
 ## Progress Log
 
 ### 2026-11-18 - Session Start
 
 Starting work on this issue. Branch created from origin/master in `sky_mcpconnections`.
+
+Design: Nick chose option 2 - the MCP keeps one connection open for its session and declares its
+caller kind once, which needs the server to accept more than one connection.
+
+Done (uncommitted): `JsonToolServer.ServerLoop` now accepts any number of connections, each served
+on its own background thread (`ServeConnection`). `_currentLog` became a static `ThreadLocal`
+like `_requestCancellation`, since two requests can now run at once. Removed "single-instance"
+wording from comments in `SkylineTools.CallTimeout`, `SkylineJsonToolClient` and
+`SkylineMcpTest`.
+
+### 2026-12-07 - Committed, merged master, pushed
+
+Commits on the branch (pushed to origin, first push; NO PR yet - Nick: don't open one yet):
+- `bd93be0262` Changed JsonToolServer to accept more than one connection at a time
+- `45c7fd588f` Added per-connection options and LLM instructions to JsonToolServer errors
+- `0f9d9523b9` Merge of origin/master
+
+Merge notes: master now tracks `Pwiz.sln.DotSettings` (the untracked local copy was identical and was
+deleted). Conflicts in `JsonUiService.FindFormById` (master made it return null, with "Form not found"
+thrown from `ResolveForm`/`WaitForNativeDialog`; took master's and converted its new throws to
+`JsonToolException`) and `UiElement.ToTreePath` (kept `JsonToolException`, master's "A path must be..." wording).
+
+After the merge: Debug build with vendor licenses clean (0 warnings); TestSkylineMcp, TestJsonToolServer,
+TestJsonToolServerSettings, TestShowFullScanJsonTool, TestRunCommandMcpConnector all pass.
+
+Next: localized `UserMessage`s and bounded waits for the remaining verbs (starting with the audit list),
+tests for the MCP short-wait path and error data, External Tools docs, then `/code-review` and the PR.
