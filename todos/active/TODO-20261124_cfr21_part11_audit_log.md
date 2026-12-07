@@ -225,10 +225,23 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
   `TargetedMSListener.containerDeleted`, BadRequestException before anything is deleted.)
 - Unlinking keeps the document GUID (decided 2026-11-25), so relinking continues the same record
   and the server records the saves made while unlinked. The gap is only visible in the audit log.
-  Server follow-up: flag recorded states whose new entries include an unlink/relink of the
-  Panorama folder (`AuditLogPanoramaUri` change) on the history page, so the gap is visible there.
-  Needs the entry's change description sent with the chain (today only hashes), or Skyline
-  sending an explicit "recording resumed" marker with the first save after relinking.
+  **Done (2026-11-25, Skyline `086312918c`, targetedms `4046aeb5`)**: binding/unbinding log
+  dedicated `started_recording_on_panorama` / `stopped_recording_on_panorama` entries (MessageType,
+  so language-independent in the .skyl); each request tags those entries `"recording":
+  "started"|"stopped"`; the server stores it in `AuditLogAnchorEntry.RecordingChange` (schema
+  26.012) and the Recorded States page notes a state whose new entries include a stop. The tag is
+  client-reported, but the entry it marks is hashed, so the .skyl still shows the truth.
+  Compatibility: Skyline before `Skyline/work/20261130_audit_log_forward_compat` (merged into
+  this branch 2026-11-30, `44df8bbacf`) reads the type with `Enum.Parse` and cannot open a
+  document whose .skyl holds these entries, even after Share in an older format - the same as
+  every MessageType added before. Versions with that fix keep an unknown type as written and
+  show its stored English text. Releases before that fix: we live with it (Nick, 2026-12-07).
+  **Done (2026-12-07, Skyline `a8dcf4d4d3`)**: a copy in a format older than 26.12
+  (`DocumentFormat.AUDIT_LOG_PANORAMA`) drops `audit_log_panorama_uri` in
+  `SrmSettings.RemoveUnsupportedFeatures`; its audit log was already rehashed with SHA-1.
+  Nothing else in the entries needs rewriting for older formats: hashes are checked against the
+  stored `en_expanded` text, not text rebuilt from resources, and a missing resx key (e.g.
+  PropertyNames `DataSettings_AuditLogPanoramaUri`) only shows its raw `{n:...}` token.
   Both branches stay local (Nick, 2026-11-24).
 - 2026-11-24 targetedms `db7da73a`: `anchorAuditLog` takes the whole chain from the start of
   the log (no `parentEntryHash`); records only the suffix the server lacks. 23/23 tests.
