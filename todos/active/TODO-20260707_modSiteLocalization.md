@@ -671,8 +671,13 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     intensities are derived from rank (identical for equal ranks, so not plausible) until real
     values are pulled from the document via the AI Connector or a report with Library Intensity.
   - Dev 2026-12-07 after the prototype: results view stays linear (log parked); green must stay
-    rare so the best candidates pop, so the palette knee sits at t = 0.3 (green only for rank 1-2
-    or the top ~25% of intensity). Real data now in the prototype from
+    rare so the best candidates pop, but a knee at t = 0.3 made the matrix "too red". Final:
+    yellow at the midpoint, linear each side, saturated green only in the top 12% of the scale
+    (rank 1 / intensity above ~0.88) fading to a light green.
+  - Row filter on the row's best value (dev request): "Best rank <= N" in the rank view,
+    "Best intensity >= X" (fraction of the scale) in the intensity views, to drop ions with no
+    significant library signal in any isomer. Default rank 10 / 0.1. Replaces the plain
+    "All ions" switch; "Ions without data" keeps rows with no value in the current source. Real data now in the prototype from
     ProteoData/Phospho/IFI16/IsomerPeaks.csv (ranks, library intensities, one replicate's areas).
   - Missing-isomer rule (dev question, proposed): columns always come from the analyzer. A column
     whose isomer has no library spectrum (library views) or is not in the document (results
