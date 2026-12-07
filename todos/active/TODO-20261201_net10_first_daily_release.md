@@ -707,3 +707,24 @@ README.txt calls `%APPDATA%\Claude` the place of older files). The connector wro
 * Open: #5107 (`e240066a23`) enables the Claude Code checkbox whenever `~/.claude.json` exists,
   reversing #5014's PATH condition. The sandbox shows the Code tab does need that registration
   (it does not read Claude Desktop's), so the checkbox stays; its label is to be decided.
+
+### 2026-12-07 - AI Connector: one Claude checkbox (UW25)
+Brendan, after more sandbox use: collapse "Claude Desktop" and "Claude Code" into one "Claude"
+choice. The Code tab reads Claude Code's `~/.claude.json` and the chat reads Claude Desktop's
+config, the Code tab does not see a change until the desktop app is restarted, and restarting
+it means finding it in the notification area. Two boxes for that were confusing.
+* Local commits `62c8eb030c` (source) and the ZIP rebuild after it, on
+  `Skyline/work/20261204_mcp_server_aot` in `C:\proj\pwiz`, **not pushed** (4 ahead of the PR).
+* `ChatAppRegistry.IsClaudeInstalled / IsRegisteredInClaude / AddToClaude / RemoveFromClaude`:
+  the box is enabled if either app is present, checked only when every present one is
+  registered, and writes every present configuration. Claude Code counts as present with
+  `~/.claude.json` or `claude` on PATH; `~/.claude.json` is not created for someone who has
+  neither.
+* One "Close Claude?" OK/Cancel prompt replaces "please close it" followed by "stop it?".
+  Only Claude Desktop's processes are stopped. A `claude` session in a terminal is left
+  running (it may hold unsaved work); the status line says to restart it.
+* ZIP is still 26.1.2.341 (same commit day), 6.46 MB, in `Skyline-test-net10`.
+  `TestSkylineMcp` passes; form rendered at
+  `ai/.tmp/sessions/20261201-daily-release/connector-one-claude.png`.
+* To do: retake `tool-inf/docs` screenshots s-04, s-06, s-07 (they show two boxes and the old
+  dialogs; the text is updated and s-05 is no longer referenced); sandbox retest.
