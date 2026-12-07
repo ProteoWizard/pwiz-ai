@@ -687,3 +687,23 @@ null where it is used, and the fallback has to be at the `[NotNull]` call
 (`File.ReadAllBytes(SignedFile ?? string.Empty)`); a local `Build-Skyline.ps1 -RunInspection`
 (~9 min on UW6) confirmed it before the push. Next: the 26.1.1.340 bump commit, release build
 and publish.
+
+### 2026-12-07 - AI Connector: Claude Desktop config moved to Claude-Data (UW25)
+Brendan's first sandbox test of the #5107 ZIP (26.1.2.339): the Claude Desktop checkbox
+registered, but the Chat tab never listed `skyline`. Cause, found by the Claude Code instance
+in the sandbox and confirmed on UW25: current Claude Desktop builds keep
+`claude_desktop_config.json` in `%LOCALAPPDATA%\Claude-Data\<package family name>\` (its
+README.txt calls `%APPDATA%\Claude` the place of older files). The connector wrote the package
+`LocalCache\Roaming\Claude` or `%APPDATA%\Claude` copy, which nothing reads. Not a lost merge:
+#5064 carried the November fixes to master, and this breaks the Tool Store 26.1.1.316 too.
+* Fix, local commits `c47360759e` and `288298d7aa` on `Skyline/work/20261204_mcp_server_aot` in
+  `C:\proj\pwiz`, **not pushed**: `GetClaudeDesktopDataFolders` lists the `Claude-Data\*`
+  folders first; with no config file anywhere the entry goes in every existing data folder.
+  ZIP rebuilt (Release) as 26.1.2.341, pin updated, `TestSkylineMcp` passes.
+* On UW25 the old ZIP chose `Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\` (file
+  absent, "not registered"); the new one finds the existing `Claude-Data\claude_pzs8sxrjxfjjc\`
+  file, where `skyline` is registered (`ai/.tmp/sessions/20261201-daily-release/Show-ClaudeDesktopPaths.ps1`).
+* `Skyline-test-net10/SkylineAiConnector.zip` is now 341 (6,461,004 bytes); 339 is beside it.
+* Open: #5107 (`e240066a23`) enables the Claude Code checkbox whenever `~/.claude.json` exists,
+  reversing #5014's PATH condition. The sandbox shows the Code tab does need that registration
+  (it does not read Claude Desktop's), so the checkbox stays; its label is to be decided.
