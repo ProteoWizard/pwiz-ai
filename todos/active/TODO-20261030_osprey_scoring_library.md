@@ -3478,3 +3478,14 @@ cuts every file on E: into 64 KB units.
   calibrations, scores parquets and models (`Start-W02FromOff.ps1`, n1206-bonusoff exe, OSPREY_VERSION_OVERRIDE
   26.1.1.331). Every file takes the new route ("adding the protein bonus"), none is scored again; the boost-off
   run's linked files are left unchanged. Result due early afternoon: the library must equal the full w 0.02 run's.
+
+### 2026-12-06 - #5109 scale check: w 0.02 from the boost-off run matches the full run
+
+* The check run (`...-bonus-w02-fromoff-n1206`, n1206-bonusoff exe, 36 threads beside protein-best) finished 16:02.
+  Its library equals the full w 0.02 run's (`...-bonus-w02-n1128d-auto`) in every spectral, retention-time, protein
+  and source-file table: 72,947 precursors, 32,498,620 retention times, 446 source files
+  (`compare_blibs.py`, log `ai/.tmp/sessions/20261121-tdp43/cmp-w02-fromoff.log`). Both carry the same validity key.
+* LibMetadata differs in two rows, neither from the reuse path: the n1206 exe writes an `osprey.protein_bonus` row
+  (weight=0.02;set_q=0.05) that the pre-merge n1128d build did not, and `osprey.command` holds the run directory.
+* Stage times (shared machine, so not a speed measurement): per-file scoring with the bonus reused 4,155 s,
+  first-pass FDR 2,527 s, per-file rescoring 11,014 s (boost-off run alone 4,992 s), second-pass FDR 477 s, blib 989 s.
