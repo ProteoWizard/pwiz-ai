@@ -589,8 +589,8 @@ has no code that runs a downloaded installer until #5107 merges, and UW25 cannot
 4.7.2 line (its `pwiz-work2` checkout is 17 commits behind and has never been built).
 
 **For the bridge (UW6), a PR to `Skyline/skyline_26_1_1`:**
-- [x] Ported in [#5110](https://github.com/ProteoWizard/pwiz/pull/5110) (2026-12-06, branch
-      `Skyline/work/20261206_bridge_installer_signature_check`, `08cc5efb9b`). The three files as
+- [x] Ported in [#5110](https://github.com/ProteoWizard/pwiz/pull/5110) (merged 2026-12-06 as
+      `380b738fbe`; branch `Skyline/work/20261206_bridge_installer_signature_check`, deleted). The three files as
       in `3da22cc27a` except the test's signed file: **on .NET Framework `mscorlib.dll` is
       catalog-signed only** (no embedded signature), so `typeof(object).Assembly` reads as
       unsigned and three assertions fail; changed to Json.NET (`typeof(JObject)`), embedded-signed
@@ -636,3 +636,14 @@ the last release, 26.1.1.309, who has not yet taken the bridge when the .NET 10 
    accepted the installer and did not block it. Noted: 26.1.1.340 -> 26.1.2.340 reads like
    the same upgrade twice; the real releases will differ in their last number and each has
    its own email
+### 2026-12-06 - Bridge signature check merged (UW6)
+PR #5110 merged to `Skyline/skyline_26_1_1` as `380b738fbe`, with `--admin` (Brendan): the
+required "Skyline Release Perf and Tutorial tests" check was never queued for the PR by
+TeamCity's smart trigger, so GitHub would have blocked it indefinitely; Core Windows, Skyline
+Release Branch x86_64 (1,685 tests), Docker and code inspection passed on the head. The
+release-branch inspection needed two fixes to the test: Skyline's ReSharper value analysis is
+**Pessimistic** (`Skyline.csproj.DotSettings`), so an unannotated property counts as possibly
+null where it is used, and the fallback has to be at the `[NotNull]` call
+(`File.ReadAllBytes(SignedFile ?? string.Empty)`); a local `Build-Skyline.ps1 -RunInspection`
+(~9 min on UW6) confirmed it before the push. Next: the 26.1.1.340 bump commit, release build
+and publish.
