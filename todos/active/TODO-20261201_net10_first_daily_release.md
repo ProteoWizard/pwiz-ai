@@ -110,8 +110,10 @@ Follow "Skyline-daily (beta)" in `ai/docs/release-guide.md`, which still describ
       script-bearing pages, although on 2026-11-05 the MCP saved both. skyline.ms was upgraded
       since (a security fix is suspected) and sign-in is now by API key; Brendan to investigate
 - [x] Tag `Skyline-daily-26.1.1.340` pushed
-- [ ] Docker: **Publish Docker image (Skyline-release-daily)** once the release-branch container
-      build 4297850 (pwiz revision `6b4e7d3f16`) succeeds
+- [x] Docker: release-branch container build 4297850 (`6b4e7d3f16`, 45 tests) succeeded at 22:44;
+      **Publish Docker image (Skyline-release-daily)** build 4298092 pushed
+      `proteowizard/pwiz-skyline-i-agree-to-the-vendor-licenses:skyline_daily_26.1.1.340-6b4e7d3`
+      (`sha256:1df88c55b584...`) at 22:50, first try on `pwiz-linux-i-04c8d2c98bfab58ff`
 
 ## End-to-end test (planned 2026-12-02)
 
