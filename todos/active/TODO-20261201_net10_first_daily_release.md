@@ -742,3 +742,12 @@ Pushed the four commits (`c47360759e`, `288298d7aa`, `62c8eb030c`, `286e9035da`)
   file was probably made by the 339 connector earlier in the same session.
 Still untested: the ZIP on ClickOnce 26.1.1.340 (the Tool Store audience that has not migrated),
 and the upgrade over a Tool Store copy with its .NET 8 server deployed.
+
+### 2026-12-07 - Connector on Skyline 26.1 (UW25)
+Brendan ran the ZIP from Skyline 26.1.0.266 in the sandbox: the "does not support AI
+connections" message showed, but "Configure Skyline to connect at startup" was enabled and
+checking it showed "Exception has been thrown by the target of an invocation". Fixed in
+`83ac87fb11` (ZIP `44fefe6bc5`, still 26.1.2.341): the checkbox is disabled, and the document
+line stays hidden, until Skyline has started an AI connection. Retested by Brendan on 26.1 in
+the sandbox (no .NET 10): works, checkbox disabled. Pushed; PR head `44fefe6bc5`.
+Still untested: the ZIP on ClickOnce 26.1.1.340, and the upgrade over a Tool Store copy.
