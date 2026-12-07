@@ -648,8 +648,10 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
   - Left side: an isomer-group tree (protein > isomer group "SEQ [+80] (n)" > isomer
     peptides as modified sequences) listing the groups in the document; selecting an isomer
     drives the matrix, its column keeps the pale tint.
-  - Toolbar: Rank / Intensity switch. Intensity is normalized to 1 within each ion row so
-    isomers compare directly.
+  - Toolbar: Rank / Intensity switch. Intensities are absolute (dev 2026-12-07, after seeing
+    the prototype): row normalization is meaningless for a row with one filled cell. Library
+    intensity = fraction of the strongest peak in that isomer's spectrum; peak area colored
+    against the largest area in the view.
   - Palette: green (best: rank 1 / intensity 1) through yellow to red. Rank mapping is
     non-linear toward the top ranks, t = ln(rank) / ln(maxRank), because rank 1 vs 5 matters
     far more than 15 vs 20. Produced-but-no-peak stays neutral grey, not produced is empty.
@@ -657,11 +659,17 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     library carries one, since RT separation is part of the planning.
   - Toolbar has up to three color sources (dev 2026-12-07): library rank, library
     intensity, and measured peak intensity from the results (peak area of the transition for
-    that isomer's precursor, normalized to 1 within the row like library intensity). Options
+    that isomer's precursor). Options
     not available for the selected group are disabled, not hidden.
   - Fallback with no library and no results: the purely combinatorial view, every produced
     cell drawn in one neutral color, so the staircase and the badge bars still show (mock
     heatmap_mock_nolib.png). This is the view for a document built from FASTA only.
+  - Interactive prototype (2026-12-07): ai/.tmp/sessions/20261102-modsite/isomer_ion_map.html,
+    published at https://claude.ai/artifact/GaSan17p5niHV1nkvjipcN. Adds "All ions" (default
+    off: only data-bearing rows), "Narrowing ions only", sort by specificity, hover details,
+    library-only isomers marked in the tree. Real ranks for the HRI peptide; its library
+    intensities are derived from rank (identical for equal ranks, so not plausible) until real
+    values are pulled from the document via the AI Connector or a report with Library Intensity.
   - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
     dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
