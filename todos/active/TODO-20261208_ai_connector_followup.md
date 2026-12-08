@@ -89,3 +89,8 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
 * 2026-12-08: test builds are now numbered one apart regardless of the day (Brendan), with
   `Build-Skyline.ps1 -Target AiConnector -Configuration Release -ConnectorVersion <version>`.
   ZIP 26.1.2.343 (`1e9c1bc6ca`) is the code of `783cc4824e`; server exe 14,499,840 bytes.
+* 2026-12-08, Brendan in the sandbox with ZIP 26.1.2.343: on 26.1.1.340 all 67 tools are listed
+  and skyline_show_full_scan returns the full "not available in ... needs a newer Skyline"
+  message; after upgrading to 26.1.2.340 the tool works. The tri-state Claude box and the
+  "already exists" fix also pass, and every upgrade went smoothly. Not yet reported: Claude
+  Code installed after Skyline was started.
