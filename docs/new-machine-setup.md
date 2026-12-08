@@ -1310,7 +1310,11 @@ ReSharper should now appear as a top-level menu item.
 
 Tell the user:
 1. Test menu > Configure Run Settings > Select Solution Wide runsettings File
-2. Navigate to: `<your pwiz checkout>\pwiz_tools\Skyline\TestSettings_x64.runsettings`
+2. Navigate to: `<your pwiz checkout>\pwiz_tools\Skyline\TestSettings_WinForms.runsettings`
+
+The setting picks the user interface the tests run against. `TestSettings_Avalonia.runsettings`
+and `TestSettings_AvaloniaHeadless.runsettings` run the TestPortable tests against Avalonia
+Skyline instead. TestFunctional ignores the choice and always runs against WinForms.
 
 ### 5.4 Disable "Just My Code"
 
