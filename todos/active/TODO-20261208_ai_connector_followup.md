@@ -119,3 +119,24 @@ line; `GetPathFolders` (process, user and machine PATH, de-duplicated) serves bo
 the call-time message, which needs an older Skyline to call. ZIP 26.1.2.342 (6,373,226 bytes),
 also in `Skyline-test-net10`. Not tested: the failed-registration path and Codex on the
 registry PATH. Nick is the reviewer.
+
+### 2026-12-08 - Nick's review of #5118
+Nick left three suggestions on the MCP server part (PR comment, no inline threads); he agrees
+with listing every tool.
+* **#2, done** (`c81f9d9697`): the tool-unavailable message no longer says to switch instance
+  and try again (the call's arguments came from the connected document). Wording approved by
+  Brendan: the facts, then a suggestion, not an order, because a model often has another way
+  and may be running autonomously. `SkylineTools.ToolUnavailableMessage` lists a newer Skyline
+  running (process, document), else one installed but not running, else says none. Seen live
+  from ClickOnce 26.1.1.340 on UW25 for the installed and none forms; the running form was not
+  seen. "Newer" is by version number only.
+* **Found on the way, done** (`84cc736723`, Brendan): `skyline_list_installed` missed installer
+  installs "for me" and gave "ClickOnce (auto-update)" as a ClickOnce version. It now reads the
+  Uninstall registry entries (new scope `user_installer`) and the newest exe under
+  `%LOCALAPPDATA%\Apps.0` for ClickOnce. Verified with a scratch per-user install of 26.1.2.342.
+* **#1 and #3, deferred to a separate PR** (Brendan): bring back the reader of each instance's
+  `IJsonToolService` methods and the tool-to-method attributes, used at call time only. #1: name
+  in the message the running instances that have the tool. #3: have `skyline_get_instances`
+  list, per instance, the tools it cannot run (or "unknown" when its SkylineTool.dll cannot be
+  read). Not started.
+ZIP 26.1.2.342 (6,378,718 bytes) pushed and in `Skyline-test-net10`. Replied to Nick on the PR.
