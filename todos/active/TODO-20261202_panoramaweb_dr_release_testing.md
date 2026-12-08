@@ -122,8 +122,9 @@ as the logged-in test user.
   during these runs. Run test 7 first after an upgrade to capture it
 - GA beacons can be cancelled (`net::ERR_ABORTED`) when the test reloads the page; the developer extended
   the GA exception to allow that (GA `/g/collect` only)
-- [x] First production rows (2026-12-08, 26.7-SNAPSHOT, uncommitted in `perf/page-load-history.csv`):
-  System_Suitability 40.2 s / 4.2 s, Stellar 3.2 s / 2.0 s, Panorama Public 2.2 s / 0.7 s. The 40 s empty-cache
+- [x] First production rows (2026-12-08, 26.7-SNAPSHOT, `perf/page-load-history.csv`):
+  System_Suitability 40.2 s / 4.2 s, Stellar 3.2 s / 2.0 s, Panorama Public 2.2 s / 0.7 s. Committed `7cfb379`
+  with the 2026-12-08 DR rows. The 40 s empty-cache
   System_Suitability load is likely the cold first request, not a typical load; as the comparison baseline it
   makes DR look faster on that page
 
