@@ -190,6 +190,49 @@ at its defaults (warm 2 held, `OSPREY_RESCORE_READ_AHEAD=1`), inputs purged from
 * Direction to test: one file read at a time, the re-score's reader one file ahead, and, if a prefetch is still
   worth having, Skyline's windowed prefetcher moved to shared code in place of the whole-file warm read.
 
+### One reader thread (morning of 12/08): the simplest design matches the cache path
+
+12 files, proto5/proto6 builds (so the re-score's reader is one file ahead in every row), stage-only purge.
+
+| Arm | Memory | Total | PerFileScoring | PerFileRescoring |
+|---|---|---|---|---|
+| `.spectra.bin` inputs | 128 GB | 49.0 min | 2,500 s | 294 s |
+| `.raw`, off, 2 reader threads, warm 0 | 128 GB | 53.2 min | 2,540 s | 508 s |
+| `.raw`, off, 2 reader threads, warm 2 held | 128 GB | 49.0 min | 2,499 s | 295 s |
+| `.raw`, off, **1 reader thread, warm 0** | 128 GB | 48.4 min | 2,406 s | 354 s |
+| `.raw`, off, 1 reader thread, warm 2 held | 128 GB | 47.8 min | 2,427 s | 293 s |
+| `.spectra.bin` inputs | 64 GB hold | 50.8 min | 2,583 s | 296 s |
+| `.raw`, off, 2 reader threads, warm 0 | 64 GB hold | 56.5 min | 2,680 s | 527 s |
+| `.raw`, off, 2 threads, warm 2, SequentialScan, not held | 64 GB hold | 55.6 min | 2,746 s | 414 s |
+| `.raw`, off, 2 threads, warm 2, SequentialScan, held | 64 GB hold | 51.8 min | 2,561 s | 373 s |
+| `.raw`, off, 2 threads, warm 2, **FileOptions.None, not held** | 64 GB hold | 51.5 min | 2,606 s | 306 s |
+| `.raw`, off, **1 reader thread, warm 0** | 64 GB hold | 51.2 min | 2,528 s | 372 s |
+
+* **`OSPREY_READ_THREADS=1` alone closes the gap to the cache path**, at full memory (48.4 vs 49.0 min) and under
+  the 64 GB hold (51.2 vs 50.8 min). The first cold file reads in 27-28 s; re-score reads are 26-35 s each.
+  The shipped default of 2 reads two files at once on one disk: about 90 s each.
+* What the warm read adds on top is the re-score only: about 60 s at 12 files (354 -> 293 s), from the disk read
+  (22 s) and the decode (12 s) overlapping. Scoring is the same with and without it, within the 2-4% spread.
+* Skyline #5100's finding holds here: opened with `FileOptions.None`, the warmed pages survived the 64 GB hold
+  with no mapped view (first read 36 s, no read over 57 s), where `SequentialScan` lost three files. So the fifth
+  prototype's mapped-view hold is unnecessary; FileOptions.None replaces it.
+* The 2 reader threads date from #5067's MACS2 arms (72 threads, 4 scoring lanes, RAID-5), where one decode thread
+  fell behind four lanes. So the default should follow the lane count rather than be a fixed 1; `--parallel-files 2`
+  arms with 2 threads + warm and with 1 thread are running.
+
+## Direction (2026-12-08, to confirm with Brendan)
+
+1. Read one file at a time per lane by default (the reader-thread default follows the lanes).
+2. Keep the re-score's reader one file ahead (`OSPREY_RESCORE_READ_AHEAD`, fourth prototype): -46% of the
+   re-score at 85 files.
+3. The whole-file warm read is optional on top: it buys the re-score about 17% at 12 files and needs
+   FileOptions.None, the SMB lease check from #5100 before any network read, and vendor-layout knowledge that
+   Skyline's `RawFilePrefetcher` already has. If kept, share that class rather than grow a second one.
+4. Drop: the mapped-view hold (fifth prototype) and the warm read on the first-run path (third prototype).
+5. Then the default question: a first run with `--spectra-cache off` is 20% faster than today's first run (48.4 vs
+   60.6 min) and writes no cache; a later run from caches is the same speed as from `.raw`. Open: memory at
+   SEA-AD file sizes, `--parallel-files`, and a real 64 GB machine.
+
 ## Prototype
 
 `SpectraPrefetcher` (the reader `--spectra-cache off` uses): before a file is decoded, it and the file after it
