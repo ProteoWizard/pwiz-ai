@@ -64,11 +64,11 @@ so `spectrumRef` is the only missing field.
 ## Tasks
 
 - [x] Explain why `Reader_Thermo_IT_HCD_SPS` is green today - done, see Regression Test
-- [ ] A small fixture - the cut files hold no peak data, so they were removed before commit; see "Raw cutter"
+- [x] A small fixture - `FT-SPS-MS3.raw` (440K) and `FT-MSX-DIA.raw` (62K), cut and validated
 - [x] Establish from cpp which precursors carry the spectrumRef, and whether other fields ride along
 - [x] Set `SpectrumId` on every precursor in `PopulateMultiPrecursor`, resolved at its own `e.Level`
 - [x] Emit the `master scan number` userParam, missing on this path for the same reason
-- [ ] A committed regression test still needs a genuine short SPS-MS3 / MSX acquisition
+- [x] A committed regression test - both fixtures run the harness, red on master and green with the fix
 - [x] Re-run the cpp-vs-C# comparison after the fix; ms3 with-ref went 4 -> 591
 - [ ] Check whether the other re-baselined vendor references hide similar one-scan blind spots
 
@@ -134,24 +134,44 @@ emits 0 of 10 MS2 refs over 40 precursors, cpp 10 of 10.
 Build and test both need `-p:IAgreeToVendorLicenses=true`; without it the Thermo project compiles
 in NO_VENDOR_SUPPORT mode and `Thermo.Tests` does not even build.
 
-## Raw cutter - METADATA ONLY, NOT USABLE AS A FIXTURE (corrected 2026-12-08)
+## Raw cutter - WORKING (2026-12-08, after two wrong turns)
 
-**An earlier version of this file said the cutter was working. That was wrong, and the fixtures
-built from it were removed before commit.** A cut file carries correct metadata but **no peak
-data at all**: every spectrum reads `defaultArrayLength="0"`.
+A prefix cut is now bit-exact for every centroid scan. Measured value by value against cpp
+3.0.26085 on both files: MSX scans 2-11 and SPS-MS3 scans 3-12 have identical m/z AND intensity
+arrays (max difference 0), identical precursor spectrumRefs and master scan numbers, and vendor
+peak picking works. The only loss is the profile survey MS1 scans, which are stored centroided
+because `GenerateFrequencyTable()` returns empty and an FT profile packet cannot be rebuilt
+without it.
 
-The mistake worth not repeating: the cut was validated by comparing precursor spectrumRefs and
-master scan numbers against cpp, which matched exactly - but those are metadata. The binary
-arrays were never checked. That is the same failure as a reference mzML regenerated from the
-implementation it is meant to check: the comparison passed because it only looked at what the
-test asserted.
+**The bug was one missing call.** The device writer appends packets from wherever the file
+currently ends, and `SaveRawFile` writes its header AT THE START afterwards. With no header in
+place, packets began at offset 0 and the save overwrote them: walking the packet chain showed
+exactly 4 of 12 packets surviving (13, 17, 37 and 387 centroids = scans 9-12), the earlier 8
+buried under a 3,964-byte header. Calling `fileWriter.SaveRawFile(partialSave: true)` BEFORE the
+device opens its stream lays the header down first and fixes it.
 
-Harness references generated from such a file encode the emptiness, so the suite compares empty
-to empty and passes while proving nothing.
+That single change fixed both symptoms that had been chased separately: empty spectra, and the
+"Error while retrieving centroid peaks ... capacity of the accessor" failure under vendor
+centroiding. They were never two problems.
 
-What a cut file DOES get right, and still does: scan numbers, ms levels, precursor lists and
-their parent links, and the trailers those links come from (`SPS Masses:`,
-`Master Scan Number:`). cpp and the C# reader both open it.
+**Two wrong turns worth not repeating.**
+
+1. The cut was first declared faithful on the strength of matching precursor spectrumRefs and
+   master scan numbers. Those are metadata; the binary arrays were never looked at and were
+   entirely empty. Harness references generated from such a file encode the emptiness, so the
+   suite compares empty to empty and passes while proving nothing - the same failure mode as a
+   reference regenerated from the implementation it is meant to check. **Compare the arrays.**
+2. The centroiding failure was blamed on the profile-to-centroid conversion of the MS1 scans.
+   It was not: natively centroid MS2 scans failed too. Chasing that cost hours.
+
+Two further fidelity bugs surfaced only once the data was actually present:
+
+- A scan read back one peak short (42 of 43). The packer sizes the centroid block from
+  `ScanData` and the label block from `CentroidData`, so the two must describe the same peaks;
+  mixing `GetSegmentedScanFromScanNumber` (which omits reference peaks) with a
+  reference-inclusive centroid stream loses one. Both blocks now come from one stream.
+- Ion-trap centroid scans have NO label peaks - `CentroidStream.ToSegmentedScan()` throws on
+  them. Those fall back to the segmented scan with no centroid data.
 
 ### Where the peak data goes
 
