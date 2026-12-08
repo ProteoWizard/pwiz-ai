@@ -34,13 +34,24 @@ or ask which reports a document carries.
 
 ## Regression Test
 
-- **Test name**: (filled in once written)
+- **Test name**: TestJsonToolServerSettings (TestReportDocumentSelection, TestListDocumentSelection)
 - **Test project**: TestFunctional
-- **Fails on master**: (pending)
-- **Passes on fix**: (pending)
+- **Fails on master**: Lists part verified red with the ListDefList fix stashed (Assert.AreSame failed); Reports part not run on master (the first selection call throws the issue's "Selection is not supported")
+- **Passes on fix**: yes, 2026-11-14
 
 ## Progress Log
 
 ### 2026-11-14 - Session Start
 
 Starting work on this issue. Filed by Brendan (team developer), so no credit line.
+
+* PersistedViews implements ISettingsListDocumentSelection (main group only, like Document
+  Settings); an external-tools report is "not found" by design (Nick)
+* Not-found error points at skyline_add_report for Reports; tool descriptions say selecting
+  under Reports saves with the .sky
+* Survey of the other lists: Retention Time Regressions and Ion Mobility Libraries have no
+  route; CE/DP/CoV/OptDB/enrichment/isolation scheme only via run_command CLI args. Not filed.
+* Fixed Lists data loss: ListDefList.SetSelectedItems replaced document lists with row-less
+  saved definitions. Now a list already in the document is kept as is; a newly added one
+  starts empty (so remove + re-add clears rows, as Nick specified)
+* Listing reports stays a flat main+external list (Nick: behavior fine as is)
