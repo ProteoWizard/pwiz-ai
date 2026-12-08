@@ -188,3 +188,17 @@ the branch; the 5-rep rerun showed that was noise.
 Re-ran every performance check on the final code (`98aced98e1`, Release built after its last edit)
 so the PR states only current numbers: see Evidence. All 7 non-IM reports and all 20 large-template
 reports identical to master.
+
+### 2026-12-08 - Second review, pre-prefetch comparison
+
+`/code-review high`, 5 findings. Fixed (`972b73dae2`): `ChromGroups.Dispose` releases the spill
+reservation in a finally (a throw closing spill files left it booked for the session) and guards it
+with `Interlocked.Exchange` (`SetRequestOrder` on the import thread and a cancelling `Dispose` could
+both release); reworded a code-evolution comment in `MQuestFeatureCalc`. Dropped, as in the first
+round: `--import-concurrent-processes` static (internal child-process argument) and the sorted-intensity
+`ConditionalWeakTable`. Nick merged master (#5107) into the branch first. Debug build, 26 tests green.
+
+A/B against 7f4483ff8d (master just before #5092 prefetch, built in C:\Dev\TestIssues), stopped by
+Brian after 5 of 7 non-IM datasets (`D:\bench\nonim-ab\preprefetch-20261208\results.csv`): medians
+sciex-stoyan ~61.6 -> 47.7 s, thermo-mikeb 32.0 -> 30.0 s, others within noise; all 5 reports identical
+to 7f4483ff8d, so #5092 changed no results either.
