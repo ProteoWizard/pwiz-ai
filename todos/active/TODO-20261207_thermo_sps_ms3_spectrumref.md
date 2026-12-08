@@ -110,8 +110,34 @@ Reached: file opens, `PrepareForRun` returns true, all per-scan data is readable
 dump confirms the fixture content is exactly what is wanted: scan 6 has `Master Scan Number: = 3`
 (the scan cpp points its `spectrumRef` at) and ten `SPS Masses:`.
 
-Blocked at `WriteInstData`, which returns false with an EMPTY error message for every scan type
-tried - ITMS centroid, FT centroid and FT profile. Findings:
+**ROOT CAUSE (decompiled with `ilspycmd`, 2026-12-07).** The device never reaches a writable
+state, and two layers hide it:
+
+1. `MassSpecDeviceWriter`'s constructor fails and swallows the exception into `DevErrors`,
+   leaving `DeviceAcqStatus` in its initial `DeviceStatusNew`. Reflecting the device out of
+   `ReceivedMsDataWriter._writer` gives the real message:
+   **"Unable to access the RawFileInfo shared memory object."**
+2. `BinaryConversionMsWriter.PrepareForRun` **discards** `Receiver.ReceivePrepareForRun`'s return
+   value and sets `IsPreparedForRun = true` regardless. So a device-level failure reports success,
+   and every later `WriteInstData` returns false through `CannotAcquire` with no message at all.
+
+`SharedMemHelper.CreateSharedBufferAccessor` chooses its namespace from the library's own
+`Utilities.IsAdministrator()`: Local when false, `Global\` when true. Measured here: that method
+returns **False**, so it takes the Local path - and a plain named `Local\` memory-mapped file
+creates fine in this session, while `Global\` is denied. So the obvious privilege explanation
+does NOT fit, and the failure is inside
+`MemoryMappedRawFileManager.Instance.GetRandomAccessViewer`.
+
+Reading: `RawFileInfo` shared memory is how Thermo's device writers coordinate during a real
+acquisition, so this writer expects to run inside that environment.
+
+Next, cheapest first:
+- Run the tool from an ELEVATED prompt. `IsAdministrator()` then returns true and the code takes
+  the `Global\` branch, which an elevated process may create successfully. One command, settles it.
+- Otherwise reflect `MemoryMappedRawFileManager.Instance.GetErrors(streamId)` for the inner
+  message behind the canned one.
+
+Earlier findings, all still true:
 
 - The `FtProfilePacket.CompressProfiles` IndexOutOfRange was a red herring; it only masked the
   same rejection. `Scan.GenerateFrequencyTable()` returns an empty array for this file, so an FT
