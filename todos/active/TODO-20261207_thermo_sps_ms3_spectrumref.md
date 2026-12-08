@@ -64,10 +64,11 @@ so `spectrumRef` is the only missing field.
 ## Tasks
 
 - [x] Explain why `Reader_Thermo_IT_HCD_SPS` is green today - done, see Regression Test
-- [x] A small fixture - done, see "Raw cutter"
+- [ ] A small fixture - the cut files hold no peak data, so they were removed before commit; see "Raw cutter"
 - [x] Establish from cpp which precursors carry the spectrumRef, and whether other fields ride along
 - [x] Set `SpectrumId` on every precursor in `PopulateMultiPrecursor`, resolved at its own `e.Level`
 - [x] Emit the `master scan number` userParam, missing on this path for the same reason
+- [ ] A committed regression test still needs a genuine short SPS-MS3 / MSX acquisition
 - [x] Re-run the cpp-vs-C# comparison after the fix; ms3 with-ref went 4 -> 591
 - [ ] Check whether the other re-baselined vendor references hide similar one-scan blind spots
 
@@ -133,16 +134,45 @@ emits 0 of 10 MS2 refs over 40 precursors, cpp 10 of 10.
 Build and test both need `-p:IAgreeToVendorLicenses=true`; without it the Thermo project compiles
 in NO_VENDOR_SUPPORT mode and `Thermo.Tests` does not even build.
 
-## Raw cutter - WORKING (2026-12-08)
+## Raw cutter - METADATA ONLY, NOT USABLE AS A FIXTURE (corrected 2026-12-08)
 
-`D:\test\Thermo\sps-ms3-5104\SPS-MS3-Eclipse-12scans.raw`, 406,170 bytes, cut from the 505 MB
-`HOWA-846_SPS-MS3_Eclipse.raw`. Validated both ways:
+**An earlier version of this file said the cutter was working. That was wrong, and the fixtures
+built from it were removed before commit.** A cut file carries correct metadata but **no peak
+data at all**: every spectrum reads `defaultArrayLength="0"`.
 
-- **Faithful**: cpp msconvert reads it, and its first 12 spectra match the same 12 from the
-  original file exactly - ms levels, precursor counts, and every parent link
-  (`6 -> 2,3`; `7 -> 2,4`; `8 -> 2,5`; `11 -> 2,9`; `12 -> 2,10`).
-- **Reproduces the bug**: on this file cpp gives 5/5 MS3 with a `spectrumRef`, the C# reader
-  0/5, over the same 54 precursors. Red on master, and the fix has to turn it green.
+The mistake worth not repeating: the cut was validated by comparing precursor spectrumRefs and
+master scan numbers against cpp, which matched exactly - but those are metadata. The binary
+arrays were never checked. That is the same failure as a reference mzML regenerated from the
+implementation it is meant to check: the comparison passed because it only looked at what the
+test asserted.
+
+Harness references generated from such a file encode the emptiness, so the suite compares empty
+to empty and passes while proving nothing.
+
+What a cut file DOES get right, and still does: scan numbers, ms levels, precursor lists and
+their parent links, and the trailers those links come from (`SPS Masses:`,
+`Master Scan Number:`). cpp and the C# reader both open it.
+
+### Where the peak data goes
+
+`DataStreamWriters[4]`, the scan-data stream, writes DIRECTLY INTO THE OUTPUT .raw; the other
+eleven streams are temp files under `C:\ProgramData\Thermo Scientific\Temp\`. So the device
+writer and the file-level `RawFileWriter` both manage the same file independently. The run header
+ends up correct (`SpectraCount`, `MaxIntegratedIntensity` non-zero) and the scan index chains
+correctly by packet size, but the reader finds no peaks.
+
+Ruled out by measurement: elevation; `PacketCount`; reader-backed `CentroidStream`,
+`SegmentLengths` and `MassRanges`; a writer/reader layout disagreement (both use 12 bytes per
+centroid); flushing and closing the data streams before saving; and save-before-dispose versus
+save-after-dispose, which fail in different ways.
+
+Reading: the `BinaryConversion*` device path and `RawFileWriter` are not meant to be combined
+from outside. The device writes scan data into the file while the file writer independently
+stitches and saves it, and there is no public way to have the file writer create or own the
+device. Confirming that needs more reverse engineering than it looked.
+
+A diagnostic trap met on the way: searching a .raw for m/z values taken from an mzML gives false
+negatives, because the stored masses are pre-calibration.
 
 Recipe, in order; each step was a separate failure before it was understood:
 
