@@ -379,7 +379,10 @@ if ($isNet8) {
         'TestFunctional\TestFunctional.csproj'
         'TestConnected\TestConnected.csproj'
         'TestRunner\TestRunner.csproj'
-    )
+    ) | Where-Object {
+        # TestUI exists only once the SkylineCore split (#5078) is in the checkout
+        Test-Path -LiteralPath (Join-Path $skylineRoot $_)
+    }
     if ($Target -eq 'Skyline') {
         $net8Projects = @('Skyline.csproj')
     } elseif ($Target -eq 'AiConnector') {
