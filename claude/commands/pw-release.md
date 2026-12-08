@@ -20,14 +20,14 @@ If no folder is specified, infer from type:
 
 | Folder | Branch | Purpose |
 |--------|--------|---------|
-| `daily` | `Skyline/skyline_26_1_1` | Skyline-daily builds (.NET 4.7.2) until the first .NET 10 Skyline-daily from `master` |
+| `daily` | `master` | Skyline-daily builds (.NET 10, Inno Setup installers; 26.1.2.DDD) |
 | `skyline_26_1` | `Skyline/skyline_26_1` | Skyline patches (current stable) |
 
 ## Release Type Quick Reference
 
 | Type | Version Format | Branch | Guide Section |
 |------|----------------|--------|---------------|
-| `daily` | `YY.N.1.DDD` | `Skyline/skyline_26_1_1` (for now; see guide) | "Skyline-daily (beta)" |
+| `daily` | `YY.N.2.DDD` | `master` | "Skyline-daily (beta)" |
 | `complete` | `YY.N.9.DDD` | `Skyline/skyline_YY_N` | "Skyline-daily (FEATURE COMPLETE)" |
 | `rc` | `YY.N.9.DDD` | `Skyline/skyline_YY_N` | Same as complete, on existing branch |
 | `major` | `YY.N.0.DDD` | `Skyline/skyline_YY_N` | "Skyline (release)" |
@@ -47,10 +47,14 @@ If no folder is specified, infer from type:
 ## Key Differences by Type
 
 ### daily
-- Build and publish from the `daily` subfolder, on `Skyline/skyline_26_1_1` until the
-  first .NET 10 Skyline-daily from `master` (see "Skyline-daily (beta)" in the guide)
-- Generate release notes from commits since the last `Skyline-daily-*` tag on that branch
-- Docker: **Skyline-release-daily** publish config, not **Skyline-daily** (which builds master)
+- Build from `master` in the `daily` subfolder with `ai/scripts/Skyline/Build-SkylineRelease.ps1`
+  (signed, official, Inno Setup installers). No version bump commit: the version is the
+  HEAD commit date
+- Upload the installers and zips to `Skyline-daily-net10`, test and announce, and upload
+  `Skyline-daily.json` **last**: the manifest is what offers the release to installed copies
+- Generate release notes from commits since the last `Skyline-daily-*` tag; leave out Osprey's
+  own changes
+- Docker: **Skyline-daily** publish config (the master one)
 - Post to `/home/software/Skyline/daily` container
 - MailChimp to beta list only (~5,000 users)
 

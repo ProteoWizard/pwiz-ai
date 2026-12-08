@@ -255,8 +255,9 @@ When an exception report or test failure occurs on a specific version:
 
 | Branch | Local Folder (relative to project root) | Purpose |
 |--------|-------------|---------|
-| `master` | `pwiz` | Ongoing development (.NET 10 after the cut-over) |
-| `Skyline/skyline_26_1_1` | `daily` | .NET 4.7.2 Skyline-daily releases and patches (26.1.1.DDD) |
+| `master` | `pwiz` | Ongoing development (.NET 10) |
+| `master` | `daily` | Skyline-daily releases (26.1.2.DDD, from 26.1.2.342 on 2026-12-08) |
+| `Skyline/skyline_26_1_1` | (none needed) | The .NET 4.7.2 Skyline-daily line, ended with 26.1.1.340 (2026-12-06) |
 | `Skyline/skyline_26_1` | `skyline_26_1` | Current release branch (26.1 patches) |
 | `Skyline/skyline_25_1` | `skyline_25_1` | Previous release (reference) |
 

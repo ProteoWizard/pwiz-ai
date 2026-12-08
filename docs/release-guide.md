@@ -215,61 +215,102 @@ This way, your `pwiz` checkout is always ready for the next daily release after 
 
 ### Skyline-daily (beta)
 
-**Current branch: `Skyline/skyline_26_1_1`, not master.** Until the first .NET 10
-Skyline-daily from master (planned for the week of 2026-11-16), Skyline-daily ships the
-.NET 4.7.2 line from the `Skyline/skyline_26_1_1` release branch, which the `daily` folder
-has checked out. This is like the Skyline-daily releases made from a release branch ahead
-of a major release, except that the version keeps `SKYLINE_BRANCH : 1` (`26.1.1.DDD`) and
-does not change to 26.1.9. Fixes reach it by cherry-pick from master.
+**Branch: `master` (.NET 10), from Skyline-daily 26.1.2.342 (2026-12-08) on.** Skyline-daily
+is built from master in the `daily` folder and ships as Inno Setup installers. ClickOnce, the
+unplugged ZIP and the administrator MSI are gone for Skyline-daily: one `Setup.exe` installs
+"for me" without administrator rights or "for everyone", works offline, carries the .NET
+runtime in a `dotnet\` folder beside Skyline, and updates in place. The last ClickOnce
+Skyline-daily was 26.1.1.340 from `Skyline/skyline_26_1_1` (2026-12-06), the "bridge" release
+that hands its users to the new installer. The history and the reasoning are in
+`TODO-20261201_net10_first_daily_release.md`.
 
-**Version settings** (`pwiz_tools/Skyline/Jamfile.jam`):
-```jam
-constant SKYLINE_YEAR : 26 ;
-constant SKYLINE_ORDINAL : 1 ;
-constant SKYLINE_BRANCH : 1 ;  # daily
-```
+**Version**: `26.1.2.DDD`, computed by `pwiz_tools/Skyline/SkylineVersion.targets` from the
+HEAD commit date. There is **no version bump commit** on master: the release is whatever
+commit is checked out, and DDD is that commit's day of year. Two releases built from commits
+of the same day share a version, so release at most once from a given day's commits.
 
-**Workflow** (26.1.1.309, 2026-11-05):
+**Where a release lives, and what makes it live** (do not change one side without the other:
+every installed copy has these compiled in):
 
-1. **Release notes**: commits since the last `Skyline-daily-*` tag reachable from the
-   branch (`git describe --tags --abbrev=0 --match 'Skyline-daily-*' HEAD`). See
-   "Generating Skyline-daily Release Notes". AI Connector features already announced
-   through the Tool Store are not repeated; changes that depend on Skyline-daily itself
-   (e.g. the MCP form screenshots) are. A release users must install before an upcoming
-   change gets a bold "Please update to this release." paragraph above the list and a
-   matching subject line.
-2. **Version bump commit**: edit `ApplicationRevision` and `ApplicationVersion` in
-   `pwiz_tools/Skyline/Skyline.csproj` to the release date's DDD, commit as
-   `Skyline-daily 26.1.1.DDD version bump`, push. The build takes DDD from the HEAD
-   commit date, so this commit sets the version - commit it on the release day.
-   Edit with the Edit tool or PowerShell: Git Bash `sed -i` rewrites the file's CRLF
-   line endings and turns a 2-line diff into the whole file.
-3. **Build**: `clean.bat` then `bso.bat` in the `daily` folder (see "Release Folder
-   Setup"). From the Bash tool, run each as
-   `env -u NoDefaultCurrentDirectoryInExePath cmd //c bso.bat` - the harness sets that
-   variable, and with it `cmd` cannot find `clean.bat` or the nested `call b.bat` in the
-   current folder. `bso.bat` ends with `SkylineCmd --version`; check it prints the new
-   version and the bump commit's hash.
-4. **Publish** ClickOnce, ZIP and MSI as in the FEATURE COMPLETE steps (ClickOnce to
-   `Skyline-daily13-64`, ZIP/MSI to `M:\home\brendanx\tools\Skyline-daily\`), upload to
-   `/home/software/Skyline/daily`, and update `install-disconnected-64` and
-   `install-administrator-64`. The saved wiki file starts with a metadata header that
-   must be stripped before `update_wiki_page`. Anonymous requests to the `_webdav`
-   download URLs return 401; the developer verifies downloads in a browser.
-5. **Tag** `Skyline-daily-26.1.1.DDD` on the bump commit and push it.
-6. **Announce**: `post_announcement` to `/home/software/Skyline/daily`, then MailChimp
-   (see "Writing and Posting Release Notes").
-7. **Docker**: run **Publish Docker image (Skyline-release-daily)**
-   (`ProteoWizard_ProteoWizardPublishDockerImageSkylineReleaseDaily`) on branch
-   `Skyline/skyline_26_1_1`. **Not** the "Skyline-daily" publish config: that one depends
-   on the master container, which now builds .NET 10. Expect the tag
-   `skyline_daily_26.1.1.DDD-<hash>`; `latest` is not moved. On 2026-11-05 the Linux
-   cloud agents failed five times in a row (one could not spawn processes, then
-   "Could not connect to build agent" with automatic restarts); pinning the build to a
-   freshly connected `pwiz-linux-i-*` agent (`trigger_build(agent_name=...)`) worked.
+| Item | Value |
+|---|---|
+| Install folder | `https://skyline.ms/software/Skyline-daily-net10/` = `\\skyline\data\www\site\skyline.ms\html\software\Skyline-daily-net10\`, anonymous |
+| Installer | `Skyline-daily-Setup-<version>.exe` (carries the .NET runtime; the one to link to) |
+| Other files | `Skyline-daily-NoNetRuntime-Setup-<version>.exe`, `Skyline-daily-<version>.zip`, `Skyline-daily-NoNetRuntime-<version>.zip` |
+| Update manifest | `Skyline-daily.json`, content `{ "version": "<version>" }` |
 
-When the first .NET 10 Skyline-daily ships from master, rewrite this section for master
-and the **Skyline-daily** publish config again.
+**The manifest is the switch.** Installed copies read `Skyline-daily.json` at startup and from
+Help > Check for Updates, and offer whatever version it names, downloading
+`Skyline-daily-Setup-<version>.exe` from the same folder, checking that it is signed by the
+publisher of the running Skyline, and running it. Uploading the installers offers nothing to
+anyone; uploading the manifest offers the release to every installed copy. So a release is
+uploaded, tested and announced first, and **the manifest goes up last**. Pulling the manifest
+back to the previous version stops a bad release without breaking the download page. The
+build also writes `Skyline-daily.html`, a download page that reads the manifest; it is not
+uploaded (the wiki page names its version).
+
+**One-time setup of a release machine** (BRENDANX-UW25, 2026-12):
+- A clone of master as `<project root>\daily`. `b.bat`, `bs.bat` and `clean.bat` are in the
+  repository; run `i-agree-to-the-vendor-licenses.bat` once.
+- The .NET SDK that `global.json` names, Inno Setup 6, and the MSVC build tools that the
+  AI Connector's Native AOT server needs.
+- DigiCert KeyLocker: the KeyLocker tools (smctl and the KSP), the user environment
+  variables `SM_HOST` and `SM_CLIENT_CERT_FILE`, the client certificate, and the public
+  certificate at `C:\KeyLocker\University of Washington (MacCoss Lab).crt`. `smctl healthcheck`
+  must pass. A release costs **10 signatures** (three executables in each of the two
+  installer stages, two uninstallers, two Setup.exe).
+- `T:` mapped to `\\skyline\data`, or use the UNC path.
+
+**Workflow** (26.1.2.342, 2026-12-08):
+
+1. **Choose the commit.** In `daily`: `git fetch`, `git checkout master`, `git pull`. Look at
+   what merged since the last release, and at the master and nightly test results for the
+   commit. `git status` must be clean.
+2. **Release notes**: commits since the last `Skyline-daily-*` tag
+   (`git describe --tags --abbrev=0 --match 'Skyline-daily-*' HEAD`). See "Generating
+   Skyline-daily Release Notes". Master carries Osprey and ProteoWizard commits too
+   (`osprey:`, `pwiz:` prefixes): Osprey's own changes are not Skyline-daily news, and a
+   `pwiz:` commit is only when a Skyline user would see it. AI Connector features already
+   announced through the Tool Store are not repeated.
+3. **Build**: `ai/scripts/Skyline/Build-SkylineRelease.ps1`, detached with its output in a
+   log (clean, `bs.bat Release --official`, signed installers, `Test-Installer.ps1`; about 3
+   minutes on UW25). Then check, in `pwiz_tools\Skyline\bin\installer`:
+   - the log's `SkylineCmd:` line shows `Skyline-daily (64-bit) <version> (<hash>)` with no
+     "developer build" label, and the hash is the commit from step 1;
+   - `stage\Skyline-daily.dll.config` and `stage-privateruntime\Skyline-daily.dll.config`
+     name `https://skyline.ms/software/Skyline-daily-net10/` as `InstallUrl`. A test build's
+     URL here would point every user's updates at a test folder;
+   - `Get-AuthenticodeSignature` is `Valid`, University of Washington, timestamped, for both
+     Setup.exe and for `Skyline-daily.exe`, `SkylineCmd.exe` and `SkylineProcessRunner.exe`
+     in both stages. Installed copies refuse an installer that is not.
+4. **Upload without the manifest**: copy the two Setup.exe and the two zips to the install
+   folder. Compare SHA-256 with the build, and fetch each anonymously (`curl -sI`, expect 200
+   and the right `Content-Length`). `Skyline-daily.json` must still name the previous release.
+5. **Manual tests** (the developer): install `Skyline-daily-Setup-<version>.exe` from the
+   folder "for me" and, on a machine with administrator rights, "for everyone"; start it; a
+   tool that downloads (Koina, the Osprey download). Windows Sandbox is a clean machine with
+   no .NET runtime. To test the offered update itself before the real manifest goes up, use
+   a test build and the `Skyline-test-net10` folder as the TODO describes.
+6. **Download page**: wiki page `default` in `/home/software/Skyline/daily`: the Setup.exe
+   link and the version it names. `update_wiki_page` fails with "HTTP 400: Illegal element
+   `<style>`" on the script-bearing pages (since a skyline.ms upgrade, 2026-12), so prepare
+   the HTML and have the developer paste it in the wiki editor.
+7. **Tag** `Skyline-daily-<version>` on the released commit and push it.
+8. **Docker**: run **Publish Docker image (Skyline-daily)**, the master config, on the
+   released commit. (**Skyline-release-daily** was for the 4.7.2 line.)
+9. **AI Connector**: if `SkylineAiConnector.zip` on master is newer than the Tool Store's,
+   publish it (see "AI Connector ZIP and the Tool Store"). The connector needs no .NET
+   runtime and works with ClickOnce 26.1.1 Skyline-daily too, so it need not wait for users
+   to migrate.
+10. **Announce**: `post_announcement` to `/home/software/Skyline/daily`, then MailChimp (see
+    "Writing and Posting Release Notes").
+11. **Manifest, last**: write `Skyline-daily.json` with the new version to the install
+    folder, then fetch it anonymously and confirm it names the new version. A forgotten
+    manifest breaks nothing visibly: installed copies are simply never offered the update.
+
+Matt's TeamCity configs in #5111 ("Skyline - Publish signed release" for steps 3 and 4,
+"Skyline - Go live" for step 11) are meant to replace the build machine; until they are in
+use, this is the process.
 
 ### Skyline-daily (FEATURE COMPLETE)
 
@@ -1038,6 +1079,16 @@ branch using the same install paths as the major release.
 Skyline-daily and Skyline (release) use **different** publish paths, naming conventions,
 and skyline.ms containers. This table is the quick reference for which paths to use.
 
+### Inno Setup installers (master, .NET 10)
+
+| Release Type | Folder (`\skyline\data\www\site\skyline.ms\html\software\`) | URL | Manifest |
+|--------------|-------------------|------------------|----------|
+| Skyline-daily | `Skyline-daily-net10\` | `https://skyline.ms/software/Skyline-daily-net10/` | `Skyline-daily.json` |
+
+The folder is the `InstallUrl` application setting compiled into every installed copy. See
+"Skyline-daily (beta)". The ClickOnce, ZIP and MSI paths below are for the .NET Framework
+4.7.2 lines: Skyline 26.1 patches, and Skyline-daily up to 26.1.1.340.
+
 ### ClickOnce (T: drive → skyline.gs.washington.edu)
 
 | Release Type | Folder on T: drive | Installation URL |
@@ -1799,7 +1850,7 @@ Guided slash command that walks through release workflows step-by-step.
 | `patch` | Bug fix to existing release | **Fully documented** |
 
 **Active release folders** (in project root):
-- `daily` — Skyline-daily builds (master)
+- `daily` — Skyline-daily builds (master, .NET 10, Inno Setup installers)
 - `skyline_26_1` — Skyline patches (current stable release)
 
 ## Related Documentation
