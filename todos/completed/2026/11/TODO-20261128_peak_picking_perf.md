@@ -223,5 +223,10 @@ thermo-labelfree -31%, sciex-stoyan -23% single-file imports), `ArrayImmutableLi
 `AsSpan`, and spill buffers budgeted from 5% of free memory (large DIA template -13% on a hard drive,
 -20% on NVMe). Not shipped: the background spill writer (no gain) and in-memory chromatograms under a
 budget (~9 s ceiling measured); `ChromatogramCache.WriteStructs` is the next hard-drive cost if it
-matters. The dead commented-out WebClient block in `SetupDeployProject.cs` that CodeInspection tolerates
-is being handled separately by Brian.
+matters. The WebClient warning CodeInspection tolerated came from a commented-out block in
+`SetupDeployProject.cs`; master has since removed that project with the rest of the WiX installer.
+
+The final A/B against 7f4483ff8d (before #5092) was stopped during its hard-drive template step once
+the PR merged: single-file medians labelfree 126.9 -> 87.3 s, stoyan 96.9 -> 74.4 s, mikeb 46.8 -> 42.5 s,
+others within noise, all reports identical; hard drive rounds 1-4 master 112.8-130.3 s, branch
+98.7-111.2 s, on the same loaded machine.
