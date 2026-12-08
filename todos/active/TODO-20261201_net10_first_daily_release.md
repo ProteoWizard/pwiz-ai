@@ -751,3 +751,14 @@ checking it showed "Exception has been thrown by the target of an invocation". F
 line stays hidden, until Skyline has started an AI connection. Retested by Brendan on 26.1 in
 the sandbox (no .NET 10): works, checkbox disabled. Pushed; PR head `44fefe6bc5`.
 Still untested: the ZIP on ClickOnce 26.1.1.340, and the upgrade over a Tool Store copy.
+
+### 2026-12-08 - Connector over a Tool Store install (UW25)
+Brendan installed the ZIP on ClickOnce 26.1.1.340 over the Tool Store connector, with Claude
+Desktop and the `claude` CLI both registered by it. The Claude box came up unchecked and
+checking it failed: "claude CLI failed: MCP server skyline already exists in user config".
+* Unchecked is as designed: the old connector's Claude Desktop entry is in a folder current
+  builds do not read, so the registration really is incomplete.
+* The failure: `claude mcp add` refuses an existing server. Reproduced on UW25 with the
+  previous ZIP (`ai/.tmp/sessions/20261201-daily-release/Test-ReAddClaudeCode.ps1`); fixed in
+  `1c07368a56` (remove first when registered), ZIP `f4f07bd900` = 26.1.2.342, pin updated,
+  `TestSkylineMcp` passes. Local, **not pushed**; in `Skyline-test-net10` (6,460,924 bytes).
