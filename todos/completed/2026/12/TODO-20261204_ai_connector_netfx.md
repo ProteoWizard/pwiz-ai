@@ -5,11 +5,12 @@
   `210a463e5c`, not pushed)
 - **Base**: `master`
 - **Created**: 2026-12-04
-- **Status**: In Progress - moved into Nick's PR #5107 on 2026-12-05 (see the last Progress Log
-  entry); the design below is superseded except for the .NET Framework connector window
+- **Status**: Completed - shipped in Nick's PR #5107 (see the last Progress Log entries); the
+  design below is superseded except for the .NET Framework connector window
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (Nick's; commit `95f7322012`). The local
+- **PR**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (merged 2026-12-08; Nick's;
+  commit `95f7322012`). The local
   branch `Skyline/work/20261204_ai_connector_netfx` was never pushed and is now only a reference
 - **Related**: `TODO-20261201_net10_first_daily_release.md` (the private-runtime installer this
   depends on)
@@ -140,3 +141,14 @@ let a tool move on without leaving old releases with a crash:
   that message and no backward-compatible message-box program is needed the next time.
 
 Not started; neither is part of #5107.
+
+### 2026-12-08 - Merged
+
+PR #5107 merged as commit `76351c2ef3`. From this TODO it carries the connector window on .NET
+Framework with `SkylineTool` multi-targeted; the runtime link and its rule were dropped when
+Nick's Native AOT server removed the need for them. The "Remaining" list above is superseded:
+the sandbox runs were done against #5107's ZIP (see
+`TODO-20261201_net10_first_daily_release.md`, 2026-12-07 and 2026-12-08), and the link-rule
+test, the junction message and the runtime wording no longer apply. Deferred, not started: the
+`tool-inf-ex` / minimum Skyline version idea above. Connector work continues in
+`TODO-20261208_ai_connector_followup.md`.

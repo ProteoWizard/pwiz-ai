@@ -1,23 +1,34 @@
 # First .NET 10 Skyline-daily release (26.1.2) and the ClickOnce bridge release (26.1.1)
 
 ## Branch Information
-- **Branch**: the build changes are in Nick's `Skyline/work/20261204_mcp_server_aot` (#5107); the
-  bridge changes went to `Skyline/skyline_26_1_1` (#5097, #5110)
+- **Branch**: the build changes merged to `master` in #5107 (`76351c2ef3`); the bridge changes
+  went to `Skyline/skyline_26_1_1` (#5097, #5110). Connector follow-up:
+  `Skyline/work/20261208_ai_connector_followup` (`TODO-20261208_ai_connector_followup.md`)
 - **Base**: `master` (.NET 10 release) and `Skyline/skyline_26_1_1` (bridge release)
 - **Created**: 2026-12-01
-- **Status**: In Progress - **bridge released 2026-12-06 as Skyline-daily 26.1.1.340**; the first
-  .NET 10 release (26.1.2) waits for #5107 to merge and the team's go-ahead. Start at "Where
-  this stands" below
+- **Status**: In Progress - **bridge released 2026-12-06 as Skyline-daily 26.1.1.340**; **#5107 merged 2026-12-08**; the first
+  .NET 10 release (26.1.2) can be built from `master` and waits for the team's go-ahead. Start
+  at "Where this stands" below
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
 - **PR**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (.NET 10 installers, official
-  build, signing, install URL, signature check), [#5097](https://github.com/ProteoWizard/pwiz/pull/5097)
+  build, signing, install URL, signature check; merged 2026-12-08), [#5097](https://github.com/ProteoWizard/pwiz/pull/5097)
   and [#5110](https://github.com/ProteoWizard/pwiz/pull/5110) (bridge, merged)
 - **Related**: `TODO-20261119_release_signing.md` (TeamCity signing, PR #5063),
   `TODO-20260903_Net10Installer.md` (the Inno installer),
   `completed/2026/10/TODO-20261005_ClickOnce_Inno_Handoff.md` (the handoff code in 26.1.1)
 
-## Where this stands (2026-12-06, end of the UW25 session)
+## Where this stands (2026-12-08, #5107 merged)
+
+- **#5107 is on master as `76351c2ef3`** (squash-merged 2026-12-08, 20/20 checks green on
+  `44fefe6bc5`). Everything the release needs is there. Its connector ZIP is 26.1.2.341.
+- **Connector follow-up PR, not yet opened:** `Skyline/work/20261208_ai_connector_followup` in
+  `C:\proj\pwiz`, see `TODO-20261208_ai_connector_followup.md`. It decides what ZIP goes to
+  the Tool Store; it does not block the Skyline-daily release.
+- The entries below this line are from 2026-12-06 and still hold, except that "everything is
+  in #5107, nothing is on master yet" is now "everything is on master".
+
+### As of 2026-12-06 (end of the UW25 session)
 
 - **Bridge: done.** Skyline-daily 26.1.1.340 is out with `InstallUrl` =
   `https://skyline.ms/software/Skyline-daily-net10/` and the installer signature check. That
@@ -762,3 +773,15 @@ checking it failed: "claude CLI failed: MCP server skyline already exists in use
   previous ZIP (`ai/.tmp/sessions/20261201-daily-release/Test-ReAddClaudeCode.ps1`); fixed in
   `1c07368a56` (remove first when registered), ZIP `f4f07bd900` = 26.1.2.342, pin updated,
   `TestSkylineMcp` passes. Local, **not pushed**; in `Skyline-test-net10` (6,460,924 bytes).
+
+### 2026-12-08 - #5107 merged (UW25)
+PR #5107 merged as `76351c2ef3` by Brendan, as its reviewer and with Nick told. Shipped:
+private-runtime installers and zips, the official signed build, the `Skyline-daily-net10`
+install URL, download-and-run upgrades with the publisher check, the Native AOT MCP server,
+the .NET Framework connector window, the Claude Desktop `Claude-Data` fix, the single Claude
+checkbox, and the disabled startup checkbox for a Skyline without AI connections. Work branch
+deleted, local and remote. Left for the follow-up PR, on
+`Skyline/work/20261208_ai_connector_followup`: the "already exists in user config" fix and its
+26.1.2.342 ZIP (cherry-picked there as `a89bc36498`, `d84f5c8b9e`), and replacing the MCP
+server's tool hiding with always listing every tool. `C:\proj\pwiz` is on that branch;
+`C:\proj\daily` is still on `test/pr5107-candidate`.
