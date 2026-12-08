@@ -64,14 +64,11 @@ so `spectrumRef` is the only missing field.
 ## Tasks
 
 - [x] Explain why `Reader_Thermo_IT_HCD_SPS` is green today - done, see Regression Test
-- [x] Establish from cpp which precursors carry the spectrumRef, and whether other fields ride along - done, see Ground truth
-- [ ] Set `SpectrumId` on every precursor in `PopulateMultiPrecursor`, resolving each at its own
-      `e.Level` and preferring the master-scan trailer. `FindPrecursorIndex` already implements
-      that preference; check it is reached for a level whose isolation m/z the parent does not bracket.
-- [ ] Decide deliberately whether the MSX path changes too (`FT-HCD-MSX` is MS2-only, so cpp's MSX
-      behaviour is not covered by the measurement above - convert an MSX file before assuming)
-- [ ] **A small fixture - ATTEMPTED, BLOCKED.** See "Raw cutter" below.
-- [ ] Re-run the cpp-vs-C# comparison after the fix; ms3 with-ref must go 4 -> 591
+- [x] A small fixture - done, see "Raw cutter"
+- [x] Establish from cpp which precursors carry the spectrumRef, and whether other fields ride along
+- [x] Set `SpectrumId` on every precursor in `PopulateMultiPrecursor`, resolved at its own `e.Level`
+- [x] Emit the `master scan number` userParam, missing on this path for the same reason
+- [x] Re-run the cpp-vs-C# comparison after the fix; ms3 with-ref went 4 -> 591
 - [ ] Check whether the other re-baselined vendor references hide similar one-scan blind spots
 
 ## Regression Test
@@ -99,6 +96,36 @@ The consequence is worse than a bad reference, though: **the parent-link behavio
 multi-precursor path has no test coverage at all**, which is exactly why this reached a user.
 A regression test needs a fixture holding at least one MS2 and the SPS-MS3 that descends from
 it. Obtaining one is the open question - see Tasks.
+
+## The fix (2026-12-08)
+
+`pwiz/data/vendor_readers/Thermo/SpectrumList_Thermo.cs`, +29 lines in `PopulateMultiPrecursor`:
+
+- Call `FindPrecursorIndex(ie.Index, e.Level, e.Mass, 0, ie.Scan, out ...)` for EVERY emitted
+  precursor and assign `precursor.SpectrumId`. Resolving at the precursor's own `e.Level` is what
+  makes the SPS masses point at the MS2 and the nested entry at the MS1. The outer isolation m/z
+  is 0 because an SPS entry has no outer filter mass to chain through - the MS2 link comes from
+  the master-scan trailer, which `FindPrecursorIndex` already prefers, and the MS1 link from the
+  scan-range walk it falls back to once the master scan turns out to be at another ms level.
+- Emit the `master scan number` userParam once per spectrum. cpp writes one per SPS-MS3 and the
+  C# reader wrote none; it falls out of the same `FindPrecursorIndex` call, so it was the same gap.
+
+**MSX was considered and left alone deliberately.** It shares `PopulateMultiPrecursor`, so it now
+resolves its precursors the same way. `FT-HCD-MSX` still passes, but that fixture is a single
+spectrum with no parent in the file, so it does not actually exercise the link - MSX against a
+multi-scan file is unverified, and is the one place this change could still surprise.
+
+### Verification
+
+- `Reader_Thermo_SpsMs3_PrecursorsReferenceTheirParentScans` on `FT-SPS-MS3.raw`: red on master
+  ("scan 6: 11 of 11 precursors have no spectrumRef"), green with the fix.
+- Full `Thermo.Tests`: 17/17 pass, so the existing reference mzMLs are unchanged.
+- Real data, `HOWA-846_SPS-MS3_Eclipse.raw` scans 1-2000, fixed C# vs cpp 3.0.26085: ms3 with a
+  spectrumRef went 4 -> 591 of 591, and a per-spectrum diff over all 2000 spectra reports ZERO
+  differences in precursor spectrumRefs and zero in master scan numbers. No surplus either way.
+
+Build and test both need `-p:IAgreeToVendorLicenses=true`; without it the Thermo project compiles
+in NO_VENDOR_SUPPORT mode and `Thermo.Tests` does not even build.
 
 ## Raw cutter - WORKING (2026-12-08)
 
