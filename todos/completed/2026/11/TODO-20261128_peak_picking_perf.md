@@ -7,9 +7,9 @@
   [#5092](https://github.com/ProteoWizard/pwiz/pull/5092)) on 2026-12-01; #5092 merged 2026-12-02
   and master was merged in on 2026-12-07, so a PR now shows only this branch's changes.
 - **Created**: 2026-11-28
-- **Status**: In Progress
+- **Status**: Completed
 - **Module**: `skyline`
-- **PR**: [#5113](https://github.com/ProteoWizard/pwiz/pull/5113)
+- **PR**: [#5113](https://github.com/ProteoWizard/pwiz/pull/5113) (merged 2026-12-08)
 - **Related**: split out of [#5083](https://github.com/ProteoWizard/pwiz/issues/5083)
   (TODO-20261127_im_peak_picking.md), whose IM band search runs full peak picking on ~94 bands
   per precursor and made these costs visible in profiles
@@ -208,4 +208,20 @@ Nick's review: "Looks nice." He removed `TakeOwnership` and master's `ImmutableL
 takeBuffer)` (`04ab0b71c0`: both let an immutable list wrap an array someone else holds);
 `IndexedMultiArray` still copies once, `MedianPeakShape` now copies its two result arrays (small next
 to its times x chromatograms buffer; not measured). He asked to rename `ArrayBackedImmutableList` to
-`ArrayImmutableList`; done.
+`ArrayImmutableList`; done (`fa3de7e82c`).
+
+Rerun on fa3de7e82c (Release) against master 3bcb1a1472 and 7f4483ff8d: same relative gains
+(labelfree -30/-31%, stoyan -22/-23%, NVMe template -21%) and every report identical, but absolute
+times were 30-55% above the 2026-12-07 run for both builds because of other load on the machine, so
+the PR keeps the 2026-12-07 numbers with a note. Results in `D:\bench\nonim-ab\master-20261208-fa3de7e`,
+`preprefetch-20261208-fa3de7e` and `ab-*-20261208-fa3de7e-*.csv` in the session folder.
+
+### 2026-12-08 - Merged
+
+PR #5113 merged as commit 3deaba7373: span-based peak picking and scoring (bit-identical results;
+thermo-labelfree -31%, sciex-stoyan -23% single-file imports), `ArrayImmutableList` as the only list with
+`AsSpan`, and spill buffers budgeted from 5% of free memory (large DIA template -13% on a hard drive,
+-20% on NVMe). Not shipped: the background spill writer (no gain) and in-memory chromatograms under a
+budget (~9 s ceiling measured); `ChromatogramCache.WriteStructs` is the next hard-drive cost if it
+matters. The dead commented-out WebClient block in `SetupDeployProject.cs` that CodeInspection tolerates
+is being handled separately by Brian.
