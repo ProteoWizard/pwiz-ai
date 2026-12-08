@@ -693,8 +693,11 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     So: loss ions get rows (label b4+80-98); every isomer gets a cell; isomers producing it as the
     phosphate loss (site in span) draw normally, the others draw with a mark (dashed outline) for
     "isobaric water loss"; color = intensity as usual; bar stays blank (badge/column keep the
-    composition rule). The best-value filter drops loss rows nobody produces strongly. Not in the
-    prototype: the IsomerPeaks.csv export has no loss transitions; dev to re-export with -98 ions.
+    composition rule). The best-value filter drops loss rows nobody produces strongly. In the
+    prototype since v10 with the re-exported IsomerPeaks.csv (29 -98 transitions, all on isomers
+    with the site in the span); "Loss ions" toolbar switch, default on; loss rows are never
+    random-filled. Dev confirmed: badges ignore isobaric losses, the library view does not.
+    Data point: y5-98 is the rank 1 peak of the T15 spectrum.
   - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
     dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
