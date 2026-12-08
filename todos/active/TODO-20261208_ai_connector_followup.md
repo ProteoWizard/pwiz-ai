@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261208_ai_connector_followup` (in `C:\proj\pwiz` on UW25)
 - **Base**: `master`
 - **Created**: 2026-12-08
-- **Status**: In Progress - two commits local, not pushed; no PR yet
+- **Status**: In Progress - PR open, awaiting TeamCity and Nick's review
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5118](https://github.com/ProteoWizard/pwiz/pull/5118)
 - **Related**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (merged 2026-12-08, what this
   follows), `TODO-20261201_net10_first_daily_release.md` (the sandbox testing that found these)
 
@@ -72,7 +72,7 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
 - [ ] Confirm each `SkylineMcpServer` process exits when its client does (three were running
       after a Claude Desktop restart in the sandbox; one per client is expected). A leftover
       one would lock the file the connector deploys over.
-- [ ] `/code-review medium`, PR, TeamCity.
+- [x] `/code-review medium` (8 findings, 7 fixed in `641c7b8d9a`, 1 dropped) and PR #5118. TeamCity pending.
 - [ ] Sandbox: the final ZIP on ClickOnce 26.1.1.340 over the Tool Store copy, and on
       Skyline-daily 26.1.2.
 - [ ] Tool Store publish (after 26.1.2 ships, or sooner: the Tool Store copy, 26.1.1.316, cannot
@@ -106,3 +106,16 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
   steps restored as Settings > Plugins. Open: s-02 still shows the Tool Store listing of
   26.1.1.316 with the old description (retake after the Tool Store publish); `C:\proj\daily`
   to be moved to `master`.
+
+### 2026-12-08 - Code review and PR #5118
+`/code-review medium`, 8 findings. Fixed in `641c7b8d9a`: a Claude-Data folder gets the Claude
+Desktop entry even before it holds a config file (an old file elsewhere no longer counts as the
+registration); a Claude Code entry already running the deployed server is left alone, so the
+remove-then-add only happens when it points elsewhere; `RunClaudeCli` drains output, and kills
+and reports a run over 10 s; after a failed attempt that leaves Claude partly registered the
+next click removes; `ShowClaudeRegistration` returns the state instead of writing the status
+line; `GetPathFolders` (process, user and machine PATH, de-duplicated) serves both
+`FindClaudeCli` and `FindCodexExe`; the stale comment in `SkylineMcpTest`. Dropped: a test of
+the call-time message, which needs an older Skyline to call. ZIP 26.1.2.342 (6,373,226 bytes),
+also in `Skyline-test-net10`. Not tested: the failed-registration path and Codex on the
+registry PATH. Nick is the reviewer.

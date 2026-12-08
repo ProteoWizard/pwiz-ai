@@ -785,3 +785,15 @@ deleted, local and remote. Left for the follow-up PR, on
 26.1.2.342 ZIP (cherry-picked there as `a89bc36498`, `d84f5c8b9e`), and replacing the MCP
 server's tool hiding with always listing every tool. `C:\proj\pwiz` is on that branch;
 `C:\proj\daily` is still on `test/pr5107-candidate`.
+
+### 2026-12-08 - Release build 26.1.2.342 (UW25)
+`C:\proj\daily` moved to `master` at `f6f747602e` (#5114, merged 12:53 PT, after #5107; its
+only shipped change is a comment in `Setup.iss`). `signed-build.ps1`: clean, official build,
+signed installers, `Test-Installer.ps1` passed, 3 minutes. Log:
+`ai/.tmp/sessions/20261201-daily-release/release-build-26.1.2.342.log`. In
+`C:\proj\daily\pwiz_tools\Skylinein\installer`: `Skyline-daily-Setup-26.1.2.342.exe`
+(107,452,192), `Skyline-daily-NoNetRuntime-Setup-26.1.2.342.exe` (55,689,024), the two zips
+(167,236,839 and 91,064,705), `Skyline-daily.json` = 26.1.2.342, `Skyline-daily.html`. Both
+staged configs name `Skyline-daily-net10`; SkylineCmd reports `26.1.2.342 (f6f747602e)` with
+no developer-build label; both Setup.exe and the three executables in each stage are Valid,
+University of Washington, timestamped. **Nothing uploaded yet.**
