@@ -84,6 +84,36 @@ https://claude.ai/artifact/Dwy9H6npabPgvRpMkCQhaE ("Koina CCS Prediction in Skyl
 - `--import-search-cutoff-score` appeared not to filter MSFragger pepXML: 1e-14 and 1e-4 both
   gave 49,207 peptides on the PXD028735 timsTOF search. Not investigated.
 
+## Demo deck (2026-12-08)
+
+- Deck: https://claude.ai/artifact/7j2qssfXaJv2tNLw6G6MTA ("Predicted CCS in Skyline", 11 slides, private).
+- Screens captured from `TestKoinaCcsPrediction` with temporary pauses:
+  `ai/.tmp/sessions/20261130-koinaccs/demo_pauses.py` inserts six `PauseTest` calls (CRLF-aware,
+  plus a temporary Tools > Options > Koina stop); run with
+  `Run-Tests.ps1 -SourceRoot C:\dev\pwiz-cvupdate -TestName TestKoinaCcsPrediction -AiConnector -EnableInternet -ShowUI`.
+  Pauses reverted with `git checkout --` and Skyline rebuilt afterwards.
+- Raw captures in `ai/.tmp/sessions/20261130-koinaccs/demo/raw/`, 2x nearest-neighbour copies in
+  `demo/x2/` (`upscale_2x.py`).
+- The first capture found the CCS model combo too narrow ("AlphaPeptDeep_ccs" cut off). Fix:
+  NCE and CCS model column moved to x=197/200 and widened to 182 px in `ToolOptionsUI.resx`
+  (and the NCE overrides in the ja / zh-Hans resx). Not committed yet.
+- Wording to consider: the library grid is labelled "Measured peptides", which no longer fits
+  rows that hold predictions.
+- Real-data section (6 slides, `pasef-*`): the DIA-PASEF tutorial's small test data set
+  re-extracted with predicted instead of spectral-library ion mobility. Temporary driver
+  `demo_pasef.py` patches `DiaSwathTutorialTest.cs` (after the tutorial saves, it creates an
+  `.imsdb` next to the document, runs Predict CCS, re-imports and pauses); reverted and rebuilt.
+  Run with `-TestName TestDiaPasefTutorial -AiConnector -EnableInternet -ShowUI`.
+  Crops in `demo/pasef/` (`demo_crops.py`); numbers from `compare_pasef.py` on
+  `demo/pasef_baseline.csv` vs `demo/pasef_predicted.csv`.
+- Results (83 precursors predicted, unscaled, resolving power 30 = +/-3.3% of 1/K0): 49 targets,
+  predicted vs library CCS median -0.65%, median abs 1.39%, 44 of 49 inside the window;
+  q <= 0.01 195 vs 195 of 294 target results; median dotp 0.885 vs 0.884; area ratio median 0.994
+  (10th pct 0.725). Miss: VIGQNEAVDAVSNAIR -6.1% lost 79-92% of its area in every replicate;
+  re-imported at resolving power 15, replicate 0 went from 10,228 to 106,995 (library IM 127,143).
+- Manage Results' replicate ListBox is not settable over the MCP (`set_form_value` and
+  `send_key_stroke` both refuse it); re-import works on the first item, which is selected by default.
+
 ## Benchmark data
 
 Large raw data in `G:\koina-ccs-benchmark` (D: was nearly full). Delete when milestone 3's
