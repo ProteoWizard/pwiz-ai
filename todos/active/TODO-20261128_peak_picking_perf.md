@@ -24,7 +24,9 @@ the median peak shape and the signal-to-noise score. Output must be bit-identica
 
 - [x] `TimeIntensities`: span-based interpolation with a shared helper; new
       `GetInterpolatedIntensityArray`; span-based `MaxIntensityInRange`
-- [x] `ImmutableList.AsSpan()` (no copy for the array-backed implementation)
+- [x] `ArrayBackedImmutableList<T>` (public, sealed; formerly the private `Impl`) is the only list type
+      with `AsSpan()`, so a span is never a hidden copy; `TimeIntensities`/`MedianPeakShape` times and
+      intensities, `ChromPeak`'s raw times and `GetInterpolatedTimes()` are typed as it (`98aced98e1`)
 - [x] `ChromSmoother.SmoothVect`: float[] in/out, span loops (same float*float products summed in double)
 - [x] `PeakAndValleyFinder`: float[] buffers; `FindCrossPoints` without `SubList(...).All(...)`
 - [x] `MedianPeakShape`: float arrays for the per-time medians; Pearson over float spans
@@ -147,3 +149,14 @@ reps: thermo-labelfree 121-123 -> 80-82 s (~34%), sciex-stoyan 52-59 -> 44-45 s 
 31.6-31.8 -> 29.2-29.8 s (~7%); thermo-dda, thermo-faims, waters-mse, sciex-zswath within noise. Peak
 memory comparable. Some first reps ran slow for both builds (labelfree 170.9 master / 107.9 branch);
 labelfree is slower for both builds than on 2026-11-29 (master 107-109 then).
+
+Review follow-up (Brian): replaced the virtual `ImmutableList<T>.AsSpan()` (which silently copied for
+lists not backed by an array) with `ArrayBackedImmutableList<T>`, the only type that has it, so the
+compiler rules out the copy. Scoring paths that receive `IList<float>` type-test for it and keep their
+indexer fallback. `ValueOf` copies exactly as `ImmutableList.ValueOf` did; the `.skyd` time lists and
+`GetInterpolatedTimes()` build the array-backed type directly, so no path copies more than master
+(a one-point list is now a one-element array rather than a `SingletonImpl`). `ImmutableListTest`
+covers the type (span contents, pass-through, shared EMPTY, `TakeOwnership` without copying). 26 tests
+green. thermo-labelfree, 5 reps (`D:\bench\nonim-ab\perf-20261207-labelfree5`): master median 120.2 s,
+branch 81.4 s (78.0-84.2), reports identical. An earlier 3-rep run with the change read 86-98 s for
+the branch; the 5-rep rerun showed that was noise.
