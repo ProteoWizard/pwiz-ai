@@ -33,26 +33,48 @@ Spectrum IDs, order, MS levels, retention times and profile/centroid flags all m
 An SPS scan routes to the multi-precursor path on the `hasSpsTrailer` test around line 772, so
 it loses the link. This agrees with the reporter's reading of 4.0.26337.
 
-## Open questions
+## Ground truth from cpp (settled 2026-12-07)
 
-- Which precursor carries the ref? The issue shows the FIRST precursor of the MS3 carrying it
-  on Windows. `PopulateMultiPrecursor` emits in reverse (highest ms level first) and appends
-  the SPS extras at `msLevel-1`, so "first emitted" is not obviously the innermost filter mass.
-  Settle against cpp before choosing.
-- Does `MS_peak_intensity` ride along, as it does on the single-precursor path?
-- Is the MSX (non-SPS) path affected the same way, and did cpp set a ref there too?
+Measured on `D:\test\Thermo\HOWA-846_SPS-MS3_Eclipse.raw` (505 MB, supplied by the developer),
+scans 1-2000, converted twice: installed cpp ProteoWizard 3.0.26085 vs the C# msconvert.
+Scripts and both mzMLs under `D:\test\Thermo\sps-ms3-5104`.
+
+| level | spectra | with precursor spectrumRef (cpp) | (C#) | precursors |
+|---|---:|---:|---:|---:|
+| ms1 | 814 | 0 | 0 | 0 |
+| ms2 | 595 | 595 | 595 | 595 |
+| ms3 | 591 | **591** | **4** | 6044 |
+
+The issue understates it: cpp sets `spectrumRef` on **every** precursor of an SPS-MS3, not just
+the first, and at two different levels. For MS3 `scan=8` (10 precursors): the nine at
+`ms level 2` all reference `scan=5`, and the one at `ms level 1` references `scan=2`. So each
+precursor points at a spectrum of its OWN ms level.
+
+**The level-2 refs do not come from scan-range matching.** `scan=6` -> `scan=3`,
+`scan=7` -> `scan=4`, `scan=8` -> `scan=5`: a 1:1 pairing in acquisition order. The nearest
+preceding MS2 before `scan=6` is `scan=5`, not `scan=3`, so "most recent preceding spectrum at
+that level" gives the wrong answer. It is the `"Master Scan Number:"` trailer - which
+`FindPrecursorIndex` already prefers when present. Scan-range matching would also fail on its
+own terms, since an SPS mass (e.g. 1400.26) is a FRAGMENT selected from the MS2, and the MS2's
+isolation window covers only its own precursor (1172.5).
+
+Nothing else differs: the cpp SPS precursors carry no `peak intensity` and no `charge state`,
+so `spectrumRef` is the only missing field.
 
 ## Tasks
 
 - [x] Explain why `Reader_Thermo_IT_HCD_SPS` is green today - done, see Regression Test
-- [ ] **Decide where a multi-scan SPS-MS3 fixture comes from** (blocked on the developer). None of
-      the six Thermo fixtures has one: all are 77K-343K single- or few-scan extracts, and both
-      multi-precursor ones hold a single spectrum. Options: ask the reporter of #5104 for a small
-      excerpt of their file, cut one from a lab SPS-MS3 acquisition, or accept a narrower test.
-- [ ] Establish from cpp which precursor of an SPS-MS3 scan carries the spectrumRef, and whether peak intensity comes with it
-- [ ] Set `SpectrumId` in `PopulateMultiPrecursor` for the correct precursor
-- [ ] Decide deliberately whether the MSX path changes too
-- [ ] Verify on an SPS-MS3 file that the MS3 count equals the MS3-with-spectrumRef count
+- [x] Establish from cpp which precursors carry the spectrumRef, and whether other fields ride along - done, see Ground truth
+- [ ] Set `SpectrumId` on every precursor in `PopulateMultiPrecursor`, resolving each at its own
+      `e.Level` and preferring the master-scan trailer. `FindPrecursorIndex` already implements
+      that preference; check it is reached for a level whose isolation m/z the parent does not bracket.
+- [ ] Decide deliberately whether the MSX path changes too (`FT-HCD-MSX` is MS2-only, so cpp's MSX
+      behaviour is not covered by the measurement above - convert an MSX file before assuming)
+- [ ] **Cut a small fixture from `HOWA-846_SPS-MS3_Eclipse.raw`** - the full file is 505 MB; the six
+      existing Thermo fixtures are 77K-343K. Scans 2-8 alone cover an MS1, three MS2 and three
+      SPS-MS3 with the 1:1 master-scan pairing, which is the whole behaviour under test.
+- [ ] Re-run the cpp-vs-C# comparison after the fix; ms3 with-ref must go 4 -> 591
+- [ ] Check whether the other re-baselined vendor references hide similar one-scan blind spots
 
 ## Regression Test
 
