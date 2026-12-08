@@ -8,7 +8,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: [#5104](https://github.com/ProteoWizard/pwiz/issues/5104)
 - **Module**: `pwiz`
-- **PR**: (pending)
+- **PR**: [#5115](https://github.com/ProteoWizard/pwiz/pull/5115)
 - **Reporter**: Mariia (filed #5104; no commits or PRs in the repo, so outside the development team - credit line applies)
 
 ## Objective
@@ -288,3 +288,43 @@ Started from issue #5104. Read the reader and confirmed the asymmetry the report
 `PopulatePrecursor` sets `SpectrumId` via `FindPrecursorIndex`, `PopulateMultiPrecursor` never
 does, and SPS routes to the latter. Found the existing `IT-HCD-SPS.raw` fixture and its green
 reference-comparison test, which is the first thing to explain.
+
+### 2026-12-08 - Core code inspection, and a build-script bug it exposed
+
+PR #5115 went red on `Core code inspection` with three `MSB3270` processor-architecture
+warnings in `Thermo.csproj` and `Bruker.csproj` - files the branch does not touch. Re-running
+the SAME commit went green, which is the intermittency the developer says has been seen on
+bt83 before.
+
+The warning is TRUE. Reading the PE headers directly (NOT
+`AssemblyName.ProcessorArchitecture`, which always returns `None` on .NET Core+ and is useless
+here - it cost an hour of wrong conclusions):
+
+    AMD64  ThermoFisher.CommonCore.RawFileReader.dll
+    AMD64  ThermoFisher.CommonCore.MassPrecisionEstimator.dll
+    AMD64  Interop.EDAL.dll
+    I386   ThermoFisher.CommonCore.Data.dll / BackgroundSubtraction.dll / OpenMcdf.dll
+
+Exactly the three AMD64 assemblies warned, and only those.
+
+Root cause: `build.bat:110` sets `-p:Platform=x64`; `tcinspect.ps1` passed only
+`Configuration`, so its pre-build compiled an AnyCPU tree. Its own parameter comment forbids
+that ("Keep the two in step"), and `pwiz_tools/Skyline/tcinspect.ps1` already takes
+`-Platform x64` with the reasoning written out. The pwiz-sharp copy never got it. Intermittent
+because the check only emits warnings for projects that actually recompile ("an up-to-date
+project re-emits none").
+
+Fixed by adding `[string] $Platform = 'x64'` and putting it in `$properties`. Verified by
+running `tcinspect.ps1 -IAgreeToVendorLicenses` locally: no build warnings, and ReSharper
+reports nothing at WARNING or above under `Platform=x64` - the real risk, since Skyline's
+comment records 2347 spurious warnings from getting the inspection's platform wrong.
+
+NOT verified: the red state never reproduced locally. Local SDK is 10.0.401, the agent's is
+10.0.204 (`global.json` pins `10.0.100` with `rollForward: latestFeature`, so bands drift per
+machine), and no 10.0.2xx SDK was available to test against. The cure is reasoned from the
+source divergence, not demonstrated red-to-green.
+
+Also considered and rejected: demoting `MSB3270` with `NoWarn`. The repo already does this in
+`pwiz_tools/Directory.Build.props` (`MSBuildWarningsAsMessages`), `ProteowizardWrapper.csproj`
+and six `BuildMethod` projects, so there is precedent - but the developer chose the platform
+fix over suppression.
