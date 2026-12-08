@@ -1081,7 +1081,7 @@ and skyline.ms containers. This table is the quick reference for which paths to 
 
 ### Inno Setup installers (master, .NET 10)
 
-| Release Type | Folder (`\skyline\data\www\site\skyline.ms\html\software\`) | URL | Manifest |
+| Release Type | Folder (`\\skyline\data\www\site\skyline.ms\html\software\`) | URL | Manifest |
 |--------------|-------------------|------------------|----------|
 | Skyline-daily | `Skyline-daily-net10\` | `https://skyline.ms/software/Skyline-daily-net10/` | `Skyline-daily.json` |
 
