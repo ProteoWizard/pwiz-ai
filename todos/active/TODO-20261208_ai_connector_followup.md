@@ -27,8 +27,8 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
       `a89bc36498` and `d84f5c8b9e` (ZIP 26.1.2.342, pin updated), cherry-picked from the
       commits held back from #5107. Reproduced and verified on UW25 with
       `ai/.tmp/sessions/20261201-daily-release/Test-ReAddClaudeCode.ps1`; `TestSkylineMcp` passes.
-      Not yet retested by Brendan in the sandbox.
-- [ ] **List every tool; explain at call time** (decided by Brendan, 2026-12-08). Today the MCP
+      Retested by Brendan in the sandbox 2026-12-08: works.
+- [x] **List every tool; explain at call time** (decided by Brendan, 2026-12-08). Today the MCP
       server hides tools the targeted Skyline cannot run (`ToolAvailability`, Nick's #4772,
       2026-10-08, also on the 26.1.1 line): at `tools/list` it reads the `IJsonToolService`
       method names from the `SkylineTool.dll` beside the targeted Skyline and drops tools whose
@@ -43,10 +43,21 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
       Change: remove the list filter and the change notification in `Program.cs`; keep the
       attributes and use them to make the existing call-time message specific (the missing
       capability, the connected Skyline's version, that a newer Skyline-daily is needed).
-      Check what `SkylineMcpTest` asserts about filtering. Tell Nick.
-- [ ] Optional status line when Claude is registered for some Claude apps only ("check the box
-      to finish"), for everyone upgrading from the Tool Store connector. Offered to Brendan,
-      not decided.
+      Done in `067905ce3c` (ZIP rebuilt after it, still 26.1.2.342): the two filters,
+      `ToolAvailability.cs`, `RequiresJsonToolServiceMethodAttribute.cs`, its 26 uses and
+      `SkylineConnection.GetTargetProcessId` are removed; `SkylineTools.MethodNotFoundMessage`
+      says the tool is not available in the connected Skyline, to look for a newer one with
+      skyline_get_instances / skyline_set_instance, else tell the user an update is needed.
+      `TestSkylineMcp` already asserts the exact advertised tool set against the source.
+      Not yet seen: the message itself (needs an older Skyline; sandbox, 26.1.1.340 and
+      skyline_show_full_scan). Still to do: tell Nick.
+- [x] Partial Claude registration shown as the checkbox's third state, with the status line
+      "Claude: Skyline is registered for some Claude apps but not all. Click Claude to finish."
+      (Brendan chose the tri-state box). `ChatAppRegistry.GetClaudeRegistration` returns a
+      `CheckState`; a click on the third state finishes the registration instead of going to
+      unchecked and removing it. In `067905ce3c`. Driven on UW25 with
+      `ai/.tmp/sessions/20261201-daily-release/Test-ClaudeTriState.ps1` (Indeterminate, click,
+      Checked; image `connector-partly-registered.png` beside it).
 - [ ] Retake `tool-inf/docs` screenshots s-04, s-06, s-07 (two checkboxes and the old dialogs);
       s-05 is no longer referenced.
 - [ ] Confirm each `SkylineMcpServer` process exits when its client does (three were running
@@ -62,3 +73,6 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
 
 ### 2026-12-08 - Session start
 * #5107 merged as `76351c2ef3`. Branched from it and cherry-picked the two held-back commits.
+
+* Implemented the tool listing change and the tri-state Claude box; `TestSkylineMcp` and
+  CodeInspection pass. ZIP in `Skyline-test-net10` for Brendan's sandbox. Nothing pushed yet.
