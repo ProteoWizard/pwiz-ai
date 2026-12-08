@@ -122,8 +122,10 @@ as the logged-in test user.
   during these runs. Run test 7 first after an upgrade to capture it
 - GA beacons can be cancelled (`net::ERR_ABORTED`) when the test reloads the page; the developer extended
   the GA exception to allow that (GA `/g/collect` only)
-- [ ] No production rows yet, so the "last production run" column is empty until test 7 runs against
-  panoramaweb.org
+- [x] First production rows (2026-12-08, 26.7-SNAPSHOT, uncommitted in `perf/page-load-history.csv`):
+  System_Suitability 40.2 s / 4.2 s, Stellar 3.2 s / 2.0 s, Panorama Public 2.2 s / 0.7 s. The 40 s empty-cache
+  System_Suitability load is likely the cold first request, not a typical load; as the comparison baseline it
+  makes DR look faster on that page
 
 ## Progress (2026-12-02): tests 1-3 in pweb-tests
 
@@ -159,8 +161,8 @@ chain does not verify locally):
   script request and an uncaught JS error each fail the test.
 
 Not done yet:
-- [ ] Run against production (`--base-url https://panoramaweb.org`) - blocked in session (would have sent the
-      DR `~/.netrc` credentials to production); developer to decide
+- [x] Run against production (`--base-url https://panoramaweb.org`) - the developer ran the full suite on
+      2026-12-08 with their own production credentials: all tests pass (LabKey 26.7-SNAPSHOT)
 - [ ] GitHub Actions run (workflow_dispatch only appears once the workflow is on `main`). CI account
       `bconn+tester` needs read access to Broad_Carr CPTAC, `00Developer/bdconnoll/panorama-01`, /MacCoss
       (notebooks 108 and 172) and `/MacCoss/LK Sample and Freezer Manager`
@@ -182,6 +184,9 @@ Not done yet:
   and pushed to PR #14; PR description updated (tests, pass rule, test plan, CI account access list)
 - Full suite (9 tests: tests 1-6 and test 7's 3 pages) passes on DR locally; flake8 clean. Check-run rows in
   `perf/page-load-history.csv` reverted, not committed
+- 2026-12-08: production run by the developer passes (see "Not done yet"). Fixed the credentials instructions
+  (`source <(bin/get-creds-for-hurl.sh)` never set the variables) in running-tests.md, conftest.py and
+  bin/run_tests.sh (commit `b3fa8e1`)
 - 2026-12-08: added `pytest-base-url==2.1.0` to `browser/requirements.txt` (commit `680ac41`). Without it
   pytest-playwright 0.10.0 registers a fallback `base_url` fixture as an instance method, which pytest 9.2
   reports as `PytestRemovedIn10Warning` in the warnings summary
