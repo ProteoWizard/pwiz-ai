@@ -100,3 +100,9 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
   that have moved, troubleshooting rewritten; s-05, s-09, s-10 deleted. Still showing the old
   window: s-04, s-06 (must become the "Close Claude?" prompt), s-07, s-08. Nick will be a
   reviewer on the PR (Brendan), so no separate note to him.
+* 2026-12-08: Brendan retook s-02, s-04, s-06, s-07, s-08, s-09, s-10 in `C:\proj\daily` (uncommitted
+  there, on the stale `test/pr5107-candidate` branch). Copied into this branch as `1f9b0e1c54`
+  (ZIP 26.1.2.345), with the email address at the top of s-09 blanked and the Claude Desktop
+  steps restored as Settings > Plugins. Open: s-02 still shows the Tool Store listing of
+  26.1.1.316 with the old description (retake after the Tool Store publish); `C:\proj\daily`
+  to be moved to `master`.
