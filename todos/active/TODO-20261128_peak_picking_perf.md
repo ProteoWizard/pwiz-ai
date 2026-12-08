@@ -24,7 +24,8 @@ the median peak shape and the signal-to-noise score. Output must be bit-identica
 
 - [x] `TimeIntensities`: span-based interpolation with a shared helper; new
       `GetInterpolatedIntensityArray`; span-based `MaxIntensityInRange`
-- [x] `ArrayBackedImmutableList<T>` (public, sealed; formerly the private `Impl`) is the only list type
+- [x] `ArrayImmutableList<T>` (public, sealed; formerly the private `Impl`; first named
+      `ArrayBackedImmutableList`, renamed at Nick's request) is the only list type
       with `AsSpan()`, so a span is never a hidden copy; `TimeIntensities`/`MedianPeakShape` times and
       intensities, `ChromPeak`'s raw times and `GetInterpolatedTimes()` are typed as it (`98aced98e1`)
 - [x] `ChromSmoother.SmoothVect`: float[] in/out, span loops (same float*float products summed in double)
@@ -202,3 +203,9 @@ A/B against 7f4483ff8d (master just before #5092 prefetch, built in C:\Dev\TestI
 Brian after 5 of 7 non-IM datasets (`D:\bench\nonim-ab\preprefetch-20261208\results.csv`): medians
 sciex-stoyan ~61.6 -> 47.7 s, thermo-mikeb 32.0 -> 30.0 s, others within noise; all 5 reports identical
 to 7f4483ff8d, so #5092 changed no results either.
+
+Nick's review: "Looks nice." He removed `TakeOwnership` and master's `ImmutableList.ValueOf(T[], bool
+takeBuffer)` (`04ab0b71c0`: both let an immutable list wrap an array someone else holds);
+`IndexedMultiArray` still copies once, `MedianPeakShape` now copies its two result arrays (small next
+to its times x chromatograms buffer; not measured). He asked to rename `ArrayBackedImmutableList` to
+`ArrayImmutableList`; done.
