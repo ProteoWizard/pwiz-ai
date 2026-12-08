@@ -128,6 +128,31 @@ limit stays UW8's (147 GB), so this emulates the squeeze on the file cache, not 
 * During these arms the Claude Code harness stopped this session's background waiters for low memory; the detached
   runs were not affected.
 
+### Fifth prototype at full memory, and the default path on a first run (12 files, morning of 12/08)
+
+| Arm | Total | PerFileScoring | PerFileRescoring | Peak private | Caches written |
+|---|---|---|---|---|---|
+| `.raw`, off, warm 2 held (proto5) | 49.0 min | 2,499 s | 295 s | 53.8 GB | none |
+| `.raw`, cache ON (first run), warm 0 | 60.6 min | 3,156 s | 332 s | 54.7 GB | 36.4 GB |
+| `.raw`, cache ON (first run), warm 2 | 62.9 min | 3,292 s | 332 s | 54.1 GB | 36.4 GB |
+| (`.spectra.bin` inputs, a later run, from above) | 49.0 min | 2,500 s | 294 s | 51.6 GB | |
+
+* **A first run today costs 24% more time than the direct read with the warm read** (60.6 vs 49.0 min) and
+  writes 36 GB of caches for 48 GB of `.raw`. The time is in scoring (+657 s, 55 s per file): the first-run path
+  reads each file, writes its cache and reads the cache back, none of it overlapping the previous file's scoring.
+* **A single reader reads a cold `.raw` at the disk's sequential rate.** On the first-run path `EnsureSpectraCache`
+  took 27-33 s per file for the read plus the cache write (`[TIMING] mzML parsing: 29.1s (145.2 MB/s)`), against
+  the 90-98 s of the `--spectra-cache off` reader's cold reads. So the vendor reader's page-ins are not what makes
+  those slow. The off path's reader runs two threads (`OSPREY_READ_THREADS=2`), and its first two files are both
+  read in about 90 s: two files read at once on one spinning disk. The warm read's gain is then, at least in
+  part, that one thread does the disk reads in order. Arms with `OSPREY_READ_THREADS=1`, with and without the warm
+  read, are queued to separate the two.
+* The warm read does not belong on the first-run path: it added 19 s per file there (the file is read twice).
+  `ScoringTaskShared.WarmBeforeRead` (third prototype) should come out, or apply only where reads overlap.
+* The re-score's read-ahead of one more file (fourth prototype) changes nothing at 12 files: lanes still waited
+  14 s per file, because with about 10 s of re-score work per file the 22 s front-to-back read sets the pace.
+  The re-score alone of the 85-file run is being repeated with the fifth prototype to test it at plate scale.
+
 ## Prototype
 
 `SpectraPrefetcher` (the reader `--spectra-cache off` uses): before a file is decoded, it and the file after it
