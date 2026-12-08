@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osprey without .spectra.bin</title>
+<style>
+:root { --surface: #ffffff; --panel: #f6f6f6; --text: #191919; --text2: #666666; --rule: #dddddd; --series: #257de0; --pending: #8a6100; }
+@media (prefers-color-scheme: dark) {
+  :root { --surface: #191919; --panel: #232323; --text: #efefef; --text2: #9c9c9c; --rule: #3a3a3a; --series: #338ced; --pending: #d28e05; }
+}
+body { background: var(--surface); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; margin: 0; }
+main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 36px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+h3 { font-size: 15px; margin: 20px 0 6px; }
+p, li { max-width: 74ch; }
+.meta { color: var(--text2); margin: 0 0 20px; }
+.verdict { background: var(--panel); border-left: 4px solid var(--series); padding: 12px 16px; margin: 16px 0; }
+.verdict p { margin: 6px 0; }
+.pending { color: var(--pending); font-weight: 600; }
+table { border-collapse: collapse; margin: 10px 0 6px; font-size: 14px; }
+th, td { text-align: left; padding: 5px 14px 5px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+caption { text-align: left; color: var(--text2); padding-bottom: 4px; }
+.chart { margin: 14px 0 4px; }
+.chart .title { font-weight: 600; margin-bottom: 6px; }
+.row { display: grid; grid-template-columns: minmax(150px, 290px) 1fr; gap: 10px; align-items: center; margin: 4px 0; }
+.row .lab { font-size: 13.5px; }
+.row .track { position: relative; height: 16px; }
+.row .bar { position: absolute; left: 0; top: 0; height: 16px; background: var(--series); border-radius: 0 4px 4px 0; }
+.row .val { position: absolute; top: -2px; font-size: 13px; font-variant-numeric: tabular-nums; padding-left: 6px; white-space: nowrap; }
+.note { color: var(--text2); font-size: 13.5px; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Osprey without <code>.spectra.bin</code></h1>
+<p class="meta">Testing summary and the case for the change. Draft of 2026-12-08, BRENDANX-UW8. Working record:
+<code>TODO-20261207_osprey_raw_read_warm.md</code> beside this file. Sections marked <span class="pending">pending</span>
+are waiting on runs that are queued.</p>
+
+<div class="verdict">
+<p><strong>Recommendation.</strong> Search vendor raw files directly and write no <code>.spectra.bin</code> by default.
+With two small changes to the reader, a search from <code>.raw</code> is as fast as a search from existing caches,
+about 20% faster than today's first run (which has to write the caches), and gives identical results.</p>
+<p><strong>What it removes.</strong> A cache is about two thirds the size of its raw file (CHS: 1,171 GB of caches beside
+1,774 GB of raw), so keeping caches beside the raw files adds roughly two thirds again to a cohort's disk use.</p>
+<p><strong>Not yet settled.</strong> mzML input (being measured), more than two files at once, SSD, and a real 64 GB
+machine.</p>
+</div>
+
+<h2>The question</h2>
+<p>DIA-NN searches raw files with no intermediate spectrum cache. Osprey writes a <code>.spectra.bin</code> per run the
+first time it reads a file and reads that cache afterwards. PR #5067 (November) added <code>--spectra-cache off</code>,
+but it measured 8-10% slower than the cached path on SEA-AD and stayed an option. This work asks what makes the
+direct read slower, and whether that can be removed.</p>
+
+<h2>How it was measured</h2>
+<ul>
+<li><strong>Machine</strong>: BRENDANX-UW8, i9-14900K (32 logical processors), 128 GB, inputs on one 7.3 TB hard drive.</li>
+<li><strong>Data</strong>: CHS-SeerData (Thermo Astral). The first 12 files of plate 0059 for most arms (48 GB of
+<code>.raw</code>, 31 GB of caches), the whole plate (85 files) for scale. Library <code>target+decoy+entrapment-20260817</code>,
+30 threads.</li>
+<li><strong>Cold reads</strong>: 12 files fit in this machine's file cache, which would hide the disk. A sidecar drops every
+input from the Windows file cache at the start of a run and again between scoring and re-scoring, so each stage reads
+from the disk as it would on a cohort.</li>
+<li><strong>A 64 GB machine</strong> is emulated by locking 64 GB of RAM in another process. This squeezes the file cache as
+a smaller machine would; the paging limit is still this machine's.</li>
+<li><strong>Same results</strong>: every data table of the output library (59,330 spectra, 710,289 retention times) has the
+same content digest in every 12-file arm. Only time stamps and source paths differ.</li>
+<li><strong>Noise</strong>: arms are single runs. Equivalent arms differ by 2-4% in scoring, so differences of that size
+are not conclusions.</li>
+</ul>
+
+<h2>Finding 1: the direct read was slow because it read two files at once</h2>
+<p>The shipped <code>--spectra-cache off</code> reader uses two threads, so it reads two raw files from the same disk at
+the same time. One reader alone reads a cold 4 GB raw at the drive's sequential rate.</p>
+<div class="chart" id="c1"></div>
+<p class="note">Seconds to read one cold 4 GB Thermo raw from the hard drive (first file of a stage, CPU otherwise idle).
+The sequential-read figure is a plain front-to-back read of the same kind of file, for scale.</p>
+<p>An earlier explanation, taken from DIA-NN's behaviour (its memory-mapped load runs at 80-100 MB/s on drives capable of
+140-240), turned out not to apply to Osprey's reader.</p>
+
+<h2>Finding 2: with one reader, the direct read matches the cached path</h2>
+<div class="chart" id="c2"></div>
+<table>
+<caption>12 CHS files, one file at a time, 128 GB.</caption>
+<tr><th>How the search is run</th><th class="n">Total</th><th class="n">Scoring</th><th class="n">Re-scoring</th><th class="n">Peak memory</th><th>Caches written</th></tr>
+<tr><td>First run today: raw in, caches written</td><td class="n">60.6 min</td><td class="n">3,156 s</td><td class="n">332 s</td><td class="n">54.7 GB</td><td>36 GB</td></tr>
+<tr><td>Later run today: from <code>.spectra.bin</code></td><td class="n">49.0 min</td><td class="n">2,500 s</td><td class="n">294 s</td><td class="n">51.6 GB</td><td></td></tr>
+<tr><td>Raw, no cache, as shipped (two reader threads)</td><td class="n">53.2 min</td><td class="n">2,540 s</td><td class="n">508 s</td><td class="n">54.2 GB</td><td>none</td></tr>
+<tr><td>Raw, no cache, one reader thread</td><td class="n">48.4 min</td><td class="n">2,406 s</td><td class="n">354 s</td><td class="n">54.7 GB</td><td>none</td></tr>
+</table>
+<p>The first run is slow for a structural reason: it reads each raw, writes its cache and then reads the cache back,
+and none of that overlaps the scoring of the previous file. The direct read loads the next file while the current one
+is being scored.</p>
+
+<h2>Finding 3: it holds with half the memory</h2>
+<div class="chart" id="c3"></div>
+<p class="note">12 CHS files, one at a time, 64 GB locked away.</p>
+
+<h2>Finding 4: re-scoring waited for a reason that could be removed</h2>
+<p>Scoring frees each isolation window's spectra as soon as it has scored that window, so the reader can decode the
+next file meanwhile. Re-scoring held a file's spectra until the whole file was finished, and the reader's memory budget
+is one file per lane, so the next file's decode could not start until then. Letting the re-scoring reader hold one more
+file removes most of that wait. Re-scoring uses about half the memory scoring does, so this does not raise a run's peak.</p>
+<div class="chart" id="c4"></div>
+<p class="note">Re-scoring stage, 85 CHS files from raw. The first bar is the stage inside a full run; the second is the
+stage run alone on the same outputs, so they are close to, but not exactly, like for like.</p>
+
+<h2>Finding 5: with two files at once, raw is 6% behind on a hard drive</h2>
+<div class="chart" id="c5"></div>
+<p>Scoring is identical (2,101 against 2,096 s). The gap is all in re-scoring, which is limited by the disk in every arm:
+each lane does about 10 s of work per file, while the drive needs about 17 s to deliver a 2.6 GB cache file and 22-28 s
+for a 4 GB raw. A raw file is about 1.5 times its cache, so once the lanes outrun a hard drive, re-scoring from raw has
+more to read. This limit should not exist on an SSD. <span class="pending">Pending: SSD arms and three files at once.</span></p>
+
+<h2>What was tried and dropped</h2>
+<table>
+<tr><th>Idea</th><th>Result</th><th>Decision</th></tr>
+<tr><td>Read each raw front to back into the file cache ahead of its decode (a prefetch)</td><td>Matched the cached path, but so does one reader thread alone. On top of one reader it adds only about a minute of re-scoring per 12 files.</td><td>Dropped for now</td></tr>
+<tr><td>Pin the prefetched file in a mapped view</td><td>Needed on a 64 GB machine when the prefetch used the sequential-scan hint; unnecessary without the hint.</td><td>Dropped</td></tr>
+<tr><td>Prefetch on the first-run path</td><td>2 minutes slower per 12 files: the file is read twice.</td><td>Dropped</td></tr>
+</table>
+<p>Skyline gained a raw-file prefetch in the same weeks (#5092, with a follow-up in #5100). It reads a 256 MB window ahead
+within the file being decoded, knows each vendor's file layout, and checks that a network share can share cached pages
+before reading. If Osprey wants a prefetch later, that class should be shared rather than a second one written. Two
+of its findings were confirmed here: the sequential-scan hint makes Windows give prefetched pages up under memory
+pressure, and a prefetch on the lab's U: share would double the network traffic without the share check.</p>
+
+<h2>The change</h2>
+<ul>
+<li><strong>One reader thread by default</strong> for inputs read without a cache (<code>OSPREY_READ_THREADS</code>, 2 to 1).</li>
+<li><strong>The re-scoring reader holds one file ahead</strong> (<code>OSPREY_RESCORE_READ_AHEAD</code>, default 1).</li>
+<li><strong>No cache by default for vendor raw input.</strong> The draft implements this as <code>--spectra-cache auto</code>
+(raw: no cache; mzML: cache). Whether mzML needs the exception is what the mzML arms decide; if a direct mzML read
+matches the cached path as raw does, the default becomes plain <code>off</code>.</li>
+<li><strong>Unchanged</strong>: an existing <code>.spectra.bin</code> is read; <code>--task SpectraCache</code> still writes
+caches, so staging a cohort and deleting the sources works as before; demultiplexed runs keep their own cache.</li>
+</ul>
+<h3>Consequences to decide</h3>
+<ul>
+<li>With raw input, <code>--task PerFileScoring</code> writes no cache, so a later re-scoring node needs the raw file or a
+cache staged with <code>--task SpectraCache</code>.</li>
+<li><code>regression.ps1 -Source raw</code> takes caches from its straight-through leg in the HPC modes and needs
+<code>--spectra-cache on</code> there. The mzML legs TeamCity runs are unaffected.</li>
+</ul>
+
+<h2><span class="pending">Pending</span></h2>
+<table>
+<tr><th>Question</th><th>Run</th></tr>
+<tr><td>mzML: how does a direct read compare with the cache and with raw?</td><td>SEA-AD, first 8 runs, the same runs from mzML (30.2 GB), <code>.spectra.bin</code> (31.8 GB) and raw (44.5 GB): cached rerun, direct read, and first run with caches written, for mzML and raw.</td></tr>
+<tr><td>Does it hold at plate scale?</td><td>85 CHS files: from caches (running) against the candidate build from raw.</td></tr>
+<tr><td>SSD</td><td>12 CHS files with inputs and outputs on NVMe: one, two and three files at once.</td></tr>
+<tr><td>Three files at once on the hard drive; one against two reader threads</td><td>12 CHS files.</td></tr>
+<tr><td>A real 64 GB machine; four or more lanes</td><td>Needs DEV6 / UW25 and MACS2.</td></tr>
+<tr><td>Memory at SEA-AD file sizes</td><td>From the SEA-AD arms above; November measured +15 to +21 GB for the direct read there.</td></tr>
+</table>
+
+<h2>Where the evidence is</h2>
+<p class="note">Runs: <code>D:\test\osprey-runs\chs-seer\rawread\</code> on UW8 (one folder per arm, <code>run.log</code> with
+time, memory and disk stamps). Scripts: <code>ai/.tmp/sessions/20261129-tdp43-uw8/</code> (<code>Run-RawReadArm.ps1</code>,
+<code>Keep-InputsCold.ps1</code>, <code>hold_memory.py</code>, <code>summarize_rawread.py</code>, <code>blib_digest.py</code>).
+Code: branch <code>Skyline/work/20261207_osprey_raw_read_warm</code>. Every table, with dates and build names, is in the
+TODO.</p>
+</main>
+<script>
+// One series per chart: bars share one hue and the row label carries identity.
+const charts = {
+  c1: { title: 'Cold read of one 4 GB raw (seconds)', unit: ' s', rows: [
+    ['Two reader threads (shipped)', 90.6], ['One reader thread', 27.3], ['Plain sequential read of the file', 29.4]] },
+  c2: { title: 'Total time, 12 files, one at a time (minutes)', unit: ' min', rows: [
+    ['First run today (writes caches)', 60.6], ['Later run today (from caches)', 49.0],
+    ['Raw, no cache, as shipped', 53.2], ['Raw, no cache, one reader thread', 48.4]] },
+  c3: { title: 'Total time with 64 GB locked away (minutes)', unit: ' min', rows: [
+    ['From caches', 50.8], ['Raw, no cache, as shipped', 56.5], ['Raw, no cache, one reader thread', 51.2]] },
+  c4: { title: 'Re-scoring 85 files from raw (seconds)', unit: ' s', rows: [
+    ['Reader holds one file', 4711], ['Reader holds one file ahead', 2564]] },
+  c5: { title: 'Total time, 12 files, two at a time (minutes)', unit: ' min', rows: [
+    ['From caches', 40.4], ['Raw, no cache, one reader thread', 42.8]] },
+};
+for (const [id, c] of Object.entries(charts)) {
+  const el = document.getElementById(id);
+  const max = Math.max(...c.rows.map(r => r[1]));
+  let html = `<div class="title">${c.title}</div>`;
+  for (const [label, v] of c.rows) {
+    const pct = (v / max * 82).toFixed(1);
+    const shown = v >= 1000 ? v.toLocaleString('en-US') : v.toFixed(1);
+    html += `<div class="row" title="${label}: ${shown}${c.unit}"><div class="lab">${label}</div>` +
+      `<div class="track"><div class="bar" style="width:${pct}%"></div><div class="val" style="left:${pct}%">${shown}${c.unit}</div></div></div>`;
+  }
+  el.innerHTML = html;
+}
+</script>
+</body>
+</html>

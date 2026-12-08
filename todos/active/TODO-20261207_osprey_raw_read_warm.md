@@ -9,6 +9,9 @@
 - **Module**: `osprey`
 - **Follows**: `todos/completed/2026/11/TODO-20261119_osprey_direct_raw_read.md` (#5067, `--spectra-cache off`)
 
+**Summary for readers**: `TODO-20261207_osprey_raw_read_warm-report.html` beside this file presents the testing and
+the case for the change (charts and tables, not a log). This file is the working record behind it.
+
 ## Goal
 
 Brendan, 2026-12-07: DIA-NN needs no spectra cache, and Osprey defaulting to `.spectra.bin` (CHS: 1,171 GB of
