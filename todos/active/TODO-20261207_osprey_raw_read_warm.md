@@ -153,6 +153,43 @@ limit stays UW8's (147 GB), so this emulates the squeeze on the file cache, not 
   14 s per file, because with about 10 s of re-score work per file the 22 s front-to-back read sets the pace.
   The re-score alone of the 85-file run is being repeated with the fifth prototype to test it at plate scale.
 
+### The re-score alone at 85 files with the fifth prototype (06:17-07:00 on 12/08)
+
+`Run-Chs.ps1 -NumFiles 85 -Task PerFileRescoring -LinkFrom <the 85-file raw run>`, `--spectra-cache off`, proto5
+at its defaults (warm 2 held, `OSPREY_RESCORE_READ_AHEAD=1`), inputs purged from the file cache at the start.
+
+| | Second prototype, inside the full run | Fifth prototype, stage alone |
+|---|---|---|
+| PerFileRescoring | 4,711 s (55 s per file) | **2,564 s** (30 s per file) |
+| Lanes waiting for spectra | 2,856 s (33.6 s per file) | 758 s (8.9 s per file) |
+| Peak private | 26.3 GB | 16.8 GB |
+
+* Letting the re-score's reader hold one more file removes three quarters of the wait, confirming the cause above.
+  Applied to the full run that is about 6 h 35 min -> 6 h 00 min.
+* perfviz classes the private floor as rising (9.9 -> 12.1 GB over the stage); the managed floor is level. The
+  re-score keeps no per-file structures (Brendan), so this needs a look only if it shows at larger scale.
+* Not like for like in one respect: the first column's stage followed FirstPassFDR in one process.
+
+### Skyline's raw file prefetch (#5092, #5100) beside this prototype
+
+`pwiz_tools/Skyline/Model/Results/RawFilePrefetcher.cs` (Brian, merged 12/02; follow-up by Nick, 12/05):
+* A below-normal-priority thread reads the data file front to back, staying 256 MB ahead of the vendor reader's
+  position IN THE SAME FILE (estimated from the fraction of spectra read), while the reader decodes. It holds about
+  256 MB of file cache per file, where this prototype holds whole files (4-12 GB) and needed a mapped view to keep
+  them on a 64 GB machine.
+* It chooses files by vendor layout (.wiff + .wiff.scan, Waters _FUNC*.DAT / .CDT, Bruker .tdf_bin, Agilent
+  MSProfile.bin or MSPeak.bin by centroiding). This prototype handles single-file formats only.
+* #5100: on an SMB share without leasing (gs-ddn2, which is U:), a second open of the file keeps the reader's pages
+  out of the cache and every byte crosses the network twice (288 s against 221-232 s). `Kernel32.SharesPageCache`
+  (Shared/CommonUtil) checks the folder first. This prototype has no such check and must not ship without one.
+* #5100: with 1.7 GB of 64 GB free, a reader had to re-read 61% of each file after a prefetch opened with
+  `FileOptions.SequentialScan`, and none after one opened with `FileOptions.None`. This prototype uses
+  SequentialScan; an arm with `OSPREY_READ_WARM_SEQUENTIAL=0` and no mapped view under the 64 GB hold is queued.
+* Its premise (the vendor reader seeks for nearly every spectrum) is not what Osprey's own read shows: one reader
+  reads a cold Thermo file at 145 MB/s here. Osprey's cost is two files being read at once.
+* Direction to test: one file read at a time, the re-score's reader one file ahead, and, if a prefetch is still
+  worth having, Skyline's windowed prefetcher moved to shared code in place of the whole-file warm read.
+
 ## Prototype
 
 `SpectraPrefetcher` (the reader `--spectra-cache off` uses): before a file is decoded, it and the file after it
