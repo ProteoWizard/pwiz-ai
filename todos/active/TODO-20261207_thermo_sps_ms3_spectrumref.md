@@ -70,9 +70,7 @@ so `spectrumRef` is the only missing field.
       that preference; check it is reached for a level whose isolation m/z the parent does not bracket.
 - [ ] Decide deliberately whether the MSX path changes too (`FT-HCD-MSX` is MS2-only, so cpp's MSX
       behaviour is not covered by the measurement above - convert an MSX file before assuming)
-- [ ] **Cut a small fixture from `HOWA-846_SPS-MS3_Eclipse.raw`** - the full file is 505 MB; the six
-      existing Thermo fixtures are 77K-343K. Scans 2-8 alone cover an MS1, three MS2 and three
-      SPS-MS3 with the 1:1 master-scan pairing, which is the whole behaviour under test.
+- [ ] **A small fixture - ATTEMPTED, BLOCKED.** See "Raw cutter" below.
 - [ ] Re-run the cpp-vs-C# comparison after the fix; ms3 with-ref must go 4 -> 591
 - [ ] Check whether the other re-baselined vendor references hide similar one-scan blind spots
 
@@ -101,6 +99,38 @@ The consequence is worse than a bad reference, though: **the parent-link behavio
 multi-precursor path has no test coverage at all**, which is exactly why this reached a user.
 A regression test needs a fixture holding at least one MS2 and the SPS-MS3 that descends from
 it. Obtaining one is the open question - see Tasks.
+
+## Raw cutter (attempted 2026-12-07, blocked)
+
+Source: `ai/.tmp/sessions/20261207-44814fec/RawCut/` (scratch, not committed). Reads with
+`RawFileReaderAdapter`, writes with `BinaryConversionMsWriter` over `ReceivedMsDataWriter`.
+Deliberately a PREFIX cut, so scan numbers - and the `Master Scan Number:` trailers - stay valid.
+
+Reached: file opens, `PrepareForRun` returns true, all per-scan data is readable. The trailer
+dump confirms the fixture content is exactly what is wanted: scan 6 has `Master Scan Number: = 3`
+(the scan cpp points its `spectrumRef` at) and ten `SPS Masses:`.
+
+Blocked at `WriteInstData`, which returns false with an EMPTY error message for every scan type
+tried - ITMS centroid, FT centroid and FT profile. Findings:
+
+- The `FtProfilePacket.CompressProfiles` IndexOutOfRange was a red herring; it only masked the
+  same rejection. `Scan.GenerateFrequencyTable()` returns an empty array for this file, so an FT
+  profile packet cannot be rebuilt faithfully anyway - but only the two survey MS1 scans are
+  profile, and they could be written centroided.
+- The one concrete signal is `ScanStatistics.ScanEventNumber == -1` for these data-dependent
+  scans. The property is settable, but setting it on a deep copy does not stick (still reads -1),
+  so `ScanStatistics` looks like a wrapper over the source file's structures, not a POCO.
+- Reading: the `BinaryConversion*` writers are meant to be fed FRESHLY CONSTRUCTED data objects
+  when converting a foreign format into .raw, not reader-backed wrappers from an existing file.
+  Going further means building `IMsInstrumentData` / `IScanStatisticsAccess` implementations of
+  our own, which is a materially bigger job with no guarantee the result is instrument-faithful.
+
+A hand-built .raw must not be trusted without the check below, whichever route is taken: convert
+the cut file with cpp msconvert and compare against the first N spectra of
+`D:\test\Thermo\sps-ms3-5104\cpp-subset.mzML`. If they do not match, discard the fixture.
+
+Cheaper alternative, if the developer has instrument access: a ~12-scan SPS-MS3 acquisition with
+the same method is a genuine instrument file and carries no reconstruction risk at all.
 
 ## Progress Log
 
