@@ -110,10 +110,16 @@ it. Obtaining one is the open question - see Tasks.
 - Emit the `master scan number` userParam once per spectrum. cpp writes one per SPS-MS3 and the
   C# reader wrote none; it falls out of the same `FindPrecursorIndex` call, so it was the same gap.
 
-**MSX was considered and left alone deliberately.** It shares `PopulateMultiPrecursor`, so it now
-resolves its precursors the same way. `FT-HCD-MSX` still passes, but that fixture is a single
-spectrum with no parent in the file, so it does not actually exercise the link - MSX against a
-multi-scan file is unverified, and is the one place this change could still surprise.
+**MSX had the SAME bug, now verified (2026-12-08).** It shares `PopulateMultiPrecursor`. On
+`DIA_MSX_01_8Dec15_Gandalf_Mclass.raw` scans 1-1500, the pre-fix reader differed from cpp on
+**1363 of 1500** spectra - every multiplexed precursor missing its spectrumRef - and after the fix
+the per-spectrum diff is ZERO. So this fixes DIA MSX files as well as SPS-MS3, which is wider than
+#5104 reports.
+
+The old `FT-HCD-MSX` fixture could not have caught it: one spectrum, no parent in the file. A
+54 KB `FT-MSX-DIA.raw` was cut from the same source (MS1, ten 4-plex MS2, next MS1) and verified
+the same way - cpp reads it and its 12 spectra match the original's first 12; pre-fix the reader
+emits 0 of 10 MS2 refs over 40 precursors, cpp 10 of 10.
 
 ### Verification
 
