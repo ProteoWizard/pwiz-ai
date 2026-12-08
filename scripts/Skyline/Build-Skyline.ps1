@@ -97,8 +97,13 @@ param(
     [string]$DistroZips = $null,  # net8 only: e.g. "SkylineNightly.zip" or "SkylineTester.zip,BiblioSpec.zip" - after the build, makes these distro zips the way build.bat does (into bin\staging\<Config>)
 
     [Parameter(Mandatory=$false)]
-    [switch]$VendorLicenses = $false  # net8 only: pass -p:IAgreeToVendorLicenses=true so the
+    [switch]$VendorLicenses = $false, # net8 only: pass -p:IAgreeToVendorLicenses=true so the
                                      # pwiz-sharp vendor projects link their real readers
+
+    [Parameter(Mandatory=$false)]
+    [string]$ConnectorVersion = $null # AiConnector only: stamp the ZIP with this version (e.g.
+                                     # 26.1.2.343) instead of the commit date's, so several builds
+                                     # made for testing in one day can be told apart
 )
 
 # Claude Code's shell sets NoDefaultCurrentDirectoryInExePath, which stops cmd.exe from running a
@@ -335,6 +340,9 @@ if ($Target -eq 'AiConnector') {
         '/nologo'
         "/verbosity:$Verbosity"
     )
+    if ($ConnectorVersion) {
+        $buildArgs += "/p:SkylineNumericVersion=$ConnectorVersion"
+    }
 }
 
 if ($Target -eq 'ImageComparer') {
@@ -407,6 +415,7 @@ if ($isNet8) {
     $net8Extra = @()
     if ($Target -eq 'Clean') { $net8Verb = 'clean' }
     elseif ($Target -eq 'Rebuild') { $net8Extra = @('--no-incremental') }
+    if ($Target -eq 'AiConnector' -and $ConnectorVersion) { $net8Extra += "-p:SkylineNumericVersion=$ConnectorVersion" }
 
     # The vendor projects gate real reader code on this property. Without it some types
     # (e.g. the Waters lockmass refiners) are compiled out, so anything referencing them

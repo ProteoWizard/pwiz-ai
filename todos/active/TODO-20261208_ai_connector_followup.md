@@ -85,3 +85,7 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
 
 * Implemented the tool listing change and the tri-state Claude box; `TestSkylineMcp` and
   CodeInspection pass. ZIP in `Skyline-test-net10` for Brendan's sandbox. Nothing pushed yet.
+
+* 2026-12-08: test builds are now numbered one apart regardless of the day (Brendan), with
+  `Build-Skyline.ps1 -Target AiConnector -Configuration Release -ConnectorVersion <version>`.
+  ZIP 26.1.2.343 (`1e9c1bc6ca`) is the code of `783cc4824e`; server exe 14,499,840 bytes.
