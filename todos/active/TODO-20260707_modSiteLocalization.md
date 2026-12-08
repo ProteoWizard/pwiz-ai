@@ -687,6 +687,14 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     view) draws its produced cells in the combinatorial fill with a note in the header, so the
     staircase still reads; grey stays reserved for "spectrum/measurement exists, ion absent".
     Only when no column has data does the whole view fall back.
+  - Loss ions in the heat map (dev 2026-12-07): they resolve nothing by composition (S1: phospho
+    loss = unmodified fragment - H2O), but with a library their intensities are informative, since
+    water loss from an unmodified fragment is usually minor while phosphate loss is often dominant.
+    So: loss ions get rows (label b4+80-98); every isomer gets a cell; isomers producing it as the
+    phosphate loss (site in span) draw normally, the others draw with a mark (dashed outline) for
+    "isobaric water loss"; color = intensity as usual; bar stays blank (badge/column keep the
+    composition rule). The best-value filter drops loss rows nobody produces strongly. Not in the
+    prototype: the IsomerPeaks.csv export has no loss transitions; dev to re-export with -98 ions.
   - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
     dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
