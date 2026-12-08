@@ -45,15 +45,39 @@ the median peak shape and the signal-to-noise score. Output must be bit-identica
 - [x] `/code-review` (medium, 2026-12-07): 4 of 7 findings fixed in `c57ff889b8`, 3 dropped
 - [ ] PR
 
-## Evidence (measured on the #5083 branch, which carries these same changes)
+## Evidence (final code, 2026-12-07)
 
-- Non-IM SkylineCmd imports, Release, master (C:\Dev\Waters, b1757d1129) vs branch, 3 interleaved reps:
-  all 7 transition reports byte-identical to master (thermo-dda, thermo-faims, thermo-mikeb,
-  waters-mse, sciex-stoyan, thermo-labelfree, sciex-zswath; 5 to 137,448 rows). Never slower;
-  sciex-stoyan 52.5-60.0 s -> 46.7-48.3 s and ~200 MB lower peak memory; others within noise.
-  `D:\bench\nonim-ab\nonim1\results.csv`, rerun after the float/Pearson changes in `nonim2`.
-- IM searched import (where peak picking runs per band): Bruker PASEF 10.5 -> 8.6 min, Waters IMS
-  20 -> 13 s, reports identical cell by cell.
+Release SkylineCmd, master `3bcb1a1472` (C:\Dev\master_clean) vs the branch at `98aced98e1`, run one
+after another by `C:\Dev\ai\.tmp\sessions\20261207-perfab\Run-AllPerf.ps1` (nothing else running).
+i9-12900 16 cores / 24 threads, 64 GB.
+
+Non-IM imports, 5 interleaved reps each, medians (`D:\bench\nonim-ab\perf-20261207-final\results.csv`),
+every transition report byte-identical to master:
+
+| Dataset | Rows | Master | Branch | Change |
+|---|---:|---:|---:|---:|
+| thermo-labelfree | 137,448 | 122.7 s | 84.5 s | -31% |
+| sciex-stoyan | 24,084 | 62.5 s | 48.0 s | -23% |
+| thermo-mikeb | 17,238 | 31.4 s | 29.4 s | -6% (every branch rep faster than every master rep) |
+| thermo-dda | 1,968 | 10.2 s | 9.9 s | within noise |
+| thermo-faims | 3,045 | 22.2 s | 21.8 s | within noise |
+| waters-mse | 5 | 31.9 s | 31.7 s | within noise |
+| sciex-zswath | 47,400 | 108.4 s | 107.4 s | within noise |
+
+Peak memory comparable throughout (labelfree 5.8-6.6 GB master, 5.9-6.4 GB branch).
+
+Large DIA template (12,612 target + 12,623 decoy peptides, 6 DIA-QE mzMLs in parallel), one warm-up
+then 5 alternating rounds, Transition Results and Peak Boundaries reports of all 10 runs identical
+to master's first run (`ab-large-hdd.csv`, `ab-large-nvme.csv` in that session folder). This includes
+both the peak picking changes and the budgeted spill buffers; the two are not separated here.
+
+| Drive | Master median (range) | Branch median (range) | Change |
+|---|---:|---:|---:|
+| 7,200 rpm SATA hard drive (D:) | 128.0 s (125.2-133.7) | 111.2 s (90.0-113.8) | -13% |
+| NVMe (C:) | 81.1 s (80.3-84.1) | 64.6 s (64.1-64.7) | -20% |
+
+Earlier measurements (Nov 28-29, and IM imports on the #5083 branch, where band search runs peak
+picking ~94 times per precursor) were on intermediate code and are superseded by these.
 
 ## Notes for the PR description
 
@@ -160,3 +184,7 @@ covers the type (span contents, pass-through, shared EMPTY, `TakeOwnership` with
 green. thermo-labelfree, 5 reps (`D:\bench\nonim-ab\perf-20261207-labelfree5`): master median 120.2 s,
 branch 81.4 s (78.0-84.2), reports identical. An earlier 3-rep run with the change read 86-98 s for
 the branch; the 5-rep rerun showed that was noise.
+
+Re-ran every performance check on the final code (`98aced98e1`, Release built after its last edit)
+so the PR states only current numbers: see Evidence. All 7 non-IM reports and all 20 large-template
+reports identical to master.
