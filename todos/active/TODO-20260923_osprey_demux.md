@@ -591,6 +591,34 @@ gated byte-identically on the tool's reference outputs (`Capture-DemuxGoldens.ps
   the rest of the spec. Step 3 changes `DemuxCacheBuilder`, which #4710 adds: agree the order with Brendan
   before pushing.
 
+## 2026-12-08: DemuxTool gave both bins of a scan one scan number (fixed in #4710, 74db746)
+
+Found running DemuxTool (`demuxtool-c7c10bedf`, `--scheme staggered --ions --threads 24`) on the 24 Astral
+staggered runs of `/MacCoss/maccoss/2024-06 Astral Normal vs Staggered` (mouse spleen; MD 4 mz 8 ms, ME 4 mz
+10 ms, MF 6 mz, MG 8 mz; project `W:\Astral-Staggered-vs-Norm` on the NAS).
+- **The bug:** `StaggeredDemuxSpectrumList.OutputId` wrote `... scan=N demux=k`, keeping the acquired scan
+  number, so both demultiplexed parts of a scan shared `scan=N`. DIA-NN keys spectra by scan number and kept
+  one of each pair: on MD Rep3 it read 150,097 of 300,194 MS2 spectra, with a garbled cycle count, and found
+  93,670 precursors in the Carafe training search. Carafe's MS2 training then looked up DIA-NN's scan indexes,
+  matched almost nothing, and the carafe-check failed. Osprey reads by index and was not visibly affected.
+- **The fix, pushed to #4710 as 74db746** (c7c10be..74db746): ids now follow msconvert's demultiplex filter
+  (`SpectrumListDemux.InjectScanId`), `originalScan=N demux=k scan=<index + 1>`, with MS1 spectra renumbered
+  too (demux=0). New `StaggeredDemuxPipeline.InjectScanId` / `OutputId`; DemuxTool's private `OutputId`
+  removed; `StaggeredJointDemuxTest.AssertOutputIds` checks the format, unique scans and increasing parts;
+  `docs/23-demultiplexing.md` updated. Gate: build, ReSharper inspection 0 warnings, 710 of 711 tests; the
+  failure, `TestRawVsMzmlSpectraParity`, needs `Reader_Thermo_Test.data`, missing from the sparse checkout.
+  TeamCity not triggered. No separate issue: the fix is in the PR (Mike, 2026-12-08).
+- **Running the gate on this machine:** the user environment sets `OSPREY_TEST_BASE_DIR`, and Osprey refuses
+  unknown `OSPREY_*` variables, so 37 tests fail unless it is cleared for the process.
+- **The existing mzMLs were renumbered, not re-demultiplexed**, so the DemuxTool timings stand
+  (`W:\Astral-Staggered-vs-Norm\scripts\renumber_demux_mzml.py`: the same id form, indexedmzML offsets and
+  SHA-1 rebuilt, every offset checked; peaks untouched; about 1.5 min a file). Renumbered MD Rep3: DIA-NN
+  reads 300,194 MS2 in 596 cycles and finds **119,561 precursors / 9,208 protein groups** (was 93,670 /
+  8,607). For scale, the normal-window training runs: 2 mz 131,427, 3 mz 126,383, 4 mz 117,041.
+- Demux timing on those runs (median minutes per run, unslowed runs): DemuxTool 4.8 / 4.7 / 5.8 / 8.8 for
+  MD / ME / MF / MG, plain msconvert 3.8 / 3.5 / 4.2 / 7.5, msconvert's demultiplexer 48 / 46 / 54 / 94 (2 runs
+  per experiment).
+
 ## Objective
 
 Demultiplex overlapping-window DIA inside Osprey. Read vendor raw files directly (pwiz-sharp),
@@ -1014,3 +1042,6 @@ Decisions (with Mike, 2026-09-25):
   - The algorithms are documented in `pwiz_tools/Osprey/docs/22-demultiplexing.md` on the branch
     (d6366f4493); the measurement scripts are in `ai/scripts/Osprey/Demux`.
   - Report: [modeling-2026-09-26.md](TODO-20260923_osprey_demux/modeling-2026-09-26.md), "Night 2".
+- 2026-12-08: DemuxTool's staggered output gave both bins of a scan one scan number (DIA-NN read half the MS2);
+  fixed in #4710 as 74db746 with msconvert's `originalScan=N demux=k scan=<index + 1>` ids. See the
+  2026-12-08 section.
