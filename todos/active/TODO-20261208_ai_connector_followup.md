@@ -58,6 +58,15 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
       unchecked and removing it. In `067905ce3c`. Driven on UW25 with
       `ai/.tmp/sessions/20261201-daily-release/Test-ClaudeTriState.ps1` (Indeterminate, click,
       Checked; image `connector-partly-registered.png` beside it).
+- [x] **Claude Code installed after Skyline was started was "not installed"** (Brendan, sandbox,
+      2026-12-08; it took a Skyline restart). The connector looked for `claude.exe` on its own
+      PATH, which is Skyline's, which is that of whatever started Skyline. Not only ClickOnce:
+      the common case is Skyline already open when Claude Code is installed; also a browser or
+      installer (`/LAUNCH` after an upgrade) that was running before. `FindClaudeCli` now
+      searches the process PATH, the user and machine PATH in the registry, and
+      `%USERPROFILE%\.localin`, and `RunClaudeCli` starts the full path. `783cc4824e`, ZIP
+      `f35a3323ec`. Verified on UW25 with PATH cut to the Windows folders
+      (`ai/.tmp/sessions/20261201-daily-release/Test-FindClaudeCli.ps1`): found, registered.
 - [ ] Retake `tool-inf/docs` screenshots s-04, s-06, s-07 (two checkboxes and the old dialogs);
       s-05 is no longer referenced.
 - [ ] Confirm each `SkylineMcpServer` process exits when its client does (three were running
