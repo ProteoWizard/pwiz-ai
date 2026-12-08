@@ -100,7 +100,46 @@ multi-precursor path has no test coverage at all**, which is exactly why this re
 A regression test needs a fixture holding at least one MS2 and the SPS-MS3 that descends from
 it. Obtaining one is the open question - see Tasks.
 
-## Raw cutter (attempted 2026-12-07, blocked)
+## Raw cutter - WORKING (2026-12-08)
+
+`D:\test\Thermo\sps-ms3-5104\SPS-MS3-Eclipse-12scans.raw`, 406,170 bytes, cut from the 505 MB
+`HOWA-846_SPS-MS3_Eclipse.raw`. Validated both ways:
+
+- **Faithful**: cpp msconvert reads it, and its first 12 spectra match the same 12 from the
+  original file exactly - ms levels, precursor counts, and every parent link
+  (`6 -> 2,3`; `7 -> 2,4`; `8 -> 2,5`; `11 -> 2,9`; `12 -> 2,10`).
+- **Reproduces the bug**: on this file cpp gives 5/5 MS3 with a `spectrumRef`, the C# reader
+  0/5, over the same 54 precursors. Red on master, and the fix has to turn it green.
+
+Recipe, in order; each step was a separate failure before it was understood:
+
+1. `RawFileWriterAdapter.GetRawFileWriter(path, true, true)` **first** - internal, so by
+   reflection. It creates the .raw and owns the RawFileInfo registry the device writer registers
+   into. Without it the device cannot start, and whatever it writes has no header.
+2. Hand-built `IScanStatisticsAccess` and `ISegmentedScanAccess`: the reader's own are wrappers
+   over the source file, and setting `ScanEventNumber` on one does not stick.
+3. Build the scan-event table from the scans being written (`ScanEventsBuilder.AddSegment`): a
+   data-dependent acquisition registers NO method scan events, so `PrepareForRun` would register
+   an empty table. Number the scans into it **0-based**.
+4. Do NOT call `WriteInstScanIndex`: `WriteInstData` already ends with it, and calling it again
+   makes the run header claim twice as many spectra as the file holds.
+5. For a profile scan, `Scan.ToCentroid` AND set `stats.PacketType = SpectrumPacketType.FtCentroid`
+   - the packet is chosen from `PacketType`, not from `IsCentroidScan` or the scan event.
+   `GenerateFrequencyTable()` returns empty for this file, so FT profile packets cannot be
+   rebuilt; only the two survey MS1 scans are affected.
+6. Clear in-acquisition on BOTH the file writer's RawFileInfo and the device run header
+   (`RunHeaderExtension.SaveIsInAcquisition`), then `SaveRawFile(false)` **before** disposing the
+   device writer. Dispose closes the memory-mapped views the save reads; saving after it fails
+   with "The memory mapped file doesn't exist" and renames the output `_CORRUPTED`.
+
+Known deviation from the source, to state wherever this fixture lands: the two MS1 survey scans
+are centroided rather than profile, because the frequency table is not recoverable. The MS2 and
+MS3 scans, which are what the test is about, are carried through unchanged.
+
+**No elevation needed.** Running elevated was tried and changed nothing; the holder-process trick
+also became unnecessary once step 1 was in place.
+
+## Diagnostic history (how the above was found)
 
 Source: `ai/.tmp/sessions/20261207-44814fec/RawCut/` (scratch, not committed). Reads with
 `RawFileReaderAdapter`, writes with `BinaryConversionMsWriter` over `ReceivedMsDataWriter`.
