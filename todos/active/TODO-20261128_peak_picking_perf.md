@@ -9,7 +9,7 @@
 - **Created**: 2026-11-28
 - **Status**: In Progress
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5113](https://github.com/ProteoWizard/pwiz/pull/5113)
 - **Related**: split out of [#5083](https://github.com/ProteoWizard/pwiz/issues/5083)
   (TODO-20261127_im_peak_picking.md), whose IM band search runs full peak picking on ~94 bands
   per precursor and made these costs visible in profiles
@@ -43,7 +43,7 @@ the median peak shape and the signal-to-noise score. Output must be bit-identica
       against the original binary search
 - [x] Full build of the new checkout, unit tests (PeakShapeStatisticsTest, MQuest*), CodeInspection
 - [x] `/code-review` (medium, 2026-12-07): 4 of 7 findings fixed in `c57ff889b8`, 3 dropped
-- [ ] PR
+- [x] PR [#5113](https://github.com/ProteoWizard/pwiz/pull/5113) opened 2026-12-08
 
 ## Evidence (final code, 2026-12-07)
 
