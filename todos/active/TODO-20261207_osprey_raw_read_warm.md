@@ -220,6 +220,24 @@ at its defaults (warm 2 held, `OSPREY_RESCORE_READ_AHEAD=1`), inputs purged from
   fell behind four lanes. So the default should follow the lane count rather than be a fixed 1; `--parallel-files 2`
   arms with 2 threads + warm and with 1 thread are running.
 
+### Two files at once (`--parallel-files 2`, 12 files, 128 GB, 10:20-12:27 on 12/08)
+
+| Arm | Total | PerFileScoring | PerFileRescoring | Peak private |
+|---|---|---|---|---|
+| `.spectra.bin` inputs | 40.4 min | 2,096 s | 203 s | 62.8 GB |
+| `.raw`, off, 2 reader threads, warm 2 held | 44.0 min | 2,221 s | 289 s | 65.6 GB |
+| `.raw`, off, 1 reader thread, warm 0 | 42.8 min | 2,101 s | 342 s | 73.3 GB |
+
+* With two lanes the direct read is 6% behind the cache path (42.8 vs 40.4 min) and all of it is the re-score
+  (342 vs 203 s); scoring is the same (2,101 vs 2,096 s).
+* The re-score is bound by the disk in every arm: about 10 s of work per file per lane, against 17 s to read a
+  2.6 GB cache file and 22-28 s to read a 4 GB `.raw`. A `.raw` is 1.5 times its cache, so on a spinning disk the
+  re-score from `.raw` cannot match the cache once lanes outrun the disk. On an SSD this bound is not there
+  (not measured).
+* One reader thread is no worse than two with the warm read at two lanes, and better in scoring.
+* Peak private is higher for the direct read with two lanes (73.3 vs 62.8 GB for one reader thread; 65.6 GB with
+  two threads and the warm read). Which stage sets it has not been looked at.
+
 ## Direction (2026-12-08, to confirm with Brendan)
 
 1. Read one file at a time per lane by default (the reader-thread default follows the lanes).
