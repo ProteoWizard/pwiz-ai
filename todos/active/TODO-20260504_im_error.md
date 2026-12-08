@@ -6,7 +6,9 @@
   master and is defunct; master merged in and PR retargeted 2026-10-12)
 - **Created**: 2026-05-04
 - **Module**: `skyline`
-- **Status**: PR #4787 open against master; awaiting TeamCity, then human re-review
+- **Status**: PR #4787 open against master. Open: Brendan's peak-size feedback (2026-12-01,
+  decisions pending), IMSFiltering tutorial screenshots (uncommitted), then TeamCity and human
+  re-review
 - **GitHub Issue**: [#4183](https://github.com/ProteoWizard/pwiz/issues/4183)
 - **Source Issue**: [skyline.ms #774](https://skyline.ms/home/issues/issues-details.view?issueId=774)
 - **PR**: [#4787](https://github.com/ProteoWizard/pwiz/pull/4787) (opened 2026-10-06 with base
@@ -435,7 +437,11 @@ Plan:
       nothing else needs it, `MissingObservedIonMobility` (Nick #2, #3). Keep the Skyline 3.6
       mass-error slot fix. Done: also removed `has_observed_ion_mobilities` group flag and
       `RemoveObservedIonMobilities` (minimizer change now identical to master).
-- [x] C. Per-peak observed IM/CCS out of the fixed-size `ChromPeak` struct into an IM-only
+- [ ] C. **REVERTED 2026-10-19 in `083afd4a04`** ("Changed peak observed IM/CCS back to storage
+      in the 60-byte ChromPeak", following the v16 peak shape pattern; StructSizeTest pins the
+      offsets). The branch is back to two floats in a 60-byte ChromPeak. Superseded by Brendan's
+      scaled-error proposal below. Original step C, for reference:
+      Per-peak observed IM/CCS out of the fixed-size `ChromPeak` struct into an IM-only
       block; ChromPeak back to 52 bytes on disk (was ~3.4-3.9% of every .skyd). Done 2026-10-14
       in 0171cfdb62: in-memory struct keeps the 2 floats; on disk a fast prefix serializer writes
       52 bytes and clears the observed flags. Group flag `has_observed_peak_values` (0x200); block
@@ -449,7 +455,9 @@ Plan:
 - [x] D. `TransitionChromInfo` observed IM/CCS behind the existing `IonMobility` reference so
       non-IM chrom infos carry nothing extra. Done: one `object _ionMobility` field holds the
       filter or an `IonMobilityWithObserved` wrapper; non-IM size identical to master.
-- [ ] E. Nick #4 (#5 done in e9e34436c8, #6 done in 7d827f1a2f).
+- [x] E. Nick #4: kept the separate IM-bearing denominator (`ObservedIonMobilityIntensity`,
+      `IntensityAccumulator.cs:38`); Brian replied it guards spectra with no IM value that pass
+      the window. (#5 done in e9e34436c8, #6 done in 7d827f1a2f.)
 - [x] Reply to Nick's six threads (Brian replied to all six, 2026-10-13).
 
 ## IMSFiltering tutorial update (2026-11-18/19, uncommitted in C:\Dev\ObservedIM)
@@ -471,10 +479,52 @@ Plan:
   label layout); reword index.html "less than half a row, well under 1%" (actual gap 0.10 ms vs
   ~0.16 ms rows); resolve the `<!-- TODO: confirm the water replicate statement -->`; ja/zh-CHS.
 
+## Brendan's peak-size feedback (2026-12-01) - NOT STARTED, decisions open
+Relayed by Brian from conversation with Brendan: "reduce the extra peak info size by recording
+just the error using the integer-encoded method in mass error. and if a peak is reintegrated we
+ought to clear the error values." Discussed 2026-12-01/02 (session 3e6b0fb5); Brian's own notes
+were lost in a Windows-update reboot, this section is the recovered record.
+
+**1. Store the error as a scaled short, like mass error** (`short _massError` = ppm x10, `To10x`)
+- IM % error x100 as a short: 0.01% resolution, +/-327% range. Ample: observed can't sit more than
+  ~half the filter window from nominal. Absolute observed values need not be stored: the nominal
+  is already in the .skyd (extraction IM in `ChromTransition`, nominal CCS in
+  `ChromGroupHeaderInfo`), so observed = nominal x (1 + error).
+- ChromPeak (`Pack=4`) has a free 2-byte gap after `_pointsAcross` (offset 34, before `_stdDev`
+  at 36). v19 files never set the `observed_*_known` flags, so gap contents there are ignored.
+  - Two floats (current branch): 60 bytes (+8 vs master)
+  - IM error short in the gap + CCS error short: 56 bytes (+4)
+  - IM error only, in the gap: 52 bytes (+0)
+- CCS error is not derivable from IM error for drift time (Mason-Schamp t0 offset needs the vendor
+  calibration); identical for 1/K0. Keeping CCS error costs the second short.
+- Caveat: a stored error is relative to the filter center at extraction. If the library changes
+  without reimport, reports must show that error, not recompute against the new library value.
+
+**2. Reintegration: recompute vs clear**
+- Current branch recomputes: manual/imported boundaries and imputation go through
+  `TransitionGroupDocNode.ChangePeak` -> `CalcPeak` -> `ChromPeak.IntegratePeak`, which reads the
+  per-point IM/CCS arrays at the new apex; `TransitionChromInfo.ChangePeak` replaces the values;
+  `ChromPeak.EMPTY` clears on peak removal; a v19 cache (no arrays) clears.
+- Per-point values are not constant: each is the intensity-weighted mean IM of whatever was in the
+  window in that scan (near-constant across an elution, noise-driven elsewhere, pulled toward an
+  interferer). But within one elution they are nearly redundant, and on a moved peak the value is
+  still clipped by the original filter window, so it isn't the new ion's true IM anyway.
+- Clearing (Brendan) lets the per-point IM and CCS arrays (`observedIonMobilitiesScaled`,
+  `observedCcs100X`, plus `ChromDataSet.AddObservedCcs`) go - more disk saved than the peak
+  bytes, since they are per point rather than per peak. Discussion ended leaning toward clear.
+
+**Open decisions (Brian, possibly with Brendan):**
+- [ ] Clear or recompute on reintegration
+- [ ] Keep CCS error (56 bytes) or IM error only (52 bytes)
+- [ ] Then implement: ChromPeak shorts + StructSizeTest/StructSerializer/ChromPeakTest; if
+      clearing, drop the per-point arrays and the Oct-13 per-point CCS work (step A), and revisit
+      `.sky` TransitionPeak fields 28/29 (currently absolute FloatValues)
+
 ## Remaining before merge
 - [x] Push branch; open PR #4301; Copilot rounds + `/pw-respond`; Nick's review addressed
 - [x] `/code-review max` on the branch (2026-09-24/25, fixes in `f1f68ea37c`, `7e3163eecb`)
 - [x] Rebase onto the .NET 10 port branch; open PR #4787; close #4301
+- [ ] Settle and implement Brendan's peak-size feedback (see section above)
 - [ ] TeamCity green on #4787 (includes PerfWatersSonarTest and the full en-US/fr functional
       suite, not yet rerun on the port)
 - [ ] Request human re-review (Nick reviewed in July; code changed a lot since)
