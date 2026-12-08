@@ -182,6 +182,9 @@ Not done yet:
   and pushed to PR #14; PR description updated (tests, pass rule, test plan, CI account access list)
 - Full suite (9 tests: tests 1-6 and test 7's 3 pages) passes on DR locally; flake8 clean. Check-run rows in
   `perf/page-load-history.csv` reverted, not committed
+- 2026-12-08: added `pytest-base-url==2.1.0` to `browser/requirements.txt` (commit `680ac41`). Without it
+  pytest-playwright 0.10.0 registers a fallback `base_url` fixture as an instance method, which pytest 9.2
+  reports as `PytestRemovedIn10Warning` in the warnings summary
 - All seven Phase 1 checks are implemented. Remaining: production run (account to be decided), GitHub Actions
   run after merge (CI account access, see "Not done yet"), then the wider checklist tasks below
 
