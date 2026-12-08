@@ -1,0 +1,119 @@
+# TODO: Read each raw file into the file cache ahead of its decode, so `--spectra-cache off` costs no time
+
+## Branch Information
+- **Branch**: `Skyline/work/20261207_osprey_raw_read_warm` (`C:\proj\pwiz` on BRENDANX-UW8, local, not pushed)
+- **Base**: `master` (15790a4bb6)
+- **Created**: 2026-12-07
+- **Status**: In Progress
+- **PR**: (pending)
+- **Module**: `osprey`
+- **Follows**: `todos/completed/2026/11/TODO-20261119_osprey_direct_raw_read.md` (#5067, `--spectra-cache off`)
+
+## Goal
+
+Brendan, 2026-12-07: DIA-NN needs no spectra cache, and Osprey defaulting to `.spectra.bin` (CHS: 1,171 GB of
+caches beside 1,774 GB of `.raw`) is a distinguishing negative; it is also unclear that other vendors' formats fit
+the spectra-cache model as well. Show that the whole-file-in-memory read can be made fast enough that the cache no
+longer needs to be the default.
+
+#5067 left the direct read as an option because it cost time (+7.6% to +9.8% on SEA-AD 82 on UW25, most of it in
+the re-score) and memory (whole-file residency during per-run training). This TODO addresses the time.
+
+## The finding it starts from
+
+DIA-NN 2.7.0 on the CHS cohort (UW8 and DEV6, `TODO-20261030_osprey_scoring_library.md`, 2026-12-04 to 12-07):
+* A vendor reader pages a `.raw` in through a memory map. On a spinning disk that runs well below the disk's
+  sequential rate: DIA-NN loads a contiguous 4 GB file in 47-51 s on UW8 (142 MB/s disk) and 39-45 s on DEV6
+  (243 MB/s disk); a front-to-back `ReadFile` of the same file takes 29 s and 17 s.
+* Reading the next file front to back into the file cache while the current one is processed (DEV6's sidecar)
+  cut DIA-NN's loads to 6-9 s with no change to its output. The bytes are file cache, not process memory.
+* The #5067 notes recorded the same pattern for Osprey ("slow ~264 KB page-in", D: 43% busy at ~26 MB/s), and a
+  warm pre-read tried then (`OSPREY_DIRECT_READ_WARM_MB`, MACS2 RAID-5, several lanes) measured slower in a
+  confounded arm and was dropped.
+
+## Measurements (UW8: i9-14900K, 32 logical processors, 128 GB, 7.3 TB HDD)
+
+12 CHS files (plate 0059, first 12 by name; `.raw` 3.2-4.1 GB each, 1-2 extents), sequential, 30 threads, library
+`target+decoy+entrapment-20260817`, exe `D:\test\osprey-runs\_bin\master-15790a4bb6-vendor`. Runner:
+`Run-Chs.ps1 -NumFiles 12 -LibraryBuild 20260817 [-SpectraCache off]` through
+`ai/.tmp/sessions/20261129-tdp43-uw8/Run-RawReadArm.ps1`, which also runs `Keep-InputsCold.ps1`: on a 128 GB machine
+12 files stay in the file cache, so the sidecar drops each input from it (an unbuffered open and close, checked by
+`Test-CachePurge.ps1`: 38 s, 0.6 s cached, 29 s after the purge) every 15 s. Runs in
+`D:\test\osprey-runs\chs-seer\rawread\`; summary script `summarize_rawread.py`. Single runs.
+
+| Arm | Total | PerFileScoring | PerFileRescoring | Peak private |
+|---|---|---|---|---|
+| `.spectra.bin` inputs (default path), purged every 15 s | 51.0 min | 2,551 s | 365 s | 54.7 GB |
+| `.raw`, `--spectra-cache off` | 54.5 min | 2,616 s | 512 s | 54.8 GB |
+| `.raw`, off, sidecar reads 1 file ahead | 49.8 min | 2,424 s | 415 s | 57.4 GB |
+| `.raw`, off, sidecar reads 2 files ahead | 48.1 min | 2,466 s | 278 s | 55.9 GB |
+
+* Output is the same size in all four (`out.blib` 72,368,128 bytes; 710,289 peaks at the experiment-level step).
+  Not yet compared by hash.
+* A cold read through the vendor reader with an idle CPU: 91 s and 98 s (first file of each stage, no sidecar).
+  The same read with the bytes already in the file cache: 11-17 s. So about 80 s of a cold read is the disk
+  reached through the reader's page-ins, and about 12 s is decode. The sidecar's own front-to-back read: 155-223 MB/s.
+* PerFileScoring hides the read either way: the reader starts the next file as soon as it hands one over and is
+  held back by the spectra budget, so lanes waited 15.5 s per file cold and 5-8 s with the sidecar, of about 210 s.
+* PerFileRescoring is where the cold read costs: about 30 s of work per file, lanes waiting 14-45 s per file cold
+  (mean 32 s), 24 s with one file ahead, 12 s with two. With one file ahead the sidecar and Osprey's reader read the
+  same file at once, since the reader moves on the moment it finishes a file.
+* With two ahead the re-score reads still take 42-52 s although the bytes are cached, because the next file's
+  decode is held back by the spectra budget (one file per lane) until the current file releases memory; the last
+  part of each read happens after the lane is free. That wait is structural, not disk.
+* Peak private memory is the same with and without the cache at this size (54.7 vs 54.8 GB). Which stage sets it
+  here has not been looked at; SEA-AD in November showed +15 to +21 GB for the direct read.
+* The first cache arm purged the `.spectra.bin` being streamed every 15 s, which may evict its read-ahead pages.
+  A second cache arm purging only at the start and when PerFileScoring ends is the fair baseline (in progress).
+
+### Fair cache baseline and the in-process prototype (same 12 files, purge only at start and between stages)
+
+| Arm | Exe | Total | PerFileScoring | PerFileRescoring | Peak private |
+|---|---|---|---|---|---|
+| `.spectra.bin` inputs (default path) | master | 49.0 min | 2,500 s | 294 s | 51.6 GB |
+| `.raw`, off, `OSPREY_READ_WARM=0` | prototype | 53.2 min | 2,540 s | 508 s | 54.2 GB |
+| `.raw`, off, `OSPREY_READ_WARM=1` | prototype | 47.9 min | 2,443 s | 284 s | 52.7 GB |
+| `.raw`, off, `OSPREY_READ_WARM=2` (default) | prototype | 49.4 min | 2,534 s | 284 s | 55.4 GB |
+
+* The stage-only purge matters for the cache arm: 365 s -> 294 s of re-score. The every-15-s purge had slowed it.
+* `OSPREY_READ_WARM=0` reproduces the plain direct read (53.2 vs 54.5 min; re-score 508 vs 512 s), so the two purge
+  modes agree for `.raw` inputs and the prototype build costs nothing when off.
+* With the warm read the direct read matches the cache path: 47.9 and 49.4 min against 49.0, re-score 284 s
+  against 294 s. Against the plain direct read that is -10% total and -44% in the re-score. PerFileScoring varies
+  2,443-2,540 s across arms with no pattern, so about 2% is run-to-run noise.
+* Per file with the warm read: first file of each stage 32-36 s (about 22 s into the cache, 12 s to decode)
+  against 90-94 s; re-score reads 38-57 s with lanes waiting 6-16 s (mean 13.5 s) against 32 s. 1 and 2 are the
+  same in the re-score: with two reader threads, 1 already keeps the next file ahead.
+* **Output identical in all eight arms**: every data table of `out.blib` (RefSpectra 59,330, RefSpectraPeaks,
+  RetentionTimes 710,289, Modifications, Proteins, RefSpectraProteins, ScoreTypes) has the same content digest
+  (`blib_digest.py`); only LibInfo, LibMetadata and SpectrumSourceFiles differ (time stamps and source paths).
+* First prototype build started one warm thread per file; with two reader threads three files were read at once
+  and each took 76-78 s. The second build reads them on one thread, in input order: 19-24 s each.
+
+## Prototype
+
+`SpectraPrefetcher` (the reader `--spectra-cache off` uses): before a file is decoded, it and the file after it
+(`OSPREY_READ_WARM`, default 2, 0 = off) are read front to back into the file cache, each once, by one thread in
+input order (`FileWarm`, `WarmFiles`); the decode waits for its own file's read. No spectra are held and the spectra budget is
+untouched. Applies to single-file vendor formats; mzML and folder formats are skipped. Each read logs
+`[TIMING] Read ahead <file>: N GB into the file cache in S s`.
+
+## Tasks
+
+- [x] Fair cache baseline (stage-only purge)
+- [x] Arms with the prototype: `OSPREY_READ_WARM` 0, 1, 2 (no sidecar prefetch)
+- [x] Compare outputs across arms (identical data tables)
+- [ ] Full gate on the second prototype build (the first passed 668/668 tests, inspection zero warnings); commit
+- [ ] The re-score's structural wait: can the next file decode while the current one re-scores (memory cost)?
+- [ ] The default (`--spectra-cache on`) first-run path reads the `.raw` in `EnsureSpectraCache`; the same warm read applies
+- [ ] Behaviour under memory pressure (64 GB: DEV6 / UW25), where the file cache may give the bytes up
+- [ ] Larger run (CHS plate or SEA-AD 82) for the total-time and memory comparison against the cache path
+- [ ] `--parallel-files` > 1: several files' reads on one disk
+
+## Progress Log
+
+### 2026-12-07 - Planned, sidecar arms measured, prototype written
+
+Table and findings above. `Run-Chs.ps1` gained `-SpectraCache`, `-ReadAhead`, `-ReadThreads`, `-CacheDir` and
+`-LibraryBuild` (pwiz-ai 322fc190); the runner's default library set is refused by current Osprey (35 merged decoy
+rows listed as targets in its pairing manifest), so CHS runs on master need `-LibraryBuild 20260817`.
