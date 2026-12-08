@@ -797,3 +797,12 @@ signed installers, `Test-Installer.ps1` passed, 3 minutes. Log:
 staged configs name `Skyline-daily-net10`; SkylineCmd reports `26.1.2.342 (f6f747602e)` with
 no developer-build label; both Setup.exe and the three executables in each stage are Valid,
 University of Washington, timestamped. **Nothing uploaded yet.**
+
+### 2026-12-08 - Uploaded 26.1.2.342 without the manifest (UW25)
+`/pw-release daily C:\proj\daily` (Brendan). Created
+`T:\www\site\skyline.ms\html\software\Skyline-daily-net10\` and copied the two Setup.exe
+and two zips; SHA-256 matches the build; all four return 200 anonymously with the right sizes;
+`Skyline-daily.json` returns 404, so no installed copy is offered anything yet. Release notes
+draft: `ai/.tmp/sessions/20261201-daily-release/release-notes-26.1.2.342.md`. Next: Brendan
+installs from the folder and runs the manual tests; then download pages, tag, Docker,
+announcement, manifest last.
