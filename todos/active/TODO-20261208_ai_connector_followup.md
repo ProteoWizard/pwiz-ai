@@ -94,3 +94,9 @@ the one to publish to the Tool Store; the Skyline-daily 26.1.2 release does not 
   message; after upgrading to 26.1.2.340 the tool works. The tri-state Claude box and the
   "already exists" fix also pass, and every upgrade went smoothly. Not yet reported: Claude
   Code installed after Skyline was started.
+* 2026-12-08: help page and `info.properties` updated for the single Claude choice (`500df349f1`,
+  ZIP 26.1.2.344, 29 files): supported-clients lines, the partly registered state, "Verifying the
+  Connection" now asks the AI for the Skyline version instead of walking Claude Desktop settings
+  that have moved, troubleshooting rewritten; s-05, s-09, s-10 deleted. Still showing the old
+  window: s-04, s-06 (must become the "Close Claude?" prompt), s-07, s-08. Nick will be a
+  reviewer on the PR (Brendan), so no separate note to him.
