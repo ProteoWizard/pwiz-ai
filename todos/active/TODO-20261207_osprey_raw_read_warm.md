@@ -90,6 +90,44 @@ DIA-NN 2.7.0 on the CHS cohort (UW8 and DEV6, `TODO-20261030_osprey_scoring_libr
 * First prototype build started one warm thread per file; with two reader threads three files were read at once
   and each took 76-78 s. The second build reads them on one thread, in input order: 19-24 s each.
 
+### One CHS plate, 85 files, `.raw`, `--spectra-cache off`, warm read 2 (second prototype build), 16:21-22:56 on 12/07
+
+Total 6 h 35 min. PerFileScoring 18,127 s (213 s per file), FirstPassFDR 504 s, PerFileRescoring 4,711 s (55 s per
+file), SecondPassFDR 379 s. Peak private 57.5 GB (PerFileScoring; the re-score peaks at 26.3 GB). Disk +17.9 GB.
+The `.spectra.bin` baseline on the same 85 files is queued last on the night of 12/07.
+* Scoring: lanes waited 12.0 s per file for spectra. Warm reads 26.7 s each.
+* **Re-score: lanes waited 33.6 s per file, 2,856 s of the stage's 4,711 s.** Warm reads there took 30 s (20 s
+  at 12 files) and each file's read spanned 110 s. At 12 files the wait was 13.5 s per file.
+* Cause (code, not yet confirmed by an arm): only PerFileScoring calls `SpectraWindowIndex.ReleaseWindowsAsLoaded`
+  (`PerFileScoringTask.cs:2274`). The re-score gives a file's spectra back only when its lane finishes the file
+  (`SpectraPrefetcher.Release`), and the spectra budget is one file per lane, so the next file's decode cannot
+  start before then and the lane waits for all of it.
+
+### A 64 GB machine (night of 12/07): 64 GB of UW8's 128 locked by `hold_memory.py` (VirtualLock), same 12 files
+
+Osprey's private bytes peak at 47-52 GB here, so the file cache is left a few GB, as on DEV6 or UW25. The commit
+limit stays UW8's (147 GB), so this emulates the squeeze on the file cache, not paging.
+
+| Arm | Exe | Total | PerFileScoring | PerFileRescoring |
+|---|---|---|---|---|
+| `.spectra.bin` inputs | proto3 | 50.8 min | 2,583 s | 296 s |
+| `.raw`, off, warm 0 | proto3 | 56.5 min | 2,680 s | 527 s |
+| `.raw`, off, warm 2, bytes left to the file cache | proto3 | 55.6 min | 2,746 s | 414 s |
+| `.raw`, off, warm 2, **held in a mapped view** | proto5 | 51.8 min | 2,561 s | 373 s |
+| `.raw`, off, warm 1, held in a mapped view | proto5 | 52.5 min | 2,573 s | 399 s |
+
+* Left to the file cache, the warm read loses most of its gain: three decodes found the file they had just
+  warmed gone (reads of 162 s for the first file of scoring, then 119 and 127 s in the re-score, against 34-45 s).
+* Held (fifth prototype: after the front-to-back read the file is mapped and every page touched, and the view is
+  released when the decode ends), the first file reads in 37 s, scoring equals the cache arm, and the total is
+  within 2% of it (51.8 vs 50.8 min) where the plain direct read is 11% behind.
+* The re-score is still 77 s behind the cache arm: lanes waited 5-12 s for most files and 28-33 s for the last
+  three. With about 10 s of re-score work per file and one thread reading 4 GB per file at about 180 MB/s (22 s),
+  the re-score from `.raw` is bound by the disk; the cache arm reads 2.6 GB per file.
+* The cache arm is no slower with 64 GB than with 128 (50.8 vs 49.0 min, inside run-to-run spread).
+* During these arms the Claude Code harness stopped this session's background waiters for low memory; the detached
+  runs were not affected.
+
 ## Prototype
 
 `SpectraPrefetcher` (the reader `--spectra-cache off` uses): before a file is decoded, it and the file after it
