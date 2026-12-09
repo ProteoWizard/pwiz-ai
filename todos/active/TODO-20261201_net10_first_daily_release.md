@@ -822,3 +822,19 @@ workers start. Fixed in place in `C:\proj\daily` on `Skyline/work/20261208_paral
 in the release guide: fix release-blocking test failures in the `daily` clone. Next: his full
 run on this branch, merge #5120, rebuild the release from master and replace the uploaded
 26.1.2.342 files (built from `f6f747602e`, before #5112 and #5113).
+
+### 2026-12-08 - Osprey and Carafe removed from the release, PR #5121 (UW25)
+Brendan: Osprey and CarafeSharp are not to be released yet, and an installation must not reach
+them. Found: File > Search > Osprey Search was visible in a released build (the constructor hid
+it unless a developer build, but the UI mode handler, which knows it as a proteomic item, set
+it visible again); Build Library offered the Carafe source unconditionally; Koina offered
+prediction for a FASTA file, which digests with CarafeSharp (Brendan: a mistake, Skyline should
+digest by the user's settings; removed for now); Edit Search Tools listed Osprey. Fix in
+`C:\proj\daily` on `Skyline/work/20261208_hide_unreleased_features` (stacked on #5120),
+commit `4c557d2a11`: one switch `Install.ShowUnreleasedFeatures` (developer build or under
+tests), the menu item removed not hidden, new `TestUnreleasedFeaturesHidden`. Passes with the
+Carafe, Osprey, Koina and search tool tests and CodeInspection. Not yet looked at in an
+installed official build. Brendan's full five-language parallel run on the #5120 branch
+finished with no failures; #5120 is 18/18 green. Release notes: Osprey, Carafe and
+AlphaPeptDeep items removed (by Brendan), and a line added that AlphaPeptDeep library building
+is removed for now.
