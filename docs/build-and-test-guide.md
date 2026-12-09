@@ -738,12 +738,18 @@ stop -> build -> launch, never build -> stop -> launch.
 - `skyline_get_settings_list_item` - Inspect saved report XML definitions
 - `skyline_get_report_from_definition` - Test a report without saving it
 
-### Workflow: Adding a new shared project / DLL (update the installer manifests)
+### Workflow: Adding a new shared project / DLL (installer)
 
-When you add a new assembly that Skyline ships (e.g. a new `pwiz_tools/Shared/*`
-project referenced by Skyline.csproj), you must also list its outputs in **both**
-Skyline installer manifests, or the application will build and pass local tests but
-fail to load the assembly at runtime once installed:
+**On master (.NET 10): nothing to do.** The installer is Inno Setup
+(`pwiz_tools/Skyline/Executables/Installer/build.ps1` + `Setup.iss`). It stages the whole
+Skyline build output and packages it recursively, so a new DLL and its satellite
+assemblies ship automatically. The WiX manifests below were deleted from master in #5114.
+
+**On the .NET Framework 4.7.2 release branches only** (`Skyline/skyline_26_1`,
+`Skyline/skyline_26_1_1`), which still build the WiX `.msi`: when you add a new assembly
+that Skyline ships (e.g. a new `pwiz_tools/Shared/*` project referenced by Skyline.csproj),
+you must also list its outputs in **both** installer manifests, or the application will
+build and pass local tests but fail to load the assembly at runtime once installed:
 
 - `pwiz_tools/Skyline/Executables/Installer/FileList64-template.txt`
 - `pwiz_tools/Skyline/Executables/Installer/Product-template.wxs`
@@ -876,10 +882,12 @@ Skyline requires zero warnings - fix all warnings before committing
 Ensure you're running TestRunner.exe from the output directory (`bin\x64\Debug`)
 
 ### Admin-installer test fails with "Could not load file or assembly" (TypeInitializationException)
-A new shared DLL is missing from the installer manifests, so it is not packaged and
-cannot load at runtime in the installed build. Add it to both
+On a 4.7.2 release branch: a new shared DLL is missing from the WiX installer manifests,
+so it is not packaged and cannot load at runtime in the installed build. Add it to both
 `Executables/Installer/FileList64-template.txt` and `Product-template.wxs` - see
-"Workflow: Adding a new shared project / DLL" above.
+"Workflow: Adding a new shared project / DLL" above. On master those files no longer
+exist and the Inno Setup installer packages the whole build output, so a missing
+assembly there has a different cause (look at what `build.ps1` skips when staging).
 
 ### Build blocked by running processes (Exit code 2)
 

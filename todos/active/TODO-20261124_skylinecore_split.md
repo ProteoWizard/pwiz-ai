@@ -113,7 +113,8 @@ stages the WHOLE Skyline build output (skipping only doc XMLs and non-Windows ru
 packages it recursively, so new DLLs and satellites ship automatically. The WiX
 `Product-template.wxs` / `FileList64-template.txt` are read only by the unused net472
 `SetupDeployProject` - dead, per Nick "we don't care about wix anymore". Edits to them in
-`60321a0c1a` reverted in `040c420294`. Deleting the WiX files is separate cleanup, not this branch.
+`60321a0c1a` reverted in `040c420294`. The WiX files were since deleted from master by #5114
+(merged 2026-12-08), so the "installer" item in the Wiring list above no longer applies.
 
 #### Other
 - `LocalizedResourcesTest` never covered pwiz.Common or PanoramaClient until now (now does, passes).

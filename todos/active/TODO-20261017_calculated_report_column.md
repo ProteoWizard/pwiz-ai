@@ -65,6 +65,10 @@ Changed (Common):
 Changed (Skyline):
 - `Model/Databinding/DocumentViewTransformer.cs` (calc-operand re-root + remap)
 - `Executables/Installer/FileList64-template.txt`, `Product-template.wxs` (NCalc + Antlr4 DLLs)
+  - **Drop these edits when merging master**: #5114 (merged 2026-12-08) deleted both WiX
+    files from master, so the merge reports a modify/delete conflict. Resolve it by
+    accepting the deletion (`git rm` both files). The Inno Setup installer packages the
+    whole build output, so NCalc and Antlr4 ship with no installer change.
 - test project registrations + `TestRunnerLib/TestRunnerFormLookup.csv`
 
 ## Status / Verification
