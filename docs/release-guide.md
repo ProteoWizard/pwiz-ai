@@ -261,6 +261,15 @@ uploaded (the wiki page names its version).
   installer stages, two uninstallers, two Setup.exe).
 - `T:` mapped to `\\skyline\data`, or use the UNC path.
 
+**The `daily` clone is a working clone, not a read-only copy of master.** The release manager
+runs the release candidate's tests there (SkylineTester in parallel mode, after `clean.bat`) and
+moves between release, test, debug, edit and test again in that one clone. When a test fails
+there, make the fix there: create the branch in `daily`, commit, and let the developer rerun
+the failing run on it at once, in the environment that showed the failure. Do not develop the
+fix in another clone and wait for it to reach master; a fix the release manager cannot run
+where the failure happened has not been tested. The PR and merge follow from that branch, and
+`daily` returns to `master` for the release build.
+
 **Workflow** (26.1.2.342, 2026-12-08):
 
 1. **Choose the commit.** In `daily`: `git fetch`, `git checkout master`, `git pull`. Look at
