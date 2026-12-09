@@ -223,6 +223,55 @@ at its defaults (warm 2 held, `OSPREY_RESCORE_READ_AHEAD=1`), inputs purged from
   fell behind four lanes. So the default should follow the lane count rather than be a fixed 1; `--parallel-files 2`
   arms with 2 threads + warm and with 1 thread are running.
 
+### The plate from caches (85 files, `.spectra.bin` inputs, 12:27-19:02 on 12/08)
+
+| 85 files, one at a time | From caches (12/08) | From raw, second prototype (12/07) |
+|---|---|---|
+| Total | 6 h 35.6 min | 6 h 35.4 min |
+| PerFileScoring | 19,931 s (234 s per file) | 18,127 s (213 s per file) |
+| FirstPassFDR | 564 s | 504 s |
+| PerFileRescoring | 2,792 s | 4,711 s (2,564 s with the re-score reader one ahead, stage alone) |
+| SecondPassFDR | 452 s | 379 s |
+| Peak private | 55.5 GB | 57.5 GB |
+
+* The totals are equal, with the raw run still carrying the re-score wait since removed. Substituting the
+  stage-alone re-score puts the raw run near 6 h 00 min.
+* The two runs are a day apart and the machine was not equally quiet: the two FDR stages, which read no spectra,
+  are 12% and 19% slower in the cache run (builds, a sub-agent and report rendering ran during it). So the 10%
+  scoring difference in raw's favour is not evidence; the candidate build's own 85-file run (queued) is the
+  comparison to trust, and it should be read against the FDR stages as a control.
+* Peak memory is the same within 2 GB.
+
+### mzML, raw and cache for the same runs (SEA-AD, first 8 runs, 19:03-23:10 on 12/08)
+
+Candidate build `_bin\cache-auto-candidate1-vendor` (pwiz cca03b89da: one reader thread, re-score reader one
+ahead), `Run-SeaAd.ps1` through `ai/.tmp/sessions/20261129-tdp43-uw8/Run-MzmlArm.ps1`, one file at a time, 30
+threads, all inputs on D: (mzML 30.2 GB, `.spectra.bin` 31.8 GB, `.raw` 44.5 GB), stage-only purge. Runs in
+`D:\test\osprey-runs\sea-ad\ioarms\`.
+
+| Arm | Total | PerFileScoring | PerFileRescoring | Peak private | Caches written |
+|---|---|---|---|---|---|
+| `.spectra.bin` inputs (a later run) | 42.3 min | 2,054 s | 287 s | 54.0 GB | |
+| `.raw`, `--spectra-cache off` | 42.5 min | 1,986 s | 377 s | 62.3 GB | none |
+| mzML, `--spectra-cache off` | 44.2 min | 1,952 s | 510 s | 64.8 GB | none |
+| `.raw`, cache on (a first run) | 54.3 min | 2,716 s | 340 s | 61.4 GB | 37.2 GB |
+| mzML, cache on (a first run) | 57.0 min | 2,887 s | 335 s | 58.2 GB | 37.2 GB |
+
+* Direct read against a later run from caches: `.raw` +0.5%, mzML +4.5%. Against a first run: -22% for both.
+  (The test gate ran for 7 minutes beside the `.raw` direct arm.)
+* An mzML reads in 53-69 s (66 s for the first file with the CPU idle, so decode-bound, on 8 decode threads);
+  the same runs' `.raw` read in 40-56 s. In the re-score, with about 14 s of work per file, lanes waited 47.5 s
+  per file for mzML and 31 s for `.raw`. So the gap to the cache is the re-score, and it is the reader's rate.
+  Arms with two reader threads for mzML and for `.raw` are queued.
+* **Memory is the cost that remains**: the direct read peaks 8-11 GB above the cached run at these file sizes
+  (62-65 vs 54 GB), in PerFileScoring, where a whole file's spectra are resident through calibration and per-run
+  training. Over the line for a 64 GB machine, as UW25 showed in November.
+* **So the mzML exception is not justified**: the default should be no cache for every format (Brendan, 12/08:
+  mzML reads well sequentially; measure it). The committed candidate still has `auto`; to change to plain `off`.
+* The machine rebooted at 23:32 on 12/08 during the mzML two-reader arm. The chain was restarted at 06:42 on
+  12/09 from that arm (`arms-20261209j.txt`): mzML and raw with two reader threads, the CHS candidate at 12 and
+  85 files, the SSD arms, the three-lane arms.
+
 ### Two files at once (`--parallel-files 2`, 12 files, 128 GB, 10:20-12:27 on 12/08)
 
 | Arm | Total | PerFileScoring | PerFileRescoring | Peak private |
