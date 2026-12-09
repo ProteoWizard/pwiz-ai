@@ -524,8 +524,10 @@ candidate in ChromPeak, set at import).
   It also re-extracts everything.
 - Agreed (2026-12-08): read a few frames around the apex RT, not a single frame, and take the
   same apex-of-valid choice extraction makes (strongest frame with a valid IM), so the result
-  tracks a fresh import instead of one noisy sample. Exact window (fixed count vs frames above
-  some fraction of apex height, inside the peak boundaries) still to choose.
+  tracks a fresh import instead of one noisy sample. Window (agreed): frames inside the peak
+  boundaries at >= half the apex height, capped at ~5 - adapts to peak width, stays on the top.
+- **Repopulate goes in a FOLLOW-UP PR** (decided 2026-12-08). This PR does only the ChromPeak
+  shrink and drops the per-point arrays.
 - Proposed: a "repopulate observed ion mobility" command that, per replicate file, opens the raw
   file and reads only the IM frames around each chosen peak's apex RT, reduces them through the same
   `IntensityAccumulator` path within the stored IM filter, converts CCS with the vendor API, and
@@ -534,7 +536,7 @@ candidate in ChromPeak, set at import).
 
 **Open decisions (Brian, possibly with Brendan):**
 - [x] Clear or recompute on reintegration -> clear (see above)
-- [ ] Repopulate mechanism: design, UI placement, CLI argument
+- [ ] Repopulate mechanism (follow-up PR): UI placement, CLI argument
 - [ ] Keep CCS error (56 bytes) or IM error only (52 bytes)
 - [ ] Then implement: ChromPeak shorts + StructSizeTest/StructSerializer/ChromPeakTest; if
       clearing, drop the per-point arrays and the Oct-13 per-point CCS work (step A), and revisit
