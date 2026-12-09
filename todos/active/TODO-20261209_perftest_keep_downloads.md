@@ -7,7 +7,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5123](https://github.com/ProteoWizard/pwiz/pull/5123)
 - **Checkout**: `C:\dev\pwiz-keepdl` (git worktree of `C:\dev\pwiz`; remove once the PR merges)
 
 ## Objective
@@ -41,6 +41,6 @@ every run. Make a long-lived agent able to keep it.
 
 ## Remaining
 
-- [ ] PR
+- [x] PR [#5123](https://github.com/ProteoWizard/pwiz/pull/5123) opened
 - [ ] Set `SKYLINE_KEEP_DOWNLOADS` on TCA1 (`env.SKYLINE_KEEP_DOWNLOADS=` in `conf\buildAgent.properties`
       or a machine env var + agent restart) after merge, and confirm the second run drops the downloads
