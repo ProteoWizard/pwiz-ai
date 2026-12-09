@@ -885,3 +885,17 @@ build waits. `Skyline-daily-net10` still holds the superseded 26.1.2.342 files (
   marked failed for that dependency. The test has no nightly failure history, passed on the
   identical tree in #5121, and passed 30 of 30 runs on UW25 at this commit. bt209 re-run
   queued as build 4301819. A green master build is needed before the Docker publish (Brendan).
+
+### 2026-12-09 - Install pages live, tag pushed (UW25)
+* Wiki pages in `/home/software/Skyline/daily` updated through `update_wiki_page`, which worked
+  for these pages (it failed with "Illegal element <style>" on 2026-12-06): `default` v38 (the
+  one installer page, reviewed by Brendan as `test-default`; the SkylineDailyRunner note
+  replaced by one pointing at SkylineCmd.exe), `install-disconnected-64` v247 and
+  `install-administrator-64` v127 (short discontinued notices linking to `default`, in the
+  style of the retired 32-bit pages). `skyline-daily64zip.url` and `skyline-daily64admin.url`
+  still lead to those two pages, which now forward readers on. Test pages `test-default`,
+  `test-install-disconnected-64`, `test-install-administrator-64` are still there to delete.
+* Tag `Skyline-daily-26.1.2.343` on `6ec4321c05`, pushed.
+* bt209 re-run 4301819 on master green (TestChromGraphTotal was intermittent); Docker container
+  re-run 4301860 queued.
+* Still to do: Docker publish, announcement, MailChimp, **manifest last**.
