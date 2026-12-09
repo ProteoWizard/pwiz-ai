@@ -29,7 +29,7 @@
 .PARAMETER Target
     Solution (default): Skyline, the test projects and TestRunner, as build.bat builds them.
     Skyline, SkylineTester, CommonTest, Test, TestUI, TestData, TestFunctional, TestConnected,
-    TestTutorial, TestPerf: that project alone.
+    TestTutorial, TestPerf, TestPortable: that project alone.
     JsonToolClient: the ProteoWizard.Skyline.JsonToolClient package, into the local feed.
     AiConnector: the JsonToolClient package, then SkylineAiConnector.zip.
     ImageComparer, UniModCompiler: those DevTools projects.
@@ -75,7 +75,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Solution', 'Skyline', 'SkylineTester', 'CommonTest', 'Test', 'TestUI', 'TestData',
-        'TestFunctional', 'TestConnected', 'TestTutorial', 'TestPerf', 'JsonToolClient', 'AiConnector',
+        'TestFunctional', 'TestConnected', 'TestTutorial', 'TestPerf', 'TestPortable', 'JsonToolClient', 'AiConnector',
         'ImageComparer', 'UniModCompiler', 'Avalonia', 'Clean', 'Rebuild')]
     [string]$Target = 'Solution',
 
@@ -224,7 +224,7 @@ switch ($Target) {
         }
     }
     { $_ -in 'Skyline', 'SkylineTester', 'CommonTest', 'Test', 'TestUI', 'TestData', 'TestFunctional',
-           'TestConnected', 'TestTutorial', 'TestPerf' } {
+           'TestConnected', 'TestTutorial', 'TestPerf', 'TestPortable' } {
         $project = if ($Target -eq 'Skyline') { 'Skyline.csproj' } else { "$Target\$Target.csproj" }
         if (-not (Test-Path -LiteralPath (Join-Path $skylineRoot $project))) {
             Write-Host "$project is not in this checkout." -ForegroundColor Red
