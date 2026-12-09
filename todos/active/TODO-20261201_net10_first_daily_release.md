@@ -899,3 +899,12 @@ build waits. `Skyline-daily-net10` still holds the superseded 26.1.2.342 files (
 * bt209 re-run 4301819 on master green (TestChromGraphTotal was intermittent); Docker container
   re-run 4301860 queued.
 * Still to do: Docker publish, announcement, MailChimp, **manifest last**.
+
+### 2026-12-09 - Announced on skyline.ms (UW25)
+Announcement posted to `/home/software/Skyline/daily`: "Skyline-daily 26.1.2.343 - now on .NET 10
+with a new installer", thread
+[76351](https://skyline.ms/home/software/Skyline/daily/announcements-thread.view?rowId=76351),
+from `release-notes-26.1.2.343.md` as edited by Brendan (no Osprey, Carafe or AlphaPeptDeep
+lines; AI Connector lines with "Tools > Update Tools"). Posting no longer sends email. The
+`default` page's download section now takes no space until "I Agree" is clicked (v39).
+Still to do: MailChimp, Docker publish (container re-run 4301860), **manifest last**.
