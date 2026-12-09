@@ -854,3 +854,14 @@ the manifest set to 26.1.2.342. The sandbox's 26.1.2.340 took it through Help > 
 Updates: **the first update from one Inno Skyline-daily to another**, and it worked. Osprey
 Search, the Carafe source, Koina's FASTA option and the Osprey tool type are gone. The Build
 Library layout without the Carafe radio is not ideal; accepted as temporary (Brendan).
+
+### 2026-12-09 - #5121 merged; release is now 26.1.2.343 (UW25)
+PR #5121 merged as `6ec4321c05` (19/19 green, checked by Brendan in an installed official
+build). The merge commit is dated 2026-12-09, so the release from master is **26.1.2.343**.
+Branch deleted in `C:\proj\daily` and on GitHub; `C:\proj\daily` and `C:\proj\pwiz` are on
+master at `6ec4321c05`, whose tree is identical to the branch Brendan tested. Release notes and
+install page drafts renamed to `release-notes-26.1.2.343.md` and
+`wiki-daily-default-26.1.2.343.html` in `ai/.tmp/sessions/20261201-daily-release`. **Not yet
+rebuilt:** Brendan had a SkylineTester run going in `C:\proj\daily` at the time, so the release
+build waits. `Skyline-daily-net10` still holds the superseded 26.1.2.342 files (built from
+`f6f747602e`), with no manifest.
