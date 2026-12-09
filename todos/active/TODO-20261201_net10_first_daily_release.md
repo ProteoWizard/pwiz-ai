@@ -806,3 +806,19 @@ and two zips; SHA-256 matches the build; all four return 200 anonymously with th
 draft: `ai/.tmp/sessions/20261201-daily-release/release-notes-26.1.2.342.md`. Next: Brendan
 installs from the folder and runs the manual tests; then download pages, tag, Docker,
 announcement, manifest last.
+
+### 2026-12-08 - Test failures before the release, PR #5120 (UW25)
+Brendan's parallel SkylineTester run in `C:\proj\daily` (Docker workers, en/zh/fr, after `clean.bat`)
+failed four tests, all from workers sharing the staging folder: TestConfigureToolsDlg (DLL
+copied into the shared executable folder; now the per-test tools folder), TestRunInterruption
+(asserted an installed runtime; a container has none), TestAlphaPeptDeepUseGpu and
+TestDdaSearchDependencyErrors (shared download cache, cold after `clean.bat`). The cache needed
+two rounds: the workers run under Hyper-V isolation, and a container goes on being told a
+file or folder is not there for about 5 seconds after another creates it (measured with
+`ai/.tmp/sessions/20261201-daily-release/mount-probe`). Fix: after a lost rename a worker
+installs from its own download, and the parallel server creates the cache folder before the
+workers start. Fixed in place in `C:\proj\daily` on `Skyline/work/20261208_parallel_test_races`
+(head `6037a1b0bd`, master merged in); the four tests pass in Brendan's rerun. Lesson recorded
+in the release guide: fix release-blocking test failures in the `daily` clone. Next: his full
+run on this branch, merge #5120, rebuild the release from master and replace the uploaded
+26.1.2.342 files (built from `f6f747602e`, before #5112 and #5113).
