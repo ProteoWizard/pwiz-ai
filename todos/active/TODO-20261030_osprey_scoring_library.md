@@ -3623,12 +3623,15 @@ cuts every file on E: into 64 KB units.
   | 1.0 | 0.83% | 0.83% (+0.00) | 0.91% (+0.08) |
   | 0.5 | 0.94% | 0.95% (+0.01) | 0.98% (+0.04) |
   | 0.2 | 1.01% | 1.08% (+0.07) | 1.28% (+0.27) |
-  | 0.1 | 1.11% | 1.01% (-0.10) | pending |
+  | 0.1 | 1.11% | 1.01% (-0.10) | 1.16% (+0.05) |
 
-* Kept at FDP 1%, gain over boost off: bonus 6 +6.0, +5.8, +4.8, +6.4%; protein-best +7.9, +8.3, +6.4%.
-* Bonus 6 stays within counting noise of boost off at every ratio. Protein-best's excess grows as the ratio falls;
-  at 0.2 it clears counting noise (about +/-0.16 points there) and reads about where the split library's shared half
-  did (1.24%, estimator B).
+* Kept at FDP 1%, gain over boost off: bonus 6 +6.0, +5.8, +4.8, +6.4%; protein-best +7.9, +8.3, +6.4, +7.9%
+  (0.1 protein-best 100,350; `audit-seaad-shared-r0.1-best-n1128d-auto-fdp.log`, redone 2026-12-09 after a chain
+  handover stopped the first attempt).
+* Bonus 6 stays within counting noise of boost off at every ratio. Protein-best's excess rises from 1.0 to 0.2,
+  where it clears counting noise (about +/-0.16 points there) and reads about where the split library's shared half
+  did (1.24%, estimator B); at 0.1 it is +0.05, inside that ratio's noise (about +/-0.23). One seed cannot say
+  whether the excess keeps growing below 0.2; the seeds 2-5 below are for that.
 * The all-shared 1.0 library is the case estimator B extrapolates to (every entrapment peptide on an expressed
   protein); a real search of it gives protein-best 0.91%, not about 1.24%.
 * Hypothesis: the library is training data for a learned protein feature. Entrapment-only proteins give a clean
