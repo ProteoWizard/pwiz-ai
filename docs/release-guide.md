@@ -1610,12 +1610,17 @@ Using the same release notes content from Step 1, generate a paste-ready HTML fi
 email.** The MailChimp editor is picky about the wrapping: every run of text
 (greeting, each paragraph, each list item, and the sign-off) is wrapped in
 `<span style="font-size: 13px">…</span>` inside a `<p>`; list items nest as
-`<li><p><span>…</span></p></li>`; and blank `<p></p>` lines separate the closing
-paragraphs.
+`<li><p><span>…</span></p></li>`; and a blank `<p></p>` goes between every two
+paragraphs. **The MailChimp text block has no paragraph spacing**, so two `<p>` in a row
+render as consecutive lines of one block: the empty paragraph is the only gap. It goes
+after the greeting, between opening paragraphs, and after the list; not between the
+"This release contains..." line and the list.
 
-```python
-# Generate from the approved release-notes markdown
-Write("ai/.tmp/release-notes-26.1.1.082-email.html.txt", html_content)
+Generate it with the script, which applies all of the rules below (bold lead-ins,
+markdown links and a nested sub-point included):
+
+```bash
+python ai/scripts/Skyline/release-notes-to-email-html.py <notes>.md <notes>-email.html.txt
 ```
 
 **Two list-item forms** — the `New!` marker is the piece most often gotten wrong:
@@ -1640,6 +1645,7 @@ The HTML file should follow this exact structure:
 
 ```html
 <p><span style="font-size: 13px">Dear Skyline-daily Users,</span></p>
+<p></p>
 <p><span style="font-size: 13px">I have just released Skyline-daily 26.1.1.082. This release contains the following improvements over the last release:</span></p>
 <ul>
   <li>
@@ -1660,7 +1666,8 @@ The HTML file should follow this exact structure:
 Rules that keep it matching the established style:
 - Wrap **every** text run in `<span style="font-size: 13px">`, including the greeting
   and the `--Brendan` sign-off — no bare text inside `<p>` or `<li>`.
-- Use `<strong>` (not `<b>`), and only around the `New!` marker's own span.
+- Use `<strong>` (not `<b>`), around the `New!` marker's own span or a bold lead-in's.
+- A blank `<p></p>` between every two paragraphs (see above); none before the list.
 - Keep the list **flat**; only nest a `<ul>` under an item when a bullet has a genuine
   sub-point (rare — most releases have none).
 - Escape `>` as `&gt;` (as in "Help &gt; Check for Updates").
