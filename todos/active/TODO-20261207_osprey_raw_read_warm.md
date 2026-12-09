@@ -272,6 +272,39 @@ threads, all inputs on D: (mzML 30.2 GB, `.spectra.bin` 31.8 GB, `.raw` 44.5 GB)
   12/09 from that arm (`arms-20261209j.txt`): mzML and raw with two reader threads, the CHS candidate at 12 and
   85 files, the SSD arms, the three-lane arms.
 
+### After the restart (12/09): two reader threads by format, and the candidate at 12 and 85 files
+
+| SEA-AD, 8 runs, `--spectra-cache off` | Total | PerFileScoring | PerFileRescoring | Peak private |
+|---|---|---|---|---|
+| mzML, 1 reader thread (12/08) | 44.2 min | 1,952 s | 510 s | 64.8 GB |
+| mzML, **2 reader threads** | 40.3 min | 1,921 s | 337 s | 63.8 GB |
+| `.raw`, 1 reader thread (12/08) | 42.5 min | 1,986 s | 377 s | 62.3 GB |
+| `.raw`, 2 reader threads | 45.7 min | 1,994 s | 584 s | 59.8 GB |
+| (`.spectra.bin` inputs, 12/08) | 42.3 min | 2,054 s | 287 s | 54.0 GB |
+
+* **The right reader-thread count depends on the format.** mzML is bound by decoding, so a second reader helps
+  (re-score 510 -> 337 s; the arm is then 5% FASTER than the cached run). A `.raw` is bound by the disk, so a second
+  reader hurts (377 -> 584 s), as on CHS. Default to implement: 1 for vendor files, 2 for mzML (or measure the
+  storage).
+
+| CHS, candidate build (cca03b89da), raw in, no switches | Total | PerFileScoring | FirstPassFDR | PerFileRescoring | SecondPassFDR | Peak private |
+|---|---|---|---|---|---|---|
+| 12 files (08:08-09:03) | 54.3 min | 2,754 s | 95 s | 356 s | 51 s | 56.4 GB |
+| **85 files** (09:03-15:11) | **6 h 08.7 min** | 18,125 s | 506 s | 3,099 s | 391 s | 54.4 GB |
+| 85 files from caches (12/08) | 6 h 35.6 min | 19,931 s | 564 s | 2,792 s | 452 s | 55.5 GB |
+| 85 files from raw, second prototype (12/07) | 6 h 35.4 min | 18,127 s | 504 s | 4,711 s | 379 s | 57.5 GB |
+
+* The candidate's cache folder held one 3.1 GB file after each run (the library cache, to confirm) and no
+  `.spectra.bin`: the default wrote no spectra cache for raw input.
+* **85 files: the candidate is 27 minutes (7%) faster than the run from caches**, but that cached run had a busier
+  machine (its FDR stages are 11-16% slower than the candidate's, which match the 12/07 raw run's). On equal FDR
+  stages the fair reading is "about equal, re-score 3,099 vs 2,792 s". Peak memory equal.
+* The candidate's re-score (3,099 s, lanes waiting 18.5 s per file) is slower than the fifth prototype's stage-alone
+  2,564 s (8.9 s wait), which had two reader threads plus the warm read: with one reader and no warm, a 28 s read
+  meets 20 s of re-score work per file.
+* The 12-file candidate arm's scoring (2,754 s) is about 10% above the other 12-file raw arms (2,406-2,540 s)
+  with normal FDR and re-score times; cause not known (the machine was in interactive use at 08:00-09:00).
+
 ### Two files at once (`--parallel-files 2`, 12 files, 128 GB, 10:20-12:27 on 12/08)
 
 | Arm | Total | PerFileScoring | PerFileRescoring | Peak private |
