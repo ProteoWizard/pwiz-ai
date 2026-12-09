@@ -838,3 +838,11 @@ installed official build. Brendan's full five-language parallel run on the #5120
 finished with no failures; #5120 is 18/18 green. Release notes: Osprey, Carafe and
 AlphaPeptDeep items removed (by Brendan), and a line added that AlphaPeptDeep library building
 is removed for now.
+
+### 2026-12-08 - #5120 merged (UW25)
+PR #5120 merged as `31f68e12bd` (18/18 green; Brendan's five-language parallel run on the branch
+had no failures). Branch deleted in `C:\proj\pwiz`, `C:\proj\daily` and on GitHub. Master was
+then merged into the #5121 branch in `C:\proj\daily` (`372e43b07c`, which also brings in
+#5118); it now differs from master only by its own five files; `TestUnreleasedFeaturesHidden`,
+`TestSkylineMcp` and CodeInspection pass on it; pushed, CI restarted. The release waits on
+#5121.
