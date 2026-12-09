@@ -418,3 +418,34 @@ Linux. Verified as in Phase 5. Next: push and watch bt17 on PR #5078.
   pwiz-ai `skylinecore_split` branch (worktree `I:\git_i\ai_skylinecore_split`). Build this
   branch with that copy of the script; the master copy fails with NETSDK1005 on Test.csproj.
 - Next: check the new Windows, Wine and bt17 (Core Linux) TeamCity runs of `681777c08f`.
+
+### 2026-12-06 - TeamCity follow-ups
+bt17 green (894 tests). Wine container: master's Test.dll run stopped at
+TestThreadDumpNamesRunningFrames (127 tests), so Wine never reached the later tests; this branch
+gets through all of Test.dll, which exposed two Wine-only test failures: fixed in `681777c08f`
+and `b8be73870c` (TestRunner counts Assert.Inconclusive as a failure, so Wine skips `return`).
+CodeQL "23 new alerts" are AutoQC PanoramaUserEmail/Password data flows into shared logging in
+files this PR did not touch (pre-existing; CodeQL flags them because the diff is large).
+
+### 2026-12-07 - Copilot + /code-review medium, pushed `eed473b670`
+- `41c84d60cb` Copilot: unconverted .group files off Windows skipped the ProteinPilot-required
+  error; registry lookup now in a Windows-only FindRegisteredGroupConverter. Thread resolved.
+- `306416c2fb` review fixes: NHibernate connections enforce foreign keys again (master's
+  SQLite20Driver runs `PRAGMA foreign_keys = ON`; direct connections stay off, as
+  System.Data.SQLite left them); locked SearchToolList read-modify-write; BlibBuild SQLite error
+  code; NaN cutoff -> NULL; build.sh empty array under bash < 4.4; CreateTempFile/KillProcessTree
+  decide by file/process state, not exception type (Nick: fix at the catch site, not by adding
+  exception types at the throw site).
+- Dropped: SkylineCmd --ui removal (intended), iRT CreateMissingTables vs SchemaUpdate columns
+  (only creates IrtHistory), Downloads fallback (old one no better).
+- Verified: build, Test.dll, TestData.dll, CodeInspection, 15 iRT/optimization/ion mobility/
+  protdb functional tests. Logs `I:\skygit_core\ai\.tmp\tests_*.log`.
+- Run-Tests.ps1 quirk: a long -TestName list names a log file past MAX_PATH and TestRunner
+  crashes before running anything; run in batches.
+
+### 2026-12-09 - pwiz-ai skylinecore_split branch abandoned
+- Build this branch with `ai/scripts/Skyline/Build-Skyline-Complete.ps1` (on pwiz-ai master),
+  which has the TestUI target and builds plain net10.0 projects without -f.
+- When #5078 merges, update `docs/new-machine-setup.md` section 5.3 to name
+  `TestSettings_WinForms.runsettings` (and the Avalonia ones); the text is in pwiz-ai
+  `skylinecore_split` commit `ca126e92`.
