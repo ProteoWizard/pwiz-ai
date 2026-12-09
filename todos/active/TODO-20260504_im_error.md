@@ -6,9 +6,9 @@
   master and is defunct; master merged in and PR retargeted 2026-10-12)
 - **Created**: 2026-05-04
 - **Module**: `skyline`
-- **Status**: PR #4787 open against master. Open: Brendan's peak-size feedback (2026-12-01,
-  decisions pending), IMSFiltering tutorial screenshots (uncommitted), then TeamCity and human
-  re-review
+- **Status**: PR #4787 open against master. Brendan's peak-size feedback implemented
+  2026-12-08 (`d9de30af2e`, ChromPeak 56 bytes, per-point arrays dropped). Open: IMSFiltering
+  tutorial screenshots (uncommitted), TeamCity, human re-review; repopulate is a follow-up PR
 - **GitHub Issue**: [#4183](https://github.com/ProteoWizard/pwiz/issues/4183)
 - **Source Issue**: [skyline.ms #774](https://skyline.ms/home/issues/issues-details.view?issueId=774)
 - **PR**: [#4787](https://github.com/ProteoWizard/pwiz/pull/4787) (opened 2026-10-06 with base
@@ -479,7 +479,7 @@ Plan:
   label layout); reword index.html "less than half a row, well under 1%" (actual gap 0.10 ms vs
   ~0.16 ms rows); resolve the `<!-- TODO: confirm the water replicate statement -->`; ja/zh-CHS.
 
-## Brendan's peak-size feedback (2026-12-01) - NOT STARTED, decisions open
+## Brendan's peak-size feedback (2026-12-01) - DONE in this PR (repopulate is a follow-up)
 Relayed by Brian from conversation with Brendan: "reduce the extra peak info size by recording
 just the error using the integer-encoded method in mass error. and if a peak is reintegrated we
 ought to clear the error values." Discussed 2026-12-01/02 (session 3e6b0fb5); Brian's own notes
@@ -537,16 +537,30 @@ candidate in ChromPeak, set at import).
 **Open decisions (Brian, possibly with Brendan):**
 - [x] Clear or recompute on reintegration -> clear (see above)
 - [ ] Repopulate mechanism (follow-up PR): UI placement, CLI argument
-- [ ] Keep CCS error (56 bytes) or IM error only (52 bytes)
-- [ ] Then implement: ChromPeak shorts + StructSizeTest/StructSerializer/ChromPeakTest; if
-      clearing, drop the per-point arrays and the Oct-13 per-point CCS work (step A), and revisit
-      `.sky` TransitionPeak fields 28/29 (currently absolute FloatValues)
+- [x] Keep CCS error (56 bytes) -> yes: the error is relative to the chromatogram's CCS
+      (Brian), which always exists when the vendor converter does (the target IM is converted to
+      CCS at `SrmSettings.cs:1121`/`1183`)
+- [x] Implemented 2026-12-08 in `d9de30af2e` (on top of master merge `5379fced19`):
+  - ChromPeak `short _observedIonMobilityError` at offset 34 (old padding) and
+    `short _observedCcsError` at 52; percent x100 vs the extraction filter's IM and CCS
+    (`ToPercentError100x`, null when out of the short's range); `GetStructSize(Twenty)` = 56;
+    StructSerializer clears both for older sizes (the gap is undefined padding there)
+  - `PeakIntegrator`, `IntegrateWithoutBackground` and the ChromPeak ctor take an
+    `IonMobilityFilter` (import: `ChromData.Key`; cache: `ChromatogramInfo.GetIonMobilityFilter()`);
+    `TransitionChromInfo` decodes with its own filter; tolerance now one 0.01% step
+  - Proto fields 6/7/11 and `RawTimeIntensities` scale removed; `ChromCacheBuilder` and
+    `CachedChromatogramDataProvider` back to master
+  - Rescore expectations flipped to "cleared" in IonMobilityTest and PerfImportBrukerPrmPasefTest
+  - Passed: ChromPeakTest set, StructSizeTest, IntensityAccumulator, WatersImsMse (5),
+    TestIonMobility, TestPeakIntegrator, BrukerPrmPasefImportTest, CodeInspection
+  - `.sky` TransitionPeak fields 28/29 stay absolute floats (decoded values), by design
 
 ## Remaining before merge
 - [x] Push branch; open PR #4301; Copilot rounds + `/pw-respond`; Nick's review addressed
 - [x] `/code-review max` on the branch (2026-09-24/25, fixes in `f1f68ea37c`, `7e3163eecb`)
 - [x] Rebase onto the .NET 10 port branch; open PR #4787; close #4301
-- [ ] Settle and implement Brendan's peak-size feedback (see section above)
+- [x] Settle and implement Brendan's peak-size feedback (see section above)
+- [ ] `/code-review medium` (or high: file format change) on the branch before re-review
 - [ ] TeamCity green on #4787 (includes PerfWatersSonarTest and the full en-US/fr functional
       suite, not yet rerun on the port)
 - [ ] Request human re-review (Nick reviewed in July; code changed a lot since)
