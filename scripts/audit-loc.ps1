@@ -18,6 +18,18 @@
 .EXAMPLE
     pwsh -File './ai/scripts/audit-loc.ps1' -Drilldown
 
+.PARAMETER RepoRoot
+    Tree to audit (default: the git repository containing the current directory).
+    Can be a plain directory, e.g. a `git archive` export of a historical commit.
+
+.PARAMETER PortAudit
+    Audit the C++ -> C# port instead: compares the C++ tree (pwiz/, pwiz_tools/BiblioSpec,
+    pwiz_tools/commandline) against the C# port under pwiz-sharp/. Run it on a tree from
+    before the C++ retirement (e.g. `git archive 6dd40d8c93^`), when both existed side by side.
+
+.EXAMPLE
+    pwsh -File './ai/scripts/audit-loc.ps1' -PortAudit -RepoRoot C:\tmp\pre-retirement
+
 .NOTES
     Requires cloc: winget install AlDanial.Cloc
     Report saved to ai/.tmp/loc-audit-YYYYMMDD-HHMM.md
@@ -25,17 +37,20 @@
 
 [CmdletBinding()]
 param(
-    [switch]$Drilldown
+    [switch]$Drilldown,
+    [string]$RepoRoot,
+    [switch]$PortAudit
 )
 
 $ErrorActionPreference = "Stop"
 
 # Find repository root
-$repoRoot = git rev-parse --show-toplevel 2>$null
+$repoRoot = if ($RepoRoot) { (Resolve-Path $RepoRoot).Path } else { git rev-parse --show-toplevel 2>$null }
 if (-not $repoRoot) {
-    Write-Error "Not in a git repository"
+    Write-Error "Not in a git repository (pass -RepoRoot)"
     exit 1
 }
+Set-Location $repoRoot
 
 # Check for cloc
 $clocCmd = Get-Command cloc -ErrorAction SilentlyContinue
@@ -56,6 +71,64 @@ Write-Host ""
 $codeLangs = "C#,C# Designer,C++,C,C/C++ Header"
 
 function Format-Number { param([int]$n) return $n.ToString("N0") }
+
+# === C++ -> C# port audit ===
+function Get-PortCategory {
+    param([string]$FilePath)
+    $path = $FilePath.Replace('\', '/').ToLower()
+    if ($path -match '/(bin|obj|testresults)/') { return "Skip" }
+    $isTest = $path -match '/tests?/' -or $path -match '(test|tests|testdata)\.(cpp|hpp|h|cs)$'
+
+    if ($path -match '^pwiz-sharp/') {
+        if ($path -match '^pwiz-sharp/tools/(seems|msconvertgui)/') { return "CS: moved (already C#)" }
+        if ($path -match '^pwiz-sharp/tools/bullseyesharp/') { return "CS: third-party" }
+        if ($path -match '^pwiz-sharp/pwiz/') { if ($isTest) { return "CS ported: core tests" } else { return "CS ported: core" } }
+        if ($path -match '^pwiz-sharp/tools/commandline/') { return "CS ported: command-line tools" }
+        if ($path -match '^pwiz-sharp/tools/bibliospec/') { if ($isTest) { return "CS ported: BiblioSpec tests" } else { return "CS ported: BiblioSpec" } }
+        return "CS: other (build, examples)"
+    }
+    if ($path -match '\.cs$') { return "CPP-tree: C# (not ported)" }
+    if ($path -match 'vendor_api') { return "CPP: vendor SDK headers (third-party)" }
+    if ($path -match '^pwiz/utility/bindings/') { return "CPP: CLI/SWIG bindings (replaced)" }
+    if ($path -match '^pwiz/') { if ($isTest) { return "CPP source: core tests" } else { return "CPP source: core" } }
+    if ($path -match '^pwiz_tools/commandline/') { return "CPP source: command-line tools" }
+    if ($path -match '^pwiz_tools/bibliospec/') { if ($isTest) { return "CPP source: BiblioSpec tests" } else { return "CPP source: BiblioSpec" } }
+    return "Other"
+}
+
+if ($PortAudit) {
+    $rows = @{}
+    foreach ($dir in @("pwiz", "pwiz-sharp", "pwiz_tools/BiblioSpec", "pwiz_tools/commandline")) {
+        if (-not (Test-Path $dir)) { Write-Warning "Missing $dir"; continue }
+        Write-Host "Running cloc on $dir..." -ForegroundColor Gray
+        $out = & cloc $dir --csv --by-file --include-lang="$codeLangs" --exclude-dir=obj,bin,TestResults --quiet 2>$null
+        foreach ($line in $out) {
+            if ($line -match '^language,' -or $line -match '^SUM,' -or [string]::IsNullOrWhiteSpace($line)) { continue }
+            $p = $line -split ','
+            if ($p.Count -lt 5) { continue }
+            $cat = Get-PortCategory -FilePath $p[1]
+            if (-not $rows.ContainsKey($cat)) { $rows[$cat] = @{ Files = 0; Blank = 0; Comment = 0; Code = 0 } }
+            $rows[$cat].Files++; $rows[$cat].Blank += [int]$p[2]; $rows[$cat].Comment += [int]$p[3]; $rows[$cat].Code += [int]$p[4]
+        }
+    }
+    $report = "# C++ -> C# Port LOC Audit`n`nTree: $repoRoot`nGenerated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')`n`n"
+    $report += "| Category | Files | Code | Comments | Blank |`n|----------|------:|-----:|---------:|------:|`n"
+    foreach ($cat in $rows.Keys | Sort-Object) {
+        $r = $rows[$cat]
+        $report += "| $cat | $(Format-Number $r.Files) | $(Format-Number $r.Code) | $(Format-Number $r.Comment) | $(Format-Number $r.Blank) |`n"
+    }
+    foreach ($side in @("CPP source", "CS ported")) {
+        $sum = 0; $rows.Keys | Where-Object { $_ -like "$side*" } | ForEach-Object { $sum += $rows[$_].Code }
+        $report += "`n**$side total (code lines):** $(Format-Number $sum)"
+    }
+    Write-Host $report
+    $tmpDir = Join-Path $PSScriptRoot "../.tmp"
+    if (-not (Test-Path $tmpDir)) { New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null }
+    $reportPath = Join-Path $tmpDir "loc-port-audit-$(Get-Date -Format 'yyyyMMdd-HHmm').md"
+    $report | Set-Content -Path $reportPath -Encoding UTF8
+    Write-Host "`nReport saved: $reportPath" -ForegroundColor Green
+    exit 0
+}
 
 # Categorization rules - order matters (first match wins)
 # Returns: category name
@@ -504,7 +577,7 @@ if ($Drilldown) {
 }
 
 # Save report
-$tmpDir = Join-Path $repoRoot "ai/.tmp"
+$tmpDir = Join-Path $PSScriptRoot "../.tmp"
 if (-not (Test-Path $tmpDir)) {
     New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
 }
