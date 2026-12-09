@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261208_ai_connector_followup` (in `C:\proj\pwiz` on UW25)
 - **Base**: `master`
 - **Created**: 2026-12-08
-- **Status**: In Progress - PR open, awaiting TeamCity and Nick's review
+- **Status**: In Progress - #5118 merged 2026-12-08; kept active for the Tool Store publish and the follow-up PR below
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: [#5118](https://github.com/ProteoWizard/pwiz/pull/5118)
+- **PR**: [#5118](https://github.com/ProteoWizard/pwiz/pull/5118) (merged 2026-12-08)
 - **Related**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (merged 2026-12-08, what this
   follows), `TODO-20261201_net10_first_daily_release.md` (the sandbox testing that found these)
 
@@ -140,3 +140,23 @@ with listing every tool.
   list, per instance, the tools it cannot run (or "unknown" when its SkylineTool.dll cannot be
   read). Not started.
 ZIP 26.1.2.342 (6,378,718 bytes) pushed and in `Skyline-test-net10`. Replied to Nick on the PR.
+
+### 2026-12-08 - Merged
+
+PR #5118 merged as commit `a14be5f72c` (17/17 checks green on `3b83393a8a`; Brendan merged, no
+recorded review; Nick had not answered the reply to his suggestions). Shipped: every tool
+listed with the call-time message and its newer-Skyline facts, `skyline_list_installed` for
+per-user installer installs and real ClickOnce versions, the tri-state Claude checkbox, the
+"already exists" and stale-PATH fixes, the code review fixes, the help page with Brendan's
+screenshots and the expanded "What You Can Do", the Tool Store description. Work branch deleted,
+local and remote. The ZIP on master is 26.1.2.342 (6,379,371 bytes), identical to the copy in
+`Skyline-test-net10`.
+
+**Not done, why this TODO stays active:**
+- [ ] Publish master's `SkylineAiConnector.zip` to the Tool Store (not published yet)
+- [ ] Retake `s-02.png` (Tool Store dialog) after the publish; it shows 26.1.1.316 and the old
+      description
+- [ ] Follow-up PR for Nick's #1 and #3 (instance method reader at call time; unavailable
+      tools per instance in `skyline_get_instances`)
+- [ ] Confirm each `SkylineMcpServer` process exits when its client does
+- [ ] The message form for a newer Skyline running alongside has not been seen live
