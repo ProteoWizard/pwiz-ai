@@ -846,3 +846,11 @@ then merged into the #5121 branch in `C:\proj\daily` (`372e43b07c`, which also b
 #5118); it now differs from master only by its own five files; `TestUnreleasedFeaturesHidden`,
 `TestSkylineMcp` and CodeInspection pass on it; pushed, CI restarted. The release waits on
 #5121.
+
+### 2026-12-08 - #5121 checked in an installed build (Brendan, sandbox)
+Signed official 26.1.2.342 built from the #5121 branch (`372e43b07c`) with
+`Build-SkylineRelease.ps1` (its first real run: 4 minutes) and put in `Skyline-test-net10` with
+the manifest set to 26.1.2.342. The sandbox's 26.1.2.340 took it through Help > Check for
+Updates: **the first update from one Inno Skyline-daily to another**, and it worked. Osprey
+Search, the Carafe source, Koina's FASTA option and the Osprey tool type are gone. The Build
+Library layout without the Carafe radio is not ideal; accepted as temporary (Brendan).
