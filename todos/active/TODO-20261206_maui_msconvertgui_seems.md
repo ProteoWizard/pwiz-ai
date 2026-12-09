@@ -25,7 +25,38 @@ Portable tests passing in all three modes (winforms ~2.5-3 min for all, headless
 - [ ] Next tutorial: not chosen yet. Do a read-only gap study first (what dialogs/verbs are missing
   in SkylineAvalonia and in the WinForms connector), then build in chunks, as for GroupedStudies1
 
+### Full GroupedStudies screenshots in Avalonia (Nick, 2026-12-08)
+Goal: every s-NN of the GroupedStudies tutorial from the portable test in Avalonia, saved to
+`pwiz_tools/SkylineAvalonia/Documentation/Tutorials/GroupedStudies/en` (TestRunner pause=-3, i.e.
+`Run-Tests.ps1 -TakeScreenshots` with SKYLINE_TEST_UI=avalonia). Nick chose to build Import Results so
+s-03..s-65 come from a freshly imported document, as in WinForms. Numbering follows the WinForms test.
+- [x] Screenshot capture (IUiWindow.GetImage), 20 shots, `ab7cb48513`
+- [x] Import Results in Avalonia (ImportResultsDlg, OpenDataSourceDialog, ImportResultsNameDlg; SkylineCore
+  ResultsImport), portable test imports the runs (24, all 42 in screenshot mode), `c2942ad0cb`
+- [x] s-03 Loading Chromatograms window (AllChromatogramsGraph): live SRM chromatograms, progress held still through ISkylineApp.FreezeImportProgress (8621bb5021)
+- [x] s-01 status bar counts (e9d8b7c3c5); s-07 Arrange Graphs Grouped, s-08 maximized window (cb641244fc)
+- [ ] s-04..s-06 drag-docking displays; s-08 lacks per-replicate chromatogram windows
+- [ ] s-09..s-65 peak review: RT, Peak Areas and chromatogram graphs per peptide and replicate, zoom,
+  normalization, and the peak edits the tutorial makes (Remove Peak, peak boundaries)
+- [ ] s-16/s-17 Find and Find Results (Find All not ported)
+- [ ] s-66..s-72 annotations, Tool Store (MSstats; needs internet), Document Grid replicates
+- [x] s-79 Targets tree annotation triangles (81032e2184); s-84..s-90; s-92 (3b2198fe3a)
+- [ ] s-67 Tool Store; cover
+- Multi-injection replicates in folders and optimization imports are not in the Avalonia Import Results yet
+
 ## Progress Log
+
+### 2026-12-08/09 - Night session (log `ai/.tmp/night-session-budget-20261208.md`)
+Local commits on sky_avalonia, none pushed: 3b2198fe3a (Group Comparisons tab), 81032e2184 (tree
+annotation triangles), e9d8b7c3c5 (status counts), cb641244fc (View > Arrange Graphs), 505b322fbb and
+000bdf5e8c (CustomReports s-01..s-28 except s-16/s-22/s-23; reports filtered by UI mode; grid check
+boxes), 0c13f2cd17 (legend race fix), 69ed128a76 (content-sized report columns, FormPng relayout fix) and
+6ffd0c3b0d (LiveReports s-01..s-70, 61 shots).
+- Legend gap flake: GraphView's figure width was shared by the render thread and the screenshot's UI
+  thread render; now ThreadLocal, three runs identical
+- FormPng: a form whose wanted size changed was re-laid out by its parent at the docked width during
+  UpdateLayout, so sized grid shots kept the docked width; now measured and arranged again after
+- Judge positions in screenshots by pixels, not the scaled preview (s-79 triangles were always right)
 
 ### 2026-12-07/08 - Night session (log `ai/.tmp/night-session-budget-20261207.md`)
 Local commits on sky_avalonia, none pushed:
@@ -73,6 +104,10 @@ Ported elsewhere during the night:
 - ConsoleImportPeptideSearchTest foreign key fix (#5078 bfe86fb9c0) should now be here; unverified
 - WinForms connector "Copy... has no menu open" (Manage Reports from the Document Grid Reports
   menu) seen only on this branch's WinForms test layer; not reproducible on master
+- TestOptimization fails on this branch at OptimizeTest.cs:337 (transitions without results after a CE
+  optimization import with heavy precursors added while loading); fails the same with c2942ad0cb's WinForms
+  import refactor reverted, so it predates it. Not yet checked on master
+- WinForms connector "Copy..." failure also shows in the portable GroupedStudies test under pause=-3 only
 - Windowed Avalonia flake: TestCustomReportsTutorialPortable once failed "MessageDialog:Save As is
   in the way" with a garbled typed path; passed on rerun
 
