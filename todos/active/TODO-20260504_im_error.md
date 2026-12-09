@@ -522,8 +522,12 @@ candidate in ChromPeak, set at import).
   are re-integrated at their saved boundaries via `CalcPeak` from the cached points
   (`TransitionGroupDocNode.cs:1587-1613`), which no longer carry IM - so manual peaks stay blank.
   It also re-extracts everything.
+- Agreed (2026-12-08): read a few frames around the apex RT, not a single frame, and take the
+  same apex-of-valid choice extraction makes (strongest frame with a valid IM), so the result
+  tracks a fresh import instead of one noisy sample. Exact window (fixed count vs frames above
+  some fraction of apex height, inside the peak boundaries) still to choose.
 - Proposed: a "repopulate observed ion mobility" command that, per replicate file, opens the raw
-  file and reads only the IM frame(s) at each chosen peak's apex RT, reduces them through the same
+  file and reads only the IM frames around each chosen peak's apex RT, reduces them through the same
   `IntensityAccumulator` path within the stored IM filter, converts CCS with the vendor API, and
   writes the error into `TransitionChromInfo` (.sky only, not the cache). Must also exist as a
   SkylineCmd argument working through MCP RunCommand. Design not yet confirmed.
