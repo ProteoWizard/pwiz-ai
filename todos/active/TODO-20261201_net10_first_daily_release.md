@@ -865,3 +865,23 @@ install page drafts renamed to `release-notes-26.1.2.343.md` and
 rebuilt:** Brendan had a SkylineTester run going in `C:\proj\daily` at the time, so the release
 build waits. `Skyline-daily-net10` still holds the superseded 26.1.2.342 files (built from
 `f6f747602e`), with no manifest.
+
+### 2026-12-09 - 26.1.2.343 built and uploaded, manifest held (UW25)
+* Release build from master `6ec4321c05` in `C:\proj\daily` with `Build-SkylineRelease.ps1`:
+  5 minutes, installer test passed, `Skyline-daily (64-bit) 26.1.2.343 (6ec4321c05)`, both
+  staged configs name `Skyline-daily-net10`, both Setup.exe and the three executables in each
+  stage Valid, University of Washington, timestamped. Log:
+  `ai/.tmp/sessions/20261201-daily-release/release-build-26.1.2.343.log`.
+* `Skyline-daily-net10` now holds the four 343 files (Setup 107,464,928; NoNetRuntime Setup
+  55,688,544; zips 167,243,002 and 91,070,874), hashes equal to the build, all 200
+  anonymously. The 342 files are removed. No manifest (404).
+* AI Connector published to the Tool Store by Brendan from master's ZIP; the store's tool
+  list reports AI Connector 26.1.2.342, equal to `EXPECTED_ZIP_VERSION`.
+* Brendan: full clean rebuild and SkylineTester smoke test on master in `C:\proj\daily`, 3
+  languages, all passing.
+* TeamCity on master `6ec4321c05`: Core Windows green; "Skyline master and PRs" (bt209, build
+  4301722) failed on one test, `TestChromGraphTotal` (en), `Assert.AreEqual` 1 vs 2 at
+  `ChromGraphTransformTest.cs:186`; the Docker container build ran green (357 tests) but is
+  marked failed for that dependency. The test has no nightly failure history, passed on the
+  identical tree in #5121, and passed 30 of 30 runs on UW25 at this commit. bt209 re-run
+  queued as build 4301819. A green master build is needed before the Docker publish (Brendan).
