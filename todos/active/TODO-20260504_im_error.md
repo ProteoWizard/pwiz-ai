@@ -513,8 +513,24 @@ were lost in a Windows-update reboot, this section is the recovered record.
   `observedCcs100X`, plus `ChromDataSet.AddObservedCcs`) go - more disk saved than the peak
   bytes, since they are per point rather than per peak. Discussion ended leaning toward clear.
 
+**Decided (Brian, 2026-12-08): clear, including on Rescore.** Rescore re-picks every peak from
+the .skyd, so without the per-point arrays it necessarily drops observed IM/CCS document-wide;
+that is accepted. In exchange, offer an optional mechanism to repopulate observed IM/CCS by
+reading the raw data. Clicking a different candidate peak still works (values stored per
+candidate in ChromPeak, set at import).
+- Re-import alone is not enough: it re-picks untouched peaks from fresh data, but user-set peaks
+  are re-integrated at their saved boundaries via `CalcPeak` from the cached points
+  (`TransitionGroupDocNode.cs:1587-1613`), which no longer carry IM - so manual peaks stay blank.
+  It also re-extracts everything.
+- Proposed: a "repopulate observed ion mobility" command that, per replicate file, opens the raw
+  file and reads only the IM frame(s) at each chosen peak's apex RT, reduces them through the same
+  `IntensityAccumulator` path within the stored IM filter, converts CCS with the vendor API, and
+  writes the error into `TransitionChromInfo` (.sky only, not the cache). Must also exist as a
+  SkylineCmd argument working through MCP RunCommand. Design not yet confirmed.
+
 **Open decisions (Brian, possibly with Brendan):**
-- [ ] Clear or recompute on reintegration
+- [x] Clear or recompute on reintegration -> clear (see above)
+- [ ] Repopulate mechanism: design, UI placement, CLI argument
 - [ ] Keep CCS error (56 bytes) or IM error only (52 bytes)
 - [ ] Then implement: ChromPeak shorts + StructSizeTest/StructSerializer/ChromPeakTest; if
       clearing, drop the per-point arrays and the Oct-13 per-point CCS work (step A), and revisit
