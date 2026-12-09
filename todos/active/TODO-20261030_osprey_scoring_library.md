@@ -3606,3 +3606,43 @@ cuts every file on E: into 64 KB units.
   reduced, 1.17% [1.01, 1.33] matched.
 * For the deck: present split-half FDP with these intervals; seed-to-seed variation (5 entrapment splits at 82 runs,
   about 2 days of MACS2 for three arms) remains to measure.
+
+### 2026-12-09 - Shared-only entrapment-ratio sweep, seed 1: protein-best's FDP rises as entrapment thins
+
+* Design: every entrapment peptide on a target protein (no entrapment-only proteins), SEA-AD 82 runs, entrapment to
+  target ratio 1.0, 0.5, 0.2, 0.1, nested (0.1 within 0.2 within 0.5 within 1.0). Libraries from
+  `build_shared_ratio.py` (0.5 is the existing split-sharedonly; 1.0 adds the own half moved onto target proteins,
+  size-weighted). r counts entrapment peptides in the spectral library (565,555 of 695,616 shared-half assign rows).
+  Single entrapment pool, so the plain combined estimator applies: `ratio_fdp.py`. Chain
+  `Start-SharedRatioSweep.ps1`, log `chain-shared-ratio.log`, audits `audit-seaad-shared-r*-fdp.log` and
+  `audit-seaad-split-sharedonly-*-fdp.log` (ai/.tmp/sessions/20261121-tdp43).
+* FDP at q 1% (difference from boost off at the same ratio):
+
+  | r | boost off | --protein-bonus 6 | protein-best |
+  |---|---|---|---|
+  | 1.0 | 0.83% | 0.83% (+0.00) | 0.91% (+0.08) |
+  | 0.5 | 0.94% | 0.95% (+0.01) | 0.98% (+0.04) |
+  | 0.2 | 1.01% | 1.08% (+0.07) | 1.28% (+0.27) |
+  | 0.1 | 1.11% | 1.01% (-0.10) | pending |
+
+* Kept at FDP 1%, gain over boost off: bonus 6 +6.0, +5.8, +4.8, +6.4%; protein-best +7.9, +8.3, +6.4%.
+* Bonus 6 stays within counting noise of boost off at every ratio. Protein-best's excess grows as the ratio falls;
+  at 0.2 it clears counting noise (about +/-0.16 points there) and reads about where the split library's shared half
+  did (1.24%, estimator B).
+* The all-shared 1.0 library is the case estimator B extrapolates to (every entrapment peptide on an expressed
+  protein); a real search of it gives protein-best 0.91%, not about 1.24%.
+* Hypothesis: the library is training data for a learned protein feature. Entrapment-only proteins give a clean
+  negative class (no detected siblings) and raise the learned weight; random undetected peptides on every natural
+  protein dilute sibling evidence and lower it. A real library's unexpressed proteins play the entrapment-only role,
+  so the split library is the more realistic training setting. A fixed bonus learns nothing from composition.
+* Seeds 2-5 (new size-weighted split and nested subsets per seed, re-searched) at 0.5, 0.2, 0.1 are queued
+  (`build-seeds.sh`, `Start-SharedRatioSeeds.ps1`, log `chain-shared-seeds.log`, about 98 h); each run also gets a
+  bootstrap counting-noise interval, to compare seed-to-seed spread with counting noise.
+
+### 2026-12-09 - CHS 446 Osprey single-peptide control: boost sizes against each tool's own control
+
+* Protein-best on the single-peptide library: 68,004 at q 1%, FDP 0.89%; 68,602 kept at FDP 1%
+  (`chain-chs-fill.log`, `audit-chs-single-peptide-best-n1128d-auto-fdp.log`).
+* Kept at shared-half FDP 1% over that control: --protein-bonus 4 73,116 (+6.6%), --protein-bonus 6 74,477 (+8.6%),
+  protein-best 76,732 (+11.9%). DIA-NN split over its own single-peptide arm: +8.4%. On CHS bonus 6 boosts about as
+  much as DIA-NN.
