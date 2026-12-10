@@ -566,6 +566,20 @@ fields by the Windows Forms Designer. Tests need to read and write these control
 shouldn't access them via reflection or `Controls.Find()`. Instead, expose public
 properties on the dialog class.
 
+**Why:** the property is part of the form's contract with its tests. When a control moves
+(into a nested `UserControl`, onto another tab) or changes type, the property keeps its name
+and only its implementation changes, so no test breaks. A test that finds the control itself -
+by name, by type, or by position among its siblings - breaks on every such move. This is the
+prevalent model in Skyline's forms and tests (proposed by Nick, enforced in code review), and
+new tests follow it.
+
+**This holds in `McpConnectorTest` tests too.** Drive a control through the connector when it
+can be matched by what a user sees (its caption or label, read with `GetLocalizedText<T>`).
+When it cannot, set it through the form's public property in `RunUI`. Do not walk
+`GetControls` for "the first `CheckBox`" or "the only `ComboBox`": #4928 moved the Associate
+Proteins options into their own control and that lookup in `TestDiaToSrmTutorialDraft` broke,
+while every test using `AssociateProteinsDlg.GroupProteins` kept passing.
+
 **Convention:** Add a `#region Test support` section at the bottom of the dialog class
 (before the closing brace) with public get/set properties that wrap the private controls.
 
