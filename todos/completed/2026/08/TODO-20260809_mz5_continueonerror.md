@@ -5,12 +5,9 @@
 - **Checkout**: `C:\Dev\mz5` (moved from `C:\Dev\master_clean` 2026-10-12)
 - **Module**: `pwiz`
 - **Base**: `origin/master`
-- **Status**: PR open. 10 commits plus a master merge (2026-10-29, 97 commits, no conflicts);
-  after the merge MsData.Tests (112), Util.Tests (42), MsConvert.Tests (23) and MsConvertGUI.Tests
-  (9) green, and the developer's clean `Pwiz.sln` build succeeded (the 3 earlier errors are gone).
-  Two `/code-review medium` rounds settled. Next: TeamCity, review.
-- **GitHub Issue**: (none yet)
-- **PR**: [#4937](https://github.com/ProteoWizard/pwiz/pull/4937) (opened 2026-10-29)
+- **Status**: Completed
+- **GitHub Issue**: (none)
+- **PR**: [#4937](https://github.com/ProteoWizard/pwiz/pull/4937) (merged 2026-12-10)
 - **Cherry-pick to release**: undecided
 - **Obsolete C++ branch**: `Skyline/work/20260809_mz5_continueonerror` (`30e25b3e57`,
   `6fb292297c`, never pushed) deleted 2026-10-17 after its last unported fix (progress before
@@ -86,8 +83,10 @@ already correct.
 - [x] `msconvert --mz5 --continueOnError` on a good file still converts normally. Producing a
       genuinely unreadable spectrum through the CLI is impractical; the unit test covers that at
       the `MSDataFile::write` level, which is the same code path msconvert uses
-- [ ] `/code-review max` findings settled
-- [ ] CodeInspectionTest + full ReSharper inspection green
+- [x] `/code-review max` findings settled (two rounds on the C++ branch; two `/code-review medium`
+      rounds on the C# port)
+- [x] CodeInspectionTest + full ReSharper inspection green (local `tcinspect.ps1` and TeamCity Core
+      and Skyline code inspection, 2026-12-09)
 
 ## Progress Log
 
@@ -364,6 +363,27 @@ built. 3 errors, all in projects the branch does not touch, cause not yet establ
 MascotShim cmake step, SeeMS `SpectrumList_LockmassRefiner` (CS0246) and Thermo.Tests
 `GetInstrumentConfigurationComponents` (CS0117; both symbols exist). After merging master, the
 developer's clean build succeeded, so they did not come from this branch.
+
+### 2026-12-10 - Merged
+
+PR #4937 merged as commit f698b9e9b5, approved by Matt. Before the merge:
+- Matt added `8ce408b369`, which binds `--continueOnError` from the msconvert command line to
+  `WriteConfig` the way C++ did; before that the flag never reached the writers from the CLI. His
+  ArgParser tests cover it, including `Run_ContinueOnErrorFromCommandLine_SkipsUnreadableSpectrum`.
+- Master was merged in on GitHub. Resolving the conflicts left a broken smoother signature, and took
+  master's #5057 `SpectrumListSimple.GetSpectrum`, which returns the stored instance with
+  `RetainedByList`. That brought back the double-applied in-place wrapper during count-repair
+  rewrites. Both were fixed in `8334267041` by restoring `DeepCopy()`. A metadata-only copy was tried
+  and dropped: it broke 7 tests that expect arrays from in-memory lists even with
+  `getBinaryData=false`.
+- Four TeamCity inspection warnings were fixed in `0836c8b573`.
+- Skyline A/B tests found no performance cost: 7 vendor datasets and non-indexed centroided mzML,
+  5 reps each, with identical reports. Results are in `D:\bench\mz5-ab\vendor-20261209\results.csv`
+  and `D:\bench\mz5-ab\mzml-noindex-centroid-20261209\results.csv`.
+- All CI was green at `0836c8b573`.
+
+Not verified locally: Matt's #5048 result (370 unreadable spectra skipped, correct counts). The raw
+file was sent to him privately and is not on this machine.
 
 ## Notes
 
