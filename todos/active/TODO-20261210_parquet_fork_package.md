@@ -10,8 +10,8 @@
 
 ## Objective
 
-Give pwiz's patched Parquet.Net its own identity (assembly name, namespace, NuGet package id),
-built from source in pwiz, so that the packages planned on the SkylineAlgorithms branch (and later
+Give pwiz's patched Parquet.Net its own identity (assembly name, namespace, and later a NuGet
+package id), so that the packages planned on the SkylineAlgorithms branch (and later
 a SkylineCore reports package) can be published to nuget.org and used by programs that also use
 the stock Parquet.Net. Land it on master well before any package is published.
 
@@ -47,57 +47,62 @@ Upstream is not a way out: the read fix (aloneguid/parquet-dotnet#747) was close
 May 2026, the prepare/write split is our own design, and on 2026-12-10 the upstream GitHub
 repository returned 404 to the API. Latest stable on nuget.org is still 6.1.0 (6.1.1-pre.1, Aug 2026).
 
-## Plan (proposed)
+## Plan
 
-1. **Bring the fork source into pwiz** - `src/Parquet` only (88 files, ~31.6k lines), with upstream's
-   MIT `LICENSE`, a NOTICE naming the upstream commit (`c179d97b`, tag 6.1.0), and PATCH-NOTES.
-   Proposed location: `pwiz_tools/Shared/Parquet/`. Target `net10.0` only.
-2. **Give it its own identity** - assembly `ProteoWizard.Parquet`, root namespace renamed from
-   `Parquet` to `pwiz.Parquet` (all of `Parquet.Schema`, `Parquet.Data`, ... follow). A different
-   assembly name alone fixes the runtime clash, but a consumer that compiles against both stock and
-   ours would hit CS0433 on every shared type name, so the namespace moves too.
-3. **Package it** - import `Executables/NuGet/ProteoWizardNuGet.props`, PackageId
-   `ProteoWizard.Parquet`, license MIT (not the props default Apache-2.0), description saying it is a
-   fork of Parquet.Net 6.1.0 and what differs.
-4. **Switch every consumer to a ProjectReference** - Skyline, BiblioSpec, BiblioSpec.IO,
-   CarafeSharp.Contracts, CarafeSharp.IO, Osprey.IO, and the test projects that set
-   `ReferenceParquetNet`; update `using Parquet...` directives.
-5. **Delete the workaround** - `pwiz_tools/Shared/Lib/Parquet/` (dll, xml, `ParquetNet.targets`),
-   its imports in the root, `pwiz_tools`, Osprey and CarafeSharp `Directory.Build.targets`,
-   `Program.IsPatchedParquetNet()`, and the version-alignment comment in `pwiz/data/msdata/MsData.csproj`
+The source stays in the private `uw-maccosslab/developers` repository (Nick, 2026-12-10); pwiz
+keeps consuming a checked-in build. Whether the source moves into ProteoWizard is to be
+discussed on the Skyline PR.
+
+1. **Give the fork its own identity, in the private repo** - assembly `ProteoWizard.Parquet`, root
+   namespace renamed from `Parquet` to `pwiz.Parquet` (all of `Parquet.Schema`, `Parquet.Data`, ...
+   follow). A different assembly name alone fixes the runtime clash, but a consumer that compiles
+   against both stock and ours would hit CS0433 on every shared type name, so the namespace moves
+   too. Update BUILD.md and PATCH-NOTES.md; version suffix `-osprey4`.
+2. **Check in the renamed build** as `pwiz_tools/Shared/Lib/Parquet/ProteoWizard.Parquet.{dll,xml}`,
+   replacing `Parquet.{dll,xml}`.
+3. **Reference it plainly** - `ParquetNet.targets` becomes a `Reference` to that dll plus ordinary
+   `PackageReference`s for the fork's own dependencies (CommunityToolkit.HighPerformance,
+   Microsoft.IO.RecyclableMemoryStream, K4os.Compression.LZ4, Snappier, ZstdSharp.Port), with no
+   `Parquet.Net` package at all. That removes the `ExcludeAssets="compile"` reference and the target
+   that drops the package's dll from copy-local. Update `using Parquet...` in every consumer
+   (Skyline, BiblioSpec, BiblioSpec.IO, CarafeSharp.Contracts, CarafeSharp.IO, Osprey.IO, tests).
+4. **Delete what only existed because of the shared identity** - `Program.IsPatchedParquetNet()`
+   and its resource string, the copy-over comments in the root and `pwiz_tools`
+   `Directory.Build.targets`, and the version-alignment comment in `pwiz/data/msdata/MsData.csproj`
    if it no longer applies.
+5. **Later, when packages are published** - build `ProteoWizard.Parquet` as a NuGet package from the
+   private repo (license MIT, not the props default Apache-2.0; include upstream's LICENSE), publish
+   it, and switch pwiz from the checked-in dll to a `PackageReference`, so packages that use it
+   (SkylineCore reports) declare it as a dependency instead of carrying a loose dll.
 6. **Fix `created_by` while here** - `Globals.Version`/`GithubSha` are `"${VERSION}"`/`"${GITHUB_SHA}"`
    placeholders that upstream's CI substitutes; our build does not, so Release builds stamp the
    literal placeholders into every file's footer. Set them from the build. Keep the
    `Parquet.Net version X (build Y)` shape: upstream notes Spark is sensitive to it.
-7. **Tests** - port the fork's regression tests for the three patches (ThriftTest skip, encoder
-   buffer reuse under concurrent prepare) into a pwiz test project; run Skyline's Parquet report
+7. **Tests** - the fork's own tests (ThriftTest skip, plus a test for encoder buffer reuse under
+   concurrent prepare if it has none) run in the private repo; in pwiz run Skyline's Parquet report
    tests, Osprey's and Carafe's Parquet tests, BiblioSpec's. Parquet output must be byte-identical
    to the current build apart from `created_by`.
-8. **Prove coexistence** - a throwaway console app restoring from the local feed that references
-   both stock `Parquet.Net` 6.1.0 and `ProteoWizard.Parquet`, writes with ours and reads with
-   theirs (and the reverse). This is the scenario that fails today.
-9. **Retire the internal fork** - mark `skylinedev/Parquet.Net6` superseded in its BUILD.md once
-   master builds from pwiz's copy. The 4.25.0 fork (`skylinedev/Parquet.Net`) stays: the .NET
-   Framework release branches use it.
+8. **Prove coexistence** - a throwaway console app that references both stock `Parquet.Net` 6.1.0
+   and the renamed dll, writes with ours and reads with theirs (and the reverse). This is the
+   scenario that fails today.
 
-## Decisions to confirm (Nick)
+The 4.25.0 fork (`skylinedev/Parquet.Net`) is untouched: the .NET Framework release branches use it.
 
-- [ ] Source in pwiz (proposed) vs. a new public repo that publishes the package separately
-- [ ] Names: package/assembly `ProteoWizard.Parquet`, namespace `pwiz.Parquet`
-- [ ] Third-party code under pwiz's inspections: exclude the folder from CodeInspection /
-      ReSharper rules, or bring it to pwiz's standards (it already builds warning-free upstream)
+## Decisions
+
+- [x] Source stays in the private repo for now (Nick, 2026-12-10). Reason given: avoid people
+      forking our copy and diverging Parquet further. To discuss on the Skyline PR. Note for that
+      discussion: MIT itself asks only that the copyright and license notice be kept; it does not
+      oblige changes to be sent upstream.
+- [x] Names: assembly `ProteoWizard.Parquet`, namespace `pwiz.Parquet` (proposed, not objected to)
 
 ## Risks
 
 - The namespace rename touches every `using Parquet` in consumers; mechanical but wide.
-- Upstream's tests are large; port only what covers the patches plus a write/read round trip,
-  or the test run grows for no benefit.
 - Two non-build files name the current setup and must change with it: the
   `SkylineResources.resx` message "The Parquet.dll at {0} is not the version {1} requires"
-  (goes with `IsPatchedParquetNet`), and `scripts/misc/vcs_trigger_and_paths_config.py`, whose
-  TeamCity trigger paths include `Shared/Lib/Parquet` for Osprey and CarafeSharp (point them
-  at the new source folder). No installer file list names `Parquet.dll`.
+  (goes with `IsPatchedParquetNet`), and a comment in `scripts/misc/vcs_trigger_and_paths_config.py`
+  (its trigger path `Shared/Lib/Parquet` stays right). No installer file list names `Parquet.dll`.
 
 ## Progress
 
