@@ -114,3 +114,9 @@ record. It fits PR B, where the Run wizard's single end-of-run apply changes tho
 The wizard's designer strings moved from ImportPeptideSearchDlg*.resx to
 PeptideSearchWizardDlg*.resx (git mv). ResourcesOrganizer keys include the file, so ~15 short
 heading strings will show as new in the next translation round.
+
+## Review pass (Brendan + Claude, 2026-12-10)
+
+- Merged master and fixed TestDiaToSrmTutorialDraft (TestPerf), which failed on TeamCity with a
+  MissingManifestResourceException: it read btnNext from ImportPeptideSearchDlg's resources, which this
+  PR moved to PeptideSearchWizardDlg (fbcf682c53).

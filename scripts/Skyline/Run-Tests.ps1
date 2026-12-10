@@ -125,6 +125,15 @@ param(
     [switch]$TakeScreenshots = $false,  # Auto-capture tutorial screenshots (pause=-3, implies -ShowUI)
 
     [Parameter(Mandatory=$false)]
+    [switch]$PauseForScreenshots = $false,  # pause=-1: stop at every PauseForScreenShot with the Pause and Continue form, leaving
+                                            # Skyline live to interact with until Continue is clicked. For a live review of a
+                                            # tutorial test's UI. Implies -ShowUI. Launch it detached (run_in_background).
+
+    [Parameter(Mandatory=$false)]
+    [int]$StartingShot = 0,  # startingshot=N: with -PauseForScreenshots or -TakeScreenshots, run without stopping until
+                             # screenshot N (0 or 1 = from the first)
+
+    [Parameter(Mandatory=$false)]
     [switch]$DpiAware = $false,  # dpiaware=on: run system-DPI-aware like shipping Skyline, so screenshots at 125%+ display
                                  # scale render crisp instead of bitmap-stretched. TestRunner defaults to DPI-unaware (96-DPI
                                  # test geometry). Needs a TestRunner that knows the option (PR #4602 onward).
@@ -737,6 +746,15 @@ if ($TakeScreenshots) {
     $ShowUI = $true
 }
 
+# -PauseForScreenshots implies -ShowUI (a test pauses only on screen)
+if ($PauseForScreenshots) {
+    if ($TakeScreenshots) {
+        Write-Error "-PauseForScreenshots and -TakeScreenshots are different pause modes; use one"
+        exit 1
+    }
+    $ShowUI = $true
+}
+
 # -AiConnector implies -ShowUI: a test pauses (PauseTest) only on screen, and the pause is
 # where the MCP client gets to look at and drive the test's Skyline
 if ($AiConnector) {
@@ -747,7 +765,7 @@ Write-Host "Running tests with TestRunner.exe" -ForegroundColor Cyan
 Write-Host "  Test: $TestName" -ForegroundColor Gray
 Write-Host "  Language(s): $languageParam" -ForegroundColor Gray
 Write-Host "  UI Mode: $(if ($ShowUI) { 'On-screen (visible)' } else { 'Offscreen (hidden)' })" -ForegroundColor Gray
-Write-Host "  Screenshots: $(if ($TakeScreenshots) { 'Auto-capture (pause=-3)' } else { 'Off' })" -ForegroundColor Gray
+Write-Host "  Screenshots: $(if ($TakeScreenshots) { 'Auto-capture (pause=-3)' } elseif ($PauseForScreenshots) { 'Pause at each for live review (pause=-1)' } else { 'Off' })$(if ($StartingShot -gt 1) { ", starting at shot $StartingShot" })" -ForegroundColor Gray
 Write-Host "  DPI aware: $(if ($DpiAware) { 'On (dpiaware=on, renders at the display scale)' } else { 'Off (96-DPI geometry; bitmap-stretched above 100%)' })" -ForegroundColor Gray
 Write-Host "  AI connector: $(if ($AiConnector) { 'On (aiconnector=on: the test''s Skyline registers with the MCP)' } else { 'Off' })" -ForegroundColor Gray
 Write-Host "  Internet: $(if ($EnableInternet) { 'Enabled' } else { 'Disabled' })" -ForegroundColor Gray
@@ -953,6 +971,14 @@ try {
 
         if ($TakeScreenshots) {
             $runnerArgs += "pause=-3"
+        }
+
+        if ($PauseForScreenshots) {
+            $runnerArgs += "pause=-1"
+        }
+
+        if ($StartingShot -gt 1) {
+            $runnerArgs += "startingshot=$StartingShot"
         }
 
         if ($DpiAware) {

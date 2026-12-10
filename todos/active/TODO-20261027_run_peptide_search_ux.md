@@ -97,3 +97,13 @@ Fixed:
 Dropped:
 - Duplicated calibration/FASTA sequencing vs CommandLine: the shared parts are LibraryIrtCalibration and the ImportPeptideSearch model steps; the remaining sequencing differs on purpose (CLI errors on several matching standards, has no decoy/parsimony UI choices).
 - ApplyResult changes settings lists before ImportResults commits: the old flow added the library and RT predictor to the settings lists at library build, before later steps could fail; a leftover list entry is harmless.
+
+## Review pass (Brendan + Claude, 2026-12-10)
+
+- TestDiaToSrmTutorialDraft (TestPerf) failed here for a second reason after the PR A fix: it found the
+  Associate Proteins options by control type through the connector, and they moved into
+  ProteinAssociationOptionsControl. It now sets them through AssociateProteinsDlg.GroupProteins and
+  SelectedSharedPeptides (55bc5079cd), per "Exposing Dialog Controls for Testing" in
+  ai/docs/testing-patterns.md.
+- Open question for Matt: the PR description says tutorial screenshots and text for the new page order
+  are PR C, but PR C (#4944) is DIA-NN. Which PR carries them?
