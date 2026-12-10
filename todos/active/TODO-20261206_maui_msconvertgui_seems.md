@@ -46,6 +46,18 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 
 ## Progress Log
 
+### 2026-12-10 - Settings tabs and Import FASTA (pushed through a284de3607)
+
+- 88a91780b7: Transition Settings Instrument and Full-Scan tabs (FullScanSettingsControl port, validation)
+- a284de3607: Peptide Settings Digestion and Library tabs, EditLibraryDlg, File > Import > FASTA with
+  EmptyProteinsDlg; TestMethodEditTutorialPortable passes under WinForms, Avalonia and headless (same counts:
+  35 proteins, 161 then 45 peptides); WinForms PeptideSettingsUI resx tab order swapped so "Peptides" labels
+  the count box
+- 2d6d200d15: merged #5126 hidden tool menu items and AI Connector sandbox; a71e7ae242: View > Chromatograms
+- MCP cannot see the Windows file picker (File > Open, Import FASTA); tests use the in-app dialog
+- Next for MethodEdit: BuildLibraryDlg (BlibBuild on Mac/Linux?), BuildBackgroundProteomeDlg (register
+  BackgroundProteomeManager), Library Match graph, RefineDlg, UniquePeptidesDlg
+
 ### 2026-12-09/10 - Night session (log `ai/.tmp/night-session-budget-20261209.md`)
 
 Local commits, not pushed: ad3d322200, 2de41d1444, 74a36ced3d, cae5a3a652, 47257c44e2.
