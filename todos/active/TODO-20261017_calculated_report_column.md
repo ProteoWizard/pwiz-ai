@@ -5,6 +5,7 @@
 - **Base**: `master`
 - **Created**: 2026-07-10
 - **Status**: In Progress
+- **Module**: `skyline`
 - **GitHub Issue**: [#4417](https://github.com/ProteoWizard/pwiz/issues/4417)
 - **PR**: (pending)
 
@@ -64,11 +65,9 @@ Changed (Common):
 
 Changed (Skyline):
 - `Model/Databinding/DocumentViewTransformer.cs` (calc-operand re-root + remap)
-- `Executables/Installer/FileList64-template.txt`, `Product-template.wxs` (NCalc + Antlr4 DLLs)
-  - **Drop these edits when merging master**: #5114 (merged 2026-12-08) deleted both WiX
-    files from master, so the merge reports a modify/delete conflict. Resolve it by
-    accepting the deletion (`git rm` both files). The Inno Setup installer packages the
-    whole build output, so NCalc and Antlr4 ship with no installer change.
+- Installer: no change. The branch's WiX edits (NCalc + Antlr4 DLLs) were dropped in the
+  2026-12-09 master merge, which accepted #5114's deletion of both WiX files. Inno Setup
+  (`Setup.iss`) packages the whole staging directory by wildcard, so both DLLs ship.
 - test project registrations + `TestRunnerLib/TestRunnerFormLookup.csv`
 
 ## Status / Verification
@@ -81,9 +80,25 @@ Changed (Skyline):
 - [x] Formula-as-tooltip (grid header + editor list; functional assertion)
 - [x] Installer + packaging
 - [x] Self-review (fixed AnnotatedValue operand unwrap) + CodeInspection + full ReSharper: 0/0
-- [ ] Strip demo `PauseTest` from the functional test before commit
-- [ ] Commit code to feature branch (new third-party dependency -- confirm with developer)
-- [ ] Open PR (Fixes #4417), `/pw-self-review`, TeamCity
+- [x] Strip demo `PauseTest` from the functional test before commit
+- [x] Commit code to feature branch (`1ab9c600b7`)
+- [x] Edit-preserves-ColumnSpec + empty-operands fixes, with tests (`e9cd23c1c8`)
+- [x] Merge master 2026-12-09 (`a257d1742c`); build + ViewSpecTest, TestCalculatedColumn,
+  CodeInspection green on the merged tree
+- [ ] `/code-review medium`, triage findings
+- [ ] Confirm the new third-party dependency (CoreCLR-NCalc) with developer before the PR
+- [ ] Push, open PR (`skyline:` prefix + label, Fixes #4417), TeamCity
+
+## Progress Log
+
+### 2026-12-09
+- Built and tested the pending self-review fixes, committed them as `e9cd23c1c8`:
+  editing a calculated column keeps the rest of its ColumnSpec (e.g. number format), and a
+  formula with no field references holds an empty operand list (matching its XML round trip).
+- Merged origin/master: only conflicts were the two deleted WiX files (took the deletion).
+  Master now tracks `Pwiz.sln.DotSettings`, which Build-Skyline had generated as untracked;
+  moved aside (identical content) before the merge.
+- Not yet pushed.
 
 ## Notes
 
