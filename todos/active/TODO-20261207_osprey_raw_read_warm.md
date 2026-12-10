@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20261207_osprey_raw_read_warm` (`C:\proj\pwiz` on BRENDANX-UW8; pushed 2026-12-10)
 - **Base**: `master` (15790a4bb6)
 - **Created**: 2026-12-07
-- **Status**: In Progress
+- **Status**: In review (PR open 2026-12-10; 64 GB machine test and TeamCity gate outstanding)
 - **PR**: [#5127](https://github.com/ProteoWizard/pwiz/pull/5127) (opened 2026-12-10)
 - **Module**: `osprey`
 - **Follows**: `todos/completed/2026/11/TODO-20261119_osprey_direct_raw_read.md` (#5067, `--spectra-cache off`)
@@ -428,14 +428,17 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
 ## Tasks
 
 - [x] Fair cache baseline (stage-only purge)
-- [x] Arms with the prototype: `OSPREY_READ_WARM` 0, 1, 2 (no sidecar prefetch)
-- [x] Compare outputs across arms (identical data tables)
-- [ ] Full gate on the second prototype build (the first passed 668/668 tests, inspection zero warnings); commit
-- [ ] The re-score's structural wait: can the next file decode while the current one re-scores (memory cost)?
-- [ ] The default (`--spectra-cache on`) first-run path reads the `.raw` in `EnsureSpectraCache`; the same warm read applies
-- [ ] Behaviour under memory pressure (64 GB: DEV6 / UW25), where the file cache may give the bytes up
-- [ ] Larger run (CHS plate or SEA-AD 82) for the total-time and memory comparison against the cache path
-- [ ] `--parallel-files` > 1: several files' reads on one disk
+- [x] Prototype arms (warm read 0, 1, 2); outputs identical across arms
+- [x] The re-score's structural wait: its reader holds one file ahead (`OSPREY_RESCORE_READ_AHEAD`)
+- [x] The first-run path: no warm read; the default writes no cache instead
+- [x] Larger run (CHS plate, 85 files)
+- [x] `--parallel-files` 2 and 3, HDD and SSD
+- [x] mzML against raw and cache inputs (SEA-AD 8 files); reader threads by format
+- [x] Default `--spectra-cache off`; gates; `/code-review medium`; PR #5127
+- [x] Memory under a 64 GB hold (CHS 12 files); SEA-AD under the hold in the 12/09 night chain
+- [ ] A real 64 GB machine (DEV6 / UW25), recipe above
+- [ ] Four or more lanes (MACS2); network storage
+- [ ] TeamCity Perf/Regression on the PR (ask first)
 
 ## Follow-up list (beyond this branch)
 
@@ -465,6 +468,34 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
       parallel parse could take the read from 34 s toward the disk's 27 s, and on fast storage toward the
       28 s of CPU divided by the cores used. The script's read/write split is approximate (it polls the log
       every 0.5 s), and the 1-thread row's CPU being lower than the others is unexplained.
+      **Code survey (12/10, read-only; line numbers at master 15790a4bb6 plus this branch):**
+      * Precedent: e7c48f99cc "Load peptides in parallel when reading .sky files (#2837)", Nick, 2024-01-26,
+        `pwiz_tools/Skyline/Model/Serialization/DocumentReader.cs`. One `XmlReader` walks the document serially
+        and turns each `<peptide>` into an in-memory element (`XNode.ReadFrom`); a `QueueWorker` with
+        `ParallelEx.GetThreadCount()` threads parses each element with its own reader; an order number per item
+        restores document order. The one shared object made thread-safe was `StringPool`. No timing is recorded
+        in the commit.
+      * Osprey's mzML path: `SpectrumFileReader.LoadAllSpectra` -> `MsDataFileImpl.GetSpectrum` ->
+        `SpectrumList_Mzml.GetSpectrum` (`pwiz/data/msdata/Mzml/SpectrumList_Mzml.cs`). For an indexed mzML the
+        index footer gives every spectrum's byte offset. `FillBatch` parses the next 64 spectra one after another
+        (`ReadOne`: seek, new fragment `XmlReader`, `MzmlReader.ReadOneSpectrum`), then `DecodeInParallel` runs
+        the base64 decode, zlib inflate and numeric conversion on up to `OSPREY_MZML_DECODE_THREADS` threads.
+        The XML walk, including copying each base64 text into a string, is the serial part.
+      * A parallel parse there: one sequential reader takes the bytes of each `<spectrum>` (offset i to offset
+        i+1), which keeps the forward read a spinning disk wants; workers parse their own slice and decode
+        inline; results land in the existing index-keyed batch, so order needs nothing new.
+      * In the way: `MzmlReader` keeps per-call state in instance fields (`_skipBinaryData`, `PendingDecodes`),
+        which must become per-call; a non-indexed mzML has no offsets and would need a serial splitter (as
+        #2837 does); `.mzML.gz` cannot use offsets; batch memory (64 raw slices plus decoded arrays).
+      * Functions to change: `SpectrumList_Mzml.FillBatch` and `ReadOne`; `MzmlReader.ReadOneSpectrum` and
+        `ReadBinaryDataArray`.
+      * A cheaper thing to test first (hypothesis, not measured): `SpectrumList_Mzml` opens the file with
+        `FileOptions.RandomAccess` and a 64 KB buffer, and sets `Position` before every spectrum. Random-access
+        mode turns off the Windows cache manager's read-ahead, so on a cold forward walk each read waits for
+        the disk while the parse thread is idle - which would account for under one core busy (0.83) and 34 s
+        for a file the disk delivers in 27 s and the CPU parses in 28 s. Opening with `SequentialScan` (or no
+        hint) for the forward walk could let the disk run ahead of the parse. Test: one-line change, then
+        `Measure-MzmlRead.ps1` against the unchanged build. Belongs to the `pwiz` module, not PR #5127.
 - [x] Reader threads by format in Osprey: 2 for mzML, 1 for vendor and index-driven formats (mz5 and other HDF5
       formats saw no gain or losses from parallel reads on HDD, per Brendan).
 - [ ] The direct read's memory at SEA-AD file sizes (+8 to +11 GB in PerFileScoring).

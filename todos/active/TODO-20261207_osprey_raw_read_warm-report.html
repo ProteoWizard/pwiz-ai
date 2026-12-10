@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Osprey without .spectra.bin</title>
 <style>
-:root { --surface: #ffffff; --panel: #f6f6f6; --text: #191919; --text2: #666666; --rule: #dddddd; --series: #257de0; --pending: #8a6100; }
+:root { --surface: #ffffff; --panel: #f6f6f6; --text: #191919; --text2: #666666; --rule: #dddddd; --series: #257de0; --series2: #9a9a9a; --pending: #8a6100; }
 @media (prefers-color-scheme: dark) {
-  :root { --surface: #191919; --panel: #232323; --text: #efefef; --text2: #9c9c9c; --rule: #3a3a3a; --series: #338ced; --pending: #d28e05; }
+  :root { --surface: #191919; --panel: #232323; --text: #efefef; --text2: #9c9c9c; --rule: #3a3a3a; --series: #338ced; --series2: #7c7c7c; --pending: #d28e05; }
 }
 body { background: var(--surface); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; margin: 0; }
 main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
@@ -19,6 +19,8 @@ p, li { max-width: 74ch; }
 .verdict { background: var(--panel); border-left: 4px solid var(--series); padding: 12px 16px; margin: 16px 0; }
 .verdict p { margin: 6px 0; }
 .pending { color: var(--pending); font-weight: 600; }
+.running { border-left: 4px solid var(--pending); background: var(--panel); padding: 8px 16px; margin: 16px 0; font-size: 14px; }
+.running p { margin: 4px 0; }
 table { border-collapse: collapse; margin: 10px 0 6px; font-size: 14px; }
 th, td { text-align: left; padding: 5px 14px 5px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
@@ -29,7 +31,10 @@ caption { text-align: left; color: var(--text2); padding-bottom: 4px; }
 .row .lab { font-size: 13.5px; }
 .row .track { position: relative; height: 16px; }
 .row .bar { position: absolute; left: 0; top: 0; height: 16px; background: var(--series); border-radius: 0 4px 4px 0; }
+.row .bar.base { background: var(--series2); }
 .row .val { position: absolute; top: -2px; font-size: 13px; font-variant-numeric: tabular-nums; padding-left: 6px; white-space: nowrap; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--series); margin: 0 4px 0 0; }
+.key.base { background: var(--series2); }
 .note { color: var(--text2); font-size: 13.5px; }
 code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
 @media (max-width: 560px) { .row { grid-template-columns: 1fr; gap: 2px; } }
@@ -38,159 +43,400 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
 <body>
 <main>
 <h1>Osprey without <code>.spectra.bin</code></h1>
-<p class="meta">Testing summary and the case for the change. Draft of 2026-12-08, BRENDANX-UW8. Working record:
-<code>TODO-20261207_osprey_raw_read_warm.md</code> beside this file. Sections marked <span class="pending">pending</span>
-are waiting on runs that are queued.</p>
+<p class="meta">Testing summary and justification for making <code>--spectra-cache off</code> the default.
+Written 2026-12-10, BRENDANX-UW8. Change: pwiz PR
+<a href="https://github.com/ProteoWizard/pwiz/pull/5127">#5127</a>. Working record, with every table, date and build
+name: <code>TODO-20261207_osprey_raw_read_warm.md</code> beside this file.</p>
 
 <div class="verdict">
-<p><strong>Recommendation.</strong> Search vendor raw files directly and write no <code>.spectra.bin</code> by default.
-With two small changes to the reader, a search from <code>.raw</code> is as fast as a search from existing caches,
-about 20% faster than today's first run (which has to write the caches), and gives identical results.</p>
-<p><strong>What it removes.</strong> A cache is about two thirds the size of its raw file (CHS: 1,171 GB of caches beside
-1,774 GB of raw), so keeping caches beside the raw files adds roughly two thirds again to a cohort's disk use.</p>
-<p><strong>Not yet settled.</strong> mzML input (being measured), more than two files at once, SSD, and a real 64 GB
-machine.</p>
+<p><strong>Decision.</strong> Osprey reads its input files directly and writes no <code>.spectra.bin</code> unless
+asked. <code>--spectra-cache</code> is a plain <code>on | off</code> switch and defaults to <code>off</code> for every
+input format.</p>
+<table>
+<tr><th>What was measured</th><th>Result</th></tr>
+<tr><td>One file at a time, no cache against existing caches</td><td>Equal on a hard drive (48.4 against 49.0 min) and on
+an SSD (46.6 against 46.0 min), 12 CHS files</td></tr>
+<tr><td>A first run, no cache against one that writes caches</td><td>About 20% faster (48.4 against 60.6 min on CHS; 22%
+on SEA-AD for raw and for mzML)</td></tr>
+<tr><td>A full plate, 85 files from raw with no switches</td><td>6 h 08.7 min, against 6 h 35.6 min from existing caches
+on a busier machine; about equal once that is allowed for</td></tr>
+<tr><td>Disk</td><td>No extra file. A <code>.spectra.bin</code> is about 70% of the size of an Astral <code>.raw</code></td></tr>
+</table>
+<p><strong>Known costs</strong> (<a href="#costs">detail below</a>): 5-10% slower than existing caches with two or three
+files in parallel; one file's spectra held in memory per lane; a re-scoring node on a cluster needs the data file or a
+cache.</p>
+</div>
+
+<div class="running">
+<p><span class="pending">Still running as this was written.</span> A timing chain on the final build
+(<code>cc121b7799</code>) with no <code>--spectra-cache</code> switch started at 00:04 on 12/10: SEA-AD 8 files from raw
+and from mzML at 128 GB and under a 64 GB hold, the cache baseline under the same hold, CHS 12 files, and SEA-AD raw
+with post-collection memory probes. No results from it are in this report. Every number below comes from prototype and
+candidate builds run with explicit settings, as each section says.</p>
 </div>
 
 <h2>The question</h2>
-<p>DIA-NN searches raw files with no intermediate spectrum cache. Osprey writes a <code>.spectra.bin</code> per run the
-first time it reads a file and reads that cache afterwards. PR #5067 (November) added <code>--spectra-cache off</code>,
-but it measured 8-10% slower than the cached path on SEA-AD and stayed an option. This work asks what makes the
-direct read slower, and whether that can be removed.</p>
+<p>DIA-NN searches raw files with no intermediate spectrum cache. Osprey wrote a <code>.spectra.bin</code> per run the
+first time it read a file and read that cache afterwards: on the CHS cohort, 1,171 GB of caches beside 1,774 GB of
+<code>.raw</code>. PR #5067 (November) added <code>--spectra-cache off</code>, but it measured 7.6% to 9.8% slower than
+the cached path on SEA-AD and stayed an option. This work asked what made the direct read slower and whether that
+could be removed, so that the cache need not be the default.</p>
+
+<h2>The change</h2>
+<ul>
+<li><strong><code>--spectra-cache</code> defaults to <code>off</code></strong> for every format. An intermediate
+<code>auto</code> mode (no cache for vendor files, cache for mzML) was implemented and dropped: mzML measured no need
+for an exception.</li>
+<li><strong>The read-ahead reader reads one file at a time for vendor formats and two for mzML.</strong> It was two for
+every format. The mzML setting applies only when every input is mzML.</li>
+<li><strong>The re-scoring reader holds one file ahead</strong>, so the next file decodes while the current one is
+re-scored.</li>
+<li><strong>Still available</strong>: <code>--spectra-cache on</code> and <code>--task SpectraCache</code> write caches,
+and re-scoring reads the data file only when no usable cache exists.</li>
+</ul>
+<p>Gates on the two final commits: 668 of 668 tests and inspection clean on both; the parallel regression test over
+all datasets passed 49 of 49 on the first, and the Stellar regression test passed on the second. Two behaviours the new
+default would otherwise have changed were found by the tests and kept as they were: re-scoring a multiplexed run under
+<code>--demux auto</code> with no cache reports the missing demultiplexed cache, and <code>--model-diagnostics</code>
+measures a run with no cache from its data file.</p>
 
 <h2>How it was measured</h2>
 <ul>
-<li><strong>Machine</strong>: BRENDANX-UW8, i9-14900K (32 logical processors), 128 GB, inputs on one 7.3 TB hard drive.</li>
-<li><strong>Data</strong>: CHS-SeerData (Thermo Astral). The first 12 files of plate 0059 for most arms (48 GB of
-<code>.raw</code>, 31 GB of caches), the whole plate (85 files) for scale. Library <code>target+decoy+entrapment-20260817</code>,
-30 threads.</li>
-<li><strong>Cold reads</strong>: 12 files fit in this machine's file cache, which would hide the disk. A sidecar drops every
-input from the Windows file cache at the start of a run and again between scoring and re-scoring, so each stage reads
-from the disk as it would on a cohort.</li>
-<li><strong>A 64 GB machine</strong> is emulated by locking 64 GB of RAM in another process. This squeezes the file cache as
-a smaller machine would; the paging limit is still this machine's.</li>
-<li><strong>Same results</strong>: every data table of the output library (59,330 spectra, 710,289 retention times) has the
-same content digest in every 12-file arm. Only time stamps and source paths differ.</li>
+<li><strong>Machine</strong>: BRENDANX-UW8, i9-14900K (32 logical processors), 128 GB, inputs on one 7.3 TB hard drive
+unless a row says SSD.</li>
+<li><strong>CHS</strong> (Thermo Astral): the first 12 files of plate 0059 for most arms (48 GB of <code>.raw</code>,
+3.2-4.1 GB each; a cache file is about 2.6 GB), and the whole plate (85 files) for scale. Library
+<code>target+decoy+entrapment-20260817</code>, 30 threads.</li>
+<li><strong>SEA-AD</strong>: the first 8 runs, the same runs as mzML (30.2 GB), <code>.spectra.bin</code> (31.8 GB) and
+<code>.raw</code> (44.5 GB), all on the hard drive.</li>
+<li><strong>Cold reads</strong>: 12 files fit in this machine's file cache, which would hide the disk. A sidecar drops
+every input from the Windows file cache at the start of a run and again between scoring and re-scoring, so each stage
+reads from the disk as it would on a cohort.</li>
+<li><strong>A 64 GB machine</strong> is emulated by locking 64 GB of RAM in another process. This squeezes the file
+cache as a smaller machine would; the commit limit is still this machine's, so it does not emulate paging.</li>
+<li><strong>Same results</strong>: in the eight 12-file arms compared on 12/07 (caches, direct read, and the prefetch
+prototypes), every data table of the output library (59,330 spectra, 710,289 retention times) has the same content
+digest. Only time stamps and source paths differ.</li>
 <li><strong>Noise</strong>: arms are single runs. Equivalent arms differ by 2-4% in scoring, so differences of that size
 are not conclusions.</li>
 </ul>
 
-<h2>Finding 1: the direct read was slow because it read two files at once</h2>
-<p>The shipped <code>--spectra-cache off</code> reader uses two threads, so it reads two raw files from the same disk at
-the same time. One reader alone reads a cold 4 GB raw at the drive's sequential rate.</p>
-<div class="chart" id="c1"></div>
-<p class="note">Seconds to read one cold 4 GB Thermo raw from the hard drive (first file of a stage, CPU otherwise idle).
-The sequential-read figure is a plain front-to-back read of the same kind of file, for scale.</p>
-<p>An earlier explanation, taken from DIA-NN's behaviour (its memory-mapped load runs at 80-100 MB/s on drives capable of
-140-240), turned out not to apply to Osprey's reader.</p>
-
-<h2>Finding 2: with one reader, the direct read matches the cached path</h2>
+<h2>1. One file at a time: no cache matches existing caches</h2>
 <div class="chart" id="c2"></div>
+<p class="note"><span class="key base"></span>from existing caches <span class="key"></span>from raw, no cache. 12 CHS
+files. Hard-drive and 64 GB rows are from 12/08, SSD rows from 12/09; all raw rows use one reader thread and the
+re-scoring reader one file ahead.</p>
 <table>
-<caption>12 CHS files, one file at a time, 128 GB.</caption>
-<tr><th>How the search is run</th><th class="n">Total</th><th class="n">Scoring</th><th class="n">Re-scoring</th><th class="n">Peak memory</th><th>Caches written</th></tr>
-<tr><td>First run today: raw in, caches written</td><td class="n">60.6 min</td><td class="n">3,156 s</td><td class="n">332 s</td><td class="n">54.7 GB</td><td>36 GB</td></tr>
-<tr><td>Later run today: from <code>.spectra.bin</code></td><td class="n">49.0 min</td><td class="n">2,500 s</td><td class="n">294 s</td><td class="n">51.6 GB</td><td></td></tr>
-<tr><td>Raw, no cache, as shipped (two reader threads)</td><td class="n">53.2 min</td><td class="n">2,540 s</td><td class="n">508 s</td><td class="n">54.2 GB</td><td>none</td></tr>
-<tr><td>Raw, no cache, one reader thread</td><td class="n">48.4 min</td><td class="n">2,406 s</td><td class="n">354 s</td><td class="n">54.7 GB</td><td>none</td></tr>
+<caption>12 CHS files, one file at a time.</caption>
+<tr><th>Disk, memory</th><th>Input</th><th class="n">Total</th><th class="n">Scoring</th><th class="n">Re-scoring</th></tr>
+<tr><td>Hard drive, 128 GB</td><td><code>.spectra.bin</code></td><td class="n">49.0 min</td><td class="n">2,500 s</td><td class="n">294 s</td></tr>
+<tr><td>Hard drive, 128 GB</td><td>raw, no cache</td><td class="n">48.4 min</td><td class="n">2,406 s</td><td class="n">354 s</td></tr>
+<tr><td>SSD, 128 GB</td><td><code>.spectra.bin</code></td><td class="n">46.0 min</td><td class="n">2,456 s</td><td class="n">151 s</td></tr>
+<tr><td>SSD, 128 GB</td><td>raw, no cache</td><td class="n">46.6 min</td><td class="n">2,439 s</td><td class="n">207 s</td></tr>
+<tr><td>Hard drive, 64 GB locked away</td><td><code>.spectra.bin</code></td><td class="n">50.8 min</td><td class="n">2,583 s</td><td class="n">296 s</td></tr>
+<tr><td>Hard drive, 64 GB locked away</td><td>raw, no cache</td><td class="n">51.2 min</td><td class="n">2,528 s</td><td class="n">372 s</td></tr>
 </table>
-<p>The first run is slow for a structural reason: it reads each raw, writes its cache and then reads the cache back,
-and none of that overlaps the scoring of the previous file. The direct read loads the next file while the current one
-is being scored.</p>
+<p>Re-scoring from raw is 56-76 s slower per 12 files in each pair and scoring is level or faster; the totals differ
+by 0.4-0.6 min, inside the run-to-run spread.</p>
+<p>One arm does not fit this picture. The candidate build's own 12-file run from raw with no switches (12/09,
+08:08-09:03) took 54.3 min: its scoring stage (2,754 s) was about 10% above the other 12-file raw arms (2,406-2,540 s)
+while its other stages were normal (re-scoring 356 s). The machine was in interactive use during that hour and the
+cause is not known. The same 12 files are in the chain running now.</p>
 
-<h2>Finding 3: it holds with half the memory</h2>
-<div class="chart" id="c3"></div>
-<p class="note">12 CHS files, one at a time, 64 GB locked away.</p>
+<h2>2. A first run is about 20% faster than one that writes caches</h2>
+<div class="chart" id="c6"></div>
+<p class="note"><span class="key base"></span>first run with caches written <span class="key"></span>first run with no
+cache. One file at a time, hard drive, 128 GB.</p>
+<table>
+<tr><th>Data</th><th>Input</th><th class="n">Caches written</th><th class="n">No cache</th><th class="n">Difference</th><th class="n">Cache files avoided</th></tr>
+<tr><td>CHS, 12 files</td><td>raw</td><td class="n">60.6 min</td><td class="n">48.4 min</td><td class="n">-20%</td><td class="n">36.4 GB</td></tr>
+<tr><td>SEA-AD, 8 runs</td><td>raw</td><td class="n">54.3 min</td><td class="n">42.5 min</td><td class="n">-22%</td><td class="n">37.2 GB</td></tr>
+<tr><td>SEA-AD, 8 runs</td><td>mzML, one reader</td><td class="n">57.0 min</td><td class="n">44.2 min</td><td class="n">-22%</td><td class="n">37.2 GB</td></tr>
+<tr><td>SEA-AD, 8 runs</td><td>mzML, two readers (the default)</td><td class="n">57.0 min</td><td class="n">40.3 min</td><td class="n">-29%</td><td class="n">37.2 GB</td></tr>
+</table>
+<p>The cache-writing first run is slower for a structural reason: it reads each file, writes its cache and then reads
+the cache back, and none of that overlaps the scoring of the previous file. On CHS the difference is all in scoring
+(+657 s, 55 s per file). The direct read loads the next file while the current one is being scored.</p>
 
-<h2>Finding 4: re-scoring waited for a reason that could be removed</h2>
+<h2>3. mzML, raw and cache inputs for the same runs</h2>
+<div class="chart" id="c7"></div>
+<p class="note"><span class="key base"></span>from existing caches <span class="key"></span>other inputs. SEA-AD, first
+8 runs, one file at a time, hard drive, 128 GB, 12/08 and 12/09.</p>
+<table>
+<caption>SEA-AD, 8 runs. Direct-read rows use the reader count that is now the default for the format.</caption>
+<tr><th>Arm</th><th class="n">Total</th><th class="n">Scoring</th><th class="n">Re-scoring</th><th class="n">Peak private</th><th class="n">Caches written</th></tr>
+<tr><td><code>.spectra.bin</code> inputs (a later run)</td><td class="n">42.3 min</td><td class="n">2,054 s</td><td class="n">287 s</td><td class="n">54.0 GB</td><td class="n"></td></tr>
+<tr><td>raw, no cache (one reader)</td><td class="n">42.5 min</td><td class="n">1,986 s</td><td class="n">377 s</td><td class="n">62.3 GB</td><td class="n">none</td></tr>
+<tr><td>mzML, no cache (two readers)</td><td class="n">40.3 min</td><td class="n">1,921 s</td><td class="n">337 s</td><td class="n">63.8 GB</td><td class="n">none</td></tr>
+<tr><td>raw, cache on (a first run)</td><td class="n">54.3 min</td><td class="n">2,716 s</td><td class="n">340 s</td><td class="n">61.4 GB</td><td class="n">37.2 GB</td></tr>
+<tr><td>mzML, cache on (a first run)</td><td class="n">57.0 min</td><td class="n">2,887 s</td><td class="n">335 s</td><td class="n">58.2 GB</td><td class="n">37.2 GB</td></tr>
+</table>
+<p>Against a later run from caches the direct read is +0.5% for raw and -5% for mzML with two readers (+4.5% with
+one). This is the measurement that removed the <code>auto</code> mode: a direct mzML read needs no cache to keep up.
+The test gate ran for 7 minutes beside the raw direct arm. The higher peak memory of the direct read is taken up in
+<a href="#memory">section 8</a>.</p>
+
+<h2>4. Reader threads by format: two help mzML and hurt raw</h2>
+<div class="chart" id="c8"></div>
+<p class="note"><span class="key base"></span>from existing caches <span class="key"></span>direct read. Re-scoring
+stage, SEA-AD 8 runs, hard drive.</p>
+<table>
+<caption>SEA-AD, 8 runs, <code>--spectra-cache off</code>.</caption>
+<tr><th>Input</th><th class="n">Reader threads</th><th class="n">Total</th><th class="n">Scoring</th><th class="n">Re-scoring</th><th class="n">Peak private</th></tr>
+<tr><td>mzML</td><td class="n">1</td><td class="n">44.2 min</td><td class="n">1,952 s</td><td class="n">510 s</td><td class="n">64.8 GB</td></tr>
+<tr><td>mzML</td><td class="n">2</td><td class="n">40.3 min</td><td class="n">1,921 s</td><td class="n">337 s</td><td class="n">63.8 GB</td></tr>
+<tr><td>raw</td><td class="n">1</td><td class="n">42.5 min</td><td class="n">1,986 s</td><td class="n">377 s</td><td class="n">62.3 GB</td></tr>
+<tr><td>raw</td><td class="n">2</td><td class="n">45.7 min</td><td class="n">1,994 s</td><td class="n">584 s</td><td class="n">59.8 GB</td></tr>
+</table>
+<p>An mzML read is bound by decoding (53-69 s per file with one reader, against 40-56 s for the same runs'
+<code>.raw</code>), so a second reader parsing a second file on another core helps. A <code>.raw</code> read is bound by
+the disk, so a second reader makes two files compete for it. The same was seen on CHS:</p>
+<div class="chart" id="c1"></div>
+<p class="note">Seconds to read one cold 4 GB Thermo raw from the hard drive (first file of a stage, CPU otherwise
+idle): about 90 s with two readers, 27-28 s with one. A plain front-to-back read of a file of that size took 29 s on
+this drive.</p>
+<p>This accounts for the direct read's gap to the cached path on CHS. The reader had two threads since #5067's tests on a
+72-thread RAID-5 machine with four lanes, where one decode thread fell behind. On the first-run path a single reader
+read a cold <code>.raw</code> and wrote its cache in 27-33 s per file (145 MB/s), which showed the vendor reader itself
+reads at the drive's sequential rate. On CHS, one reader took the direct read from 53.2 to 48.4 min.</p>
+
+<h2>5. Re-scoring: the reader holds one file ahead</h2>
 <p>Scoring frees each isolation window's spectra as soon as it has scored that window, so the reader can decode the
-next file meanwhile. Re-scoring held a file's spectra until the whole file was finished, and the reader's memory budget
-is one file per lane, so the next file's decode could not start until then. Letting the re-scoring reader hold one more
-file removes most of that wait. Re-scoring uses about half the memory scoring does, so this does not raise a run's peak.</p>
+next file meanwhile. Re-scoring gave a file's spectra back only when the whole file was finished, and the reader's
+memory budget was one file per lane, so the next file's decode could not start until then. Letting the re-scoring
+reader hold one more file removes most of that wait. Re-scoring peaks at less than half of scoring's memory (26.3
+against 57.5 GB in the 85-file run), so this does not raise a run's peak.</p>
 <div class="chart" id="c4"></div>
-<p class="note">Re-scoring stage, 85 CHS files from raw. The first bar is the stage inside a full run; the second is the
-stage run alone on the same outputs, so they are close to, but not exactly, like for like.</p>
-
-<h2>Finding 5: with two files at once, raw is 6% behind on a hard drive</h2>
-<div class="chart" id="c5"></div>
-<p>Scoring is identical (2,101 against 2,096 s). The gap is all in re-scoring, which is limited by the disk in every arm:
-each lane does about 10 s of work per file, while the drive needs about 17 s to deliver a 2.6 GB cache file and 22-28 s
-for a 4 GB raw. A raw file is about 1.5 times its cache, so once the lanes outrun a hard drive, re-scoring from raw has
-more to read. This limit should not exist on an SSD. <span class="pending">Pending: SSD arms and three files at once.</span></p>
-
-<h2>What was tried and dropped</h2>
 <table>
-<tr><th>Idea</th><th>Result</th><th>Decision</th></tr>
-<tr><td>Read each raw front to back into the file cache ahead of its decode (a prefetch)</td><td>Matched the cached path, but so does one reader thread alone. On top of one reader it adds only about a minute of re-scoring per 12 files.</td><td>Dropped for now</td></tr>
-<tr><td>Pin the prefetched file in a mapped view</td><td>Needed on a 64 GB machine when the prefetch used the sequential-scan hint; unnecessary without the hint.</td><td>Dropped</td></tr>
-<tr><td>Prefetch on the first-run path</td><td>2 minutes slower per 12 files: the file is read twice.</td><td>Dropped</td></tr>
+<caption>Re-scoring stage, 85 CHS files from raw.</caption>
+<tr><th></th><th class="n">Reader holds one file (inside the full run, 12/07)</th><th class="n">Reader one file ahead (stage alone, 12/08)</th></tr>
+<tr><td>Re-scoring</td><td class="n">4,711 s (55 s per file)</td><td class="n">2,564 s (30 s per file)</td></tr>
+<tr><td>Lanes waiting for spectra</td><td class="n">2,856 s (33.6 s per file)</td><td class="n">758 s (8.9 s per file)</td></tr>
 </table>
-<p>Skyline gained a raw-file prefetch in the same weeks (#5092, with a follow-up in #5100). It reads a 256 MB window ahead
-within the file being decoded, knows each vendor's file layout, and checks that a network share can share cached pages
-before reading. If Osprey wants a prefetch later, that class should be shared rather than a second one written. Two
-of its findings were confirmed here: the sequential-scan hint makes Windows give prefetched pages up under memory
-pressure, and a prefetch on the lab's U: share would double the network traffic without the share check.</p>
+<p class="note">Close to, but not exactly, like for like: the first column's stage followed first-pass FDR in one
+process, and the second column's build also had two reader threads and the whole-file prefetch described under
+"Approaches tried and not kept". The build that became the change is in the next section.</p>
 
-<h2>The change</h2>
-<ul>
-<li><strong>One reader thread by default</strong> for inputs read without a cache (<code>OSPREY_READ_THREADS</code>, 2 to 1).</li>
-<li><strong>The re-scoring reader holds one file ahead</strong> (<code>OSPREY_RESCORE_READ_AHEAD</code>, default 1).</li>
-<li><strong>No cache by default for vendor raw input.</strong> The draft implements this as <code>--spectra-cache auto</code>
-(raw: no cache; mzML: cache). Whether mzML needs the exception is what the mzML arms decide; if a direct mzML read
-matches the cached path as raw does, the default becomes plain <code>off</code>.</li>
-<li><strong>Unchanged</strong>: an existing <code>.spectra.bin</code> is read; <code>--task SpectraCache</code> still writes
-caches, so staging a cohort and deleting the sources works as before; demultiplexed runs keep their own cache.</li>
-</ul>
-<h3>Consequences to decide</h3>
-<ul>
-<li>With raw input, <code>--task PerFileScoring</code> writes no cache, so a later re-scoring node needs the raw file or a
-cache staged with <code>--task SpectraCache</code>.</li>
-<li><code>regression.ps1 -Source raw</code> takes caches from its straight-through leg in the HPC modes and needs
-<code>--spectra-cache on</code> there. The mzML legs TeamCity runs are unaffected.</li>
-</ul>
-
-<h2><span class="pending">Pending</span></h2>
+<h2>6. A full plate: 85 files</h2>
+<div class="chart" id="c9"></div>
+<p class="note"><span class="key base"></span>from existing caches <span class="key"></span>from raw, no cache. 85 CHS
+files, one at a time, hard drive, 128 GB.</p>
 <table>
-<tr><th>Question</th><th>Run</th></tr>
-<tr><td>mzML: how does a direct read compare with the cache and with raw?</td><td>SEA-AD, first 8 runs, the same runs from mzML (30.2 GB), <code>.spectra.bin</code> (31.8 GB) and raw (44.5 GB): cached rerun, direct read, and first run with caches written, for mzML and raw.</td></tr>
-<tr><td>Does it hold at plate scale?</td><td>85 CHS files: from caches (running) against the candidate build from raw.</td></tr>
-<tr><td>SSD</td><td>12 CHS files with inputs and outputs on NVMe: one, two and three files at once.</td></tr>
-<tr><td>Three files at once on the hard drive; one against two reader threads</td><td>12 CHS files.</td></tr>
-<tr><td>A real 64 GB machine; four or more lanes</td><td>Needs DEV6 / UW25 and MACS2.</td></tr>
-<tr><td>Memory at SEA-AD file sizes</td><td>From the SEA-AD arms above; November measured +15 to +21 GB for the direct read there.</td></tr>
+<tr><th>85 files</th><th class="n">Total</th><th class="n">Scoring</th><th class="n">First-pass FDR</th><th class="n">Re-scoring</th><th class="n">Second-pass FDR</th><th class="n">Peak private</th></tr>
+<tr><td>Raw, candidate build, no switches (12/09)</td><td class="n">6 h 08.7 min</td><td class="n">18,125 s</td><td class="n">506 s</td><td class="n">3,099 s</td><td class="n">391 s</td><td class="n">54.4 GB</td></tr>
+<tr><td>From existing caches (12/08)</td><td class="n">6 h 35.6 min</td><td class="n">19,931 s</td><td class="n">564 s</td><td class="n">2,792 s</td><td class="n">452 s</td><td class="n">55.5 GB</td></tr>
+<tr><td>Raw, before the re-scoring change (12/07)</td><td class="n">6 h 35.4 min</td><td class="n">18,127 s</td><td class="n">504 s</td><td class="n">4,711 s</td><td class="n">379 s</td><td class="n">57.5 GB</td></tr>
 </table>
+<p>The candidate run is 27 minutes (7%) shorter than the run from caches, but the two were not run on an equally quiet
+machine: the two FDR stages read no spectra, and they are 11-16% slower in the cached run (builds, a sub-agent and
+report rendering ran during it). Using the FDR stages as the control, the fair reading is "about equal": scoring no
+slower from raw, re-scoring 3,099 against 2,792 s (5 minutes more), peak memory the same. The candidate's cache folder
+held no <code>.spectra.bin</code> after the run.</p>
+<p>The candidate's re-scoring (lanes waiting 18.5 s per file) is slower than the 2,564 s of section 5 because that
+build also prefetched each file: with one reader and no prefetch, a 28 s read meets about 20 s of re-scoring work per
+file.</p>
+
+<h2>7. Files in parallel, on a hard drive and an SSD</h2>
+<div class="chart" id="c10"></div>
+<div class="chart" id="c11"></div>
+<p class="note"><span class="key base"></span>from existing caches <span class="key"></span>from raw, no cache, one
+reader. 12 CHS files, 128 GB. Hard-drive rows at one and two lanes are from 12/08; three lanes and all SSD rows are
+from 12/09.</p>
+<table>
+<caption>12 CHS files, 128 GB. Raw rows use one reader unless stated.</caption>
+<tr><th>Disk</th><th class="n">Lanes</th><th>Arm</th><th class="n">Total</th><th class="n">Against caches</th><th class="n">Scoring</th><th class="n">Re-scoring</th><th class="n">Peak private / managed</th></tr>
+<tr><td>HDD</td><td class="n">1</td><td><code>.spectra.bin</code></td><td class="n">49.0 min</td><td class="n"></td><td class="n">2,500 s</td><td class="n">294 s</td><td class="n">51.6 GB / -</td></tr>
+<tr><td>HDD</td><td class="n">1</td><td>raw</td><td class="n">48.4 min</td><td class="n">-0.6 min (-1%)</td><td class="n">2,406 s</td><td class="n">354 s</td><td class="n">-</td></tr>
+<tr><td>HDD</td><td class="n">2</td><td><code>.spectra.bin</code></td><td class="n">40.4 min</td><td class="n"></td><td class="n">2,096 s</td><td class="n">203 s</td><td class="n">62.8 GB / -</td></tr>
+<tr><td>HDD</td><td class="n">2</td><td>raw</td><td class="n">42.8 min</td><td class="n">+2.4 min (+6%)</td><td class="n">2,101 s</td><td class="n">342 s</td><td class="n">73.3 GB / -</td></tr>
+<tr><td>HDD</td><td class="n">3</td><td><code>.spectra.bin</code></td><td class="n">40.0 min</td><td class="n"></td><td class="n">2,076 s</td><td class="n">205 s</td><td class="n">69.1 / 49.7 GB</td></tr>
+<tr><td>HDD</td><td class="n">3</td><td>raw</td><td class="n">42.2 min</td><td class="n">+2.2 min (+6%)</td><td class="n">2,059 s</td><td class="n">349 s</td><td class="n">83.9 / 63.5 GB</td></tr>
+<tr><td>HDD</td><td class="n">3</td><td>raw, 2 readers</td><td class="n">48.6 min</td><td class="n">+8.6 min</td><td class="n">2,281 s</td><td class="n">509 s</td><td class="n">73.6 / 57.9 GB</td></tr>
+<tr><td>SSD</td><td class="n">1</td><td><code>.spectra.bin</code></td><td class="n">46.0 min</td><td class="n"></td><td class="n">2,456 s</td><td class="n">151 s</td><td class="n">50.9 / 37.3 GB</td></tr>
+<tr><td>SSD</td><td class="n">1</td><td>raw</td><td class="n">46.6 min</td><td class="n">+0.6 min (+1%)</td><td class="n">2,439 s</td><td class="n">207 s</td><td class="n">54.5 / 34.9 GB</td></tr>
+<tr><td>SSD</td><td class="n">2</td><td><code>.spectra.bin</code></td><td class="n">37.8 min</td><td class="n"></td><td class="n">2,036 s</td><td class="n">105 s</td><td class="n">74.5 / 49.6 GB</td></tr>
+<tr><td>SSD</td><td class="n">2</td><td>raw</td><td class="n">40.5 min</td><td class="n">+2.7 min (+7%)</td><td class="n">2,107 s</td><td class="n">192 s</td><td class="n">69.4 / 49.9 GB</td></tr>
+<tr><td>SSD</td><td class="n">2</td><td>raw, 2 readers</td><td class="n">40.6 min</td><td class="n">+2.8 min</td><td class="n">2,166 s</td><td class="n">143 s</td><td class="n">69.1 / 54.6 GB</td></tr>
+<tr><td>SSD</td><td class="n">3</td><td><code>.spectra.bin</code></td><td class="n">36.1 min</td><td class="n"></td><td class="n">1,950 s</td><td class="n">96 s</td><td class="n">70.7 / 55.2 GB</td></tr>
+<tr><td>SSD</td><td class="n">3</td><td>raw</td><td class="n">39.6 min</td><td class="n">+3.5 min (+10%)</td><td class="n">2,054 s</td><td class="n">198 s</td><td class="n">100.6 / 65.6 GB</td></tr>
+</table>
+<ul>
+<li>With two or three lanes the direct read is 5-10% behind existing caches on both disks.</li>
+<li>On the hard drive the gap is all in re-scoring (scoring 2,101 against 2,096 s at two lanes), which is bound by the
+disk in every arm: about 10 s of work per file per lane, against 17 s to read a 2.6 GB cache file and 22-28 s to read
+a 4 GB <code>.raw</code>.</li>
+<li>On the SSD the gap is in both stages (scoring +71 to +104 s, re-scoring +87 to +102 s), so it is not only a disk
+bound: one reader decodes one <code>.raw</code> in about 16 s there, and re-scoring needs a file every 8-10 s per
+lane.</li>
+<li>A second reader does not close it. On the SSD at two lanes it moved time from re-scoring to scoring and left the
+total where it was; on the hard drive at three lanes it cost 6.4 min. One reader stays the default for vendor formats
+at every lane count measured.</li>
+<li>Lanes gain little past two on this machine from either source (SSD, caches: 46.0, 37.8, 36.1 min).</li>
+</ul>
+
+<h2 id="memory">8. Memory: what the peaks are made of</h2>
+<table>
+<caption>SEA-AD, 8 runs, one lane, 128 GB (the arms of section 3; mzML with one reader).</caption>
+<tr><th>Arm</th><th class="n">Peak private</th><th class="n">Scoring, managed: floor (p10)</th><th class="n">median</th><th class="n">peak</th><th class="n">Sustained private</th></tr>
+<tr><td><code>.spectra.bin</code> inputs</td><td class="n">54.0 GB</td><td class="n">7.3 GB</td><td class="n">14.7 GB</td><td class="n">43.1 GB</td><td class="n">30.3 GB</td></tr>
+<tr><td>raw, direct</td><td class="n">62.3 GB</td><td class="n">11.9 GB</td><td class="n">20.6 GB</td><td class="n">52.3 GB</td><td class="n">32.2 GB</td></tr>
+<tr><td>mzML, direct</td><td class="n">64.8 GB</td><td class="n">13.4 GB</td><td class="n">25.2 GB</td><td class="n">47.1 GB</td><td class="n">42.2 GB</td></tr>
+</table>
+<ul>
+<li>The peak is in scoring in every arm, including from caches, and is mostly reclaimable: the managed floor is 7-13 GB
+and the median 15-25 GB on a machine with 128 GB, where the collector has no reason to run sooner. The peaks are not
+what the run needs.</li>
+<li>The direct read raises the floor by 4.6-6.1 GB and the median by 6-10 GB. That is one file's spectra held resident
+while it is scored (a SEA-AD file's peaks are about 6 GB) in place of windows streamed from the cache.</li>
+<li>At CHS file sizes one lane peaks within 4 GB of the cached run (85 files: 54.4 against 55.5 GB; SSD, 12 files:
+54.5 against 50.9 GB).</li>
+</ul>
+
+<h3>With 64 GB locked away</h3>
+<div class="chart" id="c3"></div>
+<p class="note"><span class="key base"></span>from existing caches <span class="key"></span>from raw, no cache. 12 CHS
+files, one at a time, hard drive.</p>
+<p>With the file cache squeezed to a few GB, one reader keeps the direct read level with caches (51.2 against 50.8 min),
+where two readers were 11% behind. The cached run is no slower with 64 GB than with 128 (50.8 against 49.0 min). From
+the floor figures above, a 64 GB machine is expected to fit one lane at SEA-AD file sizes as well, although the peaks
+recorded on 128 GB (62-65 GB) are above 64 GB. That has not been run; the chain running now includes SEA-AD under the
+64 GB hold, and a real 64 GB machine remains to be measured.</p>
+
+<h2 id="costs">Known costs</h2>
+<ul>
+<li><strong>Files in parallel: 5-10% slower than existing caches.</strong> With <code>--parallel-files</code> 2 or 3,
+the direct read took 2.2-2.4 min longer per 12 files on the hard drive (+6%) and 2.7-3.5 min longer on the SSD (+7% to
++10%). A user who already has caches and runs lanes can keep that speed with <code>--spectra-cache on</code>.</li>
+<li><strong>Memory: one file's spectra held per lane.</strong> At SEA-AD file sizes the managed floor is 4.6-6.1 GB
+higher with one lane and the recorded peak 8-11 GB higher (62.3 and 64.8 against 54.0 GB). With three lanes on CHS the
+direct read peaked at 100.6 GB against 70.7 GB from caches (SSD) and 83.9 against 69.1 GB (hard drive); with two lanes
+on the hard drive, 73.3 against 62.8 GB. These are single runs, and at two lanes on the SSD the direct read peaked
+lower than the cached run (69.4 against 74.5 GB).</li>
+<li><strong>Re-scoring from raw is slower per stage even where totals are equal.</strong> One lane: 354 against 294 s
+(CHS, 12 files), 377 against 287 s (SEA-AD), 3,099 against 2,792 s (85 files). A <code>.raw</code> is about 1.5 times
+its cache, and re-scoring does little work per file.</li>
+<li><strong>Cluster use.</strong> A node running <code>--task PerFileRescoring</code> needs the data file or a cache:
+<code>--spectra-cache on</code> on the scoring node, or <code>--task SpectraCache</code>.</li>
+<li><strong>Not yet measured</strong>: a real 64 GB machine (only the emulation above); four or more lanes; network
+storage; the final build itself (running now; the numbers here are from prototype and candidate builds).</li>
+<li><strong>Review findings recorded and not taken</strong>: under <code>--demux auto</code>, a non-multiplexed run with
+no cache is re-read inside each re-scoring lane without the read-ahead reader or its memory budget (demux is not the
+default); the missing-cache error text still describes the cache as what scoring writes.</li>
+</ul>
+
+<h2>Approaches tried and not kept</h2>
+<table>
+<tr><th>Approach</th><th>What was measured</th><th>Why not kept</th></tr>
+<tr><td>Whole-file warm read: read each raw front to back into the file cache ahead of its decode</td><td>Matched the
+cached path (47.9 and 49.4 against 49.0 min), but so did one reader alone (48.4 min). On top of one reader it took
+re-scoring from 354 to 293 s per 12 files and left scoring unchanged (total 47.8 against 48.4 min).</td><td>About a
+minute per 12 files, for a second open of every file, a share check before any network read, and per-vendor layout
+knowledge</td></tr>
+<tr><td>Mapped-view hold: keep the warmed file mapped so the file cache cannot drop it</td><td>Under the 64 GB hold,
+51.8 min held against 55.6 min not held when the warm read used the sequential-scan hint; without the hint the pages
+survived with no hold (51.5 min).</td><td>Unnecessary once the hint is removed</td></tr>
+<tr><td>Warm read on the first-run (cache-writing) path</td><td>62.9 against 60.6 min: 19 s more per file, because the
+file is read twice.</td><td>Slower</td></tr>
+<tr><td>Two reader threads for raw</td><td>Cold reads of about 90 s against 27-28 s. CHS 12 files: 53.2 against 48.4
+min. SEA-AD re-scoring: 584 against 377 s. Three lanes on the hard drive: 48.6 against 42.2 min.</td><td>Two files
+compete for one disk; no gain on SSD (40.6 against 40.5 min at two lanes)</td></tr>
+<tr><td><code>auto</code> mode: no cache for vendor files, cache for mzML</td><td>mzML read directly: 44.2 min with one
+reader and 40.3 min with two, against 42.3 min from caches and 57.0 min for a first run writing them.</td><td>mzML
+needs no exception, so one default serves every format</td></tr>
+</table>
+<h3>Beside Skyline's raw file prefetch (#5092, #5100)</h3>
+<p>Skyline gained a prefetch in the same weeks. It reads a 256 MB window ahead within the file being decoded, knows
+each vendor's file layout, and checks that a network share can share cached pages before reading. Two of its findings
+were reproduced here: under memory pressure Windows gave up pages prefetched with the sequential-scan hint (three
+files lost under the 64 GB hold) and kept them without it; and a second open of a file on a share without leasing
+sends every byte across the network twice, which is why a prefetch needs the share check. Its premise, that the vendor
+reader seeks for nearly every spectrum, is not what Osprey's read showed: one reader reads a cold Thermo file at 145
+MB/s. Osprey's cost was two files being read at once, so the change needs no prefetch. If one is wanted later,
+Skyline's class should be shared in place of a second implementation.</p>
+
+<h2>Follow-up</h2>
+<h3>Parallel XML parsing in ProteoWizard's mzML reader</h3>
+<p>One mzML read is bound by the XML parse, which is serial. The second Osprey reader thread recovers the time by
+parsing a second file on another core (re-scoring 510 to 337 s), which works around the limit without removing it.</p>
+<table>
+<caption>One 3.85 GB SEA-AD mzML read alone and cold from the hard drive (12/09, 22:18-22:22).</caption>
+<tr><th class="n">Decode threads</th><th class="n">Read wall</th><th class="n">Process CPU</th><th class="n">Average cores busy</th></tr>
+<tr><td class="n">1</td><td class="n">47.0 s</td><td class="n">26.5 s</td><td class="n">0.56</td></tr>
+<tr><td class="n">4</td><td class="n">34.4 s</td><td class="n">27.8 s</td><td class="n">0.81</td></tr>
+<tr><td class="n">8</td><td class="n">34.3 s</td><td class="n">28.7 s</td><td class="n">0.84</td></tr>
+<tr><td class="n">16</td><td class="n">33.8 s</td><td class="n">28.2 s</td><td class="n">0.83</td></tr>
+</table>
+<p>Past 4 decode threads the read is one thread's work: about 28 s of CPU in 34 s of wall, under one core busy on a
+32-thread machine, on a disk that needs about 27 s to deliver the bytes. A parallel parse could take the read from 34 s
+toward the disk's 27 s on this drive, and on fast storage toward 28 s of CPU divided by the cores used. mzML suits it:
+the format is highly repetitive, an indexed mzML carries each spectrum's byte offset, and spectra can be parsed scan by
+scan. It would benefit every caller (Skyline, msconvert) and shrink the gain of a second reader. The equivalent may
+exist for loading Skyline's <code>.sky</code> XML; look there first.</p>
+<p class="note">The sweep's read/write split is approximate (the script polls the log every 0.5 s), and the lower CPU
+of the 1-thread row is unexplained. Inside the search arms an mzML of this size read in 53-69 s (66 s for a first file
+with the CPU idle); the sweep times the read up to the cache-write log line under <code>--task SpectraCache</code>, and
+the two figures have not been reconciled.</p>
 
 <h2>Where the evidence is</h2>
-<p class="note">Runs: <code>D:\test\osprey-runs\chs-seer\rawread\</code> on UW8 (one folder per arm, <code>run.log</code> with
-time, memory and disk stamps). Scripts: <code>ai/.tmp/sessions/20261129-tdp43-uw8/</code> (<code>Run-RawReadArm.ps1</code>,
-<code>Keep-InputsCold.ps1</code>, <code>hold_memory.py</code>, <code>summarize_rawread.py</code>, <code>blib_digest.py</code>).
-Code: branch <code>Skyline/work/20261207_osprey_raw_read_warm</code>. Every table, with dates and build names, is in the
-TODO.</p>
+<p class="note">Runs on UW8: <code>D:\test\osprey-runs\chs-seer\rawread\</code> (CHS, hard drive),
+<code>C:\proj\ai\.tmp\ssd-test\runs</code> (CHS, SSD), <code>D:\test\osprey-runs\sea-ad\ioarms\</code> (SEA-AD, and
+<code>mzml-read-sweep\sweep.tsv</code>); one folder per arm, <code>run.log</code> with time, memory and disk stamps.
+Scripts: <code>ai/.tmp/sessions/20261129-tdp43-uw8/</code> (<code>Run-RawReadArm.ps1</code>, <code>Run-MzmlArm.ps1</code>,
+<code>Keep-InputsCold.ps1</code>, <code>hold_memory.py</code>, <code>summarize_rawread.py</code>,
+<code>blib_digest.py</code>). Code: branch <code>Skyline/work/20261207_osprey_raw_read_warm</code>, PR #5127. Every
+table, with dates and build names, is in the TODO.</p>
 </main>
 <script>
-// One series per chart: bars share one hue and the row label carries identity.
+// Bars share one hue and the row label carries identity. A third row element of 'base'
+// draws the bar in the neutral hue, for the existing-cache baseline of a comparison.
+// digits: 0 shows whole numbers (for values the record gives only to the second).
 const charts = {
-  c1: { title: 'Cold read of one 4 GB raw (seconds)', unit: ' s', rows: [
-    ['Two reader threads (shipped)', 90.6], ['One reader thread', 27.3], ['Plain sequential read of the file', 29.4]] },
-  c2: { title: 'Total time, 12 files, one at a time (minutes)', unit: ' min', rows: [
-    ['First run today (writes caches)', 60.6], ['Later run today (from caches)', 49.0],
-    ['Raw, no cache, as shipped', 53.2], ['Raw, no cache, one reader thread', 48.4]] },
+  c1: { title: 'Cold read of one 4 GB raw (seconds)', unit: ' s', digits: 0, rows: [
+    ['Two reader threads (about 90 s)', 90], ['One reader thread (27-28 s)', 28],
+    ['Plain front-to-back read of the file', 29, 'base']] },
+  c2: { title: 'Total time, 12 CHS files, one at a time (minutes)', unit: ' min', rows: [
+    ['Hard drive: from caches', 49.0, 'base'], ['Hard drive: raw, no cache', 48.4],
+    ['SSD: from caches', 46.0, 'base'], ['SSD: raw, no cache', 46.6],
+    ['Hard drive, 64 GB locked: from caches', 50.8, 'base'], ['Hard drive, 64 GB locked: raw, no cache', 51.2]] },
   c3: { title: 'Total time with 64 GB locked away (minutes)', unit: ' min', rows: [
-    ['From caches', 50.8], ['Raw, no cache, as shipped', 56.5], ['Raw, no cache, one reader thread', 51.2]] },
+    ['From caches', 50.8, 'base'], ['Raw, no cache, two reader threads', 56.5],
+    ['Raw, no cache, one reader thread', 51.2]] },
   c4: { title: 'Re-scoring 85 files from raw (seconds)', unit: ' s', rows: [
     ['Reader holds one file', 4711], ['Reader holds one file ahead', 2564]] },
-  c5: { title: 'Total time, 12 files, two at a time (minutes)', unit: ' min', rows: [
-    ['From caches', 40.4], ['Raw, no cache, one reader thread', 42.8]] },
+  c6: { title: 'A first run: total time (minutes)', unit: ' min', rows: [
+    ['CHS raw, caches written', 60.6, 'base'], ['CHS raw, no cache', 48.4],
+    ['SEA-AD raw, caches written', 54.3, 'base'], ['SEA-AD raw, no cache', 42.5],
+    ['SEA-AD mzML, caches written', 57.0, 'base'], ['SEA-AD mzML, no cache (two readers)', 40.3]] },
+  c7: { title: 'SEA-AD, 8 runs: total time by input (minutes)', unit: ' min', rows: [
+    ['From existing caches', 42.3, 'base'], ['Raw, no cache', 42.5], ['mzML, no cache (two readers)', 40.3],
+    ['Raw, first run writing caches', 54.3], ['mzML, first run writing caches', 57.0]] },
+  c8: { title: 'SEA-AD, 8 runs: re-scoring by reader threads (seconds)', unit: ' s', digits: 0, rows: [
+    ['From existing caches', 287, 'base'], ['mzML, one reader', 510], ['mzML, two readers', 337],
+    ['Raw, one reader', 377], ['Raw, two readers', 584]] },
+  c9: { title: '85 CHS files: total time (minutes)', unit: ' min', rows: [
+    ['Raw, candidate build, no switches', 368.7], ['From existing caches', 395.6, 'base'],
+    ['Raw, before the re-scoring change', 395.4]] },
+  c10: { title: 'Hard drive: total time by files in parallel (minutes)', unit: ' min', rows: [
+    ['1 lane: from caches', 49.0, 'base'], ['1 lane: raw, no cache', 48.4],
+    ['2 lanes: from caches', 40.4, 'base'], ['2 lanes: raw, no cache', 42.8],
+    ['3 lanes: from caches', 40.0, 'base'], ['3 lanes: raw, no cache', 42.2]] },
+  c11: { title: 'SSD: total time by files in parallel (minutes)', unit: ' min', rows: [
+    ['1 lane: from caches', 46.0, 'base'], ['1 lane: raw, no cache', 46.6],
+    ['2 lanes: from caches', 37.8, 'base'], ['2 lanes: raw, no cache', 40.5],
+    ['3 lanes: from caches', 36.1, 'base'], ['3 lanes: raw, no cache', 39.6]] },
 };
 for (const [id, c] of Object.entries(charts)) {
   const el = document.getElementById(id);
+  if (!el) continue;
   const max = Math.max(...c.rows.map(r => r[1]));
   let html = `<div class="title">${c.title}</div>`;
-  for (const [label, v] of c.rows) {
+  for (const [label, v, kind] of c.rows) {
     const pct = (v / max * 82).toFixed(1);
-    const shown = v >= 1000 ? v.toLocaleString('en-US') : v.toFixed(1);
+    const shown = c.digits === 0 ? Math.round(v).toLocaleString('en-US')
+      : v >= 1000 ? v.toLocaleString('en-US') : v.toFixed(1);
+    const cls = kind === 'base' ? 'bar base' : 'bar';
     html += `<div class="row" title="${label}: ${shown}${c.unit}"><div class="lab">${label}</div>` +
-      `<div class="track"><div class="bar" style="width:${pct}%"></div><div class="val" style="left:${pct}%">${shown}${c.unit}</div></div></div>`;
+      `<div class="track"><div class="${cls}" style="width:${pct}%"></div><div class="val" style="left:${pct}%">${shown}${c.unit}</div></div></div>`;
   }
   el.innerHTML = html;
 }
