@@ -67,13 +67,23 @@ files in parallel; one file's spectra held in memory per lane; a re-scoring node
 cache.</p>
 </div>
 
-<div class="running">
-<p><span class="pending">Still running as this was written.</span> A timing chain on the final build
-(<code>cc121b7799</code>) with no <code>--spectra-cache</code> switch started at 00:04 on 12/10: SEA-AD 8 files from raw
-and from mzML at 128 GB and under a 64 GB hold, the cache baseline under the same hold, CHS 12 files, and SEA-AD raw
-with post-collection memory probes. No results from it are in this report. Every number below comes from prototype and
-candidate builds run with explicit settings, as each section says.</p>
-</div>
+<h2>The final build at its defaults</h2>
+<p>The build in the pull request (<code>cc121b7799</code>), with no <code>--spectra-cache</code> switch and no reader
+variables, on SEA-AD 8 files, one at a time, hard drive, 00:04-05:02 on 12/10. No arm wrote a
+<code>.spectra.bin</code>.</p>
+<table>
+<tr><th>Input</th><th>Memory</th><th class="n">Total</th><th class="n">Scoring</th><th class="n">Re-scoring</th><th class="n">Peak private</th></tr>
+<tr><td><code>.raw</code> (one reader)</td><td>128 GB</td><td class="n">40.0 min</td><td class="n">31:29</td><td class="n">5:50</td><td class="n">58.2 GB</td></tr>
+<tr><td>mzML (two readers)</td><td>128 GB</td><td class="n">39.5 min</td><td class="n">31:11</td><td class="n">5:35</td><td class="n">64.2 GB</td></tr>
+<tr><td><code>.raw</code> (one reader)</td><td>64 GB held</td><td class="n">40.7 min</td><td class="n">31:18</td><td class="n">6:08</td><td class="n">51.7 GB</td></tr>
+<tr><td>mzML (two readers)</td><td>64 GB held</td><td class="n">41.9 min</td><td class="n">32:59</td><td class="n">5:48</td><td class="n">51.4 GB</td></tr>
+<tr><td><code>.spectra.bin</code> inputs</td><td>64 GB held</td><td class="n">40.2 min</td><td class="n">32:32</td><td class="n">4:30</td><td class="n">50.2 GB</td></tr>
+</table>
+<p>At 128 GB both formats finish ahead of the 12/08 run from caches (42.3 min). With 64 GB of the machine locked away
+the direct read is within 0.5 min (<code>.raw</code>) and 1.7 min (mzML) of the cache inputs under the same hold, and
+all three peak at 50-52 GB: with less memory free the collector runs sooner. A third <code>.raw</code> run at the
+defaults took 39.8 min. The hold is an emulation; a real 64 GB machine remains to be measured. Every number in the
+sections below comes from prototype and candidate builds run with explicit settings, as each section says.</p>
 
 <h2>The question</h2>
 <p>DIA-NN searches raw files with no intermediate spectrum cache. Osprey wrote a <code>.spectra.bin</code> per run the
@@ -138,10 +148,10 @@ re-scoring reader one file ahead.</p>
 </table>
 <p>Re-scoring from raw is 56-76 s slower per 12 files in each pair and scoring is level or faster; the totals differ
 by 0.4-0.6 min, inside the run-to-run spread.</p>
-<p>One arm does not fit this picture. The candidate build's own 12-file run from raw with no switches (12/09,
-08:08-09:03) took 54.3 min: its scoring stage (2,754 s) was about 10% above the other 12-file raw arms (2,406-2,540 s)
-while its other stages were normal (re-scoring 356 s). The machine was in interactive use during that hour and the
-cause is not known. The same 12 files are in the chain running now.</p>
+<p>Two arms read 54 min and are explained by something else. The candidate build's 12-file run (12/09, 54.3 min) and the
+final build's (12/10, 54.8 min) were given a new empty <code>--cache-dir</code>, so the 12.4 GB library was parsed again
+instead of loaded from its existing derived copy: 325 s of library loading against 26 s in the other arms. Without
+those 299 s the final build's run is 49.8 min with 2,471 s of scoring, in line with the rows above.</p>
 
 <h2>2. A first run is about 20% faster than one that writes caches</h2>
 <div class="chart" id="c6"></div>
@@ -299,8 +309,8 @@ files, one at a time, hard drive.</p>
 <p>With the file cache squeezed to a few GB, one reader keeps the direct read level with caches (51.2 against 50.8 min),
 where two readers were 11% behind. The cached run is no slower with 64 GB than with 128 (50.8 against 49.0 min). From
 the floor figures above, a 64 GB machine is expected to fit one lane at SEA-AD file sizes as well, although the peaks
-recorded on 128 GB (62-65 GB) are above 64 GB. That has not been run; the chain running now includes SEA-AD under the
-64 GB hold, and a real 64 GB machine remains to be measured.</p>
+recorded on 128 GB (62-65 GB) are above 64 GB. The final build was then run at SEA-AD sizes under the hold (table at the top): 40.7 min from raw and 41.9 from mzML
+against 40.2 from caches. A real 64 GB machine remains to be measured.</p>
 
 <h2 id="costs">Known costs</h2>
 <ul>
@@ -318,7 +328,7 @@ its cache, and re-scoring does little work per file.</li>
 <li><strong>Cluster use.</strong> A node running <code>--task PerFileRescoring</code> needs the data file or a cache:
 <code>--spectra-cache on</code> on the scoring node, or <code>--task SpectraCache</code>.</li>
 <li><strong>Not yet measured</strong>: a real 64 GB machine (only the emulation above); four or more lanes; network
-storage; the final build itself (running now; the numbers here are from prototype and candidate builds).</li>
+storage; post-collection memory probes on the final build.</li>
 <li><strong>Review findings recorded and not taken</strong>: under <code>--demux auto</code>, a non-multiplexed run with
 no cache is re-read inside each re-scoring lane without the read-ahead reader or its memory budget (demux is not the
 default); the missing-cache error text still describes the cache as what scoring writes.</li>

@@ -302,8 +302,9 @@ threads, all inputs on D: (mzML 30.2 GB, `.spectra.bin` 31.8 GB, `.raw` 44.5 GB)
 * The candidate's re-score (3,099 s, lanes waiting 18.5 s per file) is slower than the fifth prototype's stage-alone
   2,564 s (8.9 s wait), which had two reader threads plus the warm read: with one reader and no warm, a 28 s read
   meets 20 s of re-score work per file.
-* The 12-file candidate arm's scoring (2,754 s) is about 10% above the other 12-file raw arms (2,406-2,540 s)
-  with normal FDR and re-score times; cause not known (the machine was in interactive use at 08:00-09:00).
+* The 12-file candidate arm's scoring (2,754 s) is about 10% above the other 12-file raw arms (2,406-2,540 s).
+  Cause found 12/10: its empty `--cache-dir` made it parse the library `.tsv` again (about 300 s); see
+  "CHS 12 files at the defaults" below.
 
 ### Two files at once (`--parallel-files 2`, 12 files, 128 GB, 10:20-12:27 on 12/08)
 
@@ -372,6 +373,48 @@ Summaries: `summarize_rawread.py C:/proj/ai/.tmp/ssd-test/runs` and `... D:/test
   resident while it is scored (a SEA-AD file's peaks are about 6 GB) in place of windows streamed from the cache.
 * So a 64 GB machine is expected to fit one lane (as the 64 GB hold showed for CHS: 51.2 min direct vs 50.8
   from caches). To be confirmed on a real 64 GB machine, and with `OSPREY_LOG_MEMORY=1` post-GC probes.
+
+### The final build at its defaults, SEA-AD 8 files, one lane, with and without a 64 GB hold (00:04-03:28 on 12/10)
+
+Build `cache-off-candidate3-vendor` (= cc121b7799, the tip of PR #5127), no `--spectra-cache` switch and no reader
+variables; HDD; inputs purged before each stage. `perfviz.py <run.log> --files 8` on
+`D:/test/osprey-runs/sea-ad/ioarms/seaad-*cand3*`. No arm wrote a `.spectra.bin`.
+
+| Input | Memory | Total | PerFileScoring | PerFileRescoring | Peak private | Scoring managed p10 / p50 / peak |
+|---|---|---|---|---|---|---|
+| `.raw` (one reader) | 128 GB | 40.0 min | 31:29 | 5:50 | 58.2 GB | 12.6 / 21.6 / 38.8 GB |
+| mzML (two readers) | 128 GB | 39.5 min | 31:11 | 5:35 | 64.2 GB | 15.9 / 25.5 / 51.4 GB |
+| `.raw` (one reader) | 64 GB held | 40.7 min | 31:18 | 6:08 | 51.7 GB | 13.7 / 22.6 / 41.8 GB |
+| mzML (two readers) | 64 GB held | 41.9 min | 32:59 | 5:48 | 51.4 GB | 14.5 / 23.2 / 42.4 GB |
+| `.spectra.bin` inputs | 64 GB held | 40.2 min | 32:32 | 4:30 | 50.2 GB | 7.1 / 14.0 / 43.7 GB |
+
+* At the defaults both formats beat the 12/08 cache baseline at 128 GB (42.3 min): `.raw` 40.0, mzML 39.5.
+  The format default chose two readers for mzML without being told.
+* With 64 GB of the machine locked away, the direct read is within 0.5 min (`.raw`) and 1.7 min (mzML) of the
+  cache inputs under the same hold, and within 0.7 and 2.4 min of its own unconstrained run. Peak private
+  falls to 51-52 GB in all three held arms: the collector runs sooner when memory is short, as expected from
+  the floor and median levels.
+* Scoring is as fast or faster from the data files (31:18 and 32:59 against 32:32); the difference is the
+  re-score (6:08 and 5:48 against 4:30), where the cache streams windows and the data file is read whole.
+* This is an emulation (VirtualLock of 64 GB in another process); a real 64 GB machine is still to run.
+* A third `.raw` run at the defaults (04:22-05:02, tag `cand3-logmem`) took 39.8 min, peak private 58.7 GB:
+  the three unconstrained and held `.raw` runs span 39.8-40.7 min. It was meant to carry the post-GC `[MEM]`
+  probes, but the SEA-AD runner sets `OSPREY_LOG_MEMORY` from its own `-LogMemory` switch and overrode the
+  variable (the log's "Environment switches" line shows `OSPREY_LOG_MEMORY=0`). Probes still to collect.
+
+### CHS 12 files at the defaults, and why the two candidate arms read 54 min (03:28-04:22 on 12/10)
+
+`D:/test/osprey-runs/chs-seer/rawread/chs-12files-libdecoy-r1.0-default-rawcacheoff-candidate3-20261210_032806`:
+54.8 min, PerFileScoring 46:10, PerFileRescoring 6:05, peak private 52.8 GB, no `.spectra.bin` written.
+
+* Both candidate arms (54.3 min on 12/09, 54.8 min on 12/10) ran with `--cache-dir` pointing at a new empty
+  folder. The library's derived `.blib` therefore did not exist there and the 12.4 GB library `.tsv` was parsed
+  and written again: `[TIMING] Library loading + decoys: 325.2s`, against 26.4 s in the arms that had no
+  `--cache-dir` and loaded the existing `.blib` beside the library.
+* That is 299 s (5.0 min) of library work unrelated to spectra. Without it the arm is 49.8 min with 2,471 s of
+  scoring, in line with the one-reader prototype (48.4 min, 2,406 s) and the cache inputs (49.0 min, 2,500 s).
+  The "10% above, cause not known" note on the 12/09 candidate arm is this, not machine load.
+* The SEA-AD arms have no `--cache-dir`, so they are not affected.
 
 ## Direction (2026-12-09 night): default `--spectra-cache off` for every format
 
