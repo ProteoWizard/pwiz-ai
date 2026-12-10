@@ -3,7 +3,7 @@
 ## Branch Information
 - **Branch**: `Skyline/work/20261210_mzml_parallel_parse` (from master fe25b091e2; local, not pushed)
 - **Module**: `pwiz`
-- **PR**: (pending)
+- **PR**: [#5131](https://github.com/ProteoWizard/pwiz/pull/5131)
 - **Status**: In Progress
 - **Created**: 2026-12-10
 - **Follows from**: [TODO-20261207_osprey_raw_read_warm.md](TODO-20261207_osprey_raw_read_warm.md) (PR #5127), whose
@@ -152,7 +152,8 @@ the same file.
 - [x] Full pwiz C# test run with vendor readers (`build.bat Release --i-agree-to-the-vendor-licenses`)
 - [x] SSD timing; large spectra (synthetic test); an mzML from another writer (C# msconvert) and instrument
 - [x] `/code-review high` and fixes
-- [ ] Push the branch and open PR `pwiz: ...` for Matt
+- [x] Push the branch and open PR `pwiz: ...` (#5131)
+- [ ] Review by Matt; TeamCity checks green
 - [ ] Then: merge master into PR #5127, remove `ReadThreadsFor` (one reader for every format), update Osprey's
       `OSPREY_MZML_DECODE_THREADS` comments, and run the end-to-end SEA-AD mzML arm there
 - Not done, by decision: a Skyline import or msconvert conversion timed before and after. Both use one thread,
