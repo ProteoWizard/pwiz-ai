@@ -41,6 +41,17 @@ the `ViewSpec` so it travels in `.skyr` / in-document views and is language-inva
 - **Numeric-only field picker**: rule is "if a field is a suitable numeric report column, it
   is usable as an operand" -- numeric fields stay reachable including through collections;
   non-numeric fields and dead-end branches are hidden.
+- **`^` is power** (developer, 2026-12-09): NCalc parses `^` as bitwise XOR, so the evaluator
+  rewrites it to `**` before compiling (outside string literals and `[names]`), which also gives
+  it power's precedence. Users are not expected to want bitwise operators.
+- **Error cells stay as text** (developer, 2026-12-09): `#NAME#` / `#ERROR#` in a `double?`
+  column is intended, as with calculated annotations.
+- **Pivot not supported yet** (developer, 2026-12-09, deferred): a calc column always sits at the
+  report root, so with Pivot Replicate it is not pivoted even when its operands are
+  per-replicate. A real fix would parent it at its operands' deepest common collection.
+- **Calc column path is only a name**: `DocumentViewTransformer` leaves a calc column's
+  PropertyPath (and filters / selections naming it) at the root in every frame; only operands
+  are re-based.
 - **Formula-as-tooltip**: the display formula (`[cN]` -> current operand captions) shows as
   the column's description/tooltip wherever its name appears (grid header + editor list).
 
@@ -85,7 +96,7 @@ Changed (Skyline):
 - [x] Edit-preserves-ColumnSpec + empty-operands fixes, with tests (`e9cd23c1c8`)
 - [x] Merge master 2026-12-09 (`a257d1742c`); build + ViewSpecTest, TestCalculatedColumn,
   CodeInspection green on the merged tree
-- [ ] `/code-review medium`, triage findings
+- [x] `/code-review medium`, triage findings (3 fixed in `88668a7c95`, 2 decided below)
 - [ ] Confirm the new third-party dependency (CoreCLR-NCalc) with developer before the PR
 - [ ] Push, open PR (`skyline:` prefix + label, Fixes #4417), TeamCity
 
@@ -98,6 +109,12 @@ Changed (Skyline):
 - Merged origin/master: only conflicts were the two deleted WiX files (took the deletion).
   Master now tracks `Pwiz.sln.DotSettings`, which Build-Skyline had generated as untracked;
   moved aside (identical content) before the merge.
+- `/code-review medium`: 5 findings. Fixed `^` (XOR -> power), header tooltips looked up in
+  the previous ItemProperties (stale after an edit), and calc names moved by the view
+  transformer (two columns ended up `Precursor.CalculatedColumn1`); tests written red first.
+  Error text cells kept as intended; pivot deferred.
+- Green: evaluator, TestCalculatedColumn, ViewSpecTest, AlphabeticalReportEditor,
+  DocumentGrid, DocumentGridUndo, LiveReportsFilter, SmallMoleculesDocumentGrid, CodeInspection.
 - Not yet pushed.
 
 ## Notes
