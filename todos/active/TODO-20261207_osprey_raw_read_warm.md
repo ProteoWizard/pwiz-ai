@@ -532,13 +532,31 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
         #2837 does); `.mzML.gz` cannot use offsets; batch memory (64 raw slices plus decoded arrays).
       * Functions to change: `SpectrumList_Mzml.FillBatch` and `ReadOne`; `MzmlReader.ReadOneSpectrum` and
         `ReadBinaryDataArray`.
-      * A cheaper thing to test first (hypothesis, not measured): `SpectrumList_Mzml` opens the file with
-        `FileOptions.RandomAccess` and a 64 KB buffer, and sets `Position` before every spectrum. Random-access
-        mode turns off the Windows cache manager's read-ahead, so on a cold forward walk each read waits for
-        the disk while the parse thread is idle - which would account for under one core busy (0.83) and 34 s
-        for a file the disk delivers in 27 s and the CPU parses in 28 s. Opening with `SequentialScan` (or no
-        hint) for the forward walk could let the disk run ahead of the parse. Test: one-line change, then
-        `Measure-MzmlRead.ps1` against the unchanged build. Belongs to the `pwiz` module, not PR #5127.
+      * **Measured 12/10 05:05-05:12: the mzML reader's `FileOptions.RandomAccess` was the limit on a cold read.**
+        `SpectrumList_Mzml` (`pwiz/data/msdata/Mzml/SpectrumList_Mzml.cs`) opens the file with
+        `FileOptions.RandomAccess`, which turns off the Windows cache manager's read-ahead, and sets `Position`
+        before every spectrum. Changing that one flag to `FileOptions.SequentialScan`:
+
+        | Build (3.85 GB SEA-AD mzML, cold, HDD, 8 decode threads) | Read, run 1 | Read, run 2 | Cores busy | Cache SHA-256 |
+        |---|---|---|---|---|
+        | PR #5127 tip (`RandomAccess`, 64 KB buffer) | 37.0 s | 34.2 s | 0.77-0.87 | DB59A5C1DA9222B2 |
+        | `SequentialScan`, 64 KB buffer | 19.3 s | 19.5 s | 1.45 | DB59A5C1DA9222B2 |
+        | `SequentialScan`, 1 MB buffer | 19.6 s | 19.3 s | 1.42-1.51 | DB59A5C1DA9222B2 |
+
+        Runs alternated between builds; "read" is process start to the "Writing spectra cache" line of
+        `--task SpectraCache`; the `.spectra.bin` each wrote is byte-identical. CPU time is unchanged (28-30 s):
+        the parse thread was waiting for the disk, and with read-ahead the disk runs ahead of it. The larger
+        buffer adds nothing. Script `ai/.tmp/sessions/20261129-tdp43-uw8/Compare-MzmlReadBuilds.ps1`, results
+        `D:/test/osprey-runs/sea-ad/ioarms/mzml-read-builds/builds.tsv`, patch
+        `ai/.tmp/sessions/20261129-tdp43-uw8/mzml-sequentialscan-trial.patch`, snapshot
+        `D:/test/osprey-runs/_bin/mzml-seqscan64k-trial-vendor`.
+      * Not in PR #5127: the file is in the `pwiz` module and is shared with Skyline and msconvert, whose
+        access may not be a forward walk. Open questions before a `pwiz:` PR: a random-access caller (seeks
+        with `SequentialScan` still work, but read-ahead is wasted); SSD and warm-cache reads (expected neutral);
+        whether the hint should follow the access pattern (the forward-walk batch path only).
+      * With the read now CPU-bound at about 1.5 cores, the parallel parse above becomes the next step
+        again, and the end-to-end value is being measured (chain of 12/10 05:15: SEA-AD 8 mzML on the trial
+        build with two readers and with one).
 - [x] Reader threads by format in Osprey: 2 for mzML, 1 for vendor and index-driven formats (mz5 and other HDF5
       formats saw no gain or losses from parallel reads on HDD, per Brendan).
 - [ ] The direct read's memory at SEA-AD file sizes (+8 to +11 GB in PerFileScoring).
