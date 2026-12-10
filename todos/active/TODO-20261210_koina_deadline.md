@@ -112,3 +112,9 @@ unaffected.
   builds a PING peptide; its constructor lost the unused SrmSettings argument).
   KoinaSkylineIntegration, KoinaConnection, KoinaCallDeadline, AccessServer and CodeInspection
   pass; tcinspect clean.
+- `/code-review high` on the result: fixed one (`762a7b879d`: `Ping()` now requires exactly one
+  prediction, so an empty answer no longer shows "Server online"); dropped 8 as pre-existing or minor.
+- Decision (Brendan): Koina tests FAIL on an outage instead of skipping, because a skip counts as a
+  pass and skews the statistics. `6c5f504298`: `AssertKoinaServerResponding()` fails within 30 s with
+  "Koina server outage (external service, not a Skyline failure)". PR description and Matt's thread
+  updated. The outage message has not yet been seen in a real run.
