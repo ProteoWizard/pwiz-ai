@@ -633,3 +633,17 @@ Night log: `ai/.tmp/night-session-budget-20261209.md`.
 * Timing chain on that snapshot with no `--spectra-cache` switch, started 00:04 12/10
   (`arms-night-20261209.txt`): SEA-AD 8 files raw and mzML at 128 GB and under a 64 GB hold, the cache baseline
   under the same hold, CHS 12 files, and SEA-AD raw with `OSPREY_LOG_MEMORY=1`.
+
+## Stacked on PR #5131 (2026-12-10)
+
+PR #5127's branch merged `Skyline/work/20261210_mzml_parallel_parse` (PR #5131, the mzML parse-ahead reader) and
+its base was set to that branch; GitHub moves the base back to master when #5131 merges. Then:
+
+* Removed `OspreyEnvironment.ReadThreadsFor`: `OSPREY_READ_THREADS` defaults to 1 for every format
+  (`READ_THREADS_DEFAULT`, `ReadThreadsInEffect`). Updated the `OSPREY_MZML_DECODE_THREADS` comments.
+* 8 SEA-AD Astral files as mzML, one lane, HDD, defaults, one reader: **35.1 min**, against 39.5-40.3 min for the
+  old reader with two readers and 42.3 min from existing caches. Same counts per run, 86,579 precursors and 6,547
+  protein groups. Run: `D:/test/osprey-runs/sea-ad/ioarms/seaad-8files-libdecoy-r1.0-default-iomzmlstack1-20261210_122237/run.log`.
+* Osprey build, 668 of 668 tests, inspection clean on the stacked branch.
+* Still to do after #5131 merges: `git merge origin/master`, `regression-parallel.ps1 -Dataset All`, then ask
+  before TeamCity Perf/Regression on `pull/5127`.
