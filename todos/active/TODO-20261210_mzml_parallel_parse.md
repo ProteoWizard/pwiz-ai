@@ -154,8 +154,8 @@ the same file.
 - [x] `/code-review high` and fixes
 - [x] Push the branch and open PR `pwiz: ...` (#5131)
 - [ ] Review by Matt; TeamCity checks green
-- [ ] Then: merge master into PR #5127, remove `ReadThreadsFor` (one reader for every format), update Osprey's
-      `OSPREY_MZML_DECODE_THREADS` comments, and run the end-to-end SEA-AD mzML arm there
+- [x] PR #5127 stacked on this branch: `ReadThreadsFor` removed (one reader for every format), Osprey's
+      `OSPREY_MZML_DECODE_THREADS` comments updated, end-to-end SEA-AD mzML arm run there (35.1 min)
 - Not done, by decision: a Skyline import or msconvert conversion timed before and after. Both use one thread,
   which the reader-only timing measures directly.
 
@@ -181,3 +181,10 @@ workers that parse ahead. Reader-only at 8 threads: 13.3 s on master, 4.3 s here
 
 Code review at `high`: ten findings, nine fixed (155a8ee2a9). Final gates on that commit: `MsData.Tests` 115,
 Osprey 668 with inspection, full core run 821 tests in 22 projects. Timings repeated on the final build.
+
+PR #5131 opened, review requested from Matt. Core code inspection reported an empty general catch clause in the
+worker parse loop and a loop variable captured by a lambda in `MzmlWindowReadTests`; fixed both (49d2a92927),
+verified with `tcinspect.ps1 -IAgreeToVendorLicenses` at the repository root, which is worth running before
+pushing core C# changes. Skyline code inspection failed on NU1903 (`System.Text.Json` 10.0.0), the same as on
+master; merged master with the 10.0.16 update, #5129 (cd89b19644). After the merge: `MsData.Tests` 125, PR
+checks 15 of 16 green with the Skyline Windows build still running.

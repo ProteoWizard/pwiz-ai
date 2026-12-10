@@ -499,7 +499,7 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
 - [x] Memory under a 64 GB hold (CHS 12 files); SEA-AD under the hold in the 12/09 night chain
 - [ ] A real 64 GB machine (DEV6 / UW25), recipe above
 - [ ] Four or more lanes (MACS2); network storage
-- [ ] TeamCity Perf/Regression on the PR (ask first)
+- [x] TeamCity Perf/Regression on the PR: build 4303898 on f8fefb0131, 49 PASS / 0 FAIL / 0 SKIP
 
 ## Follow-up list (beyond this branch)
 
@@ -645,5 +645,12 @@ its base was set to that branch; GitHub moves the base back to master when #5131
   old reader with two readers and 42.3 min from existing caches. Same counts per run, 86,579 precursors and 6,547
   protein groups. Run: `D:/test/osprey-runs/sea-ad/ioarms/seaad-8files-libdecoy-r1.0-default-iomzmlstack1-20261210_122237/run.log`.
 * Osprey build, 668 of 668 tests, inspection clean on the stacked branch.
-* Still to do after #5131 merges: `git merge origin/master`, `regression-parallel.ps1 -Dataset All`, then ask
-  before TeamCity Perf/Regression on `pull/5127`.
+* `regression-parallel.ps1 -Dataset All` on the stacked branch: 49 PASS / 0 FAIL / 0 SKIP in 51:40
+  (`D:/test/osprey-runs/regression-parallel-stack1.log`).
+* TeamCity Perf/Regression, build 4303898 on `pull/5127` at f8fefb0131: success, 49 PASS / 0 FAIL / 0 SKIP in
+  1:19:48 regression wall, perf leg passed. https://teamcity.labkey.org/build/4303898
+* Merged master (with the `System.Text.Json` 10.0.16 update, #5129) through the #5131 branch (9e4d8054d4);
+  `MsData.Tests` 125 pass. PR checks 10 of 10 green. The TeamCity build above predates this merge, which
+  brought in no Osprey pipeline changes.
+* Still to do after #5131 merges: `git merge origin/master`, confirm the base moved to master, rerun the
+  Osprey gate. Ask before any further TeamCity Perf/Regression run.
