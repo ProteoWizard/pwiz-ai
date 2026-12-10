@@ -926,7 +926,7 @@ Still to do: MailChimp, Docker publish (container re-run 4301860), **manifest la
     holds two lines and `docker tag`/`docker push` fail. Fix: drop `2>&1` in the "Load, tag
     and push to Docker" step. Emailed to Matt by Brendan; re-trigger once the step is changed.
 * The container itself checks out: artifact of build 4302114 loaded locally
-  (`D:	est\docker-image-26.1.2.343\pwiz-skyline.tbz2`), `wine SkylineCmd --version` gives
+  (`D:\test\docker-image-26.1.2.343\pwiz-skyline.tbz2`), `wine SkylineCmd --version` gives
   `Skyline-daily (64-bit : automated build) 26.1.2.343 (fe25b09)`, `ProteoWizard MSData
   4.0.26343`; `wine msconvert --help` ends `ProteoWizard release: 4.0.26343 (fe25b09)`.
 * Still to do: Docker publish and its DockerHub tag check; delete the three `test-*` wiki
