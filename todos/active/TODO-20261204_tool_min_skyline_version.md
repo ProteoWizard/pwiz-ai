@@ -54,7 +54,9 @@ requests, so it can say that a tool needs a newer Skyline without downloading it
       `http://localhost:8080` and no LabKey server was up.
 - [ ] Run Sort Proteins against a live Skyline after the `TextFieldParser` change. It builds for
       both frameworks; it has not been run.
-- [ ] Decide whether `ZipEntry` becomes a record (see below).
+- [x] `ZipEntry` is a sealed record (2026-12-09). The copy in SkylineAlgorithms
+      (`I:\skygit_core\sky_algorithms`, `Formats\Zip`) has the same edit uncommitted; Nick said
+      to leave that checkout alone. That copy also still has `ByteRange` and no reader subclasses.
 - [ ] `/code-review` on the branch, then open the PR (`skyline:` prefix and label).
 - [ ] Publish the tool zips to the Tool Store once Skylines that read tool.json are released.
 
@@ -69,8 +71,8 @@ requests, so it can say that a tool needs a newer Skyline without downloading it
   (26.1.2.343) must match the zip's stamp, which changes with the day of the HEAD commit.
 - **AdvancedEditingCommands has no wrapper script**; `dotnet build` on its csproj builds both
   frameworks and the zip (the build hook blocks an agent from running it).
-- **Records** (asked 2026-12-09): `LongRange` is one. `ZipEntry` is the other good candidate:
-  sealed, five get-only properties set by the constructor. The tool.json classes are not:
+- **Records** (asked 2026-12-09): `LongRange` and `ZipEntry` are records. The tool.json classes
+  are not:
   Json.NET fills settable properties and they hold lists and dictionaries, which a record
   compares by reference. Types in projects that also build for net472 (SkylineTool, the AI
   Connector, AdvancedEditingCommands) need an `IsExternalInit` polyfill before they can be
