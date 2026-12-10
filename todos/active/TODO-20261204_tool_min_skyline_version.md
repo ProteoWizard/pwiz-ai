@@ -4,10 +4,12 @@
 - **Branch**: `Skyline/work/20261204_tool_min_skyline_version` (in `I:\git_i\sky_externaltoolversion`)
 - **Base**: `master` (last merged in 2026-12-09, `68c69774cd`)
 - **Created**: 2026-12-04 (this TODO written 2026-12-09, from the branch's commits)
-- **Status**: In Progress - pushed through `21adb4dd8f`, no PR yet
+- **Status**: In Progress - pushed through `c64f2f1d17`, draft PR open
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: (none yet)
+- **PR**: [#5126](https://github.com/ProteoWizard/pwiz/pull/5126) (draft, opened 2026-12-09 before
+  `/code-review`, at Nick's request). Its screenshots are in `nickshulman/pr-assets`,
+  `pwiz/5126-tool-json-manifest/`.
 
 ## Objective
 
@@ -45,19 +47,36 @@ requests, so it can say that a tool needs a newer Skyline without downloading it
 - [x] Sort Proteins reads its report with `TextFieldParser` (framework class, no extra DLL in
       either build). It is meant as an example for tool authors. `16251383ae`
 - [x] Four rounds of code review fixes: `1adbdc3c62`, `e5047615f4`, `404342b404`, `21adb4dd8f`
+- [x] Tool Store list shows each tool's name from its tool.json in the UI language; the dialog
+      reads every tool's tool.json when it opens. `c64f2f1d17`
+- [x] Fixed Chinese: Skyline's Chinese culture is `zh-Hans`, so a translation keyed `zh-CHS` or
+      `zh-CN` (children of it) never matched. `LocalizedText.GetText` now also takes a
+      translation whose culture is within the UI culture; the tool.json files use `zh-Hans`.
+      Found by driving Skyline in Chinese; the old test set the culture to `zh-CHS`. `c64f2f1d17`
+- [x] AI Connector description in ja / zh-Hans, Advanced Editing Commands name in ja / zh-Hans
+      (Claude first drafts, no native review). `c64f2f1d17`
+- [x] `TestToolStoreZipRangeRead` passed 2026-12-09 against the local LabKey Tool Store
+      (working-copy `TOOL_STORE_URI` at localhost). Not run against skyline.ms.
+- [x] Menu titles follow a language switch (tools installed in English showed ja, then zh
+      titles); this needed no change, `TitleTranslations` is saved with the installed tool.
 
 ## Remaining
 
-- [ ] Run `TestToolStoreZipRangeRead` (TestConnected). It is the only test that runs
-      `HttpZipReader`, and it has not run since `HttpRangeReader` became that subclass: on this
-      machine the working copy points `WebToolStoreClient.TOOL_STORE_URI` at
-      `http://localhost:8080` and no LabKey server was up.
+- [ ] Translate the new resource strings (e.g. "Requires {0} version {1} or later."), which
+      show in English in the Japanese and Chinese Tool Store dialog.
+- [ ] The Tool Store list box is too narrow for longer localized names (clipped in Japanese).
+- [ ] Glimpse (`I:\git_i\skyline-glimpse`, local branch `tool-json-manifest`, uncommitted): adds
+      tool.json with ja / zh-Hans descriptions and a test that it matches the .properties.
+      `build/package-and-verify.ps1` passed. No `minSkylineVersion`: Mike to supply it.
+- [ ] No screenshot or live check yet of a tool with Install disabled (needs a newer Skyline or
+      another platform); only `TestToolStore` covers it.
 - [ ] Run Sort Proteins against a live Skyline after the `TextFieldParser` change. It builds for
       both frameworks; it has not been run.
 - [x] `ZipEntry` is a sealed record (2026-12-09). The copy in SkylineAlgorithms
       (`I:\skygit_core\sky_algorithms`, `Formats\Zip`) has the same edit uncommitted; Nick said
       to leave that checkout alone. That copy also still has `ByteRange` and no reader subclasses.
-- [ ] `/code-review` on the branch, then open the PR (`skyline:` prefix and label).
+- [ ] `/code-review` on the branch, then mark #5126 ready for review. Also run
+      `TestJsonToolServer`, never run on this branch by a session.
 - [ ] Publish the tool zips to the Tool Store once Skylines that read tool.json are released.
 
 ## Notes
@@ -79,4 +98,9 @@ requests, so it can say that a tool needs a newer Skyline without downloading it
   positional records.
 - **Tests**: `TestInstallTools`, `TestToolStore`, `TestToolUpdates`, `TestConfigureToolsDlg`,
   `TestSkylineMcp`, `TestJsonToolServer` (has `TestStartMcpConnection`); all but the last were
-  run and passed on 2026-12-09 at `21adb4dd8f`.
+  run and passed on 2026-12-09 at `21adb4dd8f`, and again with `CodeInspection` before
+  `c64f2f1d17`.
+- **Local Tool Store for demos**: LabKey at `http://localhost:8080`, folder
+  `home/software/Skyline/tools`. It refuses an upload with the version a tool already has;
+  replace the zip over WebDAV in the tool's `_tool_<Name>_<Version>/@files` folder instead.
+  Helper script and all captures: `ai/.tmp/sessions/20261209-externaltool/`.
