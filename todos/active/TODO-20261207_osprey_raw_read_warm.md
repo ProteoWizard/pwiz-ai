@@ -554,9 +554,32 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
         access may not be a forward walk. Open questions before a `pwiz:` PR: a random-access caller (seeks
         with `SequentialScan` still work, but read-ahead is wasted); SSD and warm-cache reads (expected neutral);
         whether the hint should follow the access pattern (the forward-walk batch path only).
-      * With the read now CPU-bound at about 1.5 cores, the parallel parse above becomes the next step
-        again, and the end-to-end value is being measured (chain of 12/10 05:15: SEA-AD 8 mzML on the trial
-        build with two readers and with one).
+      * **End to end (SEA-AD 8 mzML, one lane, HDD, defaults otherwise, 05:15-06:28 on 12/10):**
+
+        | mzML arm | Total | PerFileScoring | PerFileRescoring | Peak private |
+        |---|---|---|---|---|
+        | PR #5127 tip, two readers (its mzML default) | 39.5 min | 31:11 | 5:35 | 64.2 GB |
+        | `SequentialScan` trial, two readers | 37.3 min | 30:23 | 4:15 | 64.8 GB |
+        | `SequentialScan` trial, **one reader** (`OSPREY_READ_THREADS=1`) | **35.3 min** | 29:27 | 3:08 | 64.1 GB |
+        | for reference: `.raw`, PR tip, one reader | 40.0 min | 31:29 | 5:50 | 58.2 GB |
+        | for reference: `.spectra.bin` inputs (12/08, 128 GB) | 42.3 min | | | |
+
+        With read-ahead on, mzML is fastest with ONE reader, as `.raw` is: two readers were only a way round a
+        reader that waited on the disk. The re-score (3:08) is then faster than from caches (4:30 under the
+        hold, the nearest cache figure on this build), and the whole run is 7 min (17%) under the cache run.
+        Run folders `D:/test/osprey-runs/sea-ad/ioarms/seaad-8files-*iomzmlseqscan*`.
+      * Consequence for PR #5127: its "two readers for mzML" default (`OspreyEnvironment.ReadThreadsFor`) is
+        right for the reader as it is on master and becomes wrong (2 min slower than one) once the
+        `SequentialScan` change lands. Two ways to sequence it, for Brendan to choose:
+        (a) put the one-line reader change in #5127 and drop the per-format default (one reader for everything,
+        less code); or (b) merge #5127 as is and follow with a `pwiz:` PR that changes the flag and removes the
+        per-format default together. My recommendation is (a) if the reader's owner is content with the flag
+        change, since it deletes the special case before it ships.
+      * A sturdier form of the same fix, for the `pwiz:` PR: `GetSpectrum` already knows when the caller is
+        walking forward (`_nextSequential`), so `FillBatch` could read the batch's whole byte range
+        (offset[start] to offset[start+64]) in one read and parse from memory. That does not depend on the
+        operating system's read-ahead, leaves random-access callers alone, and is the first half of the
+        parallel parse described above. `SpectrumList_Mzxml.cs:95` and `Fasta.cs:117` carry the same flag.
 - [x] Reader threads by format in Osprey: 2 for mzML, 1 for vendor and index-driven formats (mz5 and other HDF5
       formats saw no gain or losses from parallel reads on HDD, per Brendan).
 - [ ] The direct read's memory at SEA-AD file sizes (+8 to +11 GB in PerFileScoring).
