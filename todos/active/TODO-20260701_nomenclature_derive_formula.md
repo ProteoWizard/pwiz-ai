@@ -14,9 +14,13 @@ Four derivation mechanisms, each a thin front-end over a shared engine:
 - M1 residue-sum (peptide/oligo/glycan/lipid-composition), M2 structure-notation (InChI/SMILES/name),
   M3 identifier resolver (InChIKey/CAS/DB IDs, online), M4 formula-syntax enrichment.
 Single fallback hook `NomenclatureRegistry.TryDeriveFormula(text, mode, ...)` invoked when a normal
-formula parse fails, at two verified choke points:
-- Paste import: `SmallMoleculeTransitionListReader.cs` formula branch (~:1779).
-- Interactive: `FormulaBox.UpdateAverageAndMonoTextsForFormula` (~:648) / `EditCustomMoleculeDlg.OkDialog`.
+formula parse fails, at two verified choke points (line numbers re-checked after the 2026-12-09 merge):
+- Paste import: `Model/SmallMoleculeTransitionListReader.cs` `ReadPrecursorOrProductColumns`, where the
+  formula cell is read (`var formula = GetCellTrimmed(row, indexFormula);` ~:1314). Note the existing
+  `TODO(bspratt)` at ~:1319 about CAS/HMDB lookup filling in the formula - the same idea.
+  `ParsedMolecule.TryParseFormula` call sites at ~:2072 / ~:2095 (precursor formula, neutral loss).
+- Interactive: `SettingsUI/FormulaBox.cs` `UpdateAverageAndMonoTextsForFormula` (~:640) /
+  `SettingsUI/EditCustomMoleculeDlg.cs` `OkDialog` (~:656).
 
 ## Roadmap (see design doc Section 6)
 - Wave 1 (zero new deps): InChI formula-layer parse + glycan composition + M4 niceties + the skeleton.
@@ -29,9 +33,15 @@ formula parse fails, at two verified choke points:
 ## Progress
 - [x] Wave-1 CORE (this commit): `INomenclatureInterpreter`, `NomenclatureRegistry`,
       `InChiFormulaInterpreter` under `Util/Nomenclature/`; unit test `NomenclatureTest`
-      (`TestInChiFormulaDerivation`) covering glucose, multi-component multiplier, `/p` proton
+      (`TestNomenclatureDerivation`) covering glucose, multi-component multiplier, `/p` proton
       removal (sulfate), explicit mode, auto-miss, malformed-error, CanHandle. Build green;
       test passes; ReSharper QuickInspection clean (0/0).
+- [x] Merged master (2026-12-09, merge commit 5b8fe02dfa, pushed): brought the branch onto the
+      .NET 10 / SDK-style projects. Only conflicts were Skyline.csproj and Test/Test.csproj (the
+      branch's `<Compile>` entries, now redundant under SDK globbing) - took master's exact blobs.
+      Build 0 warnings / 0 errors; `TestNomenclatureDerivation` passes. Removed the stale
+      `Executables/BullseyeSharp` submodule checkout, its `.git/modules` copy and config entries.
+      **Next: the paste-import hookup below.**
 - [ ] Wire `TryDeriveFormula` into the paste-import choke point (+ optional "Formula Source" column).
 - [ ] Wire into `FormulaBox`/`EditCustomMoleculeDlg` with the "Interpret as" selector + localized
       `DisplayName` (adds resx/Designer) and derived-formula read-back.
@@ -41,6 +51,10 @@ formula parse fails, at two verified choke points:
 - [ ] Functional test (PasteMoleculesTest extension; EditCustomMoleculeDlg toggle).
 
 ## Notes / decisions
+- Projects are SDK-style since the merge: new .cs files under `Util/Nomenclature/` and `Test/` are
+  picked up automatically - do not add `<Compile>` entries. New resx (for `DisplayName`) still needs
+  checking against how master's Skyline.csproj handles resources.
+- Build/test this checkout with `-SourceRoot C:/Dev/OtherFormulaSources` (scripts default to C:\Dev\pwiz).
 - Interpreter throws a value-only parser exception (no English) on failure; the UI layer composes
   the localized message. `DisplayName` deferred to the UI increment to keep the core resx-free.
 - InChI parse handles multi-component (dot + integer multiplier) and the `/p` proton layer; `/q`
