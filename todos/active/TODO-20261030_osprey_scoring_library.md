@@ -3649,3 +3649,24 @@ cuts every file on E: into 64 KB units.
 * Kept at shared-half FDP 1% over that control: --protein-bonus 4 73,116 (+6.6%), --protein-bonus 6 74,477 (+8.6%),
   protein-best 76,732 (+11.9%). DIA-NN split over its own single-peptide arm: +8.4%. On CHS bonus 6 boosts about as
   much as DIA-NN.
+
+### 2026-12-10 - Ratio sweep seeds: paired counting noise, seeds 1-2
+
+* `seeds_ci.py` (ai/.tmp/sessions/20261121-tdp43, output `seeds-ci.tsv`) reads every finished shared-only run's
+  fdrbench.pass2.tsv (kept after trimming) and gives, per run, FDP at q 1% and kept at FDP 1% with counting-noise
+  intervals, and per ratio and design the difference from boost off in the same seed.
+* The off and boost searches share most of their identifications, so resampling each run on its own overstates the
+  noise of their difference. A paired bootstrap (Poisson weights on the union of both runs' precursors at q <= 3%,
+  the same weights in both) gives a counting-noise SD for the difference 25-50% smaller: FDP difference SD 0.03-0.12
+  points, kept-gain SD 0.4-1.5%, rising as the ratio falls.
+* Seeds 1 and 2, difference from boost off (FDP points at q 1%; paired counting SD in brackets):
+
+  | r | bonus 6 | protein-best |
+  |---|---|---|
+  | 0.5 | +0.01, -0.07 (0.04) | +0.04, +0.05 (0.07) |
+  | 0.2 | +0.07, +0.12 (0.06) | +0.27, +0.19 (0.10) |
+
+* Two seeds give the seed-to-seed spread one degree of freedom, so no comparison with counting noise yet. Protein-best
+  at 0.2 sits about two paired SDs above boost off in both seeds; bonus 6 at 0.2 about 1.5.
+* MACS2 rebooted 2026-12-10 07:30-08:32 (security update); seed 2's 0.1 bonus-6 run restarted at 08:39. The chain
+  now skips arms already trimmed in its log and reruns an interrupted arm from an empty run dir.
