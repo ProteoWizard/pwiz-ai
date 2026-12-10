@@ -29,6 +29,13 @@ You are helping a developer set up a Windows machine for Skyline development. Fo
 - **Track progress**: Keep the user informed of what's done and what's next
 - **Final report required**: At the end, produce a comprehensive report covering ALL items (completed, skipped, and deferred). See "Final Report" section at the end of this document.
 - **Track improvements**: Keep notes on any issues, corrections, or friction points encountered during setup. After the final report, you will update this document with improvements.
+- **When the auto-mode classifier blocks a step, ask the developer for permission explicitly.** Use the
+  `AskUserQuestion` tool and name the exact change and its target (for example, "May I add a statusLine
+  entry to `~/.claude/settings.json`?"). Once the developer says yes, the classifier usually lets the
+  same operation through. Verified 2026-12-10 with the statusline edit in 1.12. **Ask only when you know
+  the developer is at the keyboard**, for example because they answered a moment ago. The question has
+  no timeout, so an unanswered one stops the session indefinitely. If they may be away, give them the
+  command or JSON to apply themselves, and carry on with the other phases.
 
 ---
 
@@ -477,7 +484,9 @@ Examples below use `C:\proj` as the project root. This is just an example -- any
 > BLOCKED by the auto-mode self-modification classifier.** Creating `.claude` (a junction into
 > the `ai` repo) and copying `settings.local.json` (permission config sourced from that repo)
 > is flagged as the agent modifying its own configuration from an external source, and the
-> Bash call is denied. **Have the developer run these steps themselves** — paste the block
+> Bash call is denied. If the developer is at the keyboard, ask for explicit permission first
+> (see "Important Notes" at the top); that usually unblocks it. Otherwise **have the developer
+> run these steps themselves** — paste the block
 > below for them to run in their own PowerShell window (not via the Claude `!` prefix, where
 > PowerShell parses `!` as an operator). The `git clone` lines are fine for the assistant to
 > run; only the `mklink`/`Copy-Item` config steps are blocked. Note also: a plain `.claude`
@@ -559,9 +568,11 @@ This is a personal preference setting, but most developers find it useful.
 
 > **For LLM assistants — editing `~/.claude/settings.json` is BLOCKED by the auto-mode
 > self-modification classifier** (wiring a repo-provided script to run on every prompt is
-> flagged as agent self-modification). You cannot apply this edit yourself. Give the developer
-> the final JSON to paste into `~/.claude/settings.json` (preserving their existing keys) and
-> let them save it. Since it is a personal preference, it is fine for them to decline or defer.
+> flagged as agent self-modification). If the developer is at the keyboard, ask for explicit
+> permission with `AskUserQuestion`, naming the file and the entry. After a yes, the Edit tool
+> usually goes through (verified 2026-12-10; see "Important Notes" at the top). Otherwise give
+> the developer the final JSON to paste into `~/.claude/settings.json`, keeping their existing
+> keys. It is a personal preference, so it is fine for them to decline or defer.
 
 Example statusline output: `pwiz [Skyline/work/20260113_feature] | Opus | 36% used`
 
