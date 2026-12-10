@@ -8,7 +8,6 @@
 - **Module**: `skyline`
 - **PR**: [#4826](https://github.com/ProteoWizard/pwiz/pull/4826) (draft, closed unmerged)
 - **GitHub Issue**: [#4828](https://github.com/ProteoWizard/pwiz/issues/4828)
-- **Checkout**: `E:\Users\nicksh\git_e\sky_TestDiaTtofDiaUmpireTutorial` (MACS2)
 
 ## Problem
 
@@ -60,7 +59,7 @@ On TeamCity, TestDiaTtofDiaUmpireTutorial fails at `DiaUmpireTutorialTest.cs:661
   version, FMA/AVX2/AVX-512 support).
 - `tc-perftests.bat`: runs only this test, once as-is and once with `DOTNET_EnableAVX512=0`, and
   publishes `DiaUmpireDiag.zip` through a `##teamcity[publishArtifacts]` service message.
-- Local reference output: `E:\Users\nicksh\diaumpire_avx512_diag\local-macs2` on MACS2.
+- Local reference output: `diaumpire_avx512_diag\local-macs2`, on MACS2 only.
 
 ## Next steps
 
@@ -68,4 +67,4 @@ On TeamCity, TestDiaTtofDiaUmpireTutorial fails at `DiaUmpireTutorialTest.cs:661
 - [x] Compare stages against local-macs2: first divergence is Comet's printf tie rounding (UCRT).
 - [ ] Decide the fix in #4828 (agent OS upgrade, test accepting both counts, or static-UCRT crux).
 - [x] Clean up MACS2 worktrees `sky_diaumpire_avx512*`.
-- [ ] Clean up `E:\Users\nicksh\diaumpire_avx512_*` on MACS2.
+- [ ] Clean up the `diaumpire_avx512_*` output folders on MACS2.

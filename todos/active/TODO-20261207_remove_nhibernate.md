@@ -1,7 +1,6 @@
 # Remove NHibernate: read and write Skyline's SQLite formats with plain SQL
 
 ## Branch Information
-- **Checkout**: `I:\skygit_core\sky_no_nhibernate` (git worktree of `I:\skygit_core\sky_core_split`)
 - **Branch**: `Skyline/work/20261207_remove_nhibernate`, stacked on PR #5078
   (`Skyline/work/20261124_skylinecore_split` @ `eed473b670`). Update it by merging the #5078
   branch (and later master) in; never rebase once pushed.
@@ -9,10 +8,10 @@
 - **Status**: Phase 1 code done and tested, uncommitted; waiting on Nick to review the shared pattern and decide Dapper.AOT
 - **PR**: none yet. #5078 must merge first, or open as a draft against the #5078 branch
 - **Module**: `skyline`
-- **Build**: `pwsh -File I:/skygit_core/ai/scripts/Skyline/Build-Skyline.ps1 -SourceRoot I:/skygit_core/sky_no_nhibernate -VendorLicenses`
-  (scripts from `I:\skygit_core\ai`, branch `skylinecore_split`, not `I:\git_i\ai`). The first
+- **Build**: `pwsh -File <pwiz-ai>/scripts/Skyline/Build-Skyline.ps1 -SourceRoot <checkout> -VendorLicenses`
+  (scripts from a pwiz-ai worktree on branch `skylinecore_split`, not pwiz-ai master). The first
   build of a fresh worktree also compiles the native vendor shims and takes several minutes;
-  send its output to a log under `I:\skygit_core\ai\.tmp\` and grep it, it is too long to read.
+  send its output to a log under that worktree's `ai/.tmp/` and grep it, it is too long to read.
 
 ## Why (Nick, 2026-12-07)
 NHibernate was the ORM Nick knew in 2008. Skyline uses none of its session features (change

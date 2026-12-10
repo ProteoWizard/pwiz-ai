@@ -7,8 +7,7 @@
 - **Status**: In Progress - implemented, unit tests green, regression gates pending
 - **Module**: `pwiz_tools/Osprey`
 - **PR**: (pending)
-- **Checkout**: `I:\git_i\sky_osprey_blib_tables`
-- **Related**: `TODO-20261009_blib_protein_fdr_pep.md` (`I:\git_i\sky_proteinfdr`) has uncommitted
+- **Related**: `TODO-20261009_blib_protein_fdr_pep.md` (branch `20261009_blib_protein_fdr_pep`) has uncommitted
   changes to the same two files (`BlibWriter`, `BlibOutputWriter`) adding the optional
   `RefSpectra.PrecursorQValue` / `Proteins.QValue` columns. Whichever lands second merges.
 

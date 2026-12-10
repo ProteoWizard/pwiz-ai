@@ -2,7 +2,6 @@
 
 ## Branch Information
 - **Branch**: `Skyline/work/20261206_maui_msconvertgui_seems` (Avalonia Skyline)
-- **Checkout**: `I:\skygit_core\sky_avalonia`
 - **Base**: stacked on `Skyline/work/20261130_skyline_algorithms` (no PR), which is stacked on
   PR #5078 `Skyline/work/20261124_skylinecore_split`
 - **Module**: `skyline`
@@ -190,6 +189,6 @@ Ported elsewhere during the night:
 ### Gotchas
 - Never git bisect in place in sky_avalonia: old commits re-point submodule worktrees and leave files
 - Build: `build.bat --i-agree-to-the-vendor-licenses --no-tests` stages bin/staging/Release;
-  Build-Skyline.ps1 needs `-SourceRoot I:/skygit_core/sky_avalonia -VendorLicenses -Configuration Release`
+  Build-Skyline.ps1 needs `-SourceRoot <checkout> -VendorLicenses -Configuration Release`
 - Leave `pwiz_tools/Skyline/testEnvironments.json` untracked
 - Portable test names end in `Portable`; never leave duplicate test names

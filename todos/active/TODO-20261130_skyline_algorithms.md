@@ -1,7 +1,6 @@
 # SkylineAlgorithms: Skyline's math in a library that Skyline and LabKey both call
 
 ## Branch Information
-- **Checkout**: `I:\git_i\sky_separateui`
 - **Branch**: `Skyline/work/20261130_skyline_algorithms` (from `Skyline/work/20261124_skylinecore_split` @ `05026276ad`)
 - **Created**: 2026-11-30
 - **Status**: Starting

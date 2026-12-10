@@ -2,7 +2,6 @@
 
 ## Branch Information
 - **Branch**: `Skyline/work/20260813_grid_report_layout`
-- **Checkout**: `I:\git_i\sky_exportlayout`
 - **Module**: `skyline`
 - **Base**: `Skyline/work/20260813_export_import_layout` (rebase onto master once that merges)
 - **Created**: 2026-08-13

@@ -7,7 +7,6 @@
 - **Status**: In Progress
 - **Module**: `osprey`
 - **PR**: [#4823](https://github.com/ProteoWizard/pwiz/pull/4823) (opened 2026-10-11, before the full regression finished, at Nick's request)
-- **Checkout**: `I:\git_i\sky_ospreyproteinfdr` (git worktree of `I:\git_i\sky_proteinfdr`)
 - **Related**: `TODO-20261009_blib_protein_fdr_pep.md` (found the defect while validating the
   global q-value columns; its uncommitted `OSPREY_EXPERIMENT_*` code is the prototype of this
   fix; it still has to be reverted there before that PR). `TODO-20261002_osprey_peptide_fdr_pep.md` (b636c35466, unmerged:
@@ -54,7 +53,7 @@ Base: master, not PR #4717 (CarafeSharp). #4717 touches only `pwiz_tools/CarafeS
 - [ ] Port to Rust osprey (maccoss/osprey) - Mike's call
 
 ## Validation data
-`D:\GlobalQValueDemo\Entrapment\RESULTS.md`; branch runs in
-`D:\GlobalQValueDemo\Entrapment\{astral,stellar}-natural\osprey_project_branch\`, exe snapshot
-`D:\test\osprey-runs\_bin\proteinfdr-branch`. FDP from `osprey.protein_groups.tsv` (master has no
+In Nick's local GlobalQValueDemo data folder (not shared): `Entrapment\RESULTS.md`; branch runs in
+`Entrapment\{astral,stellar}-natural\osprey_project_branch\`. Exe snapshot under the test data
+root at `osprey-runs\_bin\proteinfdr-branch`. FDP from `osprey.protein_groups.tsv` (master has no
 blib `Proteins.QValue`); entrapment accession contains `_p_target|`, FDP = 2 E / (T + E).

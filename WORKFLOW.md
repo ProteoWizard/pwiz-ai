@@ -104,6 +104,15 @@ which is the only record of the module that survives into `master`'s history.
 Omit the field for pwiz-ai (`ai/`) TODOs; that repository is a single module.
 See `ai/docs/version-control-guide.md`, "Module Tagging".
 
+**No machine-specific paths in a TODO.** A TODO is read on other computers and by other
+developers, so a path like `I:\git_i\sky_feature` or `D:\test\runs` means nothing to them,
+and it goes stale on the author's own machine when a checkout moves. In particular there
+is no `Checkout` field: the branch name identifies the work, and `git worktree list` or
+the developer's own clones say where it is checked out. Write commands with placeholders
+(`-SourceRoot <checkout>`), paths relative to the repository or the test data root, and
+data that exists on one machine only by saying so in words ("on MACS2 only"). Where a
+checkout is on this computer is local knowledge; it belongs in your own notes, not here.
+
 ## Key Workflows
 
 ### Workflow 1: Start Work from GitHub Issue (/pw-startissue)

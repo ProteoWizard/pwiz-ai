@@ -10,7 +10,6 @@
 - **Related**: [TODO-20261116_language_independent_audit_logs.md](TODO-20261116_language_independent_audit_logs.md)
   changes audit log entry text (not hashing); both edit `AuditLogEntry.cs`, so merge with care
 - **GitHub Issue**: (pending)
-- **Checkout**: `I:\git_i\sky_cfr21part11`
 
 ## Goal
 

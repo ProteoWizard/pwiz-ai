@@ -8,13 +8,11 @@
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
 - **PR**: (pending)
-- **Checkout**: `I:\git_i\sky_connectorfixes` (fresh clone made for this night session; remove once the PR merges)
 
 ## Objective
 
 Port to master the bug fixes made to the AI Connector's WinForms control layer
-(`pwiz_tools/Skyline/ToolsUI/UiElement.cs`) on the Avalonia line (`I:\skygit_core\sky_avalonia`,
-commits d164c00e07 and 9bfb43ecb9) while building the UI-neutral test layer. Only fixes to existing
+(`pwiz_tools/Skyline/ToolsUI/UiElement.cs`) on the Avalonia line (commits d164c00e07 and 9bfb43ecb9) while building the UI-neutral test layer. Only fixes to existing
 connector behavior that a live AI Connector user hits; nothing that serves only the IUiWindow test
 layer or adds verbs / addressing modes.
 
@@ -73,8 +71,8 @@ Edit list). NOT reproduced on this branch, either in-process or live:
 
 ## Test plan / results
 
-- Build: `Build-Skyline.ps1 -SourceRoot I:\git_i\sky_connectorfixes -VendorLicenses` succeeded
-- Connector tests, all pass (logs in `I:\git_i\sky_connectorfixes\pwiz_tools\Skyline\bin\staging\Debug\*.log`):
+- Build: `Build-Skyline.ps1 -SourceRoot <checkout> -VendorLicenses` succeeded
+- Connector tests, all pass (logs in `pwiz_tools\Skyline\bin\staging\Debug\*.log`):
   TestAlertWatch, TestClickCheckedListMcpConnector, TestClickControlMcpConnector, TestClipboardMcpConnector,
   TestContextMenuMcpConnector, TestFullScanProperties, TestGetControlsMcpConnector, TestGridCellMcpConnector,
   TestIonTypeMenuMcpConnector, TestJsonToolServerSettings, TestJsonToolServer, TestLazyMenuMcpConnector,

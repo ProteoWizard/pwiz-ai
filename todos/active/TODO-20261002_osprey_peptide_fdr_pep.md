@@ -7,7 +7,6 @@
 - **Status**: In Progress
 - **Module**: `osprey`
 - **PR**: (pending)
-- **Checkout**: `I:\git_i\sky_proteinfdr`
 - **Related**: `Skyline/work/20261001_osprey_blib_protein_fdr` (stashed in the same checkout) writes these values
   to the .blib once this lands: protein groups as `Proteins` rows with `qValue`, `RefSpectra.peptideQValue`.
 

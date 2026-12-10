@@ -1,7 +1,6 @@
 # SkylineCore: move all non-UI Skyline code into a plain net10.0 DLL
 
 ## Branch Information
-- **Checkout**: `I:\git_i\sky_separateui`
 - **Branch**: `Skyline/work/20261124_skylinecore_split` (from `origin/master` @ `62b9748240`)
 - **Created**: 2026-11-24
 - **Status**: In review - all phases done
@@ -416,7 +415,7 @@ Linux. Verified as in Phase 5. Next: push and watch bt17 on PR #5078.
   redundant qualifier in SessionFactoryFactory.
 - Local results at `681777c08f`: Test.dll+TestUI.dll 451 pass; Linux 380 pass, 11 skipped.
 - Build-Skyline.ps1's TestUI/-f changes were moved off pwiz-ai master (`e7c5ace0`) to the
-  pwiz-ai `skylinecore_split` branch (worktree `I:\git_i\ai_skylinecore_split`). Build this
+  pwiz-ai `skylinecore_split` branch (check it out as a separate pwiz-ai worktree). Build this
   branch with that copy of the script; the master copy fails with NETSDK1005 on Test.csproj.
 - Next: check the new Windows, Wine and bt17 (Core Linux) TeamCity runs of `681777c08f`.
 
@@ -440,7 +439,7 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
 - Dropped: SkylineCmd --ui removal (intended), iRT CreateMissingTables vs SchemaUpdate columns
   (only creates IrtHistory), Downloads fallback (old one no better).
 - Verified: build, Test.dll, TestData.dll, CodeInspection, 15 iRT/optimization/ion mobility/
-  protdb functional tests. Logs `I:\skygit_core\ai\.tmp\tests_*.log`.
+  protdb functional tests. Logs in `ai/.tmp/tests_*.log` of the pwiz-ai worktree used.
 - Run-Tests.ps1 quirk: a long -TestName list names a log file past MAX_PATH and TestRunner
   crashes before running anything; run in batches.
 

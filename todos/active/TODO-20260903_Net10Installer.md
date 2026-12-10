@@ -1,7 +1,6 @@
 # TODO-20260903_Net10Installer.md
 
 ## Branch Information
-- **Checkout**: `I:\git_i\sky_netinstaller`
 - **Branch**: `Skyline/work/20260903_Net10Installer`
 - **Base**: `Skyline/work/20260612_net8_port` (the .NET 10 port, PR #4619)
 - **Created**: 2026-09-03
@@ -170,7 +169,7 @@ daily builds through ClickOnce URLs.
 Inno Setup 6.7.3 installed per-user with `pwiz-sharp/installer/Ensure-InnoSetup.ps1` (shared, not copied).
 
 ```
-pwsh -File ai/scripts/Skyline/Build-Skyline.ps1 -SourceRoot I:/git_i/sky_netinstaller -Target Skyline -Configuration Release -VendorLicenses
+pwsh -File ai/scripts/Skyline/Build-Skyline.ps1 -SourceRoot <checkout> -Target Skyline -Configuration Release -VendorLicenses
 pwsh -File pwiz_tools/Skyline/installer/build.ps1 -SkipBuild
 ```
 

@@ -8,7 +8,6 @@
   fix) committed locally, not pushed. No PR (on hold, see Remaining).
 - **Module**: `skyline` (also Osprey, BiblioSpec, CarafeSharp, ResourcesOrganizer)
 - **PR**: (pending)
-- **Checkout**: `E:\Users\nicksh\git_e\sky_microsoft_data_sqlite` (started on `I:\git_i\...`)
 
 ## Objective
 

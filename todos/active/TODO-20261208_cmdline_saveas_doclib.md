@@ -8,7 +8,6 @@
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
 - **PR**: (pending)
-- **Checkout**: `I:\git_i\sky_cmdsaveas` (fresh clone made for this night session; remove once the PR merges)
 
 ## Objective
 
@@ -18,7 +17,7 @@ SkylineCmd "Save As" (`--in=X.sky --out=Y.sky`) copied the document library to `
 it was saved again. The GUI Save As already handled this through the private `RenamedDocumentLibrary`
 class in `SkylineFiles.cs`. Make the command line do the same.
 
-The fix was first made on the Avalonia line (`I:\skygit_core\sky_avalonia`, commit c917d12eab, where
+The fix was first made on the Avalonia line (commit c917d12eab, where
 `CommandLine.cs` lives in SkylineCore). This branch ports only its Save As library rename part to
 master; the TestPortable/staging changes in that commit are out of scope.
 

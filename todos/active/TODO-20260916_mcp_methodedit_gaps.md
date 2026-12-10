@@ -2,7 +2,6 @@
 
 ## Branch Information
 - **Branch**: `Skyline/work/20260916_mcp_methodedit_gaps`
-- **Checkout**: `I:\git_i\sky_tutorial`
 - **Base**: `master`
 - **Created**: 2026-09-16
 - **Status**: In Progress
@@ -165,7 +164,7 @@ the raw text if the popup's first population has not focused a row yet (Down fir
 the popup, makes it deterministic); protein order after typed additions can differ from the
 tutorial (reorder_elements fixes it).
 
-### 2026-09-16 - Second live run from `E:\Users\nicksh\git_e\sky_automation` (Release)
+### 2026-09-16 - Second live run (Release build)
 
 Drove the tutorial end to end again on the Release build at `3ab0f36039`, after the four fixes
 above landed, to see what was still missing. Same result: 36/71/71/355 and five

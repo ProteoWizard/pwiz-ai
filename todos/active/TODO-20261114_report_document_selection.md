@@ -8,7 +8,6 @@
 - **GitHub Issue**: [#5035](https://github.com/ProteoWizard/pwiz/issues/5035)
 - **Module**: `skyline`
 - **PR**: (pending)
-- **Checkout**: `I:\git_i\sky_reportsettingslist`
 
 ## Objective
 

@@ -5,7 +5,6 @@
 - **Base**: `master`
 - **Created**: 2026-11-16
 - **Status**: In Progress
-- **Checkout**: `I:\git_i\sky_localizedauditlog`
 - **PR**: (none yet)
 
 ## Objective

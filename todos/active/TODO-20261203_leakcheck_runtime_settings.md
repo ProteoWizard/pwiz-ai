@@ -7,8 +7,8 @@
 - **Status**: In Progress - Nick testing on another machine
 - **Module**: `skyline`
 - **PR**: (pending)
-- **Checkout**: `I:\git_i\sky_leakchecking` (its `git stash` holds Nick's October WarmupCounters /
-  JitMethodListener work from the #4835 discussion - do not drop it)
+- **Not on the branch**: Nick's October WarmupCounters / JitMethodListener work from the #4835
+  discussion is in a local `git stash` in his checkout of this branch - do not drop it
 
 ## Objective
 
@@ -44,12 +44,12 @@ there, which is noisier than the workstation GC they had before.
 Verified: `DOTNET_gcServer=0` overrides the runtimeconfig (`# GC: server=False` with it,
 `server=True` without); the limit is 18 in the quiet mode and 24 otherwise.
 
-## Measurements (2026-12-03, Release, I:\git_i)
+## Measurements (2026-12-03, Release)
 
 The 40 tests with the highest average pass-1 iterations over 30 nights of Nightly x64 Leak Detection
 (19-24 of 24), plus AgilentMseChromatogramTestAsSmallMoleculeMasses and TestTicChromatogram. Three
 rounds alternating server / workstation+PGO0, every check run to 24 with `leaksamples`. Data,
-logs and README in `D:\test\leakcheck-runtime`; scripts in `ai/.tmp/sessions/20261203-bc1a3390`.
+logs and README in `leakcheck-runtime` under the test data root of Nick's machine; scripts in `ai/.tmp/sessions/20261203-bc1a3390`.
 
 | per test run (126 each) | server | workstation + TieredPGO=0 |
 |---|---|---|
@@ -89,7 +89,7 @@ logs and README in `D:\test\leakcheck-runtime`; scripts in `ai/.tmp/sessions/202
 Branch created from origin/master in `sky_leakchecking`; built, measured, and pushed for testing.
 
 **LibraryMultipleTest is not a leak.** With a temporary (uncommitted) override, ran 144 and then 480
-leak-check iterations in each mode (`D:\test\leakcheck-runtime\librarymultiple-*.csv`):
+leak-check iterations in each mode (`leakcheck-runtime\librarymultiple-*.csv`):
 
 - Workstation + TieredPGO=0: native heap climbs from 7 MB to 12 MB over the first ~60 runs, falls back to
   6.7 MB by run 120 and stays flat at 6,732 KB through run 440.

@@ -1,7 +1,6 @@
 # TODO-20260907_pwiz_local_nuget.md
 
 ## Branch Information
-- **Checkout**: `C:\git\sky_net10build`
 - **Branch**: `Skyline/work/20260907_pwiz_local_nuget`
 - **Base**: `Skyline/work/20260612_net8_port` (the .NET 10 port, PR #4619)
 - **Created**: 2026-09-07

@@ -8,7 +8,6 @@
 - **GitHub Issue**: [#5053](https://github.com/ProteoWizard/pwiz/issues/5053)
 - **Module**: `skyline`
 - **PR**: (not yet - branch pushed 2026-12-07)
-- **Checkout**: `I:\git_i\sky_mcpconnections`
 
 ## Objective
 
