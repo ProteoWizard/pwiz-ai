@@ -103,3 +103,12 @@ Found the 300 s wait: Koina's gateway 504 (run log 87268, BSPRATT-UW2), with no 
 `KoinaModel.cs` / `KoinaConfig.cs`. `FakeKoinaPredictionClient` overrides the `CallOptions`
 overload of `ModelInfer`, which the deadline overload forwards to, so the fake-backed tests are
 unaffected.
+
+### 2026-12-10 - First human review (chambm)
+
+- Test skips hide a long outage: replied that TestKoinaConnection is not gated and fails on a
+  persistent outage; offered a follow-up issue for a distinct "3rd party issue" test result.
+- Ping details private, KoinaPingRequest uses Ping(): done in `c0525ae9dc` (ToolOptionsUI no longer
+  builds a PING peptide; its constructor lost the unused SrmSettings argument).
+  KoinaSkylineIntegration, KoinaConnection, KoinaCallDeadline, AccessServer and CodeInspection
+  pass; tcinspect clean.
