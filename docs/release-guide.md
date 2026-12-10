@@ -302,7 +302,8 @@ where the failure happened has not been tested. The PR and merge follow from tha
    a test build and the `Skyline-test-net10` folder as the TODO describes.
 6. **Download page**: wiki page `default` in `/home/software/Skyline/daily`: the Setup.exe
    link and the version it names. Post a changed design under a `test-` name first so the
-   developer can review it inside the portal. `update_wiki_page` worked for these pages on
+   developer can review it inside the portal; the developer deletes the test pages afterwards
+   (Claude's skyline.ms account is "Edit without Delete"). `update_wiki_page` worked for these pages on
    2026-12-09; on 2026-12-06 it failed with "HTTP 400: Illegal element `<style>`", and if it
    does again, prepare the HTML and have the developer paste it in the wiki editor.
 7. **Tag** `Skyline-daily-<version>` on the released commit and push it.

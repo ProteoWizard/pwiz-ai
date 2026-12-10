@@ -936,3 +936,8 @@ Still to do: MailChimp, Docker publish (container re-run 4301860), **manifest la
 After the manifest went up, Brendan updated two of his computers through the released path: one
 already on 26.1.1.340, and one on an earlier Skyline-daily that took the ClickOnce update to
 26.1.1.340 and then the update to 26.1.2.343. Both also updated the AI Connector successfully.
+
+### 2026-12-09 - Only the Docker publish is left
+Brendan deleted the three `test-*` wiki pages (Claude's account cannot delete). The
+`Skyline-test-net10` folder stays: `Skyline-test-*` folders are kept as a starting point for the
+next round of installer testing and are cleaned up in a separate effort, not per release.
