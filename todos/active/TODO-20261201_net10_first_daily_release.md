@@ -908,3 +908,26 @@ from `release-notes-26.1.2.343.md` as edited by Brendan (no Osprey, Carafe or Al
 lines; AI Connector lines with "Tools > Update Tools"). Posting no longer sends email. The
 `default` page's download section now takes no space until "I Agree" is clicked (v39).
 Still to do: MailChimp, Docker publish (container re-run 4301860), **manifest last**.
+
+### 2026-12-09 - Manifest up, email sent, Docker publish blocked (UW25)
+* `Skyline-daily.json` naming 26.1.2.343 uploaded to `Skyline-daily-net10` on Brendan's word,
+  fetched back anonymously. 26.1.1.340 installs are offered the update from here on.
+* MailChimp email sent by Brendan after the manifest and received at the test address
+  (15:05 PT). HTML from the new `ai/scripts/Skyline/release-notes-to-email-html.py`; the text
+  block has no paragraph spacing, so an empty `<p></p>` goes between paragraphs (guide updated).
+* Docker: master had moved four commits past the tag (#5119, #5122, #5115, #5124) and the
+  container build of `6ec4321c05` itself had failed, so Brendan chose to publish the latest
+  green container, build #18467 at `fe25b091e2` (same version 26.1.2.343). Not published yet:
+  - builds 4302636 and 4302675 failed before step 1 on agent `pwiz-linux-i-03e470e84600f6597`
+    ("Failed to exec spawn helper" for every child process);
+  - build 4302776, pinned to `pwiz-linux-i-00cafc71800eaef75`, failed in the publish script:
+    `> SKYLINE_VERSION 2>&1` captures a new stderr line from the .NET 10 image
+    ("error: XDG_RUNTIME_DIR is invalid or not set in the environment."), so the tag variable
+    holds two lines and `docker tag`/`docker push` fail. Fix: drop `2>&1` in the "Load, tag
+    and push to Docker" step. Emailed to Matt by Brendan; re-trigger once the step is changed.
+* The container itself checks out: artifact of build 4302114 loaded locally
+  (`D:	est\docker-image-26.1.2.343\pwiz-skyline.tbz2`), `wine SkylineCmd --version` gives
+  `Skyline-daily (64-bit : automated build) 26.1.2.343 (fe25b09)`, `ProteoWizard MSData
+  4.0.26343`; `wine msconvert --help` ends `ProteoWizard release: 4.0.26343 (fe25b09)`.
+* Still to do: Docker publish and its DockerHub tag check; delete the three `test-*` wiki
+  pages; clean up `Skyline-test-net10`.

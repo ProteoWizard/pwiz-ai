@@ -270,7 +270,7 @@ fix in another clone and wait for it to reach master; a fix the release manager 
 where the failure happened has not been tested. The PR and merge follow from that branch, and
 `daily` returns to `master` for the release build.
 
-**Workflow** (26.1.2.342, 2026-12-08):
+**Workflow** (26.1.2.343, 2026-12-09):
 
 1. **Choose the commit.** In `daily`: `git fetch`, `git checkout master`, `git pull`. Look at
    what merged since the last release, and at the master and nightly test results for the
@@ -301,21 +301,34 @@ where the failure happened has not been tested. The PR and merge follow from tha
    no .NET runtime. To test the offered update itself before the real manifest goes up, use
    a test build and the `Skyline-test-net10` folder as the TODO describes.
 6. **Download page**: wiki page `default` in `/home/software/Skyline/daily`: the Setup.exe
-   link and the version it names. `update_wiki_page` fails with "HTTP 400: Illegal element
-   `<style>`" on the script-bearing pages (since a skyline.ms upgrade, 2026-12), so prepare
-   the HTML and have the developer paste it in the wiki editor.
+   link and the version it names. Post a changed design under a `test-` name first so the
+   developer can review it inside the portal. `update_wiki_page` worked for these pages on
+   2026-12-09; on 2026-12-06 it failed with "HTTP 400: Illegal element `<style>`", and if it
+   does again, prepare the HTML and have the developer paste it in the wiki editor.
 7. **Tag** `Skyline-daily-<version>` on the released commit and push it.
-8. **Docker**: run **Publish Docker image (Skyline-daily)**, the master config, on the
-   released commit. (**Skyline-release-daily** was for the 4.7.2 line.)
-9. **AI Connector**: if `SkylineAiConnector.zip` on master is newer than the Tool Store's,
+8. **AI Connector**: if `SkylineAiConnector.zip` on master is newer than the Tool Store's,
    publish it (see "AI Connector ZIP and the Tool Store"). The connector needs no .NET
    runtime and works with ClickOnce 26.1.1 Skyline-daily too, so it need not wait for users
    to migrate.
-10. **Announce**: `post_announcement` to `/home/software/Skyline/daily`, then MailChimp (see
-    "Writing and Posting Release Notes").
-11. **Manifest, last**: write `Skyline-daily.json` with the new version to the install
-    folder, then fetch it anonymously and confirm it names the new version. A forgotten
-    manifest breaks nothing visibly: installed copies are simply never offered the update.
+9. **Announce on skyline.ms**: `post_announcement` to `/home/software/Skyline/daily`. This no
+   longer sends email; it adds the entry to the release notes list. Generate the MailChimp
+   HTML from the same notes file now (see "Step 4: MailChimp email") so it is ready.
+10. **Manifest**: write `Skyline-daily.json` with the new version to the install folder, then
+    fetch it anonymously and confirm it names the new version. Only on the developer's word.
+    A forgotten manifest breaks nothing visibly: installed copies are simply never offered
+    the update.
+11. **Docker**: run **Publish Docker image (Skyline-daily)**, the master config.
+    (**Skyline-release-daily** was for the 4.7.2 line.) It publishes the **last successful**
+    master container build, which is the released commit only if master has not moved and
+    that build was green; check its revision first and tell the developer when it differs.
+    The version checks can be run before the publish on the container build's own artifact:
+    download `pwiz-skyline-i-agree-to-the-vendor-licenses.tbz2` from the build, `docker load`
+    it (Docker Desktop in Linux mode) and run `wine SkylineCmd --version` and
+    `wine msconvert --help` (msconvert has no `--version`; its release line ends the help).
+12. **MailChimp, last**: the developer sends it once the manifest is up, so nobody reads
+    "restart to update" before the update is offered. People being offered the update
+    before they see the email is much the smaller problem. Confirm receipt at the test
+    address.
 
 Matt's TeamCity configs in #5111 ("Skyline - Publish signed release" for steps 3 and 4,
 "Skyline - Go live" for step 11) are meant to replace the build machine; until they are in
