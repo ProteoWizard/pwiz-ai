@@ -931,3 +931,8 @@ Still to do: MailChimp, Docker publish (container re-run 4301860), **manifest la
   4.0.26343`; `wine msconvert --help` ends `ProteoWizard release: 4.0.26343 (fe25b09)`.
 * Still to do: Docker publish and its DockerHub tag check; delete the three `test-*` wiki
   pages; clean up `Skyline-test-net10`.
+
+### 2026-12-09 - Live update confirmed on two computers (Brendan)
+After the manifest went up, Brendan updated two of his computers through the released path: one
+already on 26.1.1.340, and one on an earlier Skyline-daily that took the ClickOnce update to
+26.1.1.340 and then the update to 26.1.2.343. Both also updated the AI Connector successfully.
