@@ -5,7 +5,7 @@
 - **Base**: `master` (15790a4bb6)
 - **Created**: 2026-12-07
 - **Status**: In Progress
-- **PR**: (pending)
+- **PR**: [#5127](https://github.com/ProteoWizard/pwiz/pull/5127) (opened 2026-12-10)
 - **Module**: `osprey`
 - **Follows**: `todos/completed/2026/11/TODO-20261119_osprey_direct_raw_read.md` (#5067, `--spectra-cache off`)
 
@@ -381,6 +381,29 @@ an exception), and reader threads by format (2 for mzML, 1 otherwise). Known cos
 with `--parallel-files` 2-3. HPC: a `--task PerFileRescoring` node needs the data file or a cache
 (`--spectra-cache on` on the scoring node, or `--task SpectraCache`).
 
+### Test on a 64 GB machine (for DEV6 / UW25, after PR #5127)
+
+What to show: at the defaults (no `--spectra-cache` switch) a one-lane run from `.raw` (or mzML) finishes on a
+real 64 GB machine in about the time a run from existing `.spectra.bin` takes, without paging.
+
+1. Check out `Skyline/work/20261207_osprey_raw_read_warm`, build with
+   `ai/scripts/Osprey/Build-Osprey.ps1 -Configuration Release -VendorReader -SourceRoot <checkout>`, and copy
+   `Osprey\bin\x64\Release\net10.0` to `D:\test\osprey-runs\_bin\<tag>`.
+2. Pick 8-12 files the machine has as `.raw` (or mzML) and, for the comparison arm, as `.spectra.bin`.
+3. Arm A (the new default): the cohort runner with `-Fresh`, no `-SpectraCache`, inputs = the `.raw` folder.
+   Arm B (existing caches): the same with inputs = the `.spectra.bin` folder.
+   Optional arm C (the old default's first run): `-SpectraCache on -CacheDir <empty folder>` from `.raw`.
+   The runners pass `--timestamp --memstamp`; add `OSPREY_LOG_MEMORY=1` on a repeat of A for post-GC levels.
+4. For a cold-read comparison, restart or otherwise make sure the inputs are not in the file cache before each
+   arm (here: `Keep-InputsCold.ps1` in `ai/.tmp/sessions/20261129-tdp43-uw8`, an unbuffered open of each input).
+5. Read each `run.log` with `ai/scripts/perfviz.py <run.log> --files N`: total time, per-phase managed
+   p10 / p50 / peak, peak private bytes, and any reporting gap over 30 s (paging shows as gaps and a slow
+   PerFileScoring). Watch Available MBytes and Pages/sec if the run looks slow.
+6. Then the same pair with `--parallel-files 2` (`-ParallelFiles 2`), where the lanes hold two files' spectra.
+
+UW8's emulation of this (64 of 128 GB locked) is in the tables above (CHS 12 files) and in the 12/09 night
+chain (SEA-AD 8 files).
+
 ## Direction (2026-12-08, superseded by the section above)
 
 1. Read one file at a time per lane by default (the reader-thread default follows the lanes).
@@ -473,7 +496,7 @@ Night log: `ai/.tmp/night-session-budget-20261209.md`.
 * Gates: 668/668 tests and inspection clean on both commits; `regression-parallel.ps1 -Dataset All` 49/49 on
   62785a7ba6 (`ai/.tmp/sessions/20261129-tdp43-uw8/regression-all-off.log`); `regression.ps1 -Dataset Stellar`
   PASSED on cc121b7799 (`regression-stellar-off2.log`).
-* Snapshot of cc121b7799 with vendor readers: `D:	est\osprey-runs\_bin\cache-off-candidate3-vendor`.
+* Snapshot of cc121b7799 with vendor readers: `D:\test\osprey-runs\_bin\cache-off-candidate3-vendor`.
 * Timing chain on that snapshot with no `--spectra-cache` switch, started 00:04 12/10
   (`arms-night-20261209.txt`): SEA-AD 8 files raw and mzML at 128 GB and under a 64 GB hold, the cache baseline
   under the same hold, CHS 12 files, and SEA-AD raw with `OSPREY_LOG_MEMORY=1`.
