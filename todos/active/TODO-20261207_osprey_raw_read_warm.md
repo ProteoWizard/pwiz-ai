@@ -356,6 +356,23 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
 - [ ] Larger run (CHS plate or SEA-AD 82) for the total-time and memory comparison against the cache path
 - [ ] `--parallel-files` > 1: several files' reads on one disk
 
+## Follow-up list (beyond this branch)
+
+- [ ] **Parallel XML parsing in ProteoWizard's mzML reader** (Brendan, 2026-12-09). One mzML read is bound by the
+      XML parse, which is serial: on a 6 GB Astral mzML, 1 decode thread 83.4 s, 8 threads 54.6 s, and 16-32
+      within a second of 8 (`OspreyEnvironment.MzmlDecodeThreads` comment); here an idle-CPU read of a 3.8 GB
+      mzML took 66 s (58 MB/s on a 145 MB/s disk). A second Osprey reader thread recovers this by parsing a
+      second file on another core (re-score 510 -> 337 s), which is a workaround. mzML is well suited to parsing
+      in parallel: it is highly repetitive, an indexed mzML carries each spectrum's byte offset, and spectra can
+      be parsed scan by scan. Nick may have done the equivalent for loading Skyline's `.sky` XML; look there
+      first. Benefits every caller (Skyline, msconvert), and would shrink the gain of a second reader.
+      Measurement queued for the end of the 12/09 chain: `Measure-MzmlRead.ps1` reads one SEA-AD mzML alone at
+      1, 4, 8 and 16 decode threads and records wall time and average cores busy
+      (`D:\test\osprey-runs\sea-ad\ioarms\mzml-read-sweep\sweep.tsv`).
+- [ ] Reader threads by format in Osprey: 2 for mzML, 1 for vendor and index-driven formats (mz5 and other HDF5
+      formats saw no gain or losses from parallel reads on HDD, per Brendan).
+- [ ] The direct read's memory at SEA-AD file sizes (+8 to +11 GB in PerFileScoring).
+
 ## Progress Log
 
 ### 2026-12-07 - Planned, sidecar arms measured, prototype written
