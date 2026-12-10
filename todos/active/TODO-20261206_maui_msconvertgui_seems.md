@@ -46,6 +46,70 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 
 ## Progress Log
 
+### 2026-12-09/10 - Night session (log `ai/.tmp/night-session-budget-20261209.md`)
+
+Local commits, not pushed: ad3d322200, 2de41d1444, 74a36ced3d, cae5a3a652, 47257c44e2.
+
+- **Bug fixed**: the Reports and Group/Total drop-downs of every Avalonia grid opened empty (flyout items filled in
+  `Opening` never reached the presenter); `ReportGridView.ShowFilledItems` refills on `Opened`.
+- **New Avalonia functionality**: in-cell editing (double click to type, drop-down list for value-list annotations);
+  "Record n of N" in the grid tool bar; panels docked at a window edge or beside another panel
+  (`MainWindow.DockAtEdge`/`DockBeside`); the fold change bar graph opens beside its grid.
+- **New IUiWindow verbs**: `GetImageWithMenu`, `GetControlImage`, `DockAtEdge`, `DockBeside` (WinForms throws NotSupported).
+- **Screenshots**: all numbered shots of CustomReports (28) and LiveReports (70) now exist, plus a cover.png for each of
+  the three tutorials. GroupedStudies lacks only s-06 (Targets is always docked left; step removed from the page),
+  s-67 (Tool Store) and the static s-detection-and-differentiation-phases.png.
+- **HTML**: Avalonia index.html written for CustomReports and LiveReports, GroupedStudies reworded (agents' change lists
+  and evidence in `ai/.tmp/sessions/20261209-avalonia/html-*-status.md`).
+- **Build note**: `Build-Skyline.ps1` fails on this branch (Test.csproj is net10.0, script passes `-f net10.0-windows
+  --no-restore`, NETSDK1005); the session built TestPortable.csproj directly (`sessions/20261209-avalonia/build.ps1`).
+
+Later the same night (commits dd2d7218b3, 7faf49f094, 4e16e58da5, ab808f4285, all local):
+- Grid clipboard: Ctrl+C (selected rows), Copy button (all, with headers), Ctrl+V at the current cell; a pressed
+  cell becomes the current cell. **Not exercised at runtime by any test** (the tests paste through `SetGridText`).
+- Results Grid follows the selected replicate and a row click selects its replicate (seen in CustomReports s-24).
+- Chromatogram graph: drag beneath the X axis integrates a peak (`PlotView.XAxisDragged`), Remove Peak in the menu,
+  Ctrl+Up/Down change replicate. The Grouped Studies test now edits peaks through the graph on Avalonia
+  (`IUiWindow.DragGraphXAxis`, `ClickMenuItem(null, "Remove Peak")`).
+- 20 mistimed screenshots retaken (agent log `ai/.tmp/sessions/20261209-avalonia/screenshot-fix-status.md`); fixed the
+  stale "Record 0 of 0" text. Still open from that pass: a grid screenshot taller than the shown grid has blank rows;
+  the replicate header band of a pivoted grid does not scroll sideways with the rows; an overlay scroll bar covers the
+  last tree row.
+- **SmallMolecule tutorial ported** (eaa244bd1a, local): Edit > Insert > Transition List with paste, column-select and
+  error dialogs; UI mode chooser; `TransitionListColumns.cs` in SkylineCore (WinForms dialog delegates its static lists
+  to it); `TestSmallMoleculesTutorialPortable` passes on both UIs; s-01..s-06, cover and index.html written. Still missing
+  for an Avalonia user: File > Import > Transition List, Associate proteins, Targets tree peak-status marks.
+  Behavior change in WinForms `InsertTransitionListDlg`: any text change in the box is accepted, not only a paste.
+- **AbsoluteQuant tutorial ported** (de5be2df0e, local): Transition Settings (Prediction, Filter), Peptide Settings
+  Modifications tab, Edit Modification, Edit > Insert > Peptides, File > Export > Transition List,
+  `PeptideListInserter` in SkylineCore (WinForms `PasteDlg` still has its own copy of that logic);
+  `TestAbsoluteQuantTutorialPortable` passes on both UIs; s-01..s-16, cover, index.html. s-10 is a 4x2 composite of
+  the one chromatogram graph, not a picture of one window.
+- **AuditLog tutorial ported** (295f80150e, local): Undo/Redo tool bar buttons with change lists, audit log grid
+  icons (extra info, undo), `IUiWindow.ClickCellImage`, Exclude Standard on the calibration curve (acts on the
+  selected replicate; logic in SkylineCore `CalibrationExclusion`), `ImportResultsSettings` moved to SkylineCore,
+  `AuditLogEntry.User` now read from the cached `_user`. `TestAuditLogTutorialPortable` passes on both UIs; s-01..s-23,
+  cover, index.html. Panorama upload (s-24..s-26) is not in Avalonia: the page carries a note and the WinForms images.
+  The new tool bar buttons changed 35 main-window screenshots of the other tutorials (committed, mostly unviewed).
+- SmallMoleculeQuantification: integration stopped at 02:44 when the usage limit was reached. Its changes
+  (MainWindow.cs, PeptideSettingsUI.cs, TransitionSettingsUI.cs, SmallMoleculesQuantificationTutorialTest.cs, the
+  SmallMoleculeQuantification tutorial folder) are uncommitted in the working tree, never built or tested; plan and
+  uncertainties in `ai/.tmp/sessions/20261209-avalonia/smquant-staging/`. `next-staging/` (choice of the next
+  tutorial) is incomplete. Handoff: `ai/.tmp/handoff-20261210.md`.
+- To fix: AbsoluteQuant s-06 shows the local document path; reduce paths to file names as AuditLogTutorialTest does.
+  The Undo/Redo buttons changed 35 main-window screenshots of other tutorials, mostly not looked at.
+
+Gaps the HTML review found (tutorial steps an Avalonia user cannot do yet):
+- Grid: no clipboard copy or Ctrl-V paste, no new row shown in a list, no row headers/select-all corner, no cell or
+  column-description tooltips, no Copy button.
+- Results Grid does not follow the selected replicate, nor select the replicate of a clicked row.
+- Chromatogram: no peak boundary dragging, no Remove Peak, no candidate peak annotations or dotp label, no y-axis wheel zoom.
+- Peak Areas: no Properties (dotp cutoff). No Ctrl-Up/Down to change replicate. No tooltip on the Targets note triangle.
+- Menus: File > Share, File > Open containing folder, Tools > Tool Store, Help, Refine are absent or disabled;
+  group comparison grid has no Volcano Plot button.
+- Screenshots taken at the wrong moment or scroll position: CustomReports s-13 s-15 s-27; LiveReports s-34 s-39 s-40
+  s-42 s-43 s-44 s-49 s-67; GroupedStudies s-19 s-66 s-71..s-73 s-77 s-78 s-94 s-97.
+
 ### 2026-12-08/09 - Night session (log `ai/.tmp/night-session-budget-20261208.md`)
 Local commits on sky_avalonia, none pushed: 3b2198fe3a (Group Comparisons tab), 81032e2184 (tree
 annotation triangles), e9d8b7c3c5 (status counts), cb641244fc (View > Arrange Graphs), 505b322fbb and
