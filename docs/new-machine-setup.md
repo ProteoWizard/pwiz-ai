@@ -104,6 +104,21 @@ You don't need to do anything special to record these. I'll take notes as we go 
   > - **dotMemory/dotTrace**: JetBrains profiling tools for investigating memory leaks and performance issues.
   >
   > Present these as choices, not afterthoughts.
+  >
+  > **A PASS does not cover everything.** The verifier does not check these, so check them by
+  > hand on an existing machine:
+  > - **Statusline (1.12):** look for `statusLine` in `~/.claude/settings.json`. Without it,
+  >   `mcp__status__get_context_usage` has nothing to read.
+  > - **TortoiseGit SSH client (3.1):** `(Get-ItemProperty HKCU:\Software\TortoiseGit).SSH` should
+  >   be `C:\Program Files\Git\usr\bin\ssh.exe`. If the value is empty, TortoiseGit uses its
+  >   default, TortoiseGitPlink, which cannot use the OpenSSH key.
+  > - **Optional utilities (3.2):** use the `winget list --id` probes in that section.
+  > - **Nightly scheduled task (8):** `Get-ScheduledTask -TaskName '*Skyline*'`.
+  > - **Visual Studio settings (Phase 5), the Markdown viewer (7.5) and the Defender exclusion
+  >   (8.3):** these are GUI-only, so ask the developer.
+  >
+  > Observed 2026-12-10: the verifier passed with 34 OK on a machine with no statusline and no
+  > TortoiseGit SSH setting.
 
 Record their choice and reference it throughout setup.
 
@@ -644,6 +659,19 @@ If no Visual Studio folder exists, install **Visual Studio 2022 Community** (req
 > Verified 2026-11-20 on a new laptop with VS 2026 18.12.1 (MSVC 14.52) and SDK 10.0.404 beside
 > 11.0.100: `.\bs.bat`, `Build-Skyline.ps1`, `CodeInspection` and `TestAuditLogSerialization`
 > all passed with no VS 2022 installed.
+>
+> **A VS 2026 update can also REMOVE a .NET 10 SDK that is already installed.** Observed
+> 2026-12-10 on an existing machine: `dotnet --list-sdks` showed 10.0.401 at the start of a
+> session and, about 25 minutes later, only 9.0.318 and 11.0.101. Nothing in the session had
+> touched .NET, so the likely cause is an update in the background that swapped the bundled SDK
+> for .NET 11. Because `global.json` accepts only 10.0.x, every build then fails. The verifier
+> reports it as `.NET 10 SDK [MISSING]`. Reinstall with the `winget install` line above (it gave
+> 10.0.405), and re-check `dotnet --list-sdks` after any Visual Studio update.
+>
+> **Stay on .NET 10. Do not answer this by moving to .NET 11.** .NET 10 is the current LTS
+> release and the team's chosen target. .NET 11 is a standard-term (STS) release, so having its
+> SDK on the machine is not a reason to retarget `global.json` or the projects. The .NET 11 SDK
+> can stay installed beside 10.0.x, where `global.json` keeps it from being used.
 
 **Option A - Winget (recommended):**
 
