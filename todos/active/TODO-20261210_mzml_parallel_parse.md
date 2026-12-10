@@ -44,9 +44,12 @@ case removed. mzXML is left alone (a legacy format).
    parses, while the next worker reads the window after; the caller takes windows in order. Reads are therefore
    serial and in file order, and the parsing runs on every worker.
    * Bounded: workers stay within `2 x threads x 16` spectra and 32 MB of encoded bytes of the caller.
-   * They start on the third forward read in a row; follow a caller that skips spectra (MS2 only) or reads
-     metadata before peaks; stop when the caller goes back or jumps away, on Dispose, at the end of the spectra,
-     and after 5 s without a read (so an undisposed list does not keep threads). A resumed walk starts them again.
+   * They start on the third forward read in a row; follow a caller that passes over up to four spectra (MS2
+     only) or reads metadata before peaks; sit out up to three reads elsewhere (a filter looking back at an MS1
+     scan); stop when the caller leaves the walk, on Dispose, at the end of the spectra, and after 5 s in which
+     nothing is taken from them (so an undisposed list does not keep threads). A resumed walk starts them again.
+   * A spectrum that cannot be windowed (larger than 64 MB, say) is read on the original path and the workers
+     start again after it; three failed starts in a row and windows are given up for the list.
    * Nothing escapes a worker thread. A spectrum a worker cannot parse is left out and read by the caller on the
      original path, which is where its exception is thrown.
    * `MzmlReader.ReadOneSpectrum` is safe to call concurrently: "skip the binary data" travels as an argument
@@ -76,11 +79,22 @@ operating system's cache. Every run: 362,845,901 points, checksum 298013132.0854
 
 | Threads | 1 | 2 | 4 | 8 | 16 |
 |---|---|---|---|---|---|
-| master | 16.8-17.3 s | 15.4 s | 14.2 s | 13.3 s | 13.0 s |
-| this branch | 15.3-17.1 s | 9.2 s | 5.7 s | 4.3 s | 4.4 s |
+| master | 16.8-17.9 s | 15.4 s | 14.2 s | 12.8-13.4 s | 13.0 s |
+| this branch (final, `final2-warm.tsv`) | 14.8-15.4 s | 8.4 s | 5.5 s | 4.0-4.4 s | 4.8 s |
 
-* One thread: the same to 10% faster (run-to-run spread is about 1.5 s); allocation 38.0 -> 10.5 GB.
-* Eight threads: 3.1x faster than master, 6.2 cores busy against 1.7. With server GC (which Osprey uses) 3.6 s.
+* One thread: about 15% faster; allocation 38.0 -> 10.5 GB.
+* Eight threads: 3.1x faster than master, 6.4 cores busy against 1.8. With server GC (which Osprey uses) 3.6 s.
+
+Other files and storage, reader only, same checksums on both builds:
+
+| | master 1 / 8 threads | this branch 1 / 8 threads |
+|---|---|---|
+| Same file, cold from NVMe SSD (`ssd-cold.tsv`) | 20.7 / 16.3 s | 15.4 / 3.9 s |
+| Stellar mzML, 1.4 GB, 98,280 spectra (`stellar.tsv`; taken beside a conversion, approximate) | 8.0 / 5.9 s | 6.5 / 2.0 s |
+| Same run written by the C# msconvert, zlib, 4.09 GB (`profile.tsv`) | 17.9 / 13.3 s | 15.4 / 4.2 s |
+
+No profile-mode file was available (the Astral raw stores centroids); multi-megabyte spectra are covered by a
+synthetic test instead.
 
 **Through Osprey** (`--task SpectraCache`; "read" is process start to the "Writing spectra cache" line; every run
 wrote a byte-identical `.spectra.bin`, SHA-256 `DB59A5C1DA9222B2...`). Script `Compare-MzmlReadBuilds.ps1` in the
@@ -89,9 +103,9 @@ same folder; results under `D:/test/osprey-runs/sea-ad/ioarms/mzml-read-ahead1-*
 
 | | master | windows + `Parallel.For` (first version) | this branch |
 |---|---|---|---|
-| In memory, 8 threads | 14.3-16.3 s | 9.4-12.3 s | 4.6-4.8 s |
+| In memory, 8 threads | 14.0-16.3 s | 9.4-12.3 s | 4.6-4.8 s (final build 4.6 s) |
 | In memory, 1 thread | 21.4-21.5 s | | 18.3-19.4 s |
-| Cold, hard drive, 8 threads | 33.9-34.2 s | 17.8-18.0 s | 17.7 s |
+| Cold, hard drive, 8 threads | 33.9-34.2 s | 17.8-18.0 s | 17.5-17.7 s |
 | Cold, hard drive, 1 thread | 43.1 s | 22.4 s | 18.8 s |
 
 At 17.7 s the file is arriving at 217 MB/s, which is the drive: the cold read is disk-bound.
@@ -109,8 +123,22 @@ At 17.7 s the file is arriving at 217 MB/s, which is the drive: the cold read is
   and refuses what it refuses.
 * `BinaryDataEncoderTests.DecodeFromCharSpan_MatchesDecodeFromString`: every compression x precision x byte order,
   data that makes the inflate buffer grow, numpress, integers, and the two failure cases.
-* `MsData.Tests`: 114 pass. The threaded tests passed 40 of 40 runs in a loop.
-* Osprey on this branch: `Build-Osprey.ps1 -Configuration Debug -RunTests -RunInspection`, 668 of 668 pass.
+* `Window_LargeSpectraAreReadOnePerWorkerWindow`: 12 spectra of 3-5 MB each.
+* `MsData.Tests`: 115 pass, 15 runs in a row on the final code (the threaded tests 40 of 40 before the review).
+* Osprey on the final code: `Build-Osprey.ps1 -Configuration Debug -RunTests -RunInspection`, 668 of 668 pass.
+* Full core run on the final code: `build.bat Release --i-agree-to-the-vendor-licenses`, 22 test projects, 821
+  tests, none failed (`D:/test/pwiz-core-tests/build-ahead2.log`).
+
+## Code review (`/code-review high`, 2026-12-10)
+
+Ten findings, each checked against the code. Fixed in f9e14cb72e: a failed one-thread window read left the old
+window describing new bytes; one unwindowable spectrum turned parse-ahead off for the rest of the file; the
+`encodedLength` attribute was used unchecked as an allocation size; window reads filled the whole buffer rather
+than the window; the forward-run rule never restarted the workers for a caller skipping MS1 scans in short
+cycles; one look-back stopped the workers; a single random read loaded a 64-spectrum window; integer overflow
+inflating past 1 GiB; tests assumed more than one processor. Not fixed here: Osprey's own comments about
+`OSPREY_MZML_DECODE_THREADS` still describe the old design; they change with PR #5127's follow-up, which edits
+the same file.
 
 ## Tasks
 
@@ -121,12 +149,14 @@ At 17.7 s the file is arriving at 217 MB/s, which is the drive: the cold read is
 - [x] Workers that parse ahead, replacing `Parallel.For`
 - [x] Tests; `MsData.Tests` green; Osprey tests and inspection green
 - [x] Cold and warm timings, reader-only and through Osprey
-- [ ] Full pwiz C# test run with vendor readers (`build.bat Release --i-agree-to-the-vendor-licenses`)
-- [ ] SSD timing; a profile-mode mzML (large spectra, the byte bounds); an mzML from another writer
-- [ ] Skyline and msconvert: one import / conversion timed before and after (they run at one thread)
-- [ ] End-to-end SEA-AD mzML arm with this reader
-- [ ] `/code-review medium`; PR `pwiz: ...` for Matt
-- [ ] Then: merge master into PR #5127 and remove `ReadThreadsFor` (one reader for every format)
+- [x] Full pwiz C# test run with vendor readers (`build.bat Release --i-agree-to-the-vendor-licenses`)
+- [x] SSD timing; large spectra (synthetic test); an mzML from another writer (C# msconvert) and instrument
+- [x] `/code-review high` and fixes
+- [ ] Push the branch and open PR `pwiz: ...` for Matt
+- [ ] Then: merge master into PR #5127, remove `ReadThreadsFor` (one reader for every format), update Osprey's
+      `OSPREY_MZML_DECODE_THREADS` comments, and run the end-to-end SEA-AD mzML arm there
+- Not done, by decision: a Skyline import or msconvert conversion timed before and after. Both use one thread,
+  which the reader-only timing measures directly.
 
 ## Follow-ups (not this PR)
 
@@ -147,3 +177,6 @@ cold and warm, committed locally (c59cefa490).
 Reader-only timing then showed the parallel parse reaching 2.3x on 8 threads. Traced it to allocation (38 GB for
 a 3.85 GB file) and to per-window dispatch; added the pooled decode path and replaced `Parallel.For` with
 workers that parse ahead. Reader-only at 8 threads: 13.3 s on master, 4.3 s here; identical output throughout.
+
+Code review at `high`: ten findings, nine fixed (f9e14cb72e). Final gates on that commit: `MsData.Tests` 115,
+Osprey 668 with inspection, full core run 821 tests in 22 projects. Timings repeated on the final build.
