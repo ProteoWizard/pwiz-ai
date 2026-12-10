@@ -1,7 +1,7 @@
 # TODO: Read each raw file into the file cache ahead of its decode, so `--spectra-cache off` costs no time
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261207_osprey_raw_read_warm` (`C:\proj\pwiz` on BRENDANX-UW8, local, not pushed)
+- **Branch**: `Skyline/work/20261207_osprey_raw_read_warm` (`C:\proj\pwiz` on BRENDANX-UW8; pushed 2026-12-10)
 - **Base**: `master` (15790a4bb6)
 - **Created**: 2026-12-07
 - **Status**: In Progress
@@ -323,7 +323,65 @@ threads, all inputs on D: (mzML 30.2 GB, `.spectra.bin` 31.8 GB, `.raw` 44.5 GB)
 * Peak private is higher for the direct read with two lanes (73.3 vs 62.8 GB for one reader thread; 65.6 GB with
   two threads and the warm read). Which stage sets it has not been looked at.
 
-## Direction (2026-12-08, to confirm with Brendan)
+### SSD, and three lanes (12 files, 128 GB, 15:11-22:15 on 12/09; build `warm-proto5-vendor`, warm read off)
+
+Inputs for the SSD rows staged on C: (`C:\proj\ai\.tmp\ssd-test`); HDD rows from D: as before.
+Summaries: `summarize_rawread.py C:/proj/ai/.tmp/ssd-test/runs` and `... D:/test/osprey-runs/chs-seer/rawread`.
+
+| Disk | Lanes | Arm | Total | PerFileScoring | PerFileRescoring | Peak private / managed |
+|---|---|---|---|---|---|---|
+| SSD | 1 | `.spectra.bin` inputs | 46.0 min | 2,456 s | 151 s | 50.9 / 37.3 GB |
+| SSD | 1 | `.raw`, 1 reader | 46.6 min | 2,439 s | 207 s | 54.5 / 34.9 GB |
+| SSD | 2 | `.spectra.bin` inputs | 37.8 min | 2,036 s | 105 s | 74.5 / 49.6 GB |
+| SSD | 2 | `.raw`, 1 reader | 40.5 min | 2,107 s | 192 s | 69.4 / 49.9 GB |
+| SSD | 2 | `.raw`, 2 readers | 40.6 min | 2,166 s | 143 s | 69.1 / 54.6 GB |
+| SSD | 3 | `.spectra.bin` inputs | 36.1 min | 1,950 s | 96 s | 70.7 / 55.2 GB |
+| SSD | 3 | `.raw`, 1 reader | 39.6 min | 2,054 s | 198 s | 100.6 / 65.6 GB |
+| HDD | 3 | `.spectra.bin` inputs | 40.0 min | 2,076 s | 205 s | 69.1 / 49.7 GB |
+| HDD | 3 | `.raw`, 1 reader | 42.2 min | 2,059 s | 349 s | 83.9 / 63.5 GB |
+| HDD | 3 | `.raw`, 2 readers | 48.6 min | 2,281 s | 509 s | 73.6 / 57.9 GB |
+
+* One lane on SSD is at parity (46.6 vs 46.0 min), as on HDD (48.4 vs 49.0).
+* With lanes the direct read is 5-10% behind existing caches on both disks (SSD +2.7 min at two lanes, +3.5 at
+  three; HDD +2.4 at two, +2.2 at three). On SSD the gap is in both stages (scoring +71 to +104 s, re-score
+  +87 to +102 s), so it is not only a disk bound: one reader decodes one `.raw` in about 16 s on SSD, and the
+  re-score needs a file every 8-10 s per lane.
+* A second reader at two lanes on SSD moved time from the re-score (192 -> 143 s) to scoring (2,107 -> 2,166 s)
+  and left the total where it was.
+* Two readers at three lanes on HDD cost 6.4 min (48.6 vs 42.2): scoring +222 s, re-score +160 s. One reader
+  stays the default for vendor formats at every lane count measured.
+* Lanes gain little past two on this machine from either source (SSD caches: 46.0 -> 37.8 -> 36.1 min).
+* Peak private at three lanes was 100.6 GB (SSD) and 83.9 GB (HDD) for the direct read against 70.7 and 69.1 GB
+  from caches. Managed peaks differ less (65.6 and 63.5 vs 55.2 and 49.7 GB). One run each; see the memory
+  section below for what the peaks are made of.
+
+### What the memory peaks are made of (perfviz on the SEA-AD one-lane logs, 12/09 night)
+
+`perfviz.py <run.log> --files 8` on the three 8-file SEA-AD arms (`D:\test\osprey-runs\sea-ad\ioarms\...`):
+
+| Arm | Peak private | PerFileScoring managed p10 / p50 / peak | Sustained private |
+|---|---|---|---|
+| `.spectra.bin` inputs | 54.0 GB | 7.3 / 14.7 / 43.1 GB | 30.3 GB |
+| `.raw` direct | 62.3 GB | 11.9 / 20.6 / 52.3 GB | 32.2 GB |
+| mzML direct | 64.8 GB | 13.4 / 25.2 / 47.1 GB | 42.2 GB |
+
+* The peak is in PerFileScoring in every arm, including from caches (54 GB), and is mostly reclaimable: the
+  managed floor (p10) is 7-13 GB and the median 15-25 GB on a machine with 128 GB, where the collector has no
+  reason to run sooner. The peaks are not what the run needs.
+* The direct read raises the floor by 4.6-6.1 GB and the median by 6-10 GB, which is one file's spectra held
+  resident while it is scored (a SEA-AD file's peaks are about 6 GB) in place of windows streamed from the cache.
+* So a 64 GB machine is expected to fit one lane (as the 64 GB hold showed for CHS: 51.2 min direct vs 50.8
+  from caches). To be confirmed on a real 64 GB machine, and with `OSPREY_LOG_MEMORY=1` post-GC probes.
+
+## Direction (2026-12-09 night): default `--spectra-cache off` for every format
+
+Brendan, 12/09: a default that writes `.spectra.bin` is hard to keep when DIA-NN needs no extra file. The branch
+now makes `off` the default with a plain `on | off` switch (the `auto` mode is dropped: mzML measured no need for
+an exception), and reader threads by format (2 for mzML, 1 otherwise). Known cost: 5-10% against existing caches
+with `--parallel-files` 2-3. HPC: a `--task PerFileRescoring` node needs the data file or a cache
+(`--spectra-cache on` on the scoring node, or `--task SpectraCache`).
+
+## Direction (2026-12-08, superseded by the section above)
 
 1. Read one file at a time per lane by default (the reader-thread default follows the lanes).
 2. Keep the re-score's reader one file ahead (`OSPREY_RESCORE_READ_AHEAD`, fourth prototype): -46% of the
@@ -369,7 +427,22 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
       Measurement queued for the end of the 12/09 chain: `Measure-MzmlRead.ps1` reads one SEA-AD mzML alone at
       1, 4, 8 and 16 decode threads and records wall time and average cores busy
       (`D:\test\osprey-runs\sea-ad\ioarms\mzml-read-sweep\sweep.tsv`).
-- [ ] Reader threads by format in Osprey: 2 for mzML, 1 for vendor and index-driven formats (mz5 and other HDF5
+      **Measured 12/09 22:18-22:22** (`sweep.tsv`, one 3.85 GB SEA-AD mzML read alone and cold from the HDD,
+      `--task SpectraCache`, read part = start to the cache-write log line):
+
+      | Decode threads | Read wall | Process CPU | Average cores busy |
+      |---|---|---|---|
+      | 1 | 47.0 s | 26.5 s | 0.56 |
+      | 4 | 34.4 s | 27.8 s | 0.81 |
+      | 8 | 34.3 s | 28.7 s | 0.84 |
+      | 16 | 33.8 s | 28.2 s | 0.83 |
+
+      Past 4 decode threads the read is one thread's work: about 28 s of CPU in 34 s of wall, under one core
+      busy on a 32-thread machine, on a disk that needs about 27 s to deliver the bytes. So on this HDD a
+      parallel parse could take the read from 34 s toward the disk's 27 s, and on fast storage toward the
+      28 s of CPU divided by the cores used. The script's read/write split is approximate (it polls the log
+      every 0.5 s), and the 1-thread row's CPU being lower than the others is unexplained.
+- [x] Reader threads by format in Osprey: 2 for mzML, 1 for vendor and index-driven formats (mz5 and other HDF5
       formats saw no gain or losses from parallel reads on HDD, per Brendan).
 - [ ] The direct read's memory at SEA-AD file sizes (+8 to +11 GB in PerFileScoring).
 
@@ -380,3 +453,27 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
 Table and findings above. `Run-Chs.ps1` gained `-SpectraCache`, `-ReadAhead`, `-ReadThreads`, `-CacheDir` and
 `-LibraryBuild` (pwiz-ai 322fc190); the runner's default library set is refused by current Osprey (35 merged decoy
 rows listed as targets in its pairing manifest), so CHS runs on master need `-LibraryBuild 20260817`.
+
+### 2026-12-09 night - Default off, review, PR
+
+Night log: `ai/.tmp/night-session-budget-20261209.md`.
+
+* Branch changed from `auto` to a plain `on | off` switch with `off` the default, reader threads by format
+  (62785a7ba6), then seven fixes from `/code-review medium` (cc121b7799): the re-score reads the data file
+  whenever no usable cache exists and the file is there; the read-ahead reader takes only inputs whose source is
+  present and releases a file retrained from its features; `--task-files` and the export / mass-error validity
+  keys follow the data file when there is no cache; the mzML reader default applies only when every input is
+  mzML; the window-reads log line records the re-score read-ahead.
+* Two behaviours the default would otherwise have changed, found by the tests: rescoring a multiplexed run under
+  `--demux auto` with no cache read it as acquired (now the missing-demultiplexed-cache error), and
+  `--model-diagnostics` reported a run with no cache as not measurable (now measured from the data file).
+* Review findings not taken: under `--demux auto` a non-multiplexed run with no cache is re-read inside each
+  re-score lane without the read-ahead reader or its budget (demux is not the default); the missing-cache
+  error text still says the cache is what PerFileScoring writes (its remedy already names `--task SpectraCache`).
+* Gates: 668/668 tests and inspection clean on both commits; `regression-parallel.ps1 -Dataset All` 49/49 on
+  62785a7ba6 (`ai/.tmp/sessions/20261129-tdp43-uw8/regression-all-off.log`); `regression.ps1 -Dataset Stellar`
+  PASSED on cc121b7799 (`regression-stellar-off2.log`).
+* Snapshot of cc121b7799 with vendor readers: `D:	est\osprey-runs\_bin\cache-off-candidate3-vendor`.
+* Timing chain on that snapshot with no `--spectra-cache` switch, started 00:04 12/10
+  (`arms-night-20261209.txt`): SEA-AD 8 files raw and mzML at 128 GB and under a 64 GB hold, the cache baseline
+  under the same hold, CHS 12 files, and SEA-AD raw with `OSPREY_LOG_MEMORY=1`.
