@@ -401,6 +401,24 @@ variables; HDD; inputs purged before each stage. `perfviz.py <run.log> --files 8
   the three unconstrained and held `.raw` runs span 39.8-40.7 min. It was meant to carry the post-GC `[MEM]`
   probes, but the SEA-AD runner sets `OSPREY_LOG_MEMORY` from its own `-LogMemory` switch and overrode the
   variable (the log's "Environment switches" line shows `OSPREY_LOG_MEMORY=0`). Probes still to collect.
+* Probes collected 06:28-07:07 with the runner's `-LogMemory` (PR tip, `.raw`, defaults; 39.0 min; run folder
+  `D:/test/osprey-runs/sea-ad/ioarms/seaad-raw-8files-libdecoy-r1.0-default-iorawcand3-logmem2-20261210_062810`).
+  Managed heap at each `[MEM]` probe:
+
+  | Probe | n | min | median | max |
+  |---|---|---|---|---|
+  | `library-resident` | 1 | 4.3 GB | | |
+  | `scored file N/8` (end of each file's scoring) | 8 | 15.4 | 28.8 | 32.8 GB |
+  | `post-calibration` (next file calibrated) | 8 | 12.8 | 17.8 | 34.8 GB |
+  | `first-pass-fdr-live` | 1 | 7.3 GB | | |
+  | `perfile-rescore-live` (post-GC) | 8 | 7.9 | 8.5 | 8.9 GB |
+  | `perfile-rescore-peak (pre-GC)` | 8 | 9.4 | 15.7 | 17.2 GB |
+  | Stage 7 probes | | 2.8 | | 4.0 GB |
+
+  The re-score needs under 9 GB live from a `.raw` (its own file plus the one read ahead). The scoring
+  probes read 15-35 GB; whether those two labels force a collection first was not checked in the code, so
+  read them as an upper bound on what scoring needs live, not as the floor. Either way one lane is well
+  inside 64 GB, which agrees with the held runs.
 
 ### CHS 12 files at the defaults, and why the two candidate arms read 54 min (03:28-04:22 on 12/10)
 

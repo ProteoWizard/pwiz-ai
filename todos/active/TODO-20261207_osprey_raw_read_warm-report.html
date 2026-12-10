@@ -365,6 +365,13 @@ MB/s. Osprey's cost was two files being read at once, so the change needs no pre
 Skyline's class should be shared in place of a second implementation.</p>
 
 <h2>Follow-up</h2>
+<p><strong>Measured after the pull request was opened (12/10, 05:05-06:28).</strong> The mzML reader opens its file
+in random-access mode, which turns off the operating system's read-ahead. Opened for sequential scan instead (a
+one-flag change in <code>SpectrumList_Mzml.cs</code>, not part of the pull request), a cold read of a 3.85 GB mzML
+fell from 34-37 s to 19.3-19.5 s with a byte-identical result, and the SEA-AD 8-file search from mzML fell from
+39.5 min to 37.3 min with two readers and 35.3 min with one. With read-ahead on, one reader is best for mzML as it is
+for raw, so the pull request's two-reader default for mzML is right only for the reader as it is today. The parallel
+parse below is what remains after that change.</p>
 <h3>Parallel XML parsing in ProteoWizard's mzML reader</h3>
 <p>One mzML read is bound by the XML parse, which is serial. The second Osprey reader thread recovers the time by
 parsing a second file on another core (re-scoring 510 to 337 s), which works around the limit without removing it.</p>
