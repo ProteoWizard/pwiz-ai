@@ -3670,3 +3670,32 @@ cuts every file on E: into 64 KB units.
   at 0.2 sits about two paired SDs above boost off in both seeds; bonus 6 at 0.2 about 1.5.
 * MACS2 rebooted 2026-12-10 07:30-08:32 (security update); seed 2's 0.1 bonus-6 run restarted at 08:39. The chain
   now skips arms already trimmed in its log and reruns an interrupted arm from an empty run dir.
+
+### 2026-12-10 - Ratio sweep: seed 2 complete; FDP across q thresholds
+
+* Seed 2 at r 0.1: off 1.14% / 92,178; bonus 6 1.22% / 97,660 (+5.9%); protein-best 1.29% / 99,632 (+8.1%).
+  Seed 3 started 12:58.
+* `seeds_ci.py` now also reports FDP at q 0.5, 1, 2 and 5% per run (log `seeds-ci-s1-2.log`, ai/.tmp/sessions/20261121-tdp43).
+  Difference from boost off, seeds 1 and 2 (FDP points):
+
+  | r | design | q 0.5% | q 1% | q 2% | q 5% |
+  |---|---|---|---|---|---|
+  | 1.0 | protein-best | +0.03 | +0.07 | +0.13 | +0.30 |
+  | 1.0 | bonus 6 | +0.00 | -0.00 | -0.08 | +0.20 |
+  | 0.5 | protein-best | -0.05, +0.10 | +0.04, +0.05 | +0.09, +0.14 | +0.62, +0.39 |
+  | 0.5 | bonus 6 | -0.03, +0.06 | +0.01, -0.07 | -0.02, +0.05 | +0.32, +0.05 |
+  | 0.2 | protein-best | +0.14, +0.17 | +0.27, +0.19 | +0.50, +0.16 | +0.97, +0.91 |
+  | 0.2 | bonus 6 | +0.01, +0.00 | +0.07, +0.12 | +0.19, +0.14 | +0.22, +0.18 |
+  | 0.1 | protein-best | +0.15, +0.01 | +0.05, +0.15 | +0.23, +0.33 | +0.89, +1.18 |
+  | 0.1 | bonus 6 | +0.14, +0.00 | -0.10, +0.08 | -0.00, +0.05 | +0.25, +0.36 |
+
+* At q 5% protein-best's excess over boost off is 0.9-1.2 points at r 0.2 and 0.1 (about 17-21% of the threshold
+  in relative terms), against 0.2-0.4 for bonus 6. The q 1% readout understates the difference between the two
+  designs; the excess grows with the threshold for both, about four times faster for protein-best.
+* Seed-to-seed SD of the paired difference (1 degree of freedom) is at or below the paired counting SD in every
+  cell except bonus 6 at r 0.1 (0.13 against 0.09), which two seeds cannot distinguish from noise.
+* Boost off itself drifts up as the ratio falls: at q 1% 0.83 / 0.96 / 0.99 / 1.13% for r 1.0 / 0.5 / 0.2 / 0.1, at
+  q 5% 4.95 / 5.13 / 5.29 / 5.49%. Each step is within counting noise, but the trend is monotone at every
+  threshold. Hypothesis: the size-weighted shared-only entrapment subset is not exchangeable with the targets in
+  some property the protein-blind score uses, and the 1 + 1/r factor magnifies that as r falls. The design
+  comparisons are paired against boost off at the same ratio and seed, so this drift does not enter them.
