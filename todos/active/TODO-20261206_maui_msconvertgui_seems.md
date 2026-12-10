@@ -21,6 +21,7 @@ Portable tests passing in all three modes (winforms ~2.5-3 min for all, headless
 - [x] TestCustomReportsTutorialPortable
 - [x] TestGroupedStudies1TutorialPortable
 - [x] TestTargetResolver, TestSaveAsAlignmentTarget (moved to TestPortable)
+- [x] SmallMolecule, AbsoluteQuant, AuditLog, MethodEdit (partial), SmallMoleculeQuantification (2026-12-10)
 - [ ] Next tutorial: not chosen yet. Do a read-only gap study first (what dialogs/verbs are missing
   in SkylineAvalonia and in the WinForms connector), then build in chunks, as for GroupedStudies1
 
@@ -44,6 +45,28 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - Multi-injection replicates in folders and optimization imports are not in the Avalonia Import Results yet
 
 ## Progress Log
+
+### 2026-12-10 (afternoon) - SmallMoleculeQuantification, label and grid screenshot fixes
+
+This work started from HEAD a284de3607. The night session's uncommitted SmallMoleculeQuantification work,
+left in an older checkout of this branch (at 295f80150e), was ported here by hand; that older checkout still
+holds the uncommitted originals and can be discarded.
+- Transition Settings Filter tab: Molecules page (precursor/fragment adducts, ion types) in molecule and mixed modes;
+  the Instrument tab was already here from 88a91780b7. Settings menu and dialog say "Molecule Settings" in molecule mode
+- `TestSmallMoleculesQuantificationTutorialPortable` passes on WinForms, Avalonia and headless; s-01..s-21, cover,
+  index.html (adapted by the night session)
+- Document summary Location shows only the folder name in functional tests (AbsoluteQuant s-06, GroupedStudies s-04
+  showed the user's path)
+- Replicate/target names standing on end shrink their font (to half at most) when they would take over 30% of the
+  graph's height, as ZedGraph does; laid out on SizeChanged because ScottPlot measures axes before RenderStarting
+- Grid screenshots taller than the docked grid now show all rows (closes the "blank rows" item): the TableView's
+  VirtualizingStackPanel is swapped for a StackPanel during the image, only for grids of <= 200 rows (LiveReports
+  screenshot run 127 s vs 105 s without; VirtualizingStackPanel.CacheLength, max 2, did not realize rows off-pass)
+- FormPngWithPopups captures open menus before the form image (the panel swap closed a cell's drop-down)
+- All 10 portable tests pass in all three modes. Build here: TestRunner had to be built in Release first
+  (`dotnet build TestRunner.csproj -c Release -p:Platform=x64`); scripts in `ai/.tmp/sessions/20261210-smquant/`
+- Still open: the in-app Open Data Source dialog's "Look in" box shows the full test path with the user name
+  (AbsoluteQuant s-09, SmallMolecule s-04 and others); the docked grid's scroll bar shows in tall grid images
 
 ### 2026-12-10 - Settings tabs and Import FASTA (pushed through a284de3607)
 
