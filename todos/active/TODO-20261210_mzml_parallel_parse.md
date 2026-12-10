@@ -131,7 +131,7 @@ At 17.7 s the file is arriving at 217 MB/s, which is the drive: the cold read is
 
 ## Code review (`/code-review high`, 2026-12-10)
 
-Ten findings, each checked against the code. Fixed in f9e14cb72e: a failed one-thread window read left the old
+Ten findings, each checked against the code. Fixed in 155a8ee2a9: a failed one-thread window read left the old
 window describing new bytes; one unwindowable spectrum turned parse-ahead off for the rest of the file; the
 `encodedLength` attribute was used unchecked as an allocation size; window reads filled the whole buffer rather
 than the window; the forward-run rule never restarted the workers for a caller skipping MS1 scans in short
@@ -178,5 +178,5 @@ Reader-only timing then showed the parallel parse reaching 2.3x on 8 threads. Tr
 a 3.85 GB file) and to per-window dispatch; added the pooled decode path and replaced `Parallel.For` with
 workers that parse ahead. Reader-only at 8 threads: 13.3 s on master, 4.3 s here; identical output throughout.
 
-Code review at `high`: ten findings, nine fixed (f9e14cb72e). Final gates on that commit: `MsData.Tests` 115,
+Code review at `high`: ten findings, nine fixed (155a8ee2a9). Final gates on that commit: `MsData.Tests` 115,
 Osprey 668 with inspection, full core run 821 tests in 22 projects. Timings repeated on the final build.
