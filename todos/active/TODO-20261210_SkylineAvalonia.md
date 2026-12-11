@@ -52,6 +52,21 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 
 ## Progress Log
 
+### 2026-12-11 - Background proteome, Unique Peptides, Refine Consistency (pwiz 788267763c, not pushed)
+
+- Edit Background Proteome: Create... and Add File... build a .protdb from FASTA in the background
+  (status text, repeated-sequence message); a FASTA chosen with Open/Create gets a .protdb beside it
+- Edit > Unique Peptides (`EditUI/UniquePeptidesDlg.cs`): per-protein check-box columns, right-click
+  selection menu, sequence pane; OK excludes peptides with an audit entry. Gaps: no upgrade of
+  old-format proteomes; Include/Exclude act on the current row only
+- Refine > Advanced Consistency tab (CV cutoff, normalization, transitions, Q value, detections)
+- EditableGrid text escapes tabs/line breaks like the WinForms connector (TextUtil.ToEscapedTSV)
+- MethodEdit portable test now covers proteome, protein list and uniqueness; counts match WinForms
+  (25/70/70/338 after peptide list). Passes winforms/avalonia/headless; all 18 portable tests pass
+  headless; MethodRefine passes headless and windowed. Consistency fields not exercised by a test
+- Next ideas: Refine Group Comparison tab, DIA tutorials, screenshots for 12-11 ports,
+  WinForms connector menu-mode bug at iRT p.31
+
 ### 2026-12-10/11 - Night session: port more tutorials (log `ai/.tmp/night-session-budget-20261210.md`)
 
 Gap study of the next ten tutorials: `ai/.tmp/sessions/20261210-night/gap-study.md` (effort ranking, shared
