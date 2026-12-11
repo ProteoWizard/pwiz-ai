@@ -1,13 +1,46 @@
 ---
 name: feature-demo
-description: Use this skill when asked for a demo deck of a new Skyline feature, a feature walkthrough wiki page for the release notes, or screenshots of new UI captured over the Skyline MCP.
+description: Use this skill when asked to demo or walk through Skyline UI - live on the developer's screen with the test paused at each step, as a demo deck, as a feature walkthrough wiki page for the release notes, or as screenshots captured over the Skyline MCP.
 ---
 
 # Feature Demos and Walkthrough Pages
 
 **Full documentation**: ai/docs/feature-demo-guide.md - read it before the first capture.
 
-## What this covers
+## Two kinds of demo - decide which one was asked for
+
+- **Live demo**: the developer sits at the machine and wants to see and click the UI themselves
+  ("show me", "walk me through it", "set up a demo", "live", a PR review of UI changes). The test
+  runs on their screen and stops at each step; nothing is captured and no deck is made.
+- **Presented demo**: the developer is not at the screen (autonomous work, a deck for
+  collaborators, a wiki page). The session captures the screens over the Skyline MCP and builds
+  the deck or page from them.
+
+When the request does not say which, a developer present in the session wants the live one. Do not
+answer a request to see the UI with a deck.
+
+## The live demo in brief
+
+Section 0 of the guide has the detail.
+
+1. List the screens, then write the temporary `PauseTest(@"N. what this screen shows")` calls as a
+   patch script in the session folder: one after the test has filled each page and before it
+   clicks Next, and one with each prompt open. A pause goes outside `RunUI`, so a block that fills
+   a page and clicks Next in one `RunUI` is split in two.
+2. Build with `-VendorLicenses`, then launch detached:
+   `Run-Tests.ps1 -TestName <Test> -PauseForScreenshots`. Not `-AiConnector`: `-PauseForScreenshots`
+   (`pause=-1`) is what keeps an alert from timing out after 10 seconds, so a pause can hold a
+   prompt open and the developer can open dialogs the test does not.
+3. Tell the developer it is up, what each numbered pause shows, and that Continue on the
+   "Pause Test" form moves on. Then wait: do not poll, capture or click. They drive.
+4. When they are done, stop the TestRunner if it is still up, revert the pauses and rebuild
+   `TestFunctional`. A fix they ask for mid-demo needs the run stopped first: the build script
+   refuses to build while a TestRunner is alive.
+
+A tutorial test needs no added pauses: `-PauseForScreenshots -StartingShot N` stops at every
+`PauseForScreenShot` from shot N.
+
+## What the presented demo covers
 
 - A short demo deck (a Slides artifact) showing a feature's screens in the order a user meets them
 - A feature walkthrough page on skyline.ms, modeled on
@@ -15,7 +48,7 @@ description: Use this skill when asked for a demo deck of a new Skyline feature,
   for the release notes to link to
 - The screenshots both are built from, captured over the Skyline MCP from the feature's functional test
 
-## The rules that matter most
+## The rules that matter most for a presented demo
 
 1. **Screens come from the functional test, at temporary pauses.** `PauseTest()` in the test
    (`PauseAndContinueForm.Show()` inside a static helper), `Run-Tests.ps1 -AiConnector`, then

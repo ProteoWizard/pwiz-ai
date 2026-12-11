@@ -1,9 +1,20 @@
 # Feature Demos and Walkthrough Pages
 
-How to show a new feature once it is in master: a short demo deck for the team and collaborators,
-and a feature walkthrough page on skyline.ms for the release notes to link to. Both are built from
-the same screenshots, captured over the Skyline MCP from the feature's own functional test, so the
-screens are the real UI at the commit being shown and can be retaken in minutes when it changes.
+Two ways to show UI, both driven by the feature's own functional test:
+
+- **Live**, to a developer at the machine: the test runs on their screen and stops at each step,
+  and they look, click and ask. Section 0. This is what "show me", "walk me through it" and
+  "set up a demo" mean when the developer is in the session, and what a review of a PR with UI
+  changes needs.
+- **Presented**, to people who are not at the machine: a short demo deck for the team and
+  collaborators, and a feature walkthrough page on skyline.ms for the release notes to link to.
+  Both are built from the same screenshots, captured over the Skyline MCP, so the screens are the
+  real UI at the commit being shown and can be retaken in minutes when it changes. Sections 1-3.
+
+This guide was first written for the presented case: new UI built in an autonomous session, and a
+deck for review before or after the PR exists. Twice since (the Run Peptide Search PRs #4923/#4928
+and #4944, December 2026) the developer asked for a demo and wanted the live one. A developer who
+is present wants to use the UI, not read about it; make a deck only when asked for one.
 
 The first deck and page made this way, on 2026-10-28 and 2026-10-29, were the Osprey/Carafe
 library-build flow of pwiz PR #4927: the deck for Mike MacCoss and Bo Wen, and the page
@@ -17,6 +28,54 @@ Two example pages to model a walkthrough on, both in `/home/software/Skyline`:
   each a heading, one screenshot and a few bullets on what the page's controls do.
 - [Peak Area Dotp Line Plot](https://skyline.ms/home/software/Skyline/wiki-page.view?name=Peak%20Area%20Dotp%20Line%20Plot)
   (HTML): an explanation first, then a two-column table of screenshot beside caption.
+
+## 0. The live demo
+
+**The mechanism** is temporary `PauseTest()` calls in the functional test and a run on screen in
+pause mode:
+
+```powershell
+pwsh -File ./ai/scripts/Skyline/Build-Skyline.ps1 -VendorLicenses
+pwsh -File ./ai/scripts/Skyline/Run-Tests.ps1 -TestName TestDiannSearch,TestDdaSearch -PauseForScreenshots
+```
+
+Launch the run detached (`run_in_background`); it lives as long as the developer keeps looking.
+
+**Why `-PauseForScreenshots` and not `-AiConnector` or `-ShowUI`.** It passes `pause=-1`, which
+sets `PauseMode` (`CommonFormEx.PauseMode`, `PauseSeconds != 0`). An alert's 10-second timeout
+applies only when `TestMode && !PauseMode` (`CommonAlertDlg.ShowWithTimeout`), so in this mode:
+
+- a pause can hold an alert open (the Overwrite / Append / Cancel prompt of #4944 was shown this
+  way), which a capture run cannot do;
+- the developer can click through to dialogs the test never opens, and cancel back out, without
+  the test failing under them.
+
+`PauseTest()` itself stops whenever the test is on screen, in any mode. In a test that has
+`PauseForScreenShot` calls (a tutorial) they stop too, so a tutorial needs no added pauses:
+`-PauseForScreenshots -StartingShot N` runs to shot N and stops at every one after it.
+
+**Where to pause.** As for a capture (section 1, "Where to pause"), plus one with each prompt open
+(straight after the `ShowDialog<MultiButtonMsgDlg>(...)` that raises it) and one on the run page
+while it works. Number the descriptions and say what to look at and what the test does next
+(`"7. A DIA-NN install found in the registry. The test chooses Use Existing"`): the Pause Test form
+shows the description, and it is the developer's only narration. A pause blocks the test thread,
+so it goes outside `RunUI`; tests often fill a page and click Next in one `RunUI`, and the patch
+script splits those (end the block, pause, `RunUI(() => AssertEx.IsTrue(dlg.ClickNextButton()))`).
+Pausing a second test for a second feature is fine: pass both names and they run in order.
+
+**Hand over, then wait.** Say that the run is up, list the numbered pauses, and say that Continue
+on the "Pause Test" form moves to the next. Then stop: no polling, no captures, no clicks over the
+MCP. The developer may change things at a pause; after that the rest of the test may fail, and a
+failure then is not a finding.
+
+**Ending.** A test left to finish passes and tears down. Otherwise stop the TestRunner (the
+developer will often say "you can stop it"). Then revert the pauses with `git checkout --` and
+rebuild `TestFunctional`. A fix asked for mid-demo needs the run stopped first, since the build
+script refuses to build while a TestRunner is alive; re-apply the pause script after the fix and
+relaunch.
+
+**Order with real changes.** When the test file also carries a real change, commit that first, so
+that `git checkout --` removes only the pauses.
 
 ## 1. Capture the screens from the functional test
 
@@ -221,6 +280,15 @@ MSYS_NO_PATHCONV=1 python C:/proj/ai/mcp/LabKeyMcp/scripts/wiki_publish.py attac
 `ai/docs/mcp/wiki.md` has the tools, the gotchas and the update workflow.
 
 ## 4. Checklist
+
+Live demo:
+
+- [ ] Asked for a demo with the developer present: live, not a deck
+- [ ] Numbered pause descriptions that say what to look at; a pause with each prompt open
+- [ ] Launched detached with `-PauseForScreenshots`, built with `-VendorLicenses`
+- [ ] Handed over and waited; TestRunner stopped, pauses reverted, `TestFunctional` rebuilt
+
+Presented demo:
 
 - [ ] Screens listed before any pause is written; pauses as a CRLF-aware patch script in the session folder
 - [ ] No pause with an alert open; scrolling dialogs resized first
