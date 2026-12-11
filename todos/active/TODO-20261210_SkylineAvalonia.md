@@ -52,6 +52,18 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 
 ## Progress Log
 
+### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
+
+- Refine > Advanced Group Comparison tab (group comparisons list + Edit List, p value / fold change
+  cutoffs with Log conversion, MS level). CheckedSettingsList moved to its own file (SettingsUI)
+- Refine > Accept Proteins / Accept Peptides (`EditUI/RefineProteinListDlg.cs`, `RefineListDlg.cs`),
+  SkylineCore message strings; audit entry lacks WinForms' tracked-settings detail lines
+- 7 tests opening Refine/Document Settings pass headless, MethodRefine windowed. No test exercises
+  the new tab's fields or the Accept dialogs (no tutorial uses them)
+- TODO "Find All" gap is stale: FindNodeDlg Find All and FindResultsView exist
+- Still missing from the Refine menu: Associate Proteins, Rename Proteins, Permute Isotope Modifications,
+  Compare Peak Picking
+
 ### 2026-12-11 - Background proteome, Unique Peptides, Refine Consistency (pwiz 788267763c, not pushed)
 
 - Edit Background Proteome: Create... and Add File... build a .protdb from FASTA in the background
