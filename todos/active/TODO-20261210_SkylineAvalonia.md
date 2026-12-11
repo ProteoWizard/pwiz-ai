@@ -1,7 +1,8 @@
-# TODO-20261206_maui_msconvertgui_seems.md
+# TODO-20261210_SkylineAvalonia.md
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261206_maui_msconvertgui_seems` (Avalonia Skyline)
+- **Branch**: `Skyline/work/20261210_SkylineAvalonia` (Avalonia Skyline; renamed 2026-12-10 from
+  `Skyline/work/20261206_maui_msconvertgui_seems`)
 - **Base**: stacked on `Skyline/work/20261130_skyline_algorithms` (no PR), which is stacked on
   PR #5078 `Skyline/work/20261124_skylinecore_split`
 - **Module**: `skyline`
@@ -204,7 +205,7 @@ Ported elsewhere during the night:
 - algorithms branch: `96244dacae` JsonToolClient package fix, merges `3ef25dbbc4`, `2952cdae39`, pushed
 
 **Next session handoff**: For detailed startup protocol, read
-`ai/.tmp/handoff-20261206_maui_msconvertgui_seems.md` before starting work.
+`ai/.tmp/handoff-20261210_SkylineAvalonia.md` before starting work.
 
 ### Open items
 - CodeInspection scans pwiz_tools\Skyline only, not pwiz_tools\SkylineAvalonia (plain literals,
