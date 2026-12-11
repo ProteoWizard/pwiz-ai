@@ -52,6 +52,17 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 
 ## Progress Log
 
+### 2026-12-11 (autonomous, from 15:12; log `ai/.tmp/night-session-budget-20261211.md`) - menus (all pushed)
+
+- 9a4bb1617a Refine > Associate Proteins (FASTA or background proteome; wizard mode unchanged)
+- f8a214dbfb Refine > Rename Proteins; 40a4ff95d8 Refine > Permute Isotope Modifications
+- 0e18b5aac5 Edit > Integration > Apply Peak to All / Subsequent (also chromatogram context menu);
+  synchronized integration not ported
+- bbd83ffbd7 Edit > Edit Note (note, color, annotations, Clear All); 5b801f8656 View > Proteins display modes
+- Each verified with an uncommitted scratch portable test (subclass of MethodEdit/GroupedStudies1
+  test, kept in the session folder); regression runs of MethodRefine, MS1 Filtering, GroupedStudies1 pass
+- Next: EditIsolationSchemeDlg + CalculateIsolationSchemeDlg for the DIA tutorial
+
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
 - Refine > Advanced Group Comparison tab (group comparisons list + Edit List, p value / fold change
