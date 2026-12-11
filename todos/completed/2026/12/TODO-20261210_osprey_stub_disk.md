@@ -1,9 +1,7 @@
 # Close the default disk-space gap between Osprey and DIA-NN
 
-**Status**: Active since 2026-12-10 (SKYLINE-DEV6, Brendan). Steps 1 and 2 committed on the branch
-(07c74b6e7a, 6196c299c6), pushed; PR [#5133](https://github.com/ProteoWizard/pwiz/pull/5133) opened 2026-12-10. TeamCity Perf/Regression not yet run (trigger returned 401 from this machine). Gates on the final code: 668/668 unit tests,
-`regression-parallel.ps1 -Dataset All` 49/49 PASS (before the review fixes), perf gate PASSED (total 0.0%),
-`/code-review medium` 7 minor findings (4 fixed, 3 dropped), CHS blib identical to master.
+**Status**: Completed. PR [#5133](https://github.com/ProteoWizard/pwiz/pull/5133) (merged 2026-12-11) as bd4c35432a.
+Steps 1 and 2 shipped; steps 3-6 did not (see the merge entry at the end).
 **Branch**: `Skyline/work/20261210_osprey_stub_disk` (from master 4e2bce16a7), checkout `C:\proj\pwiz`
 **Module**: `osprey`
 **Related**: #5025 ([TODO-20261112_osprey_scores_parquet_slim.md](../completed/2026/11/TODO-20261112_osprey_scores_parquet_slim.md)),
@@ -125,3 +123,17 @@ Parity with DIA-NN (62.9 MB) needs step 3 plus the q recompute (~68 MB), or more
 
 Review the settings that control how much Osprey writes to files and the log, including a way to lower
 progress-report frequency for long overnight runs (reporters currently keep gaps under 30 s).
+
+## Progress Log
+
+### 2026-12-11 - Merged
+
+PR #5133 merged as commit bd4c35432a. Shipped: steps 1 and 2 (the stub without `bounds_area` /
+`bounds_snr`, `score` byte-stream-split, and the coded peak columns against a per-run retention time
+table), taking the CHS stubs from 177-194 MB to 92-99 MB per run with every blib table identical to
+master's. TeamCity Perf/Regression build 4304804 on `pull/5133` finished green on 2026-12-10, after the
+token on this machine was replaced. Not shipped: step 3 (`entry_id` delta-packing, still needs the
+patched Parquet.Net source), step 4 as written (superseded: the run peptide q-value is removed outright
+on the stacked branch `Skyline/work/20261210_osprey_run_precursor_q`, see
+TODO-20261210_osprey_run_precursor_q.md, measured at a further 11% off each stub), steps 5 and 6, and
+the later topic of output and log verbosity settings. No issues were filed for these.
