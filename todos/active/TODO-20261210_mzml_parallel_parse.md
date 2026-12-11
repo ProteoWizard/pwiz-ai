@@ -32,7 +32,7 @@ case removed. mzXML is left alone (a legacy format).
 1. **Window.** When a caller is walking forward and wants peaks, the list reads the bytes of a run of consecutive
    spectra in one read, through a second handle opened with `FileOptions.SequentialScan`, and parses from memory.
    The index gives each spectrum's start; a slice ends where the next starts, and the last at the end of the
-   spectrum list (the adapter now passes that offset). At one thread (the default, so Skyline and msconvert) the
+   spectrum list (the adapter now passes that offset). At one thread the
    window is 64 spectra and each is parsed from it as it is asked for; only encoded bytes are held.
 2. **Fewer copies.** The base64 text is read into a pooled `char[]` (`MzmlXml.ReadElementChars`, standing in for
    `ReadElementContentAsString`), decoded into a pooled `byte[]`, inflated into a pooled `byte[]`, and the only
@@ -188,3 +188,19 @@ verified with `tcinspect.ps1 -IAgreeToVendorLicenses` at the repository root, wh
 pushing core C# changes. Skyline code inspection failed on NU1903 (`System.Text.Json` 10.0.0), the same as on
 master; merged master with the 10.0.16 update, #5129 (cd89b19644). After the merge: `MsData.Tests` 125, PR
 checks 15 of 16 green with the Skyline Windows build still running.
+
+### 2026-12-11
+
+Review round on PR #5131 (c76594c22b):
+
+* Requested in review: a default that gives the best performance on a typical machine, scaled by cores.
+  `ReaderConfig.MzmlDecodeThreads` now defaults to 0, meaning `min(8, ProcessorCount / 2)`, at least 1
+  (`ReaderConfig.DefaultMzmlDecodeThreads`); a null config means the same. `MsDataFileImpl` defaults to 0 too,
+  so Skyline and msconvert get the workers. Decided with Brendan: no per-file scaling for Skyline in this PR;
+  measuring imports and scaling by the simultaneous-file count is issue #5137.
+* Copilot finding, verified: `_aheadMisses` was reset only when a new worker window was taken, so four
+  look-backs within one window stopped the workers though never consecutive. A hit in the window now resets it.
+* Gates: `MsData.Tests` 126, core inspection clean, full core run 843 tests 0 failed
+  (`D:/test/pwiz-core-tests/build-review2.log`), Osprey 668 with inspection. Reader only at the default (8 on
+  UW8) 4.3-4.4 s, 1 thread 14.7 s (`D:/test/osprey-runs/sea-ad/ioarms/mzml-reader-only/review2-warm.tsv`).
+* Merged into PR #5127 (82e9532ba9) with two Osprey comments corrected; Osprey still passes its own count.
