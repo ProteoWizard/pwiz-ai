@@ -132,6 +132,14 @@ front of it without reading anything, and only opens this file for detail.
 - Modules live under `server/modules/MacCossLabModules/` (`targetedms`,
   `panoramapublic`, `signup`, `testresults`, ...). Work confined to one module
   branches only `MacCossLabModules`; see the skill for the feature-branch rules.
+- `master` holds `skylinedev/`: the team's source forks of third-party libraries whose
+  built binaries are checked into pwiz - `Parquet.Net6` (and the older `Parquet.Net`) and
+  `DigitalRune-Docking-Windows`. Clone it beside pwiz as `maccoss-developers`, the name
+  `pwiz_tools/Shared/Lib/Parquet/ParquetNet.targets` uses. Build, test and deploy the
+  Parquet fork with `{ai}/scripts/Parquet/Build-ParquetFork.ps1` (direct `dotnet` calls are
+  blocked); its `BUILD.md` and `PATCH-NOTES.md` say what the fork changes. Commit the source
+  first and rebuild before committing binaries: the DLL's version names its commit. These
+  patches stay local - upstream Parquet.Net does not accept LLM-assisted changes.
 
 ## LabKey/server
 
