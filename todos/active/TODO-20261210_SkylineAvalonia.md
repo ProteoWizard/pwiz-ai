@@ -25,7 +25,7 @@ Portable tests passing in all three modes (winforms ~2.5-3 min for all, headless
 - [x] SmallMolecule, AbsoluteQuant, AuditLog, MethodEdit (partial), SmallMoleculeQuantification (2026-12-10)
 - [x] 2026-12-11 night: MethodRefine, OptimizeCE (CEOptimization), SmallMolMethodDevCEOpt, ExistingQuant,
   PeakPicking, HiResMetabolomics (perf), MS1Filtering (minus Minimize Results, AB SCIEX export)
-- [ ] Partial: iRT (pages 2-19), PRM/TargetedMSMS (low-res part)
+- [ ] Partial: iRT (pages 2-33; fails in WinForms at p.31, connector menu-mode bug), PRM/TargetedMSMS (low-res part)
 - [ ] Not started: DIA family (DIA, DIA-QE, DIA-TTOF, DIA-Umpire-TTOF, DIA-PASEF, PeakBoundaryImputation-DIA),
   DDASearch, PRMOrbitrap (x2), LibraryExplorer, AcquisitionComparison, IMSFiltering, SmallMoleculeIMSLibraries,
   ImportingAssayLibraries and ImportingIntegrationBoundaries (no WinForms test exists for either)
@@ -132,6 +132,16 @@ unlocks: Targets tree context menu, Manage Results, CE optimization set, iRT cal
   selected replicate; WinForms defaults to all - a missing feature), iRT p.3-5 marked best-peak times, MS1
   CheckAnnotations (painted labels depend on window size), ExistingQuant y7 label (MRMer graph part not walked).
   Gap: Avalonia chromatograms draw raw data; WinForms defaults to interpolated.
+- **iRT pages 20-33** (51edfe4a30 Avalonia Add Spectral Library, RT graph Remove Outliers; e74808d32f test).
+  Passes Avalonia windowed and headless (`irt2-*.log`). **TestIrtTutorialPortable now FAILS in WinForms at p.31**
+  ("&Add... has no menu open"): the click works and the menu shows, then WinForms closes it (AppFocusChange in
+  ToolStripManager.ModalMenuFilter.ProcessActivationChange inside the editor's modal loop). The menu filter
+  reports `_inMenuMode=True` before every connector click in the run and the test app never has a foreground
+  window: a connector menu-item click seems to leave WinForms in menu mode with a stale active window. Shared
+  connector bug, not fixed; WinForms steps left in so the failure stays visible (`irt2-winforms-8.log`,
+  `-10.log`). Not ported: scheduling-graph steps (screenshot-only), screenshots for p.20+. Dropped: yeast MS/MS
+  ID times (no verb reads MS/MS markers); predicted RT read from the document (Avalonia draws no predicted line).
+- Night total: 32 commits c48a45bb35..e74808d32f, none pushed. Handoff `ai/.tmp/handoff-20261210_SkylineAvalonia.md`.
 
 ### 2026-12-10 (evening) - Refine menu, Library tab, protein list (pushed through c48a45bb35)
 
