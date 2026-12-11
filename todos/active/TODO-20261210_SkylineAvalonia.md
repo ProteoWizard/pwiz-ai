@@ -23,8 +23,13 @@ Portable tests passing in all three modes (winforms ~2.5-3 min for all, headless
 - [x] TestGroupedStudies1TutorialPortable
 - [x] TestTargetResolver, TestSaveAsAlignmentTarget (moved to TestPortable)
 - [x] SmallMolecule, AbsoluteQuant, AuditLog, MethodEdit (partial), SmallMoleculeQuantification (2026-12-10)
-- [ ] Next tutorial: not chosen yet. Do a read-only gap study first (what dialogs/verbs are missing
-  in SkylineAvalonia and in the WinForms connector), then build in chunks, as for GroupedStudies1
+- [x] 2026-12-11 night: MethodRefine, OptimizeCE (CEOptimization), SmallMolMethodDevCEOpt, ExistingQuant,
+  PeakPicking, HiResMetabolomics (perf), MS1Filtering (minus Minimize Results, AB SCIEX export)
+- [ ] Partial: iRT (pages 2-19), PRM/TargetedMSMS (low-res part)
+- [ ] Not started: DIA family (DIA, DIA-QE, DIA-TTOF, DIA-Umpire-TTOF, DIA-PASEF, PeakBoundaryImputation-DIA),
+  DDASearch, PRMOrbitrap (x2), LibraryExplorer, AcquisitionComparison, IMSFiltering, SmallMoleculeIMSLibraries,
+  ImportingAssayLibraries and ImportingIntegrationBoundaries (no WinForms test exists for either)
+- [ ] No screenshots/index.html for any tutorial ported on 2026-12-11
 
 ### Full GroupedStudies screenshots in Avalonia (Nick, 2026-12-08)
 Goal: every s-NN of the GroupedStudies tutorial from the portable test in Avalonia, saved to
@@ -46,6 +51,87 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - Multi-injection replicates in folders and optimization imports are not in the Avalonia Import Results yet
 
 ## Progress Log
+
+### 2026-12-10/11 - Night session: port more tutorials (log `ai/.tmp/night-session-budget-20261210.md`)
+
+Gap study of the next ten tutorials: `ai/.tmp/sessions/20261210-night/gap-study.md` (effort ranking, shared
+unlocks: Targets tree context menu, Manage Results, CE optimization set, iRT calculator, Import Peptide Search).
+- **MethodRefine ported** (75ec876fb0 Manage Results, RT regression threshold, Prediction tab; 760b07f939
+  TestMethodRefineTutorialPortable). Passes WinForms, Avalonia windowed and headless (logs `mr-*.log` in the
+  session folder). Multi-injection folders are imported as one replicate per folder (no folder dialog the
+  test can drive); graph axis titles and scheduling graph maxima not checked; Refine Consistency tab not done.
+  Shared fix in MainWindow.cs: a background change to a loaded document is now shown (hung headless 15 min).
+  No screenshots/index.html yet.
+- aaa0121268: MethodRefine's Create Regression click now waits for the regression graph to finish instead of
+  retrying on "disabled" error text.
+- **OptimizeCE ported** (3b6eced70f CE regression data moved from EditCEDlg to SkylineCore; b20a317f2c
+  TestCEOptimizationTutorialPortable). Passes all three modes (`ce-*.log`). New Avalonia: Edit Collision
+  Energy Equation dialog + regression graph, CE list Add/Edit current/Edit list, Import Results "Optimizing"
+  choice, View > Transitions (All/Single/Precursors/Products/Total), per-step curves for Single. Fixed the
+  export dialog's "Ignore proteins" (was disabled and forced on; now as WinForms). Not done: window layouts,
+  CEOptimizationViews.zip, small-molecule variant, screenshots/index.html.
+- **SmallMoleculeMethodDevCEOpt ported** (6c345b6c87 TestSmallMolMethodDevCEOptTutorialPortable). Passes all
+  three modes (`smce-*.log`); CE/MethodEdit/MethodRefine re-run headless only. New: Manage Results Rename +
+  Rename Replicate dialog; export dialog wording matches WinForms in molecule mode and for scheduled methods.
+  Best optimization step read from document peak areas (original read graph curves); the original's
+  chromatogram-vs-peak-area correlation check is dropped (no verb reads graph curves). Waters method export
+  and screenshot-only steps not ported.
+- **ExistingQuant ported** (02c398c592, 40ef96f00f, f8cac00a4b, 1e1c874f0b, 8ed046fee2, 2abb051d47;
+  TestExistingQuantTutorialPortable). Passes all three modes (`eq-*.log`, headless 5/5 looped). New: background
+  proteomes + protein association, Targets right-click menu (Pick Children for precursors, Delete, Set
+  Standard Type, Quantitative), Edit > Modify Peptide (<Add...> only), `ISkylineApp.SelectedPaths`, base-class
+  `WaitForBackgroundProteomeLoaderCompleted`. WinForms connector finds the Targets tree by panel caption.
+  Not ported: graph-only steps, Apply Peak to All. Dropped: y7 library-spectrum label check (reads a graph).
+  **One unexplained WinForms native crash** (access violation ~10 s in, `eq-winforms-10.log`), not reproduced
+  in 3 later runs. Four portable tests each carry their own `ColumnIndex` helper; worth one shared copy.
+- **PeakPicking ported** (6396a871a7 dialogs, 488079810f WinForms GenerateDecoysDlg tab order in en/ja/zh-Hans
+  resx so the "Decoy generation method" label precedes its combo, 7fbea944e0 TestPeakPickingTutorialPortable).
+  Passes all three modes (`pp-*.log`); 5 earlier portable tests re-run headless. New: Add Decoys, Reintegrate,
+  Edit Peak Scoring Model (no histograms), Re-score (in place only), mProphet Features + export, RT graph
+  Points/Calculator menus, EditableGrid check-box columns. Fixed: RT graph never loaded a chosen iRT calculator;
+  Reintegrate fell back to "Default" model on list reload. Changed: Q-value report uses "Detection Q Value"
+  (legacy annotation_QValue not in the column tree). Not ported: "Targets at 1% FDR", Re-score save-as.
+- **iRT partly ported, pages 2-19** (6912c77b18, 1308124440, 67d01d67b4, 8d872d8a50; TestIrtTutorialPortable).
+  Passes all three modes (`irt-*.log`), six earlier tests re-run headless. New: Edit iRT Calculator, Calibrate,
+  Add iRT Peptides (Add Results), File > Import > Document, RT graph Calculator Add/Edit Current, Yes/No/Cancel
+  MultiButtonMsgDlg. Avalonia grid verbs now honour the grid id (they always used a dialog's first grid).
+  Not ported: pages 20+ (90-min recalibration, NSAQ, scheduled export); Add Spectral Library / Add iRT
+  Database / Choose Standards / recalibrate non-empty DB say "not supported yet"; Calibrate limited to 20
+  candidates (AddIrtStandardsDlg missing). Dropped checks for lack of verbs: RT graph labels/outlier counts,
+  Find Results item activation (icon, best peak), dialog label text.
+- **HiResMetabolomics ported** (d57e9fef57 auto-manage offer to SkylineCore `SmallMoleculeAutoManageOffer`,
+  shared normalization-method list, Avalonia Normalization Method grid editing; eae90fc5f4 portable perf test in
+  namespace TestPerf). All steps except screenshots. Passes all three modes (`hr-*.log`, 34-73 s); WinForms
+  TestPasteMolecules/TestSurrogateStandards and 9 portable tests headless re-run. TestRunner fails before starting
+  when given nine test names (log name too long) - run in batches.
+- **PRM (TargetedMSMS) partly ported: low-res part** (dbcf2a7e14 Avalonia Import Peptide Search wizard, precursor
+  pick list, `Alerts/MessageDlg` form type; 70e6895fd9 TestTargetedMSMSTutorialPortable). Passes all three modes
+  (`prm-*.log`), 7 earlier tests headless. Wizard pages mirror WinForms (library, chromatograms, mods, transition,
+  full-scan, FASTA) and call the existing ImportPeptideSearch model directly; no WinForms change. Fixed: Avalonia
+  Transition Settings did not add p/f ion types when MS1/MS-MS filtering turned on. Not ported: Thermo .meth
+  export, report preview, graph checks, 5-run document, TOF part; wizard lacks score-threshold field, existing
+  library, DDA search, iRT standards, decoys, Associate Proteins, empty-proteins dialog.
+- **MS1Filtering ported, except Minimize Results and AB SCIEX method export** (e10b33bb21 wizard pieces: charges,
+  peaks, analyzer-labelled resolution, FASTA page enzyme/missed cleavages and required/optional title, new
+  Avalonia AssociateProteinsDlg, SkylineCore `AssociateProteinsResults.Produce`; 55b49f3ac7
+  TestMs1FullScanFilteringTutorialPortable). Passes all three modes (`ms1-*.log`), 8 earlier tests headless.
+  Not ported: Library Explorer, graph peak labels/picking, full-scan graph, BlibBuild args check.
+  Build trap: a stale Google.Protobuf 3.7 in `pwiz/data/vendor_readers/Shimadzu/bin/x64/Debug/net10.0/` (pre-#4974
+  output) was copied over Skyline's 3.27 after a NuGet restore and TestRunner could not load tests; deleted here,
+  other checkouts may have it too.
+- **Verb gaps closed** (248375fc0d, 9a4a44c8bb, 5da07a2cd4, 772a17cba6, 6bac429373). New IUiWindow verbs:
+  `GetGraphPanes()` -> `GraphPaneInfo` (title, axis titles, curves with label/X/Y, plot text; WinForms reads
+  ZedGraph panes, Avalonia `GraphView.DescribePanes`), `GetTexts()` (visible labels in reading order),
+  `SendKeyStroke(controlId, key)`. Restored: iRT outliers (p.13/p.19), RT replicate graph curves/categories,
+  Add iRT Peptides counts, Find Results items via Enter (best peak 19.8 from the document); MS1 Associate
+  Proteins counts; SmallMolCE `TestSelectedAsymOpt` with the original's correlations; MethodRefine scheduling
+  maxima 33/57/93. Fixed: PwizGui `MessageDialog.ShowMessage` completed off the UI thread (iRT "148 rows,
+  actual 0" flake); graph `OfferKey` NRE after window close; Avalonia chromatogram/peak-area graphs now show
+  optimization steps (interpolated sums, match WinForms exactly). All 17 portable tests pass headless
+  (`final-headless-*.log`). Still dropped: MethodRefine regression Y-axis titles (Avalonia always regresses the
+  selected replicate; WinForms defaults to all - a missing feature), iRT p.3-5 marked best-peak times, MS1
+  CheckAnnotations (painted labels depend on window size), ExistingQuant y7 label (MRMer graph part not walked).
+  Gap: Avalonia chromatograms draw raw data; WinForms defaults to interpolated.
 
 ### 2026-12-10 (evening) - Refine menu, Library tab, protein list (pushed through c48a45bb35)
 
