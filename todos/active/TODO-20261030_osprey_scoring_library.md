@@ -3699,3 +3699,24 @@ cuts every file on E: into 64 KB units.
   threshold. Hypothesis: the size-weighted shared-only entrapment subset is not exchangeable with the targets in
   some property the protein-blind score uses, and the 1 + 1/r factor magnifies that as r falls. The design
   comparisons are paired against boost off at the same ratio and seed, so this drift does not enter them.
+
+### 2026-12-10 - Boost-off drift with ratio is in the search, not the estimator
+
+* Within a seed the ratio libraries are nested (0.1 inside 0.2 inside the 0.5 shared half inside 1.0), so each
+  boost-off search was rescored counting only a smaller subset as entrapment (`subset_test.py`, log
+  `subset-test.log`, ai/.tmp/sessions/20261121-tdp43). The estimated false real-target count at q 1%, E / r, is
+  the same from the subset as from the whole set within one search (seed 1: r 1.0 search 361 from the whole set,
+  about 390 from the 0.1 subset; r 0.5 about 566 and 550; r 0.2 about 775 and 780; seed 2 within the same
+  counting noise). The estimator is not what changes with r.
+* What changes is the search. At q 1% the estimated false real targets rise as the entrapment shrinks: about 361
+  (r 1.0), 566-588 (0.5), 760-775 (0.2), 950-970 (0.1), while boost-off kept rises from 87,829 to 92-93k.
+  Against nominal, r 0.1 (1.11%, 1.14%, each +/- 0.22) is consistent with 1%, and r 1.0 (0.83% +/- 0.09) is
+  below it. Read this as a large entrapment set making the search conservative, not a small one overestimating.
+* This replaces the earlier hypothesis (subset not exchangeable, magnified by 1 + 1/r). The subsets are
+  hash-random draws from one pool, and a constant entrapment-vs-false-target mismatch gives an estimator error
+  that does not depend on r.
+* Hypothesis, untested: when entrapment is a large share of the target-side candidates, the target-decoy model
+  trains with more false members in the target class and passes fewer false real targets at a given q.
+* Consequence: absolute calibration is best read at small r, where the library is closest to the real search;
+  the design effects (protein-best +0.07 at r 1.0, +0.10 to +0.23 at r 0.2 and 0.1) also shrink at large r.
+  Paired design-minus-off comparisons within a ratio are unaffected.
