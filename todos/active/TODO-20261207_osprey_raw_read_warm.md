@@ -652,5 +652,10 @@ its base was set to that branch; GitHub moves the base back to master when #5131
 * Merged master (with the `System.Text.Json` 10.0.16 update, #5129) through the #5131 branch (9e4d8054d4);
   `MsData.Tests` 125 pass. PR checks 10 of 10 green. The TeamCity build above predates this merge, which
   brought in no Osprey pipeline changes.
-* Still to do after #5131 merges: `git merge origin/master`, confirm the base moved to master, rerun the
-  Osprey gate. Ask before any further TeamCity Perf/Regression run.
+* 2026-12-11: #5131 gained an automatic thread default in review (`min(8, ProcessorCount / 2)`); merged that in
+  and corrected two Osprey comments that said the library defaults to one thread (82e9532ba9). Osprey still
+  passes its own count.
+* 2026-12-11: #5131 merged to master as 3d92609b62. Set this PR's base to master, merged `origin/master`
+  (663501057c), Osprey 668 of 668 with inspection. The PR diff against master is Osprey only. Its TODO is
+  `todos/completed/2026/12/TODO-20261210_mzml_parallel_parse.md`.
+* Ask before any further TeamCity Perf/Regression run; the last one (4303898) was on f8fefb0131.
