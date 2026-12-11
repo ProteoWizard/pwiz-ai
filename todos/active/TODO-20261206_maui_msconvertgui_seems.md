@@ -46,6 +46,23 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 
 ## Progress Log
 
+### 2026-12-10 (evening) - Refine menu, Library tab, protein list (pushed through c48a45bb35)
+
+- Refine menu: Remove Missing Results, Remove Empty Proteins/Peptides, Remove Duplicate/Repeated Peptides, Sort
+  Proteins; Refine > Advanced (`EditUI/RefineDlg.cs`, Document and Results tabs; Consistency and Group Comparison
+  tabs not yet ported). `CountNodeDiff`/`CreateRemoveNodesEntry` moved from SkylineWindow/RefineMenu to AuditLogEntry
+- Transition Settings Library tab (ion match tolerance, pick N / min product ions, pick source radios, the To-range
+  rule); the counts are added text-first so the MCP names them "product ions"/"minimum product ions" as WinForms does
+- Edit > Insert > Proteins: Insert dialog has Protein List and Peptide List tabs; `ProteinListInserter` in SkylineCore.
+  Built but NOT exercised by a test: the tutorial's protein list is names only, which needs a background proteome
+- `FindEditableGrid` passes over grids on unselected tabs (the protein grid took the peptide paste otherwise)
+- MethodEdit portable test now adds transition settings (counts match WinForms 35/47/47/223), Remove Empty Proteins,
+  peptide list, Refine min transitions 5. Passes WinForms, Avalonia, headless
+- Before the PasteDlg change, all 10 portable tests passed WinForms and headless; windowed run was stopped at 7/10.
+  After it: MethodEdit (3 modes), AbsoluteQuant and AuditLog (headless + windowed with screenshots) re-run and pass.
+  Not re-run since: LiveReports, GroupedStudies1, TargetResolver, SaveAsAlignmentTarget windowed
+- Next: BuildBackgroundProteomeDlg (unblocks protein list and Unique Peptides in MethodEdit), RefineDlg remaining tabs
+
 ### 2026-12-10 (afternoon) - SmallMoleculeQuantification, label and grid screenshot fixes
 
 This work started from HEAD a284de3607. The night session's uncommitted SmallMoleculeQuantification work,
