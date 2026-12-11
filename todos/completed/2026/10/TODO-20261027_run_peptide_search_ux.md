@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261027_run_peptide_search_ux`
 - **Base**: `Skyline/work/20261026_peptide_search_wizard` (PR [#4923](https://github.com/ProteoWizard/pwiz/pull/4923)); retarget to `master` once that merges
 - **Created**: 2026-10-27
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: [#4928](https://github.com/ProteoWizard/pwiz/pull/4928) (stacked on #4923)
+- **PR**: [#4928](https://github.com/ProteoWizard/pwiz/pull/4928) (merged 2026-12-10)
 - **Checkout**: `C:\dev\pwiz-inspect`
 
 ## Objective
@@ -125,3 +125,13 @@ Dropped:
   ApplyResult updates the settings lists before the document commit; whether the q-value filter can show
   on a fresh document; whether FullScanSettingsControl.IsolationScheme can be null on the converter page
   after a DDA preset.
+
+### 2026-12-10 - Merged
+
+PR #4928 merged as commit 32389f34df. Run Peptide Search now collects every input before it runs, runs
+without prompts, ends on a summary, can rerun after a failure without repeating an unchanged search, and
+writes one audit log entry per run. The review pass added the DIA search fingerprint fix, the files page
+layout change and the feature detection error fix. Deferred: the audit log gaps (pwiz #5132, assigned to
+Matt), Brendan's FASTA page feedback, and the questions for Matt listed above. Feature detection search
+failures still arrive as a cancel with the reason dropped (HardklorSearchEngine wraps them in
+OperationCanceledException); that predates this PR and was left alone.
