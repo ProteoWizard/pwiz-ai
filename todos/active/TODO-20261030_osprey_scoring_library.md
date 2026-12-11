@@ -3801,3 +3801,18 @@ After reweighting, protein-best's precursor q-values are as well calibrated as b
 the protein filter removes almost nothing from protein-best, so its single q-value serves both levels. The filter
 makes boost off and bonus 6 conservative (about 0.4% and 0.65% at a nominal 1%). Open: matched-FDP comparison,
 pair-level test, and an entrapment library placed by absent peptides so no post hoc weights are needed.
+
+Pair-level test (`pair_test.py`, `pair-test.log/.tsv`): ratio 0.1 seed 3 first-pass score files (all 82 files), each
+target row against its own decoy row (same base id, same file). 27,007 rows did not map to the library and were dropped.
+
+| design | pairs | protein_best equal | target wins | top 5% pairs | target wins in top 5% |
+|---|---|---|---|---|---|
+| bonus 6, entrapment | 7,357,221 | 100% | 0.4992 | 748,270 | 0.4899 |
+| bonus 6, real targets | 74,260,557 | 100% | 0.5459 | 12,305,422 | 0.7220 |
+| protein-best, entrapment | 7,357,221 | 100% | 0.4994 | 733,617 | 0.4916 |
+| protein-best, real targets | 74,260,557 | 100% | 0.5459 | 12,153,590 | 0.7299 |
+
+"Top 5%" = the better of the pair is in the file's top 5% of decoy scores. Every entrapment peptide receives exactly
+its own decoy's protein evidence and beats it half the time (slightly less at the top), so there is no pair-level
+leakage in either boost. With seed 3 added, ratio 0.1 protein-best reads 1.26% plain, 1.04% reweighted at q 1%.
+The preserved score files can now be removed.
