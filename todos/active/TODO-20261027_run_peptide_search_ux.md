@@ -107,3 +107,21 @@ Dropped:
   ai/docs/testing-patterns.md.
 - Open question for Matt: the PR description says tutorial screenshots and text for the new page order
   are PR C, but PR C (#4944) is DIA-NN. Which PR carries them?
+- Merged master in after #4923 was squash-merged (2026-12-10) and retargeted this PR to master. The 11
+  conflicted files all resolved to this branch's side: master's own changes since #4923 did not touch them.
+- Fixed (f46d2b6016): the search fingerprint left out the isolation scheme and spectrum filter, which the
+  DIA converters read from the full-scan page, so a rerun after changing either reused the old search.
+- Files page layout (f46d2b6016, Brendan's review): the two library filter checkboxes sit in one row just
+  under the files grid; Recalibrate sits under the iRT standard combo, which it belongs to.
+- Brendan on the FASTA page: the protein grouping options show more than he would ideally show a user at
+  that point and sit slightly high in the form. Not blocking; a candidate for a later pass.
+- Review findings:
+  - Audit log (filed as pwiz #5132, assigned to Matt, not fixed here): the gas phase fractionation checkbox, the CiRT peptide count and Recalibrate are not
+    tracked, and the iRT standard logs the requested standard (e.g. Automatic) rather than the one chosen.
+    Adding them means new property names and re-recording the tutorial audit logs that set them.
+  - Feature detection (fixed): HardklorSearchControl.UpdateProgress overrides the monitor the post-search steps
+    report into and drops error statuses, so a library build failure showed only the generic message. Those steps now report through their own monitor in SearchControl.
+- To raise with Matt: a failed run rewrites the document's existing .blib while the document is unchanged;
+  ApplyResult updates the settings lists before the document commit; whether the q-value filter can show
+  on a fresh document; whether FullScanSettingsControl.IsolationScheme can be null on the converter page
+  after a DDA preset.
