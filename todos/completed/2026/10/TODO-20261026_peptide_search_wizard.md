@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261026_peptide_search_wizard`
 - **Base**: `master`
 - **Created**: 2026-10-26
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: [#4923](https://github.com/ProteoWizard/pwiz/pull/4923) (PR A)
+- **PR**: [#4923](https://github.com/ProteoWizard/pwiz/pull/4923) (PR A, merged 2026-12-10)
 - **Checkout**: `C:\dev\pwiz-inspect` (worktree switched from the clean, pushed PR #4769 branch)
 
 ## Objective
@@ -120,3 +120,19 @@ heading strings will show as new in the next translation round.
 - Merged master and fixed TestDiaToSrmTutorialDraft (TestPerf), which failed on TeamCity with a
   MissingManifestResourceException: it read btnNext from ImportPeptideSearchDlg's resources, which this
   PR moved to PeptideSearchWizardDlg (fbcf682c53).
+- Independent read of the Run wizard side against master's old wizard found no defects. Three small
+  undeclared differences, none blocking: a failed retention-time check on Extract Chromatograms now
+  closes the wizard at once; the converter page's Next no longer checks the workflow is still DIA
+  (question for Matt: can FullScanSettingsControl.IsolationScheme be null there after a DDA preset?);
+  Back onto the FASTA or converter page recalculates the minimum size.
+- Auto-screenshot pass by Brendan over the 13 tutorials that use either wizard: no visible change in
+  the wizards.
+
+### 2026-12-10 - Merged
+
+PR #4923 merged as commit fecde59cc3, after #5129 (System.Text.Json 10.0.16) cleared the NuGet advisory
+that was failing the required Skyline code inspection check. Shipped: the PeptideSearchWizardDlg base with
+ImportPeptideSearchDlg and RunPeptideSearchDlg, the page list replacing the NextPage switch,
+LibraryIrtCalibration, and the two Run Peptide Search fixes. Deferred to PR B (#4928) as planned: one
+document change at the end of the run. Left as follow-up cleanup: BuildPeptideSearchLibraryControl still
+serves both wizards behind mode checks, and the base class holds some Import-only code.
