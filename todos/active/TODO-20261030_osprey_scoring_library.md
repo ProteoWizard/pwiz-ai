@@ -3720,3 +3720,37 @@ cuts every file on E: into 64 KB units.
 * Consequence: absolute calibration is best read at small r, where the library is closest to the real search;
   the design effects (protein-best +0.07 at r 1.0, +0.10 to +0.23 at r 0.2 and 0.1) also shrink at large r.
   Paired design-minus-off comparisons within a ratio are unaffected.
+
+### 2026-12-11 - Ratio sweep under a protein-level filter
+
+* `protq_filter.py` (log `protq-filter.log`, table `protq-filter.tsv`, ai/.tmp/sessions/20261121-tdp43) adds to
+  each finished sweep run: protein groups at experiment-wide protein q <= 1% (out.blib), how many of them rest
+  only on entrapment precursors (a false protein, since every entrapment peptide sits on a real protein here) or
+  on a single peptide, and the real targets and plain combined FDP estimate at precursor q <= 1% alone and at
+  max(precursor q, protein q) <= 1%. Seeds 1-3 (seed 3 without r 0.1), means over seeds:
+
+  | r | design | proteins | entrapment-only | one-hit | targets q | FDP q | targets q+pq | FDP q+pq |
+  |---|---|---|---|---|---|---|---|---|
+  | 0.1 | off | 6,994 | 5.0 | 578 | 93,662 | 1.13% | 92,278 | 0.53% |
+  | 0.1 | bonus 6 | 7,048 | 4.5 | 608 | 99,155 | 1.11% | 98,225 | 0.80% |
+  | 0.1 | protein-best | 7,080 | 8.0 | 632 | 101,730 | 1.23% | 101,722 | 1.23% |
+  | 0.2 | off | 6,914 | 8.7 | 562 | 92,386 | 1.02% | 91,027 | 0.48% |
+  | 0.2 | bonus 6 | 6,981 | 9.0 | 609 | 97,534 | 1.07% | 96,685 | 0.80% |
+  | 0.2 | protein-best | 7,010 | 7.0 | 608 | 100,473 | 1.22% | 100,464 | 1.22% |
+  | 0.5 | off | 6,790 | 8.3 | 539 | 90,139 | 0.96% | 88,830 | 0.44% |
+  | 0.5 | bonus 6 | 6,878 | 8.7 | 596 | 95,343 | 0.94% | 94,568 | 0.70% |
+  | 0.5 | protein-best | 6,871 | 9.0 | 596 | 97,994 | 1.04% | 97,986 | 1.04% |
+
+* The protein filter removes almost nothing from protein-best (about 10 targets and 0-1 entrapment hits per run):
+  its precursor q already carries the protein evidence. It removes about half the entrapment hits and 1.5% of
+  targets from boost off, and about a quarter of the entrapment hits and 0.9% of targets from bonus 6.
+* Under the filter the designs separate further. Difference from boost off, per seed, at r 0.2: protein-best
+  +0.83 / +0.71 / +0.67 FDP points, bonus 6 +0.35 / +0.38 / +0.23; at r 0.1 protein-best +0.55 / +0.84, bonus 6
+  +0.17 / +0.37. Protein-best stays above 1% on a list where both precursor and protein q are <= 1%; bonus 6
+  stays at 0.80% and boost off at about 0.5%. Target gains over boost off grow under the filter: bonus 6 +6.1 to
+  +6.8%, protein-best +9.8 to +10.8%.
+* Proteins at protein q <= 1%: boosting adds about 1% (55-95 protein groups). Entrapment-only proteins are 4-13 per
+  run with no trend by design, too few to estimate a protein-level FDP. One-hit proteins rise with either boost
+  (by 30-55), so at the protein level neither design reduces single-peptide proteins.
+* Caveat: the FDP estimate on the filtered list assumes the protein filter removes entrapment and false real-target
+  hits alike, which the size-weighted placement of entrapment on real proteins is meant to give.
