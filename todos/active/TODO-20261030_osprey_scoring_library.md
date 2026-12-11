@@ -3816,3 +3816,31 @@ target row against its own decoy row (same base id, same file). 27,007 rows did 
 its own decoy's protein evidence and beats it half the time (slightly less at the top), so there is no pair-level
 leakage in either boost. With seed 3 added, ratio 0.1 protein-best reads 1.26% plain, 1.04% reweighted at q 1%.
 The preserved score files can now be removed.
+
+Three estimates from one split search (`split_three.py`, `split-three.log/.tsv`): matched split library, 82 files, one
+search per arm. Each half read blind to the other; weighted = shared half with each hit counted (1 - d_P/n_P)/r,
+d_P from the arm's own run (no 82-file boost-off run on this library). FDP % at precursor q 1%:
+
+| arm | kept | own half | shared half | weighted shared |
+|---|---|---|---|---|
+| bonus 1 | 87,560 | 0.81 | 0.83 | 0.79 |
+| bonus 4 | 91,155 | 0.61 | 0.91 | 0.83 |
+| bonus 6 | 92,710 | 0.52 | 0.92 | 0.82 |
+| bonus 8 | 94,187 | 0.37 | 1.02 | 0.88 |
+| bonus 10 | 94,740 | 0.24 | 1.03 | 0.85 |
+| protein-best | 97,170 | 0.05 | 1.23 | 0.99 |
+
+Hypothesis for the presentation: under a boost that rises with protein evidence, the own half is a lower bound (its
+proteins carry no real evidence), the shared half an upper bound (placed by library size, it over-represents
+well-covered proteins), and the weighted shared half the best estimate. With little boost all three agree.
+
+Validation by design (queued): `build_absent_placed.py` moved the 226,334 seed-1 r0.2 entrapment peptides to proteins
+drawn by absent peptides A_P = n_P - d_P (d_P from that seed's off and protein-best runs at q 1%); mean host-protein
+coverage 0.084 -> 0.061. Library `target+decoy+entrapment-20260817-shared-r0.2-absent`. `Start-AbsentChain.ps1` takes
+over from the seed chain when it starts standard-off after seed 5 and runs off, bonus 6 and protein-best on it first.
+Expectation if the weighted estimate is right: the plain estimator on this library reads near the weighted values.
+
+Separate sprint, after the presentation: bring Osprey's model diagnostics up to date with split entrapment and the
+weighted estimate (they carry entrapment FDP but predate the split work; the decoy pairing manifest likely needs a
+way to express the split), and a compatible FDRBench change made in a private fork and validated on DIA-NN and
+Spectronaut before any PR.
