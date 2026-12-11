@@ -3781,3 +3781,23 @@ Design minus boost off, FDP points at q 1% (mean over seeds), plain -> reweighte
 At q 5%, protein-best's excess falls from +0.3 to +1.2 points to -0.05 to +0.47 (r0.1 and r0.2 keep +0.2 to +0.5).
 Most of the shared-protein excess is the placement of entrapment, not optimistic q-values; the remainder at q 5% is
 within what the d_P lower bound leaves uncorrected. Next: pair-level test on the preserved r0.1 seed-3 score files.
+
+Under the protein filter (`reweight_filter.py`, `reweight-filter.log/.tsv`), means over seeds, FDP % at precursor q 1%
+and at max(precursor q, protein q) <= 1%, plain -> reweighted (d_P from boost off at q 1%; boost off at q 5% and the
+design's own run at q 1% agree within 0.03 points):
+
+| r | design | kept q | FDP q | kept q+pq | FDP q+pq |
+|---|---|---|---|---|---|
+| 0.1 | off | 93,661 | 1.08 -> 1.02 | 92,287 | 0.49 -> 0.44 |
+| 0.1 | bonus 6 | 99,155 | 1.11 -> 0.99 | 98,225 | 0.80 -> 0.67 |
+| 0.1 | protein-best | 101,730 | 1.23 -> 1.02 | 101,722 | 1.23 -> 1.02 |
+| 0.2 | off | 92,386 | 1.02 -> 0.96 | 91,027 | 0.48 -> 0.43 |
+| 0.2 | bonus 6 | 97,534 | 1.07 -> 0.95 | 96,685 | 0.80 -> 0.67 |
+| 0.2 | protein-best | 100,473 | 1.22 -> 1.02 | 100,464 | 1.22 -> 1.02 |
+| 0.5 | off | 90,139 | 0.96 -> 0.92 | 88,830 | 0.44 -> 0.40 |
+| 0.5 | protein-best | 97,994 | 1.04 -> 0.91 | 97,986 | 1.04 -> 0.91 |
+
+After reweighting, protein-best's precursor q-values are as well calibrated as boost off's (within 0.06 points), and
+the protein filter removes almost nothing from protein-best, so its single q-value serves both levels. The filter
+makes boost off and bonus 6 conservative (about 0.4% and 0.65% at a nominal 1%). Open: matched-FDP comparison,
+pair-level test, and an entrapment library placed by absent peptides so no post hoc weights are needed.
