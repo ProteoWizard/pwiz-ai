@@ -1203,7 +1203,7 @@ The symptoms are the same both times: two things that should agree do not; the
 session is reading code to guess which stage is responsible; the only measurement
 is a number from the end of the pipeline; the loop is long enough that iterations
 are overlapped with other work rather than shortened. When you notice yourself
-re-running a 40-minute gate to see whether a number moved, stop and write the cut.
+re-running an hour-long gate to see whether a number moved, stop and write the cut.
 
 ### Bisection walk order
 
@@ -2199,12 +2199,38 @@ other developers on the team complained about the wait. One asked-for run on a
 ready candidate is the entire budget.
 
 If you find yourself wanting a second run because the branch moved, the answer is
-almost always another local `-Dataset All`, not another ~40 minutes of the shared agent.
+almost always another local `-Dataset All`, not another ~1 hour 40 minutes of the shared agent.
 
 Judgment about whether the run is warranted at all still applies: a small
 identity-only follow-up to an already-green PR can reasonably merge on local
-gates. Weigh what the CI run uniquely buys (below) against ~40 minutes of a shared,
-contended agent (48 legs, builds #298-300, 2026-10; check a recent build before quoting it).
+gates. Weigh what the CI run uniquely buys (below) against ~1 hour 40 minutes of a shared,
+contended agent (49 legs, builds #401-408, 2026-11-25 to 12-10; check a recent build before
+quoting it).
+
+#### How the run time grew (measured 2026-12-11 from 130 builds, all on Agent 1)
+
+| From | Build total | Osprey regression wall | Cause |
+|---|---|---|---|
+| 2026-10-05 | 41-44 min | 40-43 min | the low point after #4728 moved the mechanics legs to `SubsetPipelineTest` |
+| 2026-10-13 | 58-62 min | 40-43 min | #4717 added the CarafeSharp regression after the Osprey one (14 min; ~19 when its data is re-extracted) |
+| 2026-10-18 | 62-66 min | 44-47 min | #4865, the `.blib` derived from a `.tsv` library (builds holding #4863 alone stayed at 39) |
+| 2026-11-15 | 75-85 min | 62-65 min | #5038, HRAM searches default to the SEA-AD Astral scoring recipe |
+| 2026-11-23 | 98-109 min | 80-92 min | #5070: one first-pass model per run, and gbdt as the unit-resolution default |
+
+The leg count hardly moved (48 to 49); the legs got slower. #4997 (the MS2 calibration curve) is
+NOT a cause: a same-build A/B on Stellar ran 347 / 376 s with the curve against 371 / 398 s with
+`OSPREY_MS2_CAL_MEAN=1`. The per-run model costs a fixed 55-90 s per Stellar file (of ~110 s in
+PerFileScoring), which a 3-file run pays in full and the HPC chain legs pay twice; an 82-file
+cohort gets it back from cheaper joins and rescoring (#5070's SEA-AD table: -2.9% overall). So
+this suite is near the worst case for that change and overstates its cost on real cohorts.
+
+Local phase costs behind the ~58 min two-lane wall (16 threads per lane, 2026-12-10):
+StellarGenDecoyEntrap straight 9.6 min, Astral straight 21.9 and HPC chain 24.3 | Stellar
+straight 9.6, StellarLibDecoy straight 11.6 and HPC chain 18.4. TeamCity keeps no per-leg
+timings (the lane logs are not published), so a per-leg history has to be measured locally.
+Neither committed subset produces gap-fill rows (0 missing peaks on both; full-size Astral has
+4,491 and StellarLibDecoy 343), so the Astral chain leg is still the only coverage of hram
+gap-fill rows crossing a process boundary - do not cut it before a subset test covers that.
 
 ### Check whether you can actually trigger it
 

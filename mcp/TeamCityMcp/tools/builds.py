@@ -439,7 +439,7 @@ def register_tools(mcp):
         - bt83: Core Windows x86_64
         - ProteoWizard_OspreyWindowsNet: Osprey Windows .NET unit build
         - ProteoWizard_OspreyWindowsNetPerfRegressionTests: Osprey Perf/Regression
-          (all four datasets, ~40 min as of 2026-10, manual only - master too;
+          (all four datasets, ~1h40m as of 2026-12, manual only - master too;
           use branch='pull/<N>', or omit branch for master)
 
         Args:

@@ -242,7 +242,7 @@ and `README.md` are the authoritative gate references.
     `SubsetPipelineTest.TestLibraryLoadsIdenticallyFromTsvAndBlib` - the subset `.tsv`
     loaded, written to a `.blib`, loaded back, every field of every entry compared,
     half a second, and it names the field that differs. Iterate on THAT; the regression
-    sweep (40 minutes, a count) comes after and cannot locate a loader difference. The
+    sweep (about an hour, a count) comes after and cannot locate a loader difference. The
     general rule - bisect to the first stage where two routes can diverge and measure
     there - is "Cross-impl bisection methodology" in
     `ai/docs/osprey-development-guide.md`.
@@ -255,7 +255,7 @@ and `README.md` are the authoritative gate references.
     - **For `-Dataset All`, use `regression-parallel.ps1`, not `regression.ps1`.**
       Same coverage - every dataset, every mode - in two concurrent lanes, because
       Astral alone is 51.8% of the serial wall and almost exactly equals the other
-      three combined. Measured: **serial 2h04m30s vs ~70-75 min parallel**.
+      three combined. Measured 2026-09: **serial 2h04m30s vs ~70-75 min parallel** (2026-12-10: ~58 min parallel).
       `regression.ps1 -Dataset All` is not wrong, it is just twice the wall clock,
       and the serial entry point is the one you reach for by habit - burned twice
       in one session on 2026-09-08, once for a full 1h54m run.
@@ -282,9 +282,11 @@ and `README.md` are the authoritative gate references.
 ## TeamCity Perf/Regression gate (manual - ask, then trigger)
 
 The **Osprey Windows .NET Perf/Regression Tests** config runs `tctest.bat`, i.e.
-`regression.ps1 -TeamCity -Dataset All`, plus a perf leg. **About 40 minutes** on
-MacCoss TeamCity Agent 1 (48 legs; builds #298-300, 2026-10: 38:38-41:35 regression wall),
-against ~26 minutes for `regression-parallel.ps1 -Dataset All` on a quiet 32-thread dev box.
+`regression-parallel.ps1 -TeamCity -Dataset All`, then the CarafeSharp regression. **About
+1 hour 40 minutes** on MacCoss TeamCity Agent 1 (49 legs; builds #401-408, 2026-11-25 to 12-10:
+80-83 min Osprey regression wall plus 14-20 min of CarafeSharp), against ~58 minutes for
+`regression-parallel.ps1 -Dataset All` on a quiet 32-thread dev box (2026-12-10). It was
+~40 minutes in 2026-10; what added the hour is dated in the guide ("How the run time grew").
 Before quoting a duration, read the regression wall from a RECENT build - search with
 `branch='default:any'`, since the default search returns only master builds, and the last
 master build can be weeks old with a different leg count. It is manual and does NOT start
