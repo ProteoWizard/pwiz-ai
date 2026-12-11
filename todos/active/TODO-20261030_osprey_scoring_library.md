@@ -3754,3 +3754,30 @@ cuts every file on E: into 64 KB units.
   (by 30-55), so at the protein level neither design reduces single-peptide proteins.
 * Caveat: the FDP estimate on the filtered list assumes the protein filter removes entrapment and false real-target
   hits alike, which the size-weighted placement of entrapment on real proteins is meant to give.
+
+#### Shared-only entrapment placement vs. the decoys it is compared with (2026-12-11)
+
+Hypothesis (being tested): shared-only entrapment was placed on real proteins in proportion to each protein's library
+target peptides n_P, but the false targets it stands in for, and the decoys that survive paired competition, follow
+the absent peptides A_P = n_P - d_P. Well-covered proteins then carry more entrapment per absent target than decoys,
+and a protein boost acts most there. This is the mirror of own-protein entrapment, which gets less protein evidence
+than the decoys.
+
+Test (`reweight_fdp.py`, `reweight-fdp.log/.tsv` in the session folder): each entrapment hit on P counts (1 - d_P/n_P)/r
+instead of 1/r, with d_P = real target peptides at q <= 1% in the boost-off run of the same ratio and seed (a lower
+bound on present peptides, so the correction is if anything too small). FDP = (E + F_hat)/(T + E).
+
+Mean coverage of the protein under an entrapment hit at q 1%: off 0.06, bonus 6 0.13, protein-best 0.19.
+
+Design minus boost off, FDP points at q 1% (mean over seeds), plain -> reweighted:
+
+| r | protein-best | bonus 6 |
+|---|---|---|
+| 0.1 | +0.10 -> -0.05 | -0.01 -> -0.08 |
+| 0.2 | +0.20 -> +0.06 | +0.05 -> -0.02 |
+| 0.5 | +0.08 -> -0.01 | -0.01 -> -0.06 |
+| 1.0 | +0.07 -> +0.01 | -0.00 -> -0.03 |
+
+At q 5%, protein-best's excess falls from +0.3 to +1.2 points to -0.05 to +0.47 (r0.1 and r0.2 keep +0.2 to +0.5).
+Most of the shared-protein excess is the placement of entrapment, not optimistic q-values; the remainder at q 5% is
+within what the d_P lower bound leaves uncorrected. Next: pair-level test on the preserved r0.1 seed-3 score files.
