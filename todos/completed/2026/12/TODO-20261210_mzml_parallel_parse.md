@@ -1,12 +1,12 @@
 # TODO-20261210_mzml_parallel_parse.md
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261210_mzml_parallel_parse` (from master fe25b091e2; local, not pushed)
+- **Branch**: `Skyline/work/20261210_mzml_parallel_parse` (from master fe25b091e2; merged, squash 3d92609b62)
 - **Module**: `pwiz`
-- **PR**: [#5131](https://github.com/ProteoWizard/pwiz/pull/5131)
-- **Status**: In Progress
+- **PR**: [#5131](https://github.com/ProteoWizard/pwiz/pull/5131) (merged 2026-12-11)
+- **Status**: Completed
 - **Created**: 2026-12-10
-- **Follows from**: [TODO-20261207_osprey_raw_read_warm.md](TODO-20261207_osprey_raw_read_warm.md) (PR #5127), whose
+- **Follows from**: [TODO-20261207_osprey_raw_read_warm.md](../../../active/TODO-20261207_osprey_raw_read_warm.md) (PR #5127), whose
   follow-up list and "mzML read-ahead" measurements are the reason for this branch.
 
 ## Objective
@@ -153,7 +153,7 @@ the same file.
 - [x] SSD timing; large spectra (synthetic test); an mzML from another writer (C# msconvert) and instrument
 - [x] `/code-review high` and fixes
 - [x] Push the branch and open PR `pwiz: ...` (#5131)
-- [ ] Review by Matt; TeamCity checks green
+- [x] Review comment from Matt addressed (the default thread count); TeamCity checks green, 19 of 19
 - [x] PR #5127 stacked on this branch: `ReadThreadsFor` removed (one reader for every format), Osprey's
       `OSPREY_MZML_DECODE_THREADS` comments updated, end-to-end SEA-AD mzML arm run there (35.1 min)
 - Not done, by decision: a Skyline import or msconvert conversion timed before and after. Both use one thread,
@@ -204,3 +204,12 @@ Review round on PR #5131 (c76594c22b):
   (`D:/test/pwiz-core-tests/build-review2.log`), Osprey 668 with inspection. Reader only at the default (8 on
   UW8) 4.3-4.4 s, 1 thread 14.7 s (`D:/test/osprey-runs/sea-ad/ioarms/mzml-reader-only/review2-warm.tsv`).
 * Merged into PR #5127 (82e9532ba9) with two Osprey comments corrected; Osprey still passes its own count.
+
+### 2026-12-11 - Merged
+
+PR #5131 merged as commit 3d92609b62. Shipped: forward window reads through a sequential handle, the pooled
+decode path, and parse-ahead worker threads with a default of `min(8, ProcessorCount / 2)` for every caller.
+The PR carried no formal approval; the one review comment (the default) and the Copilot finding were addressed
+in c76594c22b. Deferred: timing Skyline imports and scaling the per-file count by the number of files imported
+at once, issue #5137. The items under "Follow-ups (not this PR)" stand as written. PR #5127 (Osprey) is stacked
+on this branch and continues in TODO-20261207_osprey_raw_read_warm.md.
