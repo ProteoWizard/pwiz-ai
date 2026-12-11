@@ -7,7 +7,7 @@
 - **Status**: Completed
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: [#4928](https://github.com/ProteoWizard/pwiz/pull/4928) (merged 2026-12-10)
+- **PR**: [#4928](https://github.com/ProteoWizard/pwiz/pull/4928) (merged 2026-12-11)
 - **Checkout**: `C:\dev\pwiz-inspect`
 
 ## Objective
@@ -126,7 +126,7 @@ Dropped:
   on a fresh document; whether FullScanSettingsControl.IsolationScheme can be null on the converter page
   after a DDA preset.
 
-### 2026-12-10 - Merged
+### 2026-12-11 - Merged
 
 PR #4928 merged as commit 32389f34df. Run Peptide Search now collects every input before it runs, runs
 without prompts, ends on a summary, can rerun after a failure without repeating an unchanged search, and
