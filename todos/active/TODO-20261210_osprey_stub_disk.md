@@ -1,7 +1,7 @@
 # Close the default disk-space gap between Osprey and DIA-NN
 
 **Status**: Active since 2026-12-10 (SKYLINE-DEV6, Brendan). Steps 1 and 2 committed on the branch
-(07c74b6e7a, 6196c299c6), not yet pushed; no PR yet. Gates on the final code: 668/668 unit tests,
+(07c74b6e7a, 6196c299c6), pushed; PR [#5133](https://github.com/ProteoWizard/pwiz/pull/5133) opened 2026-12-10. TeamCity Perf/Regression not yet run (trigger returned 401 from this machine). Gates on the final code: 668/668 unit tests,
 `regression-parallel.ps1 -Dataset All` 49/49 PASS (before the review fixes), perf gate PASSED (total 0.0%),
 `/code-review medium` 7 minor findings (4 fixed, 3 dropped), CHS blib identical to master.
 **Branch**: `Skyline/work/20261210_osprey_stub_disk` (from master 4e2bce16a7), checkout `C:\proj\pwiz`
