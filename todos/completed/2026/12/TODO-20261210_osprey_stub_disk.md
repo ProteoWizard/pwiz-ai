@@ -4,8 +4,8 @@
 Steps 1 and 2 shipped; steps 3-6 did not (see the merge entry at the end).
 **Branch**: `Skyline/work/20261210_osprey_stub_disk` (from master 4e2bce16a7), checkout `C:\proj\pwiz`
 **Module**: `osprey`
-**Related**: #5025 ([TODO-20261112_osprey_scores_parquet_slim.md](../completed/2026/11/TODO-20261112_osprey_scores_parquet_slim.md)),
-#5070, [TODO-20261125_osprey_diagnostics_after_per_run_models-scores_parquet_reduction.md](TODO-20261125_osprey_diagnostics_after_per_run_models-scores_parquet_reduction.md)
+**Related**: #5025 ([TODO-20261112_osprey_scores_parquet_slim.md](../11/TODO-20261112_osprey_scores_parquet_slim.md)),
+#5070, [TODO-20261125_osprey_diagnostics_after_per_run_models-scores_parquet_reduction.md](../../../active/TODO-20261125_osprey_diagnostics_after_per_run_models-scores_parquet_reduction.md)
 (the earlier stub analysis; it stalled on a layout choice and has no code), #5127 (UW8, removing the need
 for `.spectra.bin`), MACS2's protein-boost work (owns `protein_best` and `RunModelScorer`; do not collide).
 
