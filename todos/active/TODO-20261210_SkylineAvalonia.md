@@ -112,8 +112,17 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   same undo/audit text both UIs. Omitted: HTML format, FASTA/peptide-list paste (message points to Edit > Insert),
   CSV clipboard, text-box-focused menu actions. Edit > Set Standard Type, and its audit entry now matches WinForms
 - 8239efddcc View > Tool Bar / Status Bar (saves RTPredictorVisible / ShowStatusBar as WinForms; both UIs)
-- Still missing: Koina; chromatogram TIC/Base Peak/QC display types (subagent 20:10) and Split Graph;
-  Transform in the View menu (context menu only)
+- 1f43be9b34 View > Transform (same choices as the graph menu; both UIs identical)
+- b75dc28a10 (subagent) chromatogram Transitions > Base Peak / TIC when whole-file chromatograms are stored
+  (ReplicateChromatograms.AllIonsExtractor). TIC max matches WinForms exactly; Base Peak untested on real data
+  (MS1 tutorial stores none). Peak editing is off in TIC/Base Peak mode. QC traces not ported
+- da4e0926cd Area Graph Properties dot product display: Display Type, Show cutoff value, dotp/idotp/rdotp cutoffs
+  (validated 0..1; WinForms Assume uses || so it never refuses - a WinForms bug, not copied)
+- a65aeae652 View > Auto-Zoom Retention Time Window / Both (GraphHelper logic, Ctrl+F11 / Ctrl+Shift+F11, disabled
+  without a predictor). Verified the modes switch and draw; the zoom range itself is not readable through the verbs
+- **Pre-existing**: TestIrtTutorialPortable fails in WinForms at AddLibraryIrtValues (IrtTutorialTest.cs:598,
+  Assert.Fail with no message); passes headless. Not caused by this session (fails on the unmodified test)
+- Still missing: Koina; chromatogram QC traces and Split Graph; Show multiple peptides; FASTA/peptide text paste
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
@@ -418,3 +427,8 @@ Ported elsewhere during the night:
   Build-Skyline.ps1 needs `-SourceRoot <checkout> -VendorLicenses -Configuration Release`
 - Leave `pwiz_tools/Skyline/testEnvironments.json` untracked
 - Portable test names end in `Portable`; never leave duplicate test names
+
+**Session postscript (2026-12-11 15:12-21:10 autonomous session)**: 23 pwiz commits pushed, f12a09cc95..a65aeae652
+on Skyline/work/20261210_SkylineAvalonia; every feature verified with a scratch portable test (kept in
+ai/.tmp/sessions/20261210-smquant, never committed), most in both UIs. Handoff: ai/.tmp/handoff-20261211.md;
+timeline: ai/.tmp/night-session-budget-20261211.md.
