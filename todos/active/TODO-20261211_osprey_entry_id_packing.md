@@ -63,7 +63,10 @@ team's fork (`skylinedev/Parquet.Net6`, `PATCH-NOTES.md` there) and is not submi
       (`ai\.tmp\sessions\20261210-stubdisk\packing-regress-stellar.log`)
 - [x] `/code-review medium`: no findings
 - [x] PR #5140
-- [ ] Perf gate (`Test-PerfGate.ps1 -Dataset Stellar`), needs a quiet machine
+- [x] Perf gate (`Test-PerfGate.ps1 -Dataset Stellar -BranchRoot C:\proj\pwiz-delta`, 2026-12-12 14:36-15:15,
+  quiet machine): PASSED. Total 5:32 baseline against 5:34 branch, median +1.5% (per rep +6.2, -1.3, +1.5; the
+  gate fails only above 4% with every rep agreeing). Verdict `ai\.tmp\perf-gate\20261212-223638Z\verdict.md`,
+  log `ai\.tmp\sessions\20261210-stubdisk\perfgate-5140.log`
 - [x] TeamCity Perf/Regression: build #411 (4307210) on `pull/5140` at 4b5170ae07, SUCCESS (2026-12-12)
 - [ ] Fork PR #10 merged (a merge commit, or the binaries are rebuilt from the squash)
 
