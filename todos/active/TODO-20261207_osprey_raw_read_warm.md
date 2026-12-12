@@ -480,7 +480,30 @@ cleared before each arm. Three arms back to back: `.raw`; mzML with no cache bes
   46.0 and 48.5 GB in PerFileScoring.
 * Seen in passing: the library load from the derived `.blib` took 284 s and 276 s on this machine
   (`[TIMING] Library parse`, 8 threads), against 26 s recorded on UW8 above. Same in every arm; not looked at.
-* 82-file chain launched 21:07 on 12/11 (raw, then mzML, then cache). Results to follow here.
+* 82-file chain launched 21:07 on 12/11 (raw, then mzML, then cache). mzML and cache results to follow here.
+* **`.raw` arm, 82 files: exit 0 in 477.5 min (21:07 to 05:05), peak private 51.3 GB, no paging, no
+  `.spectra.bin` written.** `perfviz.py --files 82` on
+  `D:\test\osprey-runs\sea-ad\runs\pr5127\seaad-raw-82files-libdecoy-r1.0-defaultuw25-raw-20261211_210737\run.log`:
+
+  | Stage | Time | Managed p10 / p50 / peak | Private peak |
+  |---|---|---|---|
+  | PerFileScoring | 399:09 | 13.2 / 20.9 / 41.0 GB | 51.3 GB |
+  | FirstPassFDR | 13:03 | 6.0 / 12.5 / 20.7 GB | 48.9 GB |
+  | PerFileRescoring | 54:37 | 8.0 / 11.1 / 20.8 GB | 23.9 GB |
+  | SecondPassFDR | 10:39 | 3.6 / 4.7 / 10.0 GB | 17.6 GB |
+
+  Memory floor falls across the run (managed -76 MB/file, total -179 MB/file), so nothing accumulates per file.
+  Ten reporting gaps of 30-33 s (gradient-boosted trees, isolation-window scoring), none longer. Counts: 102,767
+  of 2,990,424 target precursors at 1% experiment-level FDR, 6,753 protein groups, 102,676 library spectra in
+  `out.blib`.
+* Hourly samples during the `.raw` arm (`ai/.tmp/sessions/20261210-01RYVSWa/Check-Chain.ps1`): Osprey private
+  27.6-37.5 GB, available memory 9.4-22.8 GB, pagefile usage flat at 8.8% with zero page output (the page
+  input bursts are the read-ahead). Scoring ran 4.7-4.9 min per file; the read-ahead took 146-418 s per file
+  and a lane waited 0-14 s on it. All 32 logical processors were at 80-100% inside window scoring, but three of
+  six samples fell in the end-of-file step (deduplication, Percolator prefilter) where about half are in use -
+  the share of each file spent there is not yet measured.
+* PerFileRescoring on `.raw` is limited by the HDD, not the CPU: each read took about 43 s with the lane waiting
+  about 20 s of it, and the processors sat at 58-79%.
 
 ## A real 64 GB machine: CHS 12 files on SKYLINE-DEV6 (2026-12-11, 16:31-22:38)
 
