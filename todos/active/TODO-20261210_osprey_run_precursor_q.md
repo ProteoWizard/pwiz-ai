@@ -217,6 +217,19 @@ SEA-AD inputs are not on DEV6 (only the library); a SEA-AD pair needs another ma
   and compatibility setting with the measured difference. Drop `both` (`max(precursor q, peptide q)`): in every
   comparison above no precursor passed the peptide gate and failed the precursor gate, so it selects the same list
   as `peptide` (`both` itself was not run).
+* Revised later the same morning (Brendan): levels are cumulative, each one stricter than the one below, so a
+  cut-off at a level means passing that level and every level below it. `peptide` (the default) therefore means
+  `max(precursor q, peptide q)`, which is today's `both`; the setting to remove is today's `peptide` (peptide q
+  alone), which could admit a charge state that fails on its own. A `protein` level could be added on the same
+  rule later (touches the protein FDR code MACS2 is finishing). This supersedes "drop `both`" above.
+* `.blib` under that rule: `RefSpectra.score` is the q at the gated level (the max at the default level, the
+  precursor q with `--fdr-level precursor`); today `BlibOutputWriter` always writes the experiment precursor q.
+  The components stay in `PrecursorQValue`, `PeptideQValue` and `Proteins.QValue`, so released Skyline versions
+  keep working off `score` and a later Skyline can offer one level control computed from the components.
+  `RetentionTimes.score` stays the run precursor q.
+* BlibBuild's DIA-NN reader (`BiblioSpec/src/BiblioSpec/DiaNNSpecLibReader.cs`) writes `Global.Q.Value` to
+  `RefSpectra.score` and `PrecursorQValue`, gates rows on it, and writes the run `Q.Value` to
+  `RetentionTimes.score`; an Osprey library gated at `precursor` has the same meaning in both tables.
 * The level is not only an output filter: it also feeds `ProteinFdrEngine`, `Stage6Planner`, `Pass2FdrSidecar` and
   the report, so a precursor-gated list is not exactly recoverable by filtering a peptide-gated run.
 * Cost of flipping the default: every regression golden changes, the Rust comparison needs the flag passed
