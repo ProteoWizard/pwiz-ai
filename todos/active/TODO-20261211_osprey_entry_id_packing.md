@@ -64,7 +64,7 @@ team's fork (`skylinedev/Parquet.Net6`, `PATCH-NOTES.md` there) and is not submi
 - [x] `/code-review medium`: no findings
 - [x] PR #5140
 - [ ] Perf gate (`Test-PerfGate.ps1 -Dataset Stellar`), needs a quiet machine
-- [ ] TeamCity Perf/Regression: build 4307210 queued 2026-12-11 22:36 on `pull/5140` (Brendan approved)
+- [x] TeamCity Perf/Regression: build #411 (4307210) on `pull/5140` at 4b5170ae07, SUCCESS (2026-12-12)
 - [ ] Fork PR #10 merged (a merge commit, or the binaries are rebuilt from the squash)
 
 ## Progress Log
