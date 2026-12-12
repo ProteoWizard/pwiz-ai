@@ -130,3 +130,16 @@ The Run tutorial screenshots/text (previously "PR C") move after this PR.
       Overwrite/Append prompt is asked after the isolation-window check. Dropped: engine display-name
       duplication, a "0 = auto tolerance" engine property (DIA-NN only)
 - [x] PR created
+
+### 2026-12-11 - Review with Brendan (live demo), Matt's redesign pushed
+
+- Brendan reviewed the wizard live (TestDiannSearch, TestDiaSearch, TestDdaSearch paused with
+  `-PauseForScreenshots`). First pass showed the pre-redesign pages: "Include ambiguous matches" on the
+  files page for DIA and decoy options on the FASTA page. The agreed redesign had never been pushed.
+- Matt pushed it as c8b95a2440: engine chosen before a DIA Workflow page, Protein Import page, iRT standard
+  on the FASTA page, engine logos. Brendan: "much better".
+- Review fixes committed as 5d1ea69fe1: replaced library kept until Skyline has the new document, a failed
+  restore reported and not deleted by the next run; DIA-NN --cut derived for Skyline's own enzyme names;
+  multi-residue modifications ("S, T" -> ST); run page shows 100% when finished; "1 file".
+- Tests: 16 pass (PR list + TestRunPeptideSearchFasta + CodeInspection). No test for the restore-failure paths.
+- Not reviewed line by line: c8b95a2440 itself (64 files). #4972 still needs retargeting after this merges.
