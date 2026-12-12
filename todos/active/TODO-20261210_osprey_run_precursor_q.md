@@ -195,7 +195,13 @@ resumed from the precursor arm's stubs ("86 of 86 files already have up-to-date 
 | Entrapment precursors | 250 | 216 | -34 |
 | FDP, precursors (2E/(T+E)) | 0.823% | 0.720% | |
 | FDP, peptides | 0.924% | 0.809% | |
-| Protein groups at 1% | 53,479 | 53,402 | -77 |
+| Protein groups at 1% (see note) | 53,479 | 53,402 | -77 |
+
+Note on protein groups: the `20260817-single-peptide` library gives every peptide its own protein accession
+(`sp|Q04726_pep00087|TLE3_HUMAN` in the library, `PP0000001` in the pairing manifest), so parsimony makes one group
+per peptide (54,133 groups from 54,133 peptides) and the "protein" FDR is a second peptide-level cut. These counts
+say nothing about protein inference and must not be quoted as protein results; the same holds for the CHS 12-file
+runs. Only the Stellar and Astral protein-group numbers above are real protein groups.
 
 The peptide-gate list is again a strict subset (0 gained); all 731 lost are single-charge peptides; 34 of the 731
 (4.7%) are entrapment against 0.41% of the precursor-gate list. The loss at 86 runs (1.20%) is the same size as at
