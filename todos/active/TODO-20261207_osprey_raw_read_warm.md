@@ -465,6 +465,23 @@ real 64 GB machine in about the time a run from existing `.spectra.bin` takes, w
 UW8's emulation of this (64 of 128 GB locked) is in the tables above (CHS 12 files) and in the 12/09 night
 chain (SEA-AD 8 files).
 
+## A real 64 GB machine: SEA-AD 82 files on BRENDANX-UW25 (started 2026-12-11 night)
+
+BRENDANX-UW25 (i9-14900, 64 GB, D: HDD), PR tip 663501057c built Release with vendor readers
+(`D:	est\osprey-runs\_bin\pr5127-663501057c-vendor`), `Run-SeaAd.ps1` at its defaults (no `--spectra-cache`
+switch, no reader variables, one lane, 30 threads, library `target+decoy+entrapment-20260817`), standby cache
+cleared before each arm. Three arms back to back: `.raw`; mzML with no cache beside it
+(`D:	est\osprey-runs\sea-ad\mzml-nocache`, 82 hard links); mzML with its `.spectra.bin` (82 of 82 ACCEPT by
+`Test-SpectraCache.ps1`). Runs in `D:	est\osprey-runs\sea-aduns\pr5127\`. Night log
+`ai/.tmp/night-session-budget-20261211.md`.
+
+* 2-file smoke, raw and mzML, 20:34-21:07 on 12/11: both exit 0 in 16.7 and 16.3 min with identical counts
+  (76,786 precursors at 1% experiment-level FDR, 6,095 protein groups), no `.spectra.bin` written, peak private
+  46.0 and 48.5 GB in PerFileScoring.
+* Seen in passing: the library load from the derived `.blib` took 284 s and 276 s on this machine
+  (`[TIMING] Library parse`, 8 threads), against 26 s recorded on UW8 above. Same in every arm; not looked at.
+* 82-file chain launched 21:07 on 12/11 (raw, then mzML, then cache). Results to follow here.
+
 ## Direction (2026-12-08, superseded by the section above)
 
 1. Read one file at a time per lane by default (the reader-thread default follows the lanes).
