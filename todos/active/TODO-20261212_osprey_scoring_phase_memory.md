@@ -2,13 +2,12 @@
 
 ## Branch Information
 - **Branch**: `Skyline/work/20261212_osprey_scoring_phase_memory` (`C:\proj\pwiz` on BRENDANX-UW8; local only)
-- **Base**: the tip of `Skyline/work/20261207_osprey_raw_read_warm` (2936cbb95f, PR #5127); becomes `master` once
-  #5127 merges (`git merge origin/master`)
+- **Base**: `master` at 4293c73038 (#5127, merged 2026-12-12; master merged into the branch as b6f0196c05)
 - **Created**: 2026-12-12
 - **Status**: In progress
-- **PR**: none yet (not before #5127 merges)
+- **PR**: none yet
 - **Module**: `osprey`
-- **Follows**: `TODO-20261207_osprey_raw_read_warm.md` (#5127), whose follow-up list holds the first read of this
+- **Follows**: `todos/completed/2026/12/TODO-20261207_osprey_raw_read_warm.md` (#5127), whose follow-up list holds the first read of this
 
 ## Goal
 
@@ -116,6 +115,71 @@ GB, file 1 / file 2 of a 2-file run. Library resident 4.3; the reader holds 4.05
   5.4 by the end, next file read ahead up to 4.1, windows in flight about 2.5. The file's own spectra are
   already released per window (`SpectraWindowIndex.ReleaseWindowsAsLoaded`). The run trains on 70 of 109
   features, so a compact vector would save about 1.4 GB but every reader assumes the 109-wide layout.
+
+## Goals in machine terms (Brendan, 2026-12-12)
+
+The 20 GB figure was what DIA-NN is known to reach, not a requirement, and is not worth much time. The goals
+are: one file at a time runs comfortably on a 32 GB machine, and two or three files at once on a 64 GB machine.
+If the 32 GB case costs real time it can be an optional low-memory setting (for example no read-ahead). Explicit
+collections in the code are not wanted: where the excess is garbage, the collector handles it best on its own.
+A memory profiler (dotMemory) is the tool for setting a held-memory goal per scenario and seeing what is held.
+
+## The full pipeline and the collector (same binary 8079e69a97, no probes)
+
+* The phase probes understate real peaks: each forces a compacting collection, which hands heap back to the OS.
+  Without probes the default peak on this 128 GB machine is still 54.3 GB private.
+* 4 files, full pipeline: default 19:09 (PerFileScoring 16:04), peak private 54.3 / 36.1 / 20.8 / 18.7 GB by
+  stage; `DOTNET_GCConserveMemory=9` 20:22 (+6.4%), peaks 34.3 / 18.4 / 15.6 / 13.2 GB
+  (`...-defaultperf-default-20261212_114749`, `...-defaultperf-conserve9-20261212_120659`). Not adopted.
+* `DOTNET_GCTotalPhysicalMemory` (hex bytes) tells the collector the machine is smaller. 2 files, PerFileScoring:
+  128 GB (actual) 8:36 and 54 GB peak; told 64 GB 8:32 and 36.8 GB; told 32 GB 8:48 and 24.5 GB
+  (`...-defaultgcram64-20261212_123651`, `...-defaultgcram32-20261212_122802`).
+* 6 files told 64 GB, by lanes: 1 lane 23:24 / 47.8 GB, 2 lanes 19:31 / 48.6 GB, 3 lanes 18:58 / 48.6 GB
+  (`...-defaultgcram64-{1,2,3}lane-*`). Two or three lanes fit and gain 17-19%; three adds 33 s over two.
+* **What the setting is (inferred from the numbers, not confirmed in the .NET documentation):** it appears to
+  cap the managed heap at 75% of the stated memory. Peaks sit on it (24.5-24.6 GB at "32 GB", 48.6 GB at
+  "64 GB"), and one 6-file arm told 32 GB failed with OutOfMemoryException in `ScoreCompetition.Scratch`
+  (about 90 MB of arrays on each of 30 threads) at 25 GB private, on file 5, where a real machine would page.
+  So a peak under this setting is the cap, not the need. The reading that stands: the model phase needs close
+  to 24 GB of managed heap at its worst (passed in two runs, failed in one).
+* A real hold on UW25 (32 of 64 GB locked, the #5127 build, 4 files; in the #5127 TODO) pages heavily, with the
+  stalls in the end-of-file training step that fc9a62b3f7 reduced. Repeating that hold with this branch is the
+  test that counts.
+
+## The reader's budget (a defect in fc9a62b3f7, fixed in 88058d6dd7)
+
+* fc9a62b3f7 gives a file's spectra back right after scoring. The reader held back only while a lane held
+  spectra, so through the model phase (about 105 s) nothing held it: 6 files at one lane had 17.70 GB of
+  spectra resident against a 4.06 GB budget (every remaining file), 4 files 11.65 GB. On a cohort it would grow
+  without bound. #5127 itself was never affected (2.80 GB of a 2.59 GB budget at 12 CHS files; 4.48 of 4.06 at
+  8 SEA-AD files).
+* 88058d6dd7: the reader waits on a lane still working on a file (`_laneFiles`), not on the bytes it holds;
+  `ReleaseSpectra` gives the bytes back without ending the lane's hold. Also `OSPREY_READ_DEFER=1` (off by
+  default): a file's read starts only once fewer files hold spectra than the budget counts, so with one lane it
+  starts when scoring ends and runs while the model trains.
+* 6 files, one lane, PerFileScoring (`...-defaultgcram{64,32}-{fix,defer}-*`):
+
+  | Collector told | Deferred start | Wall | Peak private | Spectra resident peak |
+  |---|---|---|---|---|
+  | 64 GB | before the fix | 23:24 | 47.8 GB | 17.70 GB |
+  | 64 GB | off | 23:38 | 40.0 GB | 4.48 GB |
+  | 64 GB | on | 23:34 | 37.8 GB | 4.48 GB |
+  | 32 GB | off | 24:18 | 24.6 GB | 4.48 GB |
+  | 32 GB | on | failed on file 5 (out of memory, above) | | 4.48 GB |
+
+  The deferred start saves about 2 GB for no time on the HDD. Not yet measured on SSD, and no read-ahead on/off
+  pair on SSD exists in the earlier TODOs (asked 2026-12-12: the cost of turning read-ahead off on SSD should be
+  known before any switch). SSD-staged CHS inputs are in `C:\proj\ai\.tmp\ssd-test\raw`.
+* Gates on 88058d6dd7 / b6f0196c05: 669/669 tests, inspection clean, `regression.ps1 -Dataset Stellar` passed.
+
+## Open
+
+- [ ] dotMemory snapshots at the phase boundaries (one SEA-AD file; `D:\test\osprey-runs\sea-ad\dotmemory`), to
+  set a held-memory goal per phase
+- [ ] The safeguard's working arrays: 30 threads each hold their own; fewer threads or shared arrays
+- [ ] The scored entries: 4.4 million rows carry 109 features, the run's model trains on 70
+- [ ] SSD arms: read-ahead as it is, deferred start, and off
+- [ ] Repeat UW25's 32 GB hold with this branch
 
 ## Progress Log
 
