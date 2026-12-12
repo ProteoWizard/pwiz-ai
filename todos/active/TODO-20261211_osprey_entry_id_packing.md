@@ -5,7 +5,7 @@
 - **Base**: `master` (a669bc05a2)
 - **Created**: 2026-12-11
 - **Status**: In review
-- **PR**: (pending)
+- **PR**: [#5140](https://github.com/ProteoWizard/pwiz/pull/5140) (opened 2026-12-11)
 - **Module**: `osprey`
 - **Follows**: [TODO-20261210_osprey_stub_disk.md](../completed/2026/12/TODO-20261210_osprey_stub_disk.md) (#5133, which
   halved the stub and left `entry_id` plain)
@@ -62,9 +62,9 @@ team's fork (`skylinedev/Parquet.Net6`, `PATCH-NOTES.md` there) and is not submi
       baseline on this machine; `regression.ps1 -Dataset Stellar` PASSED
       (`ai\.tmp\sessions\20261210-stubdisk\packing-regress-stellar.log`)
 - [x] `/code-review medium`: no findings
-- [ ] PR
+- [x] PR #5140
 - [ ] Perf gate (`Test-PerfGate.ps1 -Dataset Stellar`), needs a quiet machine
-- [ ] TeamCity Perf/Regression (ask first)
+- [ ] TeamCity Perf/Regression: build 4307210 queued 2026-12-11 22:36 on `pull/5140` (Brendan approved)
 - [ ] Fork PR #10 merged (a merge commit, or the binaries are rebuilt from the squash)
 
 ## Progress Log
