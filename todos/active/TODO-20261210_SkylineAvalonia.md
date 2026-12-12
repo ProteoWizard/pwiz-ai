@@ -108,9 +108,12 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - d72b2fd05f (subagent) Edit > Edit Spectrum Filter (both UIs). Omitted: value auto-complete, inline cell errors,
   Targets context-menu entry, disabling with no precursor selected. Note: GetGridText after a paste returned only the
   header row in both UIs
-- Still missing: Koina; Edit Cut/Copy/Paste (subagent in progress 19:55); View > Status Bar/Tool Bar; chromatogram
-  TIC/Base Peak/QC display types and Split Graph; View > Retention Time Window; Global/Surrogate Standard and iRT
-  standard type items (Edit > Set Standard Type)
+- 383299f758 (subagent + mine) Edit > Cut/Copy/Paste: text + "Skyline Format" XML, paste XML or transition list;
+  same undo/audit text both UIs. Omitted: HTML format, FASTA/peptide-list paste (message points to Edit > Insert),
+  CSV clipboard, text-box-focused menu actions. Edit > Set Standard Type, and its audit entry now matches WinForms
+- 8239efddcc View > Tool Bar / Status Bar (saves RTPredictorVisible / ShowStatusBar as WinForms; both UIs)
+- Still missing: Koina; chromatogram TIC/Base Peak/QC display types (subagent 20:10) and Split Graph;
+  Transform in the View menu (context menu only)
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
