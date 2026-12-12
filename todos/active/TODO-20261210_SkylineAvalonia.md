@@ -61,7 +61,12 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - bbd83ffbd7 Edit > Edit Note (note, color, annotations, Clear All); 5b801f8656 View > Proteins display modes
 - Each verified with an uncommitted scratch portable test (subclass of MethodEdit/GroupedStudies1
   test, kept in the session folder); regression runs of MethodRefine, MS1 Filtering, GroupedStudies1 pass
-- Next: EditIsolationSchemeDlg + CalculateIsolationSchemeDlg for the DIA tutorial
+- d139ec57ed File > Export > Isolation List (ExportMethodDlg takes the file type)
+- 023fe101be Edit > Integration > Remove Peak; 324d6da3be Synchronize Integration (dialog; graph peak
+  changes, Remove Peak and Apply Peak to All follow it; times not aligned, as Avalonia has no aligned graphs)
+- 8917ae17bc EditIsolationSchemeDlg + CalculateIsolationSchemeDlg, Full-Scan <Add...>/<Edit current...>/<Edit list...>;
+  b9e4408642 DiaIsolationWindowsGraphForm (Graph... button). Import... (ranges from data files) not ported
+- Next: DIA tutorial portable test (in progress)
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
