@@ -480,17 +480,17 @@ cleared before each arm. Three arms back to back: `.raw`; mzML with no cache bes
   46.0 and 48.5 GB in PerFileScoring.
 * Seen in passing: the library load from the derived `.blib` took 284 s and 276 s on this machine
   (`[TIMING] Library parse`, 8 threads), against 26 s recorded on UW8 above. Same in every arm; not looked at.
-* 82-file chain launched 21:07 on 12/11 (raw, then mzML, then cache). mzML and cache results to follow here.
-* **`.raw` arm, 82 files: exit 0 in 477.5 min (21:07 to 05:05), peak private 51.3 GB, no paging, no
+* 82-file chain launched 21:07 on 12/11 (raw, then mzML, then cache). Cache results to follow here.
+* **`.raw` arm, 82 files: exit 0 in 7h 58m (21:07 to 05:05), peak private 51.3 GB, no paging, no
   `.spectra.bin` written.** `perfviz.py --files 82` on
   `D:\test\osprey-runs\sea-ad\runs\pr5127\seaad-raw-82files-libdecoy-r1.0-defaultuw25-raw-20261211_210737\run.log`:
 
   | Stage | Time | Managed p10 / p50 / peak | Private peak |
   |---|---|---|---|
-  | PerFileScoring | 399:09 | 13.2 / 20.9 / 41.0 GB | 51.3 GB |
-  | FirstPassFDR | 13:03 | 6.0 / 12.5 / 20.7 GB | 48.9 GB |
-  | PerFileRescoring | 54:37 | 8.0 / 11.1 / 20.8 GB | 23.9 GB |
-  | SecondPassFDR | 10:39 | 3.6 / 4.7 / 10.0 GB | 17.6 GB |
+  | PerFileScoring | 6h 39m | 13.2 / 20.9 / 41.0 GB | 51.3 GB |
+  | FirstPassFDR | 13m | 6.0 / 12.5 / 20.7 GB | 48.9 GB |
+  | PerFileRescoring | 55m | 8.0 / 11.1 / 20.8 GB | 23.9 GB |
+  | SecondPassFDR | 11m | 3.6 / 4.7 / 10.0 GB | 17.6 GB |
 
   Memory floor falls across the run (managed -76 MB/file, total -179 MB/file), so nothing accumulates per file.
   Ten reporting gaps of 30-33 s (gradient-boosted trees, isolation-window scoring), none longer. Counts: 102,767
@@ -504,6 +504,51 @@ cleared before each arm. Three arms back to back: `.raw`; mzML with no cache bes
   the share of each file spent there is not yet measured.
 * PerFileRescoring on `.raw` is limited by the HDD, not the CPU: each read took about 43 s with the lane waiting
   about 20 s of it, and the processors sat at 58-79%.
+* **mzML arm (no cache beside the files), 82 files: exit 0 in 7h 31m (05:05 to 12:36 on 12/12), peak private
+  54.3 GB, no paging, no `.spectra.bin` written, counts identical to `.raw`** (102,767 precursors, 6,753 protein
+  groups, 102,676 library spectra). `perfviz.py --files 82` on
+  `D:\test\osprey-runs\sea-ad\runs\pr5127\seaad-82files-libdecoy-r1.0-defaultuw25-mzml-20261212_050520\run.log`:
+
+  | Stage | mzML | `.raw` | mzML managed p10 / p50 / peak | mzML private peak | `.raw` private peak |
+  |---|---|---|---|---|---|
+  | PerFileScoring | 6h 32m | 6h 39m | 14.5 / 22.9 / 46.3 GB | 54.3 GB | 51.3 GB |
+  | FirstPassFDR | 13m | 13m | 6.0 / 14.3 / 21.7 GB | 50.0 GB | 48.9 GB |
+  | PerFileRescoring | 35m | 55m | 10.0 / 13.8 / 24.7 GB | 27.2 GB | 23.9 GB |
+  | SecondPassFDR | 10m | 11m | 3.7 / 5.0 / 12.1 GB | 21.6 GB | 17.6 GB |
+  | Total | 7h 31m | 7h 58m | | | |
+
+  mzML spikes run about 3 GB above `.raw` in every stage; the floor falls across the run (total -197 MB/file).
+  22 reporting gaps of 30-36 s. Scoring ran 4.7 min per file on both; mzML re-score reads are faster than `.raw`
+  on this HDD (about 25 s per file against 43 s), which is the whole of the 27 min difference.
+  Plots: `perfviz-raw-82.png` and `perfviz-mzml-82.png` in the two run directories.
+* Brendan's reading (12/12 morning): every PerFileScoring iteration completes inside 64 GB with a level band on
+  both formats, and that stage is the high-water mark, so neither `.raw` nor mzML is a problem for a 64 GB
+  machine.
+
+### A 32 GB machine, emulated: SEA-AD `.raw` 4 files with 32 GB locked (12/12, 12:36-13:23)
+
+Brendan asked how much of the spikes is held and how much the collector gives back under pressure, ahead of
+trying a 32 GB laptop. 32 GB of UW25's 64 locked in another process
+(`ai/.tmp/sessions/20261210-01RYVSWa/Hold-Memory.ps1`, VirtualAlloc + VirtualLock), Osprey at its defaults,
+memory counters sampled every 15 s (`ai/.tmp/sessions/20261210-01RYVSWa/mem-hold32.csv`). Run:
+`D:\test\osprey-runs\sea-ad\runs\pr5127\seaad-raw-4files-libdecoy-r1.0-defaultuw25-hold32-20261212_123643\run.log`
+(plot `perfviz-hold32.png` beside it).
+
+* **It completes (exit 0, 46m, same per-run counts as expected for 4 files: 83,274 precursors, 6,377 protein
+  groups) but it pages.** Page output in 92 of 198 samples (78 above 1,000 pages/s, peak 116,717), about 120 GB
+  written to the pagefile over the run, pagefile use up to 50%, available memory down to 0.0 GB.
+* The collector does give some back: private peak 37.8 GB in the log (41.4 GB in the 15 s samples) and managed
+  peak 35.7 GB, against 46-51 GB private and 41 GB managed for the same files with all 64 GB. But Osprey's working
+  set never exceeded 23.1 GB, so up to 18 GB of what it had committed was in the pagefile at the peaks.
+* The time goes to three stalls of 251 s, 235 s and 166 s, each after the `Gradient-boosted trees` line of a
+  file's first-pass prefilter training, with managed memory climbing from about 20 GB to 30-36 GB while nothing
+  is logged. That end-of-file training step, not the isolation-window scoring, is what does not fit.
+  PerFileScoring took 41m for 4 files (about 24m expected from the 82-file pace plus the 5m library load).
+* Limits of the emulation: the commit limit is still this machine's, so Osprey pages where a machine with a
+  small pagefile would fail; and the .NET GC still sees 64 GB of total memory (its load percentage does rise
+  with the hold).
+* A second 4-file run with `OSPREY_LOG_MEMORY=1` post-GC probes and nothing held started 13:23 to measure what
+  is live after a collection at each step; results to follow, then the 82-file cache arm restarts.
 
 ## A real 64 GB machine: CHS 12 files on SKYLINE-DEV6 (2026-12-11, 16:31-22:38)
 
