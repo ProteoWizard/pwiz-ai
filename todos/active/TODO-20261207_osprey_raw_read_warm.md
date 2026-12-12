@@ -581,8 +581,42 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
   in), UW8, 2026-12-11 night: 49 PASS / 0 FAIL / 0 SKIP in 57:10
   (`ai/.tmp/sessions/20261129-tdp43-uw8/regression-all-663501057c.log`; lane logs
   `D:/test/osprey-runs/regression-logs/pr5127-663501057c`)
+- [x] Merged master again 2026-12-12 (2936cbb95f): #5109 conflicted in `PerFileScoringTask.cs`; kept master's
+  bonus-reuse path with the release of the prefetched file. 668/668 tests, inspection clean
+  (`ai/.tmp/sessions/20261129-tdp43-uw8/build-merge4.log`)
+- [ ] TeamCity Perf/Regression on 2936cbb95f: build 4307494, started 07:57 on 12/12
 
 ## Follow-up list (beyond this branch)
+
+- [ ] **Memory in PerFileScoring by phase: the peak is in the run's own model, not in the spectra**
+      (Brendan, 2026-12-12: profile the task, it may hold memory it could release between phases, such as the
+      spectra before modeling). First read, from the `--memstamp` columns of the 12/10 probe run (SEA-AD 8 files,
+      `.raw`, one lane, 128 GB; `python ai/.tmp/sessions/20261129-tdp43-uw8/phase_mem.py <run.log>` on
+      `D:/test/osprey-runs/sea-ad/ioarms/seaad-raw-8files-libdecoy-r1.0-default-iorawcand3-logmem2-20261210_062810/run.log`).
+      Managed (no forced collection) / private GB, ranges over the 8 files:
+
+      | Boundary | Managed | Private |
+      |---|---|---|
+      | Coelution scoring done | 15.9-26.3 | 26.9-33.0 |
+      | Dedup done | 15.1-20.7 | 25.4-29.7 |
+      | Round 2 of the run's model trained | 18.7-26.4 | 32.9-37.5 |
+      | Out-of-fold scoring and safeguard done (16-19 s later) | 23.2-38.8 | 50.3-58.2 |
+      | Stub written | 15.4-32.8 | 52.9-61.8 |
+
+      * Private rises 16-22 GB in every file between "round 2 trained" and the safeguard line, and that step sets
+        the file's peak (56-62 GB). Scoring itself ends at 27-33 GB.
+      * Likely source, from the code and not yet measured: `PerFileFirstPassModel.ChooseFallbackFeature` runs
+        all 70 features on the model's threads (30), each allocating a `double[rows]` and the arrays and
+        dictionary of `PercolatorQValues.CountPassingConservative` over 4.5 million rows.
+      * `PerFileScoringTask.TrainOwnModelFromEntries` copies every entry's features into `OwnModelRows` while
+        the entries still hold `Features` and the reference XIC arrays, which are only nulled after the stub is
+        written. With the features checkpoint written first they could be dropped before training.
+      * The spectra: the scored file's MS2 windows are released as they are scored
+        (`SpectraWindowIndex.ReleaseWindowsAsLoaded`); what is resident in the model phase is the next file's
+        read-ahead (about 4 GB here), by design.
+      * Not post-GC numbers. `[MEM post-calibration]` and `[MEM scored file N]` do not force a collection, so
+        there is no live-set figure inside the task yet. Next: forced-GC probes at these boundaries
+        (`LogManagedHeapAfterGcIfEnabled`), then the two changes above, on a branch after #5127.
 
 - [ ] **Parallel XML parsing in ProteoWizard's mzML reader** (Brendan, 2026-12-09). One mzML read is bound by the
       XML parse, which is serial: on a 6 GB Astral mzML, 1 decode thread 83.4 s, 8 threads 54.6 s, and 16-32
