@@ -180,9 +180,44 @@ What the numbers say:
 * The model-diagnostics FDP views are drawn against the precursor q whichever level is chosen; they would need
   to follow the peptide q if it becomes the only experiment-level value.
 
-**CHS plate 0059, 86 files** at both levels: precursor arm started 02:04 on 12/12 (`-ParallelFiles 2`,
-`chs-86files-libdecoy-r1.0-default-night-plate-prec`), peptide arm resumed from it afterwards. Results to follow.
+**CHS plate 0059, 86 files** at both levels, same library and build as the 12-file pair, one seed. Precursor arm
+`chs-86files-libdecoy-r1.0-default-night-plate-prec` (`-ParallelFiles 2`, 02:04-09:03 on 12/12, 419.3 min, exit 0;
+experiment stages about 45 min of that). Peptide arm `chs-86files-libdecoy-r1.0-default-fdrpeptide-night-plate-pep`,
+resumed from the precursor arm's stubs ("86 of 86 files already have up-to-date first-pass intermediate files"),
+49.2 min, exit 0. Counts from `out.blib` (`chs-compare.py`), protein groups from `run.log`.
+
+| | precursor gate | peptide gate | diff |
+|---|---|---|---|
+| Precursors | 60,758 | 60,027 | -731 (-1.20%) |
+| Peptides | 54,133 | 53,402 | -731 (-1.35%) |
+| Second charge states | 6,625 | 6,625 | 0 |
+| Peaks (precursor x run) | 5,217,760 | 5,155,522 | -62,238 (-1.19%) |
+| Entrapment precursors | 250 | 216 | -34 |
+| FDP, precursors (2E/(T+E)) | 0.823% | 0.720% | |
+| FDP, peptides | 0.924% | 0.809% | |
+| Protein groups at 1% | 53,479 | 53,402 | -77 |
+
+The peptide-gate list is again a strict subset (0 gained); all 731 lost are single-charge peptides; 34 of the 731
+(4.7%) are entrapment against 0.41% of the precursor-gate list. The loss at 86 runs (1.20%) is the same size as at
+12 runs (1.24%) and 3 runs (1.06-1.09%): it does not grow with the number of runs.
+
 SEA-AD inputs are not on DEV6 (only the library); a SEA-AD pair needs another machine.
+
+**Direction discussed with Brendan (2026-12-12 morning), pending Mike's answer; nothing implemented:**
+
+* Keep both experiment-level q-values (precursor and peptide); #5134 removes only the run-level peptide q.
+* Keep `--fdr-level` as a user-facing, documented argument, because others will want a like-for-like count against
+  DIA-NN and Spectronaut. Two values: `peptide` becomes the default, `precursor` is documented as the comparison
+  and compatibility setting with the measured difference. Drop `both` (`max(precursor q, peptide q)`): in every
+  comparison above no precursor passed the peptide gate and failed the precursor gate, so it selects the same list
+  as `peptide` (`both` itself was not run).
+* The level is not only an output filter: it also feeds `ProteinFdrEngine`, `Stage6Planner`, `Pass2FdrSidecar` and
+  the report, so a precursor-gated list is not exactly recoverable by filtering a peptide-gated run.
+* Cost of flipping the default: every regression golden changes, the Rust comparison needs the flag passed
+  explicitly (the current default matches Rust), and the model-diagnostics FDP views must follow the peptide q.
+* Skyline: present run precursor q (the peak's), experiment peptide q and experiment protein q only. The
+  experiment precursor gate acts on which precursors are in the `.blib`, so it needs no Skyline UI. Not yet
+  checked: which experiment-level q-values the `.blib` carries today.
 
 Scripts and logs: `ai\.tmp\sessions\20261210-stubdisk\{night-fdrlevel.ps1,night-fdrlevel.log,seed-summary.py,
 gate-diff.py,chs-compare.py}`; night log `ai\.tmp\night-session-budget-20261211.md` (SKYLINE-DEV6).
