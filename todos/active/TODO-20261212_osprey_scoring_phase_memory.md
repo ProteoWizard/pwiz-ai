@@ -67,8 +67,10 @@ Managed (no forced collection) / private GB, ranges over the 8 files:
       feature with reused per-group arrays; `FdrTest.TestScoreCompetitionMatchesGeneralCount` holds it to
       `PercolatorQValues.CountPassingConservative`
 - [x] Gates on fc9a62b3f7: 669/669 tests, inspection clean, `regression.ps1 -Dataset Stellar` passed
-- [ ] Step 2 (working tree): the scorer leaves the reference XIC null unless the run writes it
-      (`ScoringPipeline` / `CoelutionScorer` `keepReferenceXic`, from `WritesReferenceXic`); measuring
+- [x] Step 2 (8079e69a97; 669/669 tests, inspection clean, Stellar regression passed): the scorer leaves the
+      reference XIC null unless the run writes it (`keepReferenceXic`, from `WritesReferenceXic`). About 1 GB
+      less per run: live at model rows 14.8 / 10.7 -> 13.8 / 9.8, scoring private peak 29.6 / 23.1 -> 27.3 / 22.1
+      (`...-defaultphasemem4-20261212_094407/run.log`)
 - [ ] Target (Brendan, 2026-12-12): DIA-NN does this phase comfortably under 20 GB. Remaining gap after the
       safeguard, in order: garbage the collector leaves in scoring (private 8-10 GB over live), the next
       file's read-ahead held through the model (4 GB), the scoring phase's own live peak
@@ -97,6 +99,23 @@ GB, file 1 / file 2 of a 2-file run. Library resident 4.3; the reader holds 4.05
 * The task's highest private peak is now scoring (29.6 / 23.1 GB), where it was the safeguard (47.2 / 41.0).
 * A 4-file run of step 1 alone (`...-defaultphasemem1-20261212_083926/run.log`): the model starts 1.7-2.0 GB
   below what scoring leaves, with the features and XIC dropped as the rows are built.
+
+### Collector settings (same binary, env var only; private peak GB file 1 / file 2, scoring seconds)
+
+| Arm | Scoring | Model training | Coelution scoring s |
+|---|---|---|---|
+| Default (Server GC, concurrent) | 27.3 / 22.1 | 23.5 / 19.0 | 112 / 107 |
+| `DOTNET_GCConserveMemory=7` | 24.6 / 19.0 | 22.1 / 17.8 | 118 / 108 |
+| `DOTNET_GCConserveMemory=9` | 22.2 / 17.3 | 20.7 / 15.4 | 117 / 112 |
+| `DOTNET_GCgen0MaxBudget` 256 MB | 28.0 / 22.6 | 23.5 / 18.8 | 113 / 107 |
+| `DOTNET_GCHeapCount=8` | 30.7 / 21.2 | 24.6 / 20.4 | 114 / 108 |
+
+* Runs `...-defaultgcconserve7-20261212_095348`, `...gcconserve9-20261212_103057`, `...gcgen0-256m-20261212_100312`,
+  `...gcheaps8-20261212_104038`. Not adopted: a default needs whole-pipeline timing and a decision.
+* Scoring's live peak on file 1 (16.5 GB) is accounted for: library 4.3, scored entries with features about
+  5.4 by the end, next file read ahead up to 4.1, windows in flight about 2.5. The file's own spectra are
+  already released per window (`SpectraWindowIndex.ReleaseWindowsAsLoaded`). The run trains on 70 of 109
+  features, so a compact vector would save about 1.4 GB but every reader assumes the 109-wide layout.
 
 ## Progress Log
 
