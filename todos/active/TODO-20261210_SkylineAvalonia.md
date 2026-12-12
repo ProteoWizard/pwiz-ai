@@ -82,8 +82,13 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   RT digits; View > Text Zoom; Edit > Expand Selection; Integration > Impute Peak Boundaries (matches WinForms on
   GroupedStudies1 = no change; real imputation untested, no Avalonia UI for imputation settings). Omitted: dot
   product options (Area), Show multiple peptides (Chrom), volcano point filtering/formatting rules
-- Still missing menu items: Compare Peak Scoring, Library Explorer, Define New List, Koina, Edit Spectrum Filter,
-  peptide settings Imputation tab
+- f8f770b7a3 Importing Results shows a failed file's error (More info, Copy Text) and stays open; Peptide Settings
+  Prediction "Impute boundaries for" (same field names/undo text as WinForms, verified both UIs). Alignment target
+  chooser not ported
+- f2c5e5ac17 (subagent) Spectral Library Explorer: library/filter/paged list/spectrum, scratch passes winforms +
+  headless. Omitted: Add/Add All (ViewLibraryPepMatching still WinForms-only), Add Modifications, redundant spectra,
+  details, chromatograms. Moved ViewLibraryPepInfoList.cs to SkylineCore/Model/Lib
+- Still missing menu items: Compare Peak Scoring, Define New List, Koina, Edit Spectrum Filter
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
