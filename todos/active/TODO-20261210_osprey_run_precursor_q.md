@@ -96,3 +96,89 @@ Entrapment FDR sanity bounds PASS on both entrapment datasets; StellarGenDecoyEn
       Discoverer pool to the peptide, DIA-NN and Spectronaut to the precursor; none reports both. Takes
       `PeptideQValue` / `PeptidePep` out of the blib and retires `--fdr-level`. Prototype first (alias
       experiment peptide q to experiment precursor q, run the regression) and send Mike the numbers.
+
+## Which experiment-level q to keep: precursor or peptide (2026-12-11 / 12)
+
+Mike's reply (2026-12-11) to the proposal above: keep the peptide. "All DDA tools are PSM, Peptide, and Protein.
+EncyclopeDIA is done at the peptide level. All of our quantities from Skyline and downstream are on the peptide
+level ... Otherwise we have a peptide quantity and multiple precursor detection q-values. I think the precursor
+is more of the odd ball out. In all of proteomics I think it is just DIA-NN and Spectronaut."
+
+Brendan's revised position (2026-12-11): three q-values, and no level carries both a precursor and a peptide q:
+(1) per-run precursor q, the peak's q, the equivalent of a PSM; (2) experiment-wide peptide q; (3) experiment-wide
+protein q. So the experiment precursor q is the one to drop, and `--fdr-level` goes with it. Skyline should not
+need UI for four cut-offs. The run-level value is an either-or for Mike, in two places:
+- `.scores.parquet` keeps the run precursor q (what #5134 does). A run peptide q can be computed from it later;
+  the reverse is not possible.
+- The `.blib` run q is the detection q Skyline reads ("was this element detected in this sample?"). Whether the
+  element is the precursor or the peptide is the question put to Mike. Skyline mProphet uses the peptide: one q
+  for every charge state and label type of a modified sequence, with matched integration boundaries.
+
+Facts checked for the reply:
+- Osprey already forces matched boundaries across the charge states of a peptide in a run:
+  `MultiChargeConsensus.SelectRescoreTargets` (Stage 6 phase 1, `docs/09-multi-charge-consensus.md`) re-scores a
+  charge state whose apex is away from the leader's at the leader's apex and bounds, and
+  `SecondPassFdrTask.BuildSharedBoundaries` reports one RT window per peptide per run in the `.blib`.
+- EncyclopeDIA (source read at v1.12.31, `c2dd918`): Percolator is always run with `--results-peptides`; the PSM id
+  carries the charge but the pin `sequence` does not; the elib `peptidescores` holds the global peptide q and
+  `proteinscores` the protein q; `PeptideQuantExtractor.findTargetPSMData` keeps only the charge of the peptide's
+  best PSM. Two q-values, one precursor per peptide.
+
+### Cost of gating on the experiment peptide q (`--fdr-level peptide` against the default `precursor`)
+
+Counted from each run's `.blib` (`RefSpectra` rows), 1% everywhere, `--protein-fdr 0.01`. Entrapment is classified
+from the pairing manifest; FDP is the combined estimate 2E/(T+E).
+
+**Stellar entrapment (3 files) and Astral (3 files), six Percolator seeds each** (`OSPREY_FDR_SEED` 1-5 and the
+default 42), exe `D:\test\osprey-runs\_bin\entryid-delta`, runs `D:\test\osprey-runs\fdr-level\{entrap,astral}-<level>`
+(seed 42) and `...\fdr-level\seeds\<name>-<level>-s<N>`. Mean over seeds (sd); the difference is paired by seed.
+
+| | Precursor gate | Peptide gate | Difference |
+|---|---|---|---|
+| Stellar precursors | 41,741 (171) | 41,286 (161) | -455 (sd 54, range -370..-516), -1.09% |
+| Stellar peptides | 38,405 (154) | 37,950 (145) | -455 (54), -1.18% |
+| Stellar second charge states | 3,336 | 3,336 | 0 (one seed -1) |
+| Stellar protein groups at 1% | 4,991.5 | 4,988.0 | -3.5 |
+| Stellar entrapment precursors | 89 (17) | 76 (13) | -13 (range -6..-19) |
+| Stellar measured FDP, precursors | 0.43% | 0.37% | -0.06 points (range -0.03..-0.09) |
+| Astral precursors | 135,780 (308) | 134,346 (278) | -1,434 (sd 128, range -1,280..-1,649), -1.06% |
+| Astral peptides | 115,724 (246) | 114,293 (219) | -1,432 (129), -1.24% |
+| Astral second charge states | 20,056 | 20,053 | -2.7 (range 0..-5) |
+| Astral protein groups at 1% | 9,013.5 | 8,994.3 | -19.2 |
+
+**CHS, 12 files (plate 0059)**, library `target+decoy+entrapment-20260817-single-peptide`, PR #5127 build, one seed.
+Precursor arm: tonight's 64 GB arm A (`...-5127-A-rawdefault-20261211_173959`). Peptide arm: resumed from arm A's
+per-run stubs with `Run-Chs.ps1 -FdrLevel peptide -LinkFrom <arm A>` (8.0 min; "12 of 12 files already have
+up-to-date first-pass intermediate files"), `chs-12files-libdecoy-r1.0-default-fdrpeptide-night-12pep`.
+
+| | Precursor gate | Peptide gate | Difference |
+|---|---|---|---|
+| Precursors | 50,568 | 49,941 | -627, -1.24% |
+| Peptides | 45,365 | 44,738 | -627, -1.38% |
+| Second charge states | 5,203 | 5,203 | 0 |
+| Entrapment precursors | 219 | 190 | -29 |
+| Measured FDP, precursors | 0.87% | 0.76% | -0.11 points |
+
+What the numbers say:
+* The peptide gate costs 1.1-1.2% of precursors on all three datasets, and the size is stable: the paired
+  difference is several sd from zero, though the count itself moves 0.2-0.4% from seed to seed.
+* Its output is a strict subset of the precursor gate's (compared precursor by precursor on the seed-42 Stellar
+  and Astral runs and on CHS). Nothing is gained, and every lost precursor belongs to a peptide that is lost
+  entirely; of 2,424 lost peptides across the three, all but one (Astral) had one charge state. The count of
+  second charge states barely changes in any seed. (`gate-diff.py`, `chs-compare.py`.)
+* What is lost is enriched for entrapment: 2.9% of the lost Stellar precursors and 4.6% of the lost CHS
+  precursors are entrapment, against 0.2% and 0.4% of everything reported. Measured FDP falls.
+* Expected reason, not verified at the score level: the peptide q counts each peptide once, by its best
+  precursor. A target peptide with two charge states counts once instead of twice, while decoys rarely pass with
+  two, so at a given score the target count falls more than the decoy count and q rises slightly.
+* A resumed peptide arm re-uses every per-run stub: `--fdr-level` is not part of the stub's validity.
+* The model-diagnostics FDP views are drawn against the precursor q whichever level is chosen; they would need
+  to follow the peptide q if it becomes the only experiment-level value.
+
+**CHS plate 0059, 86 files** at both levels: precursor arm started 02:04 on 12/12 (`-ParallelFiles 2`,
+`chs-86files-libdecoy-r1.0-default-night-plate-prec`), peptide arm resumed from it afterwards. Results to follow.
+SEA-AD inputs are not on DEV6 (only the library); a SEA-AD pair needs another machine.
+
+Scripts and logs: `ai\.tmp\sessions\20261210-stubdisk\{night-fdrlevel.ps1,night-fdrlevel.log,seed-summary.py,
+gate-diff.py,chs-compare.py}`; night log `ai\.tmp\night-session-budget-20261211.md` (SKYLINE-DEV6).
+The runner gained `-FdrLevel` (`OspreyDatasetRun.psm1`, `Run-Chs.ps1`; not yet committed).
