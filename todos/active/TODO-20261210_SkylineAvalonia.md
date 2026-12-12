@@ -92,7 +92,17 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   dialogs stay in ViewLibraryDlg), 3 strings moved to LibResources, Avalonia Filter Peptides dialog; Add Modifications
   skipped (document mods used, as WinForms when declined); global q-value cutoff not ported. Scratch gives identical
   counts in both UIs; WinForms TestLibraryExplorer passes. Same commit: Lists > Define New List (verified both UIs)
-- Still missing menu items: Compare Peak Scoring, Koina, Edit Spectrum Filter
+- 5f438671d5 Importing Results Retry button on a failed row + "Retry after import failure" 30 s countdown
+  (ImportResultsRetryCountdownDlg). Verified headless: files fail under Centroided, settings changed to Orbitrap,
+  manual Retry loads one, countdown Retry Now loads the other, window then auto-closes
+- **Core finding (not fixed)**: retrying the only file in a document when it fails again leaves the document unloaded
+  forever: MeasuredResults Loader.Fail filters the last file out, FilterFiles returns null, and ChromatogramManager
+  FinishLoad treats a null resultsLoad as "load was cancelled" and never commits. Shared with WinForms (same core path)
+- 6d5e8b8a28 (subagent) Refine > Compare Peak Scoring: Add Peak Picking Comparison (model or file), ROC plot,
+  Score Details, Score Comparison; identical output both UIs. Omitted: Q-q plot, Run Comparison, Edit List, refresh,
+  row click navigation
+- b9d473bb92 Peptide Settings Prediction Run-to-run alignment chooser (same options/undo text both UIs)
+- Still missing menu items: Koina, Edit Spectrum Filter
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
@@ -103,7 +113,7 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - 7 tests opening Refine/Document Settings pass headless, MethodRefine windowed. No test exercises
   the new tab's fields or the Accept dialogs (no tutorial uses them)
 - TODO "Find All" gap is stale: FindNodeDlg Find All and FindResultsView exist
-- Still missing from the Refine menu: Compare Peak Scoring (the others are ported)
+- Refine menu: all items ported
 
 ### 2026-12-11 - Background proteome, Unique Peptides, Refine Consistency (pwiz 788267763c, not pushed)
 
