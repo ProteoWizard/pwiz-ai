@@ -74,7 +74,16 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   WinForms Apply Peak to Group matches no replicate. Avalonia passes the value; WinForms not fixed on this branch
 - 4c0ea05cbb Help menu (links, About), File > Open containing folder, group comparison Volcano Plot
   (no formatting rules, Properties or label layout); 7c1da4175e EditableGrid multi-cell Ctrl-V
-- Stale gap notes: Results Grid already follows the replicate; report grid already copies/pastes
+- Stale gap notes: Results Grid already follows the replicate; report grid already copies/pastes; Find Results exists (s-16/s-17 line is stale)
+- 7080f46703 (subagent) DIA Extract Chromatograms page: Browse.../Remove/GPF, simultaneous files + retry on both
+  pages; scratch import passed. Gaps: Avalonia shows no error when every file fails to import (AllChromatogramsGraph
+  drops the message); "Retry after import failure" saved but unused; tutorial DDA mzXML needs Orbitrap, not Centroided
+- d954854b0e graph Properties (RT/Area/MassError/Spectrum/Chrom/Volcano) with font size, axis limits, line width,
+  RT digits; View > Text Zoom; Edit > Expand Selection; Integration > Impute Peak Boundaries (matches WinForms on
+  GroupedStudies1 = no change; real imputation untested, no Avalonia UI for imputation settings). Omitted: dot
+  product options (Area), Show multiple peptides (Chrom), volcano point filtering/formatting rules
+- Still missing menu items: Compare Peak Scoring, Library Explorer, Define New List, Koina, Edit Spectrum Filter,
+  peptide settings Imputation tab
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
