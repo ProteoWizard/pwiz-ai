@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261029_run_peptide_search_diann` 
 - **Base**: `Skyline/work/20261027_run_peptide_search_ux` (PR [#4928](https://github.com/ProteoWizard/pwiz/pull/4928), PR B), itself stacked on #4923 (PR A)
 - **Created**: 2026-10-29
-- **Status**: In Review
+- **Status**: Completed
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: [#4944](https://github.com/ProteoWizard/pwiz/pull/4944)
+- **PR**: [#4944](https://github.com/ProteoWizard/pwiz/pull/4944) (merged 2026-12-11)
 - **Checkout**: `C:\dev\pwiz-inspect`
 
 ## Objective
@@ -143,3 +143,13 @@ The Run tutorial screenshots/text (previously "PR C") move after this PR.
   multi-residue modifications ("S, T" -> ST); run page shows 100% when finished; "1 file".
 - Tests: 16 pass (PR list + TestRunPeptideSearchFasta + CodeInspection). No test for the restore-failure paths.
 - Not reviewed line by line: c8b95a2440 itself (64 files). #4972 still needs retargeting after this merges.
+
+### 2026-12-11 - Merged
+
+PR #4944 merged as commit a669bc05a2. Shipped: DIA-NN as a Run Peptide Search engine (presets, format
+conversion, install check) with the DIA-NN Search wizard removed; the redesigned page order (engine before a DIA
+Workflow page, Protein Import page, iRT standard on the FASTA page, engine logos); the Overwrite / Append /
+Cancel prompt for an existing document library; and the review fixes of 5d1ea69fe1 and 3a264e0131.
+Follow-ups for Matt are in issue #5139 (three unconfirmed review findings, the preset-migration and 24-thread-cap
+questions, missing tests). PR #4972 (Osprey), stacked on this branch, was retargeted to master and still needs
+origin/master merged in.
