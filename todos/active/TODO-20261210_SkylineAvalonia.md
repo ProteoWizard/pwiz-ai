@@ -66,7 +66,15 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   changes, Remove Peak and Apply Peak to All follow it; times not aligned, as Avalonia has no aligned graphs)
 - 8917ae17bc EditIsolationSchemeDlg + CalculateIsolationSchemeDlg, Full-Scan <Add...>/<Edit current...>/<Edit list...>;
   b9e4408642 DiaIsolationWindowsGraphForm (Graph... button). Import... (ranges from data files) not ported
-- Next: DIA tutorial portable test (in progress)
+- f12a09cc95 TestDiaTutorialPortable (small mode) passes winforms/avalonia/headless (19-23 s); wizard now confirms
+  "no results files" and DIA starts with no found results. Gap: Avalonia DIA chromatograms page has no Browse
+  (ImportResultsDIAControl), so wizard DIA imports make template documents only
+- 1551da3558 Apply Peak to Group + Group Apply to By. **WinForms bug found**: EditMenu.ApplyPeakWithLongWait passes
+  the bool `group` as PeakMatcher.ApplyPeak's groupByValue (cd33a55e79 passed the selected replicate's value), so
+  WinForms Apply Peak to Group matches no replicate. Avalonia passes the value; WinForms not fixed on this branch
+- 4c0ea05cbb Help menu (links, About), File > Open containing folder, group comparison Volcano Plot
+  (no formatting rules, Properties or label layout); 7c1da4175e EditableGrid multi-cell Ctrl-V
+- Stale gap notes: Results Grid already follows the replicate; report grid already copies/pastes
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
