@@ -482,6 +482,43 @@ cleared before each arm. Three arms back to back: `.raw`; mzML with no cache bes
   (`[TIMING] Library parse`, 8 threads), against 26 s recorded on UW8 above. Same in every arm; not looked at.
 * 82-file chain launched 21:07 on 12/11 (raw, then mzML, then cache). Results to follow here.
 
+## A real 64 GB machine: CHS 12 files on SKYLINE-DEV6 (2026-12-11, 16:31-22:38)
+
+SKYLINE-DEV6 (32 logical processors, 63.7 GB, D: HDD), PR tip 663501057c built Release with vendor readers
+(`D:\test\osprey-runs\_bin\pr5127-663501057c`), `Run-Chs.ps1` on plate 0059's first 12 files, 30 threads, library
+`target+decoy+entrapment-20260817-single-peptide`, `-NoModelDiagnostics`, `-Fresh`. Before each arm every `.raw`
+and `.spectra.bin` was opened unbuffered to drop it from the file cache (Available 55.7-56.9 GB at each start).
+No caches existed on this machine, so arm C ran first and wrote them (`D:\test\osprey-runs\chs-seer\cache-5127`,
+35 GB for 12 files). Chain script and logs: `ai\.tmp\sessions\20261210-stubdisk\chain-5127-64gb.{ps1,log,counters.tsv}`;
+runs `D:\test\osprey-runs\chs-seer\runs\chs-12files-libdecoy-r1.0-default-*5127-*`. All six arms exit 0.
+
+| Arm | Input | Lanes | Wall | PerFileScoring | PerFileRescoring | Peak private | Min Available | Disk written |
+|---|---|---|---|---|---|---|---|---|
+| C: `--spectra-cache on`, first run | `.raw` | 1 | 68.6 min | 62:58 | 3:48 | 50.3 GB | 7.5 GB | 35.7 GB |
+| A: the default | `.raw` | 1 | 65.2 min | 57:19 | 5:54 | 51.9 GB | 6.8 GB | 1.6 GB |
+| B: from caches | `.spectra.bin` | 1 | 59.7 min | 54:34 | 3:23 | 50.6 GB | 10.3 GB | 1.6 GB |
+| A2: the default | `.raw` | 2 | 55.6 min | 48:50 | 5:08 | 54.7 GB | 4.4 GB | 1.6 GB |
+| B2: from caches | `.spectra.bin` | 2 | 52.5 min | 48:15 | 2:44 | 54.3 GB | 5.0 GB | 1.6 GB |
+| A with `OSPREY_LOG_MEMORY=1` | `.raw` | 1 | 65.1 min | 56:31 | 6:20 | 53.7 GB | 4.6 GB | 1.6 GB |
+
+* **The default against today's first run (A vs C):** 3.4 min faster (5%) and 34 GB less written.
+* **The default against a run from existing caches (A vs B):** 5.5 min slower (9%) with one lane, 3.1 min (6%)
+  with two. UW8's emulation had these equal (51.2 vs 50.8 min). The gap here is 2:45 in PerFileScoring and 2:31
+  in PerFileRescoring with one lane; with two lanes PerFileScoring is level (48:50 vs 48:15) and the re-score
+  holds the whole gap (5:08 vs 2:44).
+* **Memory:** every arm fits. Available never fell below 4 GB in any arm (lowest 4.4 GB, A2); peak private
+  50-55 GB, all in PerFileScoring. Pages/sec is high in bursts in every arm, the cache arms included (p95
+  29,000-45,000), and its median is 3,600-4,400 in the `.raw` arms against 1 in the cache arms; that counter
+  includes mapped-file reads, so it does not by itself show paging to the page file. Reporting gaps stayed at
+  65 s or less (arm A: 16 gaps of 30 s or more, the longest 64 s after `[PATH] score-file: 1/12`; arm B: 7,
+  longest 37 s).
+* **Post-GC levels (last arm):** managed heap 13.4-30.8 GB (median 25.1) at `scored file N`, 10.5-17.0 GB at
+  `post-calibration`, 24.2 GB at Stage 5 start before the stubs are released then 5.6 GB, 6.3-7.5 GB through the
+  re-score, 3.2-3.3 GB in Stage 7. This arm shared the machine with a unit-test run and a Stellar regression
+  from about 22:05 to 22:36, so its times are not clean; its memory probes are.
+* Brendan, 2026-12-11: "over 5% faster on a first sequential run and better on a 2-file parallel run. I doubt
+  many people would choose the disk cost for the small savings on subsequent runs."
+
 ## Direction (2026-12-08, superseded by the section above)
 
 1. Read one file at a time per lane by default (the reader-thread default follows the lanes).
@@ -514,7 +551,7 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
 - [x] mzML against raw and cache inputs (SEA-AD 8 files); reader threads by format
 - [x] Default `--spectra-cache off`; gates; `/code-review medium`; PR #5127
 - [x] Memory under a 64 GB hold (CHS 12 files); SEA-AD under the hold in the 12/09 night chain
-- [ ] A real 64 GB machine (DEV6 / UW25), recipe above
+- [ ] A real 64 GB machine, recipe above: DEV6 done 2026-12-11 (CHS 12 files, section above); UW25 (SEA-AD 82 files) running
 - [ ] Four or more lanes (MACS2); network storage
 - [x] TeamCity Perf/Regression on the PR: build 4303898 on f8fefb0131, 49 PASS / 0 FAIL / 0 SKIP
 
