@@ -554,6 +554,10 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
 - [ ] A real 64 GB machine, recipe above: DEV6 done 2026-12-11 (CHS 12 files, section above); UW25 (SEA-AD 82 files) running
 - [ ] Four or more lanes (MACS2); network storage
 - [x] TeamCity Perf/Regression on the PR: build 4303898 on f8fefb0131, 49 PASS / 0 FAIL / 0 SKIP
+- [x] `regression-parallel.ps1 -Dataset All` on the PR tip 663501057c (after #5131 merged and master was merged
+  in), UW8, 2026-12-11 night: 49 PASS / 0 FAIL / 0 SKIP in 57:10
+  (`ai/.tmp/sessions/20261129-tdp43-uw8/regression-all-663501057c.log`; lane logs
+  `D:/test/osprey-runs/regression-logs/pr5127-663501057c`)
 
 ## Follow-up list (beyond this branch)
 
