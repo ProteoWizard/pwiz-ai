@@ -3844,3 +3844,13 @@ Separate sprint, after the presentation: bring Osprey's model diagnostics up to 
 weighted estimate (they carry entrapment FDP but predate the split work; the decoy pairing manifest likely needs a
 way to express the split), and a compatible FDRBench change made in a private fork and validated on DIA-NN and
 Spectronaut before any PR.
+
+### 2026-12-12 - #5109 merged
+
+* PR #5109 squash-merged to master as 78685db324 ("osprey: Added protein bonus arms that reuse a boost-off run's
+  models"). The merge from master needed one fix (8b8675c15e): #5133 had dropped `bounds_snr` from the scores stub,
+  so the rewrite no longer copies it. Osprey suite 668/668 locally; TeamCity Osprey Linux and Windows .NET 779 tests
+  each and Perf/Regression 4307376 passed; regression tests pass unchanged.
+* Shipped: a `--protein-boost bonus` run beside a boost-off run reuses its per-file scores and models (CHS 446 bonus
+  arm expected to drop from about 18 h to 2.5-3 h). Not shipped: protein-best still needs its own scoring; the
+  features checkpoint stays unbuilt.
