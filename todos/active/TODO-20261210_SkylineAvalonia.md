@@ -428,7 +428,7 @@ Ported elsewhere during the night:
 - Leave `pwiz_tools/Skyline/testEnvironments.json` untracked
 - Portable test names end in `Portable`; never leave duplicate test names
 
-**Session postscript (2026-12-11 15:12-21:10 autonomous session)**: 23 pwiz commits pushed, f12a09cc95..a65aeae652
+**Session postscript (2026-12-11 15:12-21:10 autonomous session)**: 26 pwiz commits pushed, 5b801f8656..a65aeae652
 on Skyline/work/20261210_SkylineAvalonia; every feature verified with a scratch portable test (kept in
 ai/.tmp/sessions/20261210-smquant, never committed), most in both UIs. Handoff: ai/.tmp/handoff-20261211.md;
 timeline: ai/.tmp/night-session-budget-20261211.md.
