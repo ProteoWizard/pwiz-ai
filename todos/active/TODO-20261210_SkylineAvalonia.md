@@ -88,7 +88,11 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - f2c5e5ac17 (subagent) Spectral Library Explorer: library/filter/paged list/spectrum, scratch passes winforms +
   headless. Omitted: Add/Add All (ViewLibraryPepMatching still WinForms-only), Add Modifications, redundant spectra,
   details, chromatograms. Moved ViewLibraryPepInfoList.cs to SkylineCore/Model/Lib
-- Still missing menu items: Compare Peak Scoring, Define New List, Koina, Edit Spectrum Filter
+- de95591d37 (subagent) Library Explorer Add / Add All: ViewLibraryPepMatching moved to SkylineCore (its WinForms
+  dialogs stay in ViewLibraryDlg), 3 strings moved to LibResources, Avalonia Filter Peptides dialog; Add Modifications
+  skipped (document mods used, as WinForms when declined); global q-value cutoff not ported. Scratch gives identical
+  counts in both UIs; WinForms TestLibraryExplorer passes. Same commit: Lists > Define New List (verified both UIs)
+- Still missing menu items: Compare Peak Scoring, Koina, Edit Spectrum Filter
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
@@ -99,8 +103,7 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - 7 tests opening Refine/Document Settings pass headless, MethodRefine windowed. No test exercises
   the new tab's fields or the Accept dialogs (no tutorial uses them)
 - TODO "Find All" gap is stale: FindNodeDlg Find All and FindResultsView exist
-- Still missing from the Refine menu: Associate Proteins, Rename Proteins, Permute Isotope Modifications,
-  Compare Peak Picking
+- Still missing from the Refine menu: Compare Peak Scoring (the others are ported)
 
 ### 2026-12-11 - Background proteome, Unique Peptides, Refine Consistency (pwiz 788267763c, not pushed)
 
