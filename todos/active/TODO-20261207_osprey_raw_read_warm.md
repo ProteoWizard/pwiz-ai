@@ -468,11 +468,11 @@ chain (SEA-AD 8 files).
 ## A real 64 GB machine: SEA-AD 82 files on BRENDANX-UW25 (started 2026-12-11 night)
 
 BRENDANX-UW25 (i9-14900, 64 GB, D: HDD), PR tip 663501057c built Release with vendor readers
-(`D:	est\osprey-runs\_bin\pr5127-663501057c-vendor`), `Run-SeaAd.ps1` at its defaults (no `--spectra-cache`
+(`D:\test\osprey-runs\_bin\pr5127-663501057c-vendor`), `Run-SeaAd.ps1` at its defaults (no `--spectra-cache`
 switch, no reader variables, one lane, 30 threads, library `target+decoy+entrapment-20260817`), standby cache
 cleared before each arm. Three arms back to back: `.raw`; mzML with no cache beside it
-(`D:	est\osprey-runs\sea-ad\mzml-nocache`, 82 hard links); mzML with its `.spectra.bin` (82 of 82 ACCEPT by
-`Test-SpectraCache.ps1`). Runs in `D:	est\osprey-runs\sea-aduns\pr5127\`. Night log
+(`D:\test\osprey-runs\sea-ad\mzml-nocache`, 82 hard links); mzML with its `.spectra.bin` (82 of 82 ACCEPT by
+`Test-SpectraCache.ps1`). Runs in `D:\test\osprey-runs\sea-ad\runs\pr5127\`. Night log
 `ai/.tmp/night-session-budget-20261211.md`.
 
 * 2-file smoke, raw and mzML, 20:34-21:07 on 12/11: both exit 0 in 16.7 and 16.3 min with identical counts
