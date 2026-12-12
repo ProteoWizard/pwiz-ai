@@ -122,7 +122,8 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   without a predictor). Verified the modes switch and draw; the zoom range itself is not readable through the verbs
 - **Pre-existing**: TestIrtTutorialPortable fails in WinForms at AddLibraryIrtValues (IrtTutorialTest.cs:598,
   Assert.Fail with no message); passes headless. Not caused by this session (fails on the unmodified test)
-- Still missing: Koina; chromatogram QC traces and Split Graph; Show multiple peptides; FASTA/peptide text paste
+- 3677c0a7be Chromatogram Graph Properties Show multiple peptides (both UIs: 2 curves on, 0 off)
+- Still missing: Koina; chromatogram QC traces and Split Graph; FASTA/peptide text paste
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
@@ -428,7 +429,7 @@ Ported elsewhere during the night:
 - Leave `pwiz_tools/Skyline/testEnvironments.json` untracked
 - Portable test names end in `Portable`; never leave duplicate test names
 
-**Session postscript (2026-12-11 15:12-21:10 autonomous session)**: 26 pwiz commits pushed, 5b801f8656..a65aeae652
+**Session postscript (2026-12-11 15:12-21:10 autonomous session)**: 27 pwiz commits pushed, 5b801f8656..3677c0a7be
 on Skyline/work/20261210_SkylineAvalonia; every feature verified with a scratch portable test (kept in
 ai/.tmp/sessions/20261210-smquant, never committed), most in both UIs. Handoff: ai/.tmp/handoff-20261211.md;
 timeline: ai/.tmp/night-session-budget-20261211.md.
