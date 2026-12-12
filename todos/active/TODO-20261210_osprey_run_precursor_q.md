@@ -168,9 +168,14 @@ What the numbers say:
   second charge states barely changes in any seed. (`gate-diff.py`, `chs-compare.py`.)
 * What is lost is enriched for entrapment: 2.9% of the lost Stellar precursors and 4.6% of the lost CHS
   precursors are entrapment, against 0.2% and 0.4% of everything reported. Measured FDP falls.
-* Expected reason, not verified at the score level: the peptide q counts each peptide once, by its best
-  precursor. A target peptide with two charge states counts once instead of twice, while decoys rarely pass with
-  two, so at a given score the target count falls more than the decoy count and q rises slightly.
+* Reason: the peptide q counts each peptide once, by its best precursor. A target peptide with two charge
+  states counts once instead of twice, while decoys do not pass with two, so at a given score the target count
+  falls and the decoy count does not, and q rises. Checked by emulating both competitions from the Stellar
+  seed-42 run's first-pass stubs (`gate-mechanism.py`; best score per entry over runs, then per modified
+  sequence; not Osprey's own q code): at the score where the precursor-level q reaches 1% there are 39,924
+  targets and 399 decoys; counted by peptide the same score has 36,738 targets (8.0% fewer) and still 399
+  decoys, a ratio of 1.086%. Moving to the score where the peptide-level ratio is 1% drops 0.98% of the
+  precursors, which is the size of the measured loss.
 * A resumed peptide arm re-uses every per-run stub: `--fdr-level` is not part of the stub's validity.
 * The model-diagnostics FDP views are drawn against the precursor q whichever level is chosen; they would need
   to follow the peptide q if it becomes the only experiment-level value.
