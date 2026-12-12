@@ -584,7 +584,8 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
 - [x] Merged master again 2026-12-12 (2936cbb95f): #5109 conflicted in `PerFileScoringTask.cs`; kept master's
   bonus-reuse path with the release of the prefetched file. 668/668 tests, inspection clean
   (`ai/.tmp/sessions/20261129-tdp43-uw8/build-merge4.log`)
-- [ ] TeamCity Perf/Regression on 2936cbb95f: build 4307494, started 07:57 on 12/12
+- [x] TeamCity Perf/Regression on 2936cbb95f: build 4307494, started 07:57 on 12/12,
+  finished SUCCESS; the other PR checks on that commit pass too
 
 ## Follow-up list (beyond this branch)
 
