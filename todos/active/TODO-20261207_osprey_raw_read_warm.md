@@ -534,7 +534,7 @@ memory counters sampled every 15 s (`ai/.tmp/sessions/20261210-01RYVSWa/mem-hold
 `D:\test\osprey-runs\sea-ad\runs\pr5127\seaad-raw-4files-libdecoy-r1.0-defaultuw25-hold32-20261212_123643\run.log`
 (plot `perfviz-hold32.png` beside it).
 
-* **It completes (exit 0, 46m, same per-run counts as expected for 4 files: 83,274 precursors, 6,377 protein
+* **It completes (exit 0, 46m, the same counts as the unheld 4-file run below: 83,274 precursors, 6,377 protein
   groups) but it pages.** Page output in 92 of 198 samples (78 above 1,000 pages/s, peak 116,717), about 120 GB
   written to the pagefile over the run, pagefile use up to 50%, available memory down to 0.0 GB.
 * The collector does give some back: private peak 37.8 GB in the log (41.4 GB in the 15 s samples) and managed
@@ -543,12 +543,38 @@ memory counters sampled every 15 s (`ai/.tmp/sessions/20261210-01RYVSWa/mem-hold
 * The time goes to three stalls of 251 s, 235 s and 166 s, each after the `Gradient-boosted trees` line of a
   file's first-pass prefilter training, with managed memory climbing from about 20 GB to 30-36 GB while nothing
   is logged. That end-of-file training step, not the isolation-window scoring, is what does not fit.
-  PerFileScoring took 41m for 4 files (about 24m expected from the 82-file pace plus the 5m library load).
+  PerFileScoring took 41m for 4 files against 24m unheld (below).
 * Limits of the emulation: the commit limit is still this machine's, so Osprey pages where a machine with a
   small pagefile would fail; and the .NET GC still sees 64 GB of total memory (its load percentage does rise
   with the hold).
-* A second 4-file run with `OSPREY_LOG_MEMORY=1` post-GC probes and nothing held started 13:23 to measure what
-  is live after a collection at each step; results to follow, then the 82-file cache arm restarts.
+* **The same 4 files with nothing held and `OSPREY_LOG_MEMORY=1` post-GC probes (13:23-13:52, exit 0, 29m,
+  PerFileScoring 24m):**
+  `D:\test\osprey-runs\sea-ad\runs\pr5127\seaad-raw-4files-libdecoy-r1.0-defaultuw25-probes-20261212_132325\run.log`
+  (50 `[MEM ...]` lines, plot `perfviz-probes.png`).
+
+  | Probe | Managed heap | Heap after last GC | GC committed | Private |
+  |---|---|---|---|---|
+  | library resident | 4.3 GB | | | 10.1 GB |
+  | scored file 1/4 | 30.6 GB | 24.2 GB | 30.2 GB | 38.1 GB |
+  | scored file 2/4 | 17.0 GB | 20.6 GB | 34.7 GB | 40.7 GB |
+  | scored file 3/4 | 21.0 GB | 22.5 GB | 39.8 GB | 43.5 GB |
+  | scored file 4/4 | 14.6 GB | 21.8 GB | 38.1 GB | 49.8 GB |
+  | Stage 5 start, live | 5.3 GB | | | 48.8 GB, 6.0 GB two seconds later |
+  | after first-pass FDR | 14.1 GB | 14.5 GB | 17.3 GB | 21.6 GB |
+  | rescore peak (4 files) | 11.5-17.8 GB | 12.1-17.4 GB | 14.1-18.0 GB | 17.0-20.1 GB |
+
+  * At file boundaries 17-26 GB is live after a collection (library 4.3 GB, the file's results, the next file's
+    read-ahead). Private bytes run 15-35 GB above the managed heap there: the collector keeps freed heap
+    committed when nothing presses on it (GC committed 30-40 GB against 21-24 GB in use), and it all goes back
+    at once at the Stage 5 handover (48.8 GB private to 6.0 GB in two seconds).
+  * So of a 50 GB private spike, roughly 12-15 GB is collector slack that pressure takes back: held and unheld
+    have the same managed peak (35.7 and 34.2 GB), while private above managed fell from 15 GB to 2 GB under
+    the hold.
+  * What is left is the managed peak itself, 34-36 GB, reached inside the end-of-file first-pass prefilter
+    training (no probe lands inside it; under the hold it is where the three stalls are). That step has to come
+    down by 10 GB or more before a 32 GB machine runs SEA-AD without paging. Not investigated: what that step
+    holds beyond the 200,000-row training subsample (4.4 million candidates per file feed it).
+* The 82-file cache arm restarted 13:52 on 12/12.
 
 ## A real 64 GB machine: CHS 12 files on SKYLINE-DEV6 (2026-12-11, 16:31-22:38)
 
