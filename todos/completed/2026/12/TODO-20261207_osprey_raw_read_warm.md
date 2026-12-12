@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261207_osprey_raw_read_warm` (`C:\proj\pwiz` on BRENDANX-UW8; pushed 2026-12-10)
 - **Base**: `master` (15790a4bb6)
 - **Created**: 2026-12-07
-- **Status**: In review (PR open 2026-12-10; 64 GB machine test and TeamCity gate outstanding)
-- **PR**: [#5127](https://github.com/ProteoWizard/pwiz/pull/5127) (opened 2026-12-10)
+- **Status**: Completed
+- **PR**: [#5127](https://github.com/ProteoWizard/pwiz/pull/5127) (merged 2026-12-12)
 - **Module**: `osprey`
 - **Follows**: `todos/completed/2026/11/TODO-20261119_osprey_direct_raw_read.md` (#5067, `--spectra-cache off`)
 
@@ -645,8 +645,9 @@ untouched. Applies to single-file vendor formats; mzML and folder formats are sk
 - [x] mzML against raw and cache inputs (SEA-AD 8 files); reader threads by format
 - [x] Default `--spectra-cache off`; gates; `/code-review medium`; PR #5127
 - [x] Memory under a 64 GB hold (CHS 12 files); SEA-AD under the hold in the 12/09 night chain
-- [ ] A real 64 GB machine, recipe above: DEV6 done 2026-12-11 (CHS 12 files, section above); UW25 (SEA-AD 82 files) running
-- [ ] Four or more lanes (MACS2); network storage
+- [x] A real 64 GB machine, recipe above: DEV6 done 2026-12-11 (CHS 12 files, section above); UW25 done 2026-12-12
+  (SEA-AD 82 files, `.raw` and mzML arms, section above; its from-cache arm was still running at the merge)
+- [ ] Four or more lanes (MACS2); network storage (deferred: not measured before the merge)
 - [x] TeamCity Perf/Regression on the PR: build 4303898 on f8fefb0131, 49 PASS / 0 FAIL / 0 SKIP
 - [x] `regression-parallel.ps1 -Dataset All` on the PR tip 663501057c (after #5131 merged and master was merged
   in), UW8, 2026-12-11 night: 49 PASS / 0 FAIL / 0 SKIP in 57:10
@@ -820,6 +821,18 @@ Night log: `ai/.tmp/night-session-budget-20261209.md`.
 * Timing chain on that snapshot with no `--spectra-cache` switch, started 00:04 12/10
   (`arms-night-20261209.txt`): SEA-AD 8 files raw and mzML at 128 GB and under a 64 GB hold, the cache baseline
   under the same hold, CHS 12 files, and SEA-AD raw with `OSPREY_LOG_MEMORY=1`.
+
+### 2026-12-12 - Merged
+
+PR #5127 merged as commit 4293c73038. The `--spectra-cache` default is now `off`: a search writes no
+`.spectra.bin` unless asked, scoring and the re-score read each data file through the read-ahead reader (one
+file at a time, the re-score one file ahead), and the re-score reads the data file whenever the run has no
+usable cache. Gates at the merge: 17 of 17 PR checks green, TeamCity Perf/Regression build 4307494 on the tip
+2936cbb95f, and both real 64 GB machines (DEV6, CHS 12 files; UW25, SEA-AD 82 files as `.raw` and as mzML)
+completed inside memory with no paging. Deferred: four or more lanes, network storage, and the items in the
+follow-up list. Memory in PerFileScoring by phase, including the end-of-file training step that pages under
+a 32 GB hold, continues in `TODO-20261212_osprey_scoring_phase_memory.md` on branch
+`Skyline/work/20261212_osprey_scoring_phase_memory`.
 
 ## Stacked on PR #5131 (2026-12-10)
 
