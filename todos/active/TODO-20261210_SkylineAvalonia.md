@@ -102,7 +102,15 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   Score Details, Score Comparison; identical output both UIs. Omitted: Q-q plot, Run Comparison, Edit List, refresh,
   row click navigation
 - b9d473bb92 Peptide Settings Prediction Run-to-run alignment chooser (same options/undo text both UIs)
-- Still missing menu items: Koina, Edit Spectrum Filter
+- b45be88799 Chromatogram Transform (None/Interpolated/Second Derivative/Savitzky-Golay): ReplicateChromatograms.Transform;
+  Avalonia now follows TransformTypeChromatogram (default interpolated, as WinForms) instead of always raw. Max/min
+  match WinForms per transform
+- d72b2fd05f (subagent) Edit > Edit Spectrum Filter (both UIs). Omitted: value auto-complete, inline cell errors,
+  Targets context-menu entry, disabling with no precursor selected. Note: GetGridText after a paste returned only the
+  header row in both UIs
+- Still missing: Koina; Edit Cut/Copy/Paste (subagent in progress 19:55); View > Status Bar/Tool Bar; chromatogram
+  TIC/Base Peak/QC display types and Split Graph; View > Retention Time Window; Global/Surrogate Standard and iRT
+  standard type items (Edit > Set Standard Type)
 
 ### 2026-12-11 - Refine Group Comparison tab, Accept Peptides/Proteins (pwiz c17fc2fe65, not pushed)
 
