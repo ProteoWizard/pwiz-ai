@@ -230,6 +230,12 @@ SEA-AD inputs are not on DEV6 (only the library); a SEA-AD pair needs another ma
 * BlibBuild's DIA-NN reader (`BiblioSpec/src/BiblioSpec/DiaNNSpecLibReader.cs`) writes `Global.Q.Value` to
   `RefSpectra.score` and `PrecursorQValue`, gates rows on it, and writes the run `Q.Value` to
   `RetentionTimes.score`; an Osprey library gated at `precursor` has the same meaning in both tables.
+* Reply sent to Mike by Brendan on 2026-12-12 (thread "Osprey q-values: proposing we drop the peptide level"),
+  asking sign-off on: (1) Skyline reports the run q as Detection Q Value, never a cut-off, and its cut-off is
+  experiment-wide at a user-chosen level (Precursor, Peptide, Protein) applied cumulatively from the component
+  columns; (2) default `--fdr-level` becomes the cumulative peptide level, `precursor` stays for comparison, the
+  peptide-q-alone setting is removed, components written at every setting; (3) one run-level q, the precursor's,
+  in the scores file and `RetentionTimes.score`. Awaiting his answer; no code for this is started.
 * The level is not only an output filter: it also feeds `ProteinFdrEngine`, `Stage6Planner`, `Pass2FdrSidecar` and
   the report, so a precursor-gated list is not exactly recoverable by filtering a peptide-gated run.
 * Cost of flipping the default: every regression golden changes, the Rust comparison needs the flag passed
