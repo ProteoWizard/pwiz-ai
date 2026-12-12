@@ -3854,3 +3854,19 @@ Spectronaut before any PR.
 * Shipped: a `--protein-boost bonus` run beside a boost-off run reuses its per-file scores and models (CHS 446 bonus
   arm expected to drop from about 18 h to 2.5-3 h). Not shipped: protein-best still needs its own scoring; the
   features checkpoint stays unbuilt.
+
+### 2026-12-12 - Shared-only ratio sweep: seed 4 added (4 seeds per ratio)
+
+* Seed 4 finished 10:04; seed 5 started (due about 08:00 12/13), then the absent-placed arms.
+* Design minus boost off at q 1%, plain shared estimator, mean over 4 seeds (seed SD / counting SD), kept gain %:
+  r 0.1 protein-best +0.21 (0.14 / 0.16), +7.1%; bonus 6 -0.01 (0.10 / 0.16), +5.9%.
+  r 0.2 protein-best +0.15 (0.11 / 0.12), +7.2%; bonus 6 +0.02 (0.09 / 0.11), +5.4%.
+  r 0.5 protein-best +0.17 (0.18 / 0.08), +7.1%; bonus 6 +0.02 (0.08 / 0.08), +5.5%.
+  Seed-to-seed spread stays about the size of counting noise, except r 0.5 protein-best, where seed 4's boost-off
+  run reads low (0.80%) and its difference is +0.43.
+* Coverage-reweighted mean FDP at q 1% (plain -> off1 weighting; q list, and q + protein q list):
+  r 0.1 protein-best 1.31 -> 1.08 (same with protein q); bonus 6 1.08 -> 0.95, q+pq 0.80 -> 0.67; off 1.09 -> 1.03.
+  r 0.2 protein-best 1.20 -> 1.01; bonus 6 1.06 -> 0.94; off 1.04 -> 0.99.
+  r 0.5 protein-best 1.09 -> 0.95; bonus 6 0.94 -> 0.85; off 0.92 -> 0.88.
+  Coverage source (off1 / off5 / own1) still moves the result by 0.03 or less.
+* Logs: ai/.tmp/sessions/20261121-tdp43/seeds-ci.log, reweight-filter.log (.tsv beside each).
