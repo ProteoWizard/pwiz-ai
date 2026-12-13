@@ -211,11 +211,38 @@ Osprey calls it at the retention snapshot points when `OSPREY_HEAP_REPORT_EXE` i
 * Each report took 5-10 minutes on 28-49M objects (the run 28:36 instead of 9): the by-holder pass is the cost.
 * Only the three direct snapshot points reported; the model-training and safeguard phases are not covered yet.
 
+## Reductions made from the reports (2026-12-12 evening; each: 669/669 tests, inspection clean, Stellar regression passed)
+
+| Commit | Change | Effect |
+|---|---|---|
+| bee843b2dd | Removed the top-6 fragment m/z cache; the prefilter selects its six without allocating | -0.73 GB for the whole run; two SEA-AD files 8:39 against 8:36 |
+| 7a908910e3 | Training candidates share the model's feature rows instead of cloning them | Model train peak live 11.14 -> 9.21 GB, private peak 16.85 -> 14.53 GB (one file, `run-noclone.out`) |
+| 05db13d1f0 | `LibraryFragment` 32 -> 16 bytes: `IonType` a byte, custom loss mass in a table the annotation indexes | Expected -1.3 GB for the whole run; measured in the 82-file run below |
+
+* `OSPREY_HEAP_REPORT_DELAY` (7a908910e3) writes a report that many seconds into a memory phase, which is how
+  the second copy was found: 15 s into `model train` the heap held `Double[][] -> Double[]` 2.44 GB (the
+  model's rows) and `PercolatorEntry.Features -> Double[]` 2.40 GB (a clone per candidate, and with one run
+  every row is a candidate). Report: `D:\test\osprey-runs\sea-ad\heapreport\r2-train`.
+* The same report shows the gradient-boosted trees' working arrays at about 2-3 GB (`TreeWorkspace` `srcOrdered`
+  / `dstOrdered` byte arrays 1.0 GB each, `ordered` 0.77 GB, gradient arrays 0.8 GB). Not looked at yet.
+* The safeguard phase lasts 2.6 s, so a report 5 s in missed it; its probe line gives 3.3 GB allocated in it.
+* `HeapReporter` (Osprey.Core) now launches the tool; `ProfilerHooks` and `MemoryPhases` call it.
+
+## The 82-file run on 05db13d1f0 (launched 2026-12-12 21:27, BRENDANX-UW8)
+
+`Run-SeaAd.ps1` at its defaults (one lane, 30 threads, no `--spectra-cache`, model diagnostics on) on mzML with
+no cache beside it (`D:\test\osprey-runs\sea-ad\mzml-nocache`, 82 hard links), exe
+`D:\test\osprey-runs\_bin\phase-mem11-vendor`. The arm of #5127's UW25 run (7h31m, private peak 54.3 GB), on a
+128 GB machine. Run directory `D:\test\osprey-runs\sea-ad\runs\phasemem\seaad-82files-libdecoy-r1.0-defaultphasemem11-20261212_212759`.
+Night log `ai/.tmp/night-session-budget-20261212.md`. Results to follow here.
+
 ## Open
 
 - [x] Held memory at the phase boundaries, as text (HeapReport, above)
-- [ ] Report points inside model training and the safeguard; a fast mode for HeapReport (types only)
-- [ ] Fragment layout: measure a 16-byte `LibraryFragment` before changing every construction site
+- [x] A report inside a phase (`OSPREY_HEAP_REPORT_DELAY`)
+- [ ] A fast mode for HeapReport (types only): each report takes 5-10 minutes
+- [x] Fragment layout: 16-byte `LibraryFragment` (05db13d1f0)
+- [ ] The gradient-boosted trees' working arrays during model training (2-3 GB)
 - [ ] The safeguard's working arrays: 30 threads each hold their own; fewer threads or shared arrays
 - [ ] The scored entries: 4.4 million rows carry 109 features, the run's model trains on 70
 - [x] SSD arms: read-ahead as it is, deferred start, and off (above)
