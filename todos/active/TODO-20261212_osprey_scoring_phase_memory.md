@@ -1,11 +1,11 @@
 # TODO: Release per-file scoring's memory between its phases, then reduce what the run's model needs
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261212_osprey_scoring_phase_memory` (`C:\proj\pwiz` on BRENDANX-UW8; local only)
+- **Branch**: `Skyline/work/20261212_osprey_scoring_phase_memory` (`C:\proj\pwiz` on BRENDANX-UW8; pushed 2026-12-13)
 - **Base**: `master` at 4293c73038 (#5127, merged 2026-12-12; master merged into the branch as b6f0196c05)
 - **Created**: 2026-12-12
 - **Status**: In progress
-- **PR**: none yet
+- **PR**: [#5146](https://github.com/ProteoWizard/pwiz/pull/5146) (opened 2026-12-13; TeamCity Perf/Regression not yet run)
 - **Module**: `osprey`
 - **Follows**: `todos/completed/2026/12/TODO-20261207_osprey_raw_read_warm.md` (#5127), whose follow-up list holds the first read of this
 
