@@ -185,6 +185,11 @@
     Run Osprey under dotTrace sampling and save the snapshot to this .dtp path. Combine with
     -Task X -LinkFrom <run> to profile one stage at cohort scale.
 
+.PARAMETER MemoryProfileTo
+    Run Osprey under dotMemory and save the workspace to this .dmw path, with a snapshot at
+    each forced-GC memory boundary. Needs -LogMemory. For one or two files (-NumFiles), not a
+    cohort: each snapshot of a heap of tens of GB takes minutes. Read it in the dotMemory GUI.
+
 .PARAMETER Fresh
     Timestamp the output directory name. Use when repeating an arm you have already run:
     Osprey adopts per-file caches it finds in the output directory, so reusing one turns a
@@ -263,6 +268,7 @@ param(
     [switch]$KeepScoresParquet,
     [switch]$NoPerfStats,
     [string]$ProfileTo,
+    [string]$MemoryProfileTo,
     [switch]$WhatIf
 )
 

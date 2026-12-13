@@ -420,6 +420,11 @@ function Invoke-OspreyDatasetRun {
         # (e.g. -Task FirstPassFDR -LinkFrom <run>) can be profiled without a hand-built copy of
         # this runner's environment. Analyse with Reporter.exe as Profile-Osprey.ps1 does.
         [string]$ProfileTo,
+        # Run Osprey under dotMemory (--use-api) and save the workspace to this .dmw path. Osprey
+        # takes a snapshot at each forced-GC memory boundary (ProfilerHooks), so this needs
+        # -LogMemory. A snapshot of a heap of tens of GB takes minutes and GBs of disk: use it
+        # on one or two files, not a cohort. The .dmw is read in the dotMemory GUI.
+        [string]$MemoryProfileTo,
         [switch]$WhatIf
     )
 
@@ -1213,7 +1218,18 @@ function Invoke-OspreyDatasetRun {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     # Out-Host, or Tee-Object's pipeline output becomes this function's return value and
     # the caller's `exit $exitCode` receives the whole transcript instead of the code.
-    if ($ProfileTo) {
+    if ($MemoryProfileTo) {
+        if ($ProfileTo) { throw '-MemoryProfileTo and -ProfileTo are separate runs: give one.' }
+        if (-not $LogMemory) { throw '-MemoryProfileTo needs -LogMemory: the snapshots are taken at the [MEM] boundaries.' }
+        . (Join-Path $PSScriptRoot '..\Dataset-Config.ps1')
+        $dotMemory = Get-DotMemoryExe
+        if (-not $dotMemory) { throw (Get-DotMemoryInstallHint) }
+        "MemoryProfile: $MemoryProfileTo" | Add-Content -Path $log
+        $memoryArgs = @('start', '--use-api', "--save-to-file=$MemoryProfileTo", '--overwrite',
+                        $ospreyExe, '--') + $cliArgs
+        & $dotMemory @memoryArgs *>&1 | Tee-Object -FilePath $log -Append | Out-Host
+    }
+    elseif ($ProfileTo) {
         $dotTrace = Get-Command 'dottrace' -ErrorAction SilentlyContinue
         if (-not $dotTrace) {
             throw 'dottrace not found. Install: dotnet tool install --global JetBrains.dotTrace.GlobalTools'

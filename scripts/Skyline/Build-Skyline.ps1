@@ -10,6 +10,7 @@
     What to build: Solution, Skyline, SkylineTester, Test, TestData, TestFunctional, TestConnected, TestTutorial, TestPerf, Clean, Rebuild
     AiConnector and ImageComparer build those DevTools/Tools projects, which are not in Skyline.sln.
     ImageComparer builds the GUI and the ImageComparer MCP server (Core comes in as a reference).
+    HeapReport builds the DevTools managed-heap reporter (not in Skyline.sln).
     UniModCompiler builds the DevTools code generator for Model\DocSettings\UniModData.cs (not in Skyline.sln).
 
 .PARAMETER Configuration
@@ -60,7 +61,7 @@
 
 param(
     [Parameter(Mandatory=$false)]
-    [ValidateSet("Solution", "Skyline", "SkylineTester", "CommonTest", "Test", "TestData", "TestFunctional", "TestConnected", "TestTutorial", "TestPerf", "AiConnector", "ImageComparer", "UniModCompiler", "Clean", "Rebuild")]
+    [ValidateSet("Solution", "Skyline", "SkylineTester", "CommonTest", "Test", "TestData", "TestFunctional", "TestConnected", "TestTutorial", "TestPerf", "AiConnector", "ImageComparer", "UniModCompiler", "HeapReport", "Clean", "Rebuild")]
     [string]$Target = "Solution",
 
     [Parameter(Mandatory=$false)]
@@ -405,6 +406,10 @@ if ($isNet8) {
         # Not in Skyline.sln. Run bin\<Config>\<TFM>\UniModCompiler.exe afterwards to regenerate
         # Model\DocSettings\UniModData.cs from pwiz\data\common\unimod.obo (see its README.md).
         $net8Projects = @('Executables\DevTools\UniModCompiler\UniModCompiler.csproj')
+    } elseif ($Target -eq 'HeapReport') {
+        # Not in Skyline.sln. Writes what a running .NET process holds on its managed heap as
+        # text (bin\x64\<Config>\<TFM>\HeapReport.exe <pid>); see its README.md.
+        $net8Projects = @('Executables\DevTools\HeapReport\HeapReport.csproj')
     } elseif ($Target -notin @('Solution', 'Rebuild', 'Clean')) {
         $net8Projects = @("$Target\$Target.csproj")
     }

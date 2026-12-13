@@ -172,13 +172,54 @@ A memory profiler (dotMemory) is the tool for setting a held-memory goal per sce
   known before any switch). SSD-staged CHS inputs are in `C:\proj\ai\.tmp\ssd-test\raw`.
 * Gates on 88058d6dd7 / b6f0196c05: 669/669 tests, inspection clean, `regression.ps1 -Dataset Stellar` passed.
 
+## Read start on SSD (CHS 12 files, full pipeline, `phase-mem6-vendor`)
+
+Logs `ai/.tmp/sessions/20261129-tdp43-uw8/run-ssd-defer{0,1,2}.out`; runs in `C:\proj\ai\.tmp\ssd-test\runs`.
+
+| `OSPREY_READ_DEFER` | Stage 1-4 | Peak private |
+|---|---|---|
+| 0, start when there is room | 2540 s | 33.6 GB |
+| 1, start when the lane finishes scoring | 2514 s | 32.3 GB |
+| 2, no read-ahead | 2658 s (+4.6%) | 31.5 GB |
+
+* Mode 1 costs nothing on SSD or HDD (23:34 vs 23:38): a candidate for the default.
+* No read-ahead costs about 5% on SSD for about 2 GB. The HDD arm of mode 2 was not run (set aside 2026-12-12
+  in favor of the held-memory work); arm 2 here was stopped in its last stage, so it has no pipeline total.
+
+## What one file holds (HeapReport, e5ab76e95e)
+
+`pwiz_tools/Skyline/Executables/DevTools/HeapReport` reads a running process through ClrMD and writes its
+managed heap by type and by holding field. Build: `Build-Skyline.ps1 -Target HeapReport -Configuration Release`.
+Osprey calls it at the retention snapshot points when `OSPREY_HEAP_REPORT_EXE` is set (`_DIR` for the output,
+`_AT` to filter labels). One SEA-AD file, reports in `D:\test\osprey-runs\sea-ad\heapreport\r1`:
+
+| Holder | post-calibration | perfile-scoring-peak | perfile-model-start |
+|---|---|---|---|
+| Library: `LibraryFragment[]` | 2.83 GB | 2.83 | 2.83 |
+| Library: entries, strings, mods, id lookup | 1.6 GB | 1.6 | 1.6 |
+| This file's spectra (m/z 2.69, intensity 1.35) | 4.05 GB | released | released |
+| `FdrEntry.Features` | none | 3.67 GB (109 each) | 2.40 GB (70 each) |
+| `FdrEntry` objects (4.4M) | none | 0.79 GB | 0.79 GB |
+| Top-6 fragment m/z cache (`FragmentMath`) | 0.02 GB | 0.73 GB | 0.73 GB |
+| Total | 8.33 GB | 9.46 GB | 8.42 GB |
+
+* The library is half of what is held and is the same for every lane. A fragment is about 36 bytes, 8 of them
+  a custom-loss mass that is nearly always unused; a 16-byte layout would save about 1.4 GB.
+* The top-6 cache is 6.2M small arrays in a dictionary. The callers already compute an entry's windows once
+  per pass, so the cache only saved a selection among a dozen fragments; replaced by an allocation-free
+  selection (in progress, gates running).
+* Each report took 5-10 minutes on 28-49M objects (the run 28:36 instead of 9): the by-holder pass is the cost.
+* Only the three direct snapshot points reported; the model-training and safeguard phases are not covered yet.
+
 ## Open
 
-- [ ] dotMemory snapshots at the phase boundaries (one SEA-AD file; `D:\test\osprey-runs\sea-ad\dotmemory`), to
-  set a held-memory goal per phase
+- [x] Held memory at the phase boundaries, as text (HeapReport, above)
+- [ ] Report points inside model training and the safeguard; a fast mode for HeapReport (types only)
+- [ ] Fragment layout: measure a 16-byte `LibraryFragment` before changing every construction site
 - [ ] The safeguard's working arrays: 30 threads each hold their own; fewer threads or shared arrays
 - [ ] The scored entries: 4.4 million rows carry 109 features, the run's model trains on 70
-- [ ] SSD arms: read-ahead as it is, deferred start, and off
+- [x] SSD arms: read-ahead as it is, deferred start, and off (above)
+- [ ] Decide the default read start (mode 1 is free on both disks)
 - [ ] Repeat UW25's 32 GB hold with this branch
 
 ## Progress Log
