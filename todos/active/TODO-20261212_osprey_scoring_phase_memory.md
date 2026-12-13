@@ -234,20 +234,91 @@ Osprey calls it at the retention snapshot points when `OSPREY_HEAP_REPORT_EXE` i
 no cache beside it (`D:\test\osprey-runs\sea-ad\mzml-nocache`, 82 hard links), exe
 `D:\test\osprey-runs\_bin\phase-mem11-vendor`. The arm of #5127's UW25 run (7h31m, private peak 54.3 GB), on a
 128 GB machine. Run directory `D:\test\osprey-runs\sea-ad\runs\phasemem\seaad-82files-libdecoy-r1.0-defaultphasemem11-20261212_212759`.
-Night log `ai/.tmp/night-session-budget-20261212.md`. Results to follow here.
+Night log `ai/.tmp/night-session-budget-20261212.md`.
+
+**Result: exit 0, the same counts as the run before this branch** (102,767 of 2,990,424 target precursors at 1%
+experiment-level FDR, 6,753 protein groups, 102,676 library spectra in `out.blib`).
+
+Windows Update rebooted the machine at 23:30, 2h01m in with 31 files scored. The run was resumed at 04:22 on
+12/13 (`-Resume -OutDir <run directory>`, the same exe) and finished at 08:16. So there are two logs in the run
+directory: `run.part1-before-reboot.log` (files 1-31, plot `perfviz-part1-files1-31.png`) and `run.log` (files
+32-82 and every later stage, plot `perfviz-part2-files32-82-and-later-stages.png`, interactive `perfviz-part2.html`).
+
+| Stage | Before (#5127 tip, UW25, 64 GB) | This branch (UW8, 128 GB) |
+|---|---|---|
+| PerFileScoring time | 6h32m | 4h59m (2h01m for 31 files + 2h58m for 51) |
+| PerFileScoring managed p10 / p50 / peak | 14.5 / 22.9 / 46.3 GB | 11.6 / 15.6 / 28.8 and 9.8 / 14.7 / 30.2 GB |
+| PerFileScoring private peak | about 54 GB | 36.2 GB |
+| FirstPassFDR | 13m, private 50.0 GB | 10m, private 42.2 GB (managed 3.9 / 18.3 / 30.9) |
+| PerFileRescoring | 35m, private 27.2 GB | 36m, private 27.0 GB (managed 9.3 / 12.7 / 24.4) |
+| SecondPassFDR | 10m, private 21.6 GB | 10m, private 22.4 GB (managed 3.5 / 4.5 / 7.1) |
+
+* The two runs are on different machines, so the times are not a clean comparison (UW8 is the faster machine);
+  the memory figures are, and UW8's 128 GB gives the collector less reason to collect than UW25's 64 GB did.
+* PerFileScoring is level in both parts: private memory is a per-file sawtooth of about 21-35 GB with no trend
+  (read from the plots; perfviz's text line called the private floor "rising" in part 1 because its first floor
+  sample falls in library load). No reporting gap reached 30 s.
+* The overall peak is now FirstPassFDR, a burst of a few minutes to 42.2 GB private with a managed floor of
+  3.9 GB. Nothing on this branch changed that stage.
+* The managed spikes to 25-30 GB in PerFileScoring are uncollected garbage ahead of a collection, not live
+  data: 31 of 44 fall at the start of the run's own model (rows rebuilt 109 to 70 wide on top of scoring's
+  garbage) and 12 in calibration scoring of the next file; each drops to 9-13 GB within seconds.
 
 ## Open
 
 - [x] Held memory at the phase boundaries, as text (HeapReport, above)
 - [x] A report inside a phase (`OSPREY_HEAP_REPORT_DELAY`)
-- [ ] A fast mode for HeapReport (types only): each report takes 5-10 minutes
+- [x] A fast mode for HeapReport (`--types-only`; built 2026-12-13, to commit with the next gate)
 - [x] Fragment layout: 16-byte `LibraryFragment` (05db13d1f0)
-- [ ] The gradient-boosted trees' working arrays during model training (2-3 GB)
-- [ ] The safeguard's working arrays: 30 threads each hold their own; fewer threads or shared arrays
-- [ ] The scored entries: 4.4 million rows carry 109 features, the run's model trains on 70
+- [x] The gradient-boosted trees' working arrays: NOT 2-3 GB. That figure counted shared arrays once per
+      closure (294 closures referencing a few arrays); model training's live peak is about 1.4 GB above its
+      start. HeapReport now credits a large object once per holder. Nothing to do here.
+- [ ] The scored entries: rows hold only the recorded features (70 of 109 by default), about 1.4 GB per file,
+      and the model takes the rows without a copy. Edited 2026-12-13 (`PinFeatureSelection.SlotsOf`,
+      `VectorLength`); one row shape per search, a wrong size throws `ArgumentException`; tests state rows
+      through `Osprey.Test/TestFeatureRows.cs`. To gate (full four-dataset regression) and measure.
 - [x] SSD arms: read-ahead as it is, deferred start, and off (above)
-- [ ] Decide the default read start (mode 1 is free on both disks)
-- [ ] Repeat UW25's 32 GB hold with this branch
+- [ ] Read start default. Mode 1 is free only as measured: 12 CHS `.raw` files (18 s reads) on SSD and HDD.
+      Mode 0 is the reader's design from #5127, built to hide a cold HDD read behind scoring (TODO-20261207),
+      and was never compared with a deferred start, which did not exist then. To measure: mode 0 against 1 on
+      SEA-AD from `.raw` (first priority) and mzML, HDD and SSD, reading the lane wait. Likely outcome a
+      memory-aware `auto` (eager when memory allows, deferred when short), decided at startup and logged.
+- [ ] Repeat UW25's 32 GB hold with this branch; Brendan will also run a real 32 GB laptop (8 logical
+      processors) once there is a PR. Baseline to beat: TODO-20261207, 4 SEA-AD `.raw` files with 32 GB held
+      completed but paged (46 min against 29), managed peak 34-36 GB in end-of-file model training.
+
+## Follow-up PR, before memory is called optimized for a first release (agreed 2026-12-13)
+
+First release is 4-6 weeks out. After this branch merges:
+
+- [ ] `FdrEntry` slimming by a base class: the base holds what scoring produces, `FdrEntry` derives from it and
+      adds the six experiment-level fields (experiment precursor, peptide and protein q-values, both posterior
+      error values, the aggregate score), which only the experiment-level stages and sidecar loaders write.
+      About 0.21 GB per file (0.28 GB if the two run q-values also leave the row). The re-score stage mixes
+      freshly scored rows with loaded entries, so there the scorer must create the derived type.
+- [ ] Library, at load, no change to results (about 0.45 GB off every phase and shared across lanes): share
+      protein id arrays between entries with the same list (0.18 GB); replace the id dictionary with a sorted
+      array or direct index (0.19 GB); share identical modification lists (about 0.1 GB).
+- [ ] Transient garbage for small effort: the safeguard's per-thread arrays (3.3 GB allocated in 2.6 s), the
+      calibration scoring burst at the start of each file.
+- Not doing: sequences as bytes (adds code and risks reads allocating; the library stays read-only with no
+  objects created by reading it); spectra m/z as float (not acceptable to mass spectrometrists); streaming
+  spectra by window (that is `--spectra-cache on`, the user's lever when memory is short - worth a line in the
+  documentation and a log hint).
+- Its own sprint, results change: feature rows as float (about 1.2 GB per file).
+
+## Reviewed with Brendan 2026-12-13: the 4-byte fragment annotation
+
+- Custom losses: a static (per-process) table of up to 252 masses; a misuse throws. Glyco libraries will
+  exceed it (hundreds to thousands of glycan remnant masses, and charged losses are not neutral losses). Route
+  that keeps 4 bytes: ion type in 4 bits and charge in 4 bits frees a byte for a 16-bit loss index. Also not
+  expressible today: two losses on one fragment (only as a summed custom mass) and internal ions (one ordinal).
+- z ions: `ZH` and `ZHH` added with Skyline's names (`z.`, `z*`; `z'`, `z"`). A bare `z` is ambiguous (Skyline
+  changed its meaning once and broke a user); when c/z masses are computed, settle which z a library means from
+  its own m/z, as the load already checks stated b and y types. Expected first need: EThcD libraries built by
+  transfer learning. Then: c and z masses for decoys, and a setting for the ion types to consider. Osprey
+  writes no fragment annotations to a blib for proteomics (TODO-20260929), so nothing there depends on this.
+- Cross-linked peptides: not covered by Osprey's entry model; unrelated to this struct.
 
 ## Progress Log
 
