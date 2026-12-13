@@ -287,6 +287,32 @@ directory: `run.part1-before-reboot.log` (files 1-31, plot `perfviz-part1-files1
       processors) once there is a PR. Baseline to beat: TODO-20261207, 4 SEA-AD `.raw` files with 32 GB held
       completed but paged (46 min against 29), managed peak 34-36 GB in end-of-file model training.
 
+## One unexplained test host crash (2026-12-13 08:26), recorded rather than dismissed
+
+The Debug test run of the compact-row changes died after 630 passing tests, just after
+`TestSubsetResolutionDetection` (the subset pipeline tests were next): `testhost.exe`, 0xC0000005, fault
+address outside any module, reported by Windows as BEX64 (WER `AppCrash_testhost.exe_8a53157d...`, Application
+log). The same code then passed 669/669 nine times in a row, and the four-dataset regression passed 49/49. One
+in ten; not attributed to this branch and not ruled out.
+
+This is the third record of a transient access violation in Osprey:
+
+* TODO-20260731_osprey_bounded_stage5_handoff (completed/2026/07): one 0xC0000005 in a straight-through leg,
+  passed on the next invocation. "If it recurs, it is real."
+* TODO-20260826_osprey_stage7_stream_pool (completed/2026/08, "It is INTERMITTENT - roughly 1 in 26"):
+  `Osprey --task PerFileRescoring` in StellarLibDecoy mode 3, `AccessViolationException` with an empty stack,
+  0 in 20 in a soak. Suspect named and never proven: `ModelDiagnosticsData.Accumulator`'s dictionaries, fed
+  from two sites with no lock; only the arm without `--model-diagnostics` was clean. Left at "re-run once and
+  move on". That file has a 29 s repro rig. The accumulator still takes no lock (checked 2026-12-13; whether
+  its callers now serialize it was not checked).
+* TODO-20260901_osprey_stage5_reload_materialization (completed/2026/09): a 446-file run died at file 391 with
+  a native `AccessViolationException` in `ParquetScoreCache.LoadFdrStubsFromParquet`; the relaunch passed it.
+  (A fourth, in the stage 7 TODO at 257 files, was memory exhaustion and is a different thing.)
+
+Four events in five months on different branches says a real low-rate defect. The subset pipeline tests run
+model diagnostics, so today's fits the unproven suspect. Worth its own short investigation: audit how the
+model-diagnostics accumulator is fed in parallel, and soak the subset pipeline tests.
+
 ## Follow-up PR, before memory is called optimized for a first release (agreed 2026-12-13)
 
 First release is 4-6 weeks out. After this branch merges:
