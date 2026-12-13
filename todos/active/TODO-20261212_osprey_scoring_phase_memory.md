@@ -287,6 +287,29 @@ directory: `run.part1-before-reboot.log` (files 1-31, plot `perfviz-part1-files1
       processors) once there is a PR. Baseline to beat: TODO-20261207, 4 SEA-AD `.raw` files with 32 GB held
       completed but paged (46 min against 29), managed peak 34-36 GB in end-of-file model training.
 
+## Compact feature rows, measured (4ba9f4d6c7; two SEA-AD mzML files, `-LogMemory`, PerFileScoring only)
+
+Gates: 669/669 tests, inspection clean, `regression-parallel.ps1 -Dataset All` 49 PASS / 0 FAIL. Committed
+locally with the ion types (fcbece7914) and HeapReport (0e4552ef98). Runs
+`D:\test\osprey-runs\sea-ad\runs\seaad-2files-libdecoy-r1.0-defaultprobe2f-phasemem12` (this build,
+`_bin\phase-mem12-vendor`) and `...-phasemem11` (05db13d1f0). File 1 / file 2:
+
+| Probe | 05db13d1f0 | 4ba9f4d6c7 |
+|---|---|---|
+| Model rows: live at start | 11.52 / 7.71 GB | 10.25 / 6.39 GB |
+| Model rows: peak allocated | 14.33 / 10.59 GB | 10.65 / 6.80 GB |
+| Model rows: time | 2.4 / 2.3 s | 0.8 / 1.1 s |
+| Score: peak live | 13.01 / 10.45 GB | 12.56 / 10.59 GB |
+| Score: private peak | 21.10 / 18.51 GB | 19.81 / 19.04 GB |
+| Model train onward | identical | identical |
+
+So: 1.3 GB less live at the end of scoring and 3.7 GB less allocated at model start (the rows are taken in
+place, no 70-wide copy beside the 109-wide one). Nothing changes from model training on, because the old
+code had already dropped the wide rows by then. The scoring phase's own peak is within run-to-run noise.
+Coelution scoring time is unchanged (108-109 s and 105 s). With the probes' forced collections the whole
+phase peaks at 20 GB private on a file that peaks at 30-36 GB in the 82-file run without them: the
+difference is uncollected garbage, as the spike analysis said.
+
 ## One unexplained test host crash (2026-12-13 08:26), recorded rather than dismissed
 
 The Debug test run of the compact-row changes died after 630 passing tests, just after
