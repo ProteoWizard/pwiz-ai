@@ -3890,3 +3890,15 @@ Spectronaut before any PR.
 * Deck v171: new slides on placement, the weighted estimate, the three-estimate bracket, seeds, the absence test;
   scale table and chart now weighted. Logs: scale-weighted.log, reweight-filter.log, coverage-bins-r0.1.log,
   pm-summary.log (ai/.tmp/sessions/20261121-tdp43).
+
+### 2026-12-12 - 5-run scale cells filled; three estimates on TDP-43 163
+
+* SEA-AD 5 runs, split-sized library, weighted (plain) at q 1%: bonus w 0.03 0.77% (0.85),
+  protein-compact 1.58% (1.76) (split-sized-bonus-w03-n1128d-trial5; split-sized-compact-2round-pre5070-c21d734ce7-trial5,
+  the builds of the 82-run arms). The scale table now has every cell but protein-compact at 446 runs.
+* TDP-43 163 runs, matched split library, own / shared / weighted at q 1%: w 0.02 0.87 / 0.94 / 0.89%,
+  w 0.03 0.80 / 0.99 / 0.91%, w 0.04 0.65 / 1.13 / 0.98%, protein-best (head-aa864c3d2e) 0.11 / 1.43 / 1.13%.
+  Same pattern as SEA-AD 82 (protein-best weighted 0.99%); the TDP-43 value agrees with the reduced library's 1.18%.
+* Deck v174: scale rows ordered by boost strength; three-estimate chart shows both datasets; slides built on the
+  shared-only libraries labelled SEA-AD 82 runs. Logs: split-three-tdp43-163.log, scale-weighted.log, chain-fill5.log
+  (ai/.tmp/sessions/20261121-tdp43).
