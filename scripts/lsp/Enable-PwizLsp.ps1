@@ -12,18 +12,11 @@
         "workspaceFolder": "${PWIZ_LSP_DIR:-${CLAUDE_PROJECT_DIR}/pwiz/pwiz_tools}"
 
     PWIZ_LSP_DIR is the full pwiz_tools path. This function appends 'pwiz_tools'
-    to the checkout you name, so you pass a checkout name, not the full path.
-
-    - Single-clone layout (one 'pwiz/' clone beside 'ai/'): leave PWIZ_LSP_DIR
-      unset. The workspace falls back to ${CLAUDE_PROJECT_DIR}/pwiz/pwiz_tools,
-      i.e. the original zero-config behavior. You can ignore this script.
-
-    - Multi-checkout layout (many named clones beside 'ai/' -- e.g. BugFix/,
-      IMoffset/, master_clean/ -- and no 'pwiz/' folder): set PWIZ_LSP_DIR to the
-      checkout you want indexed BEFORE launching Claude Code. The Roslyn server
-      indexes one workspace, fixed at startup (set via LSP 'initialize', not a CLI
-      arg), so it cannot switch mid-session -- but each session is typically
-      dedicated to one checkout, so per-session scoping is the natural fit.
+    to the checkout you choose, so you name a checkout, not the full path. The
+    Roslyn server indexes one workspace, fixed at startup (set via LSP
+    'initialize', not a CLI arg), so it cannot switch mid-session -- but each
+    session is typically dedicated to one checkout, so per-session scoping is the
+    natural fit.
 
     Dot-source this from your PowerShell $PROFILE (use your own project root):
 
@@ -33,8 +26,16 @@
 
     Then start Claude Code with the 'skyclaude' launcher instead of 'claude':
 
-        skyclaude IMoffset   # scope the C# LSP to <root>\IMoffset\pwiz_tools, then launch
-        skyclaude            # use $PwizLspDefault (multi-checkout) or 'pwiz' (single-clone)
+        skyclaude IMoffset     # scope the C# LSP to <root>\IMoffset\pwiz_tools, then launch
+        skyclaude .\IMoffset   # a path starting with '.' is relative to the current directory
+        skyclaude              # $PwizLspDefault if set, else a PWIZ_LSP_DIR you set
+                               # yourself, else the checkout you are in (from any folder
+                               # inside it), else <root>\pwiz in a single-clone layout
+
+    The launch stops with an error when the chosen folder has no pwiz_tools.
+    PWIZ_LSP_DIR is set only for the session and restored when it exits.
+    Claude Code itself always starts in the project root, whatever folder you
+    launched from.
 
     Optionally pin the terminal tab title for the session (off by default, so
     Claude Code's auto topic-summary title is preserved unless you opt in). A
@@ -72,23 +73,55 @@
 # later.
 $Global:PwizClaudeRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 
-# The checkout directory's on-disk spelling for a name typed in any case ('nowarn' -> 'NoWarn').
+# A full path's on-disk spelling, however it was typed ('i:\git_i\nowarn' -> 'I:\git_i\NoWarn').
 # Windows resolves either, but the mis-cased path then spreads - into PWIZ_LSP_DIR, the session
 # hook's cd, the C# LSP, and every build started from them - and Roslyn matches .editorconfig
 # sections case-sensitively, so diagnostics the root .editorconfig turns off (WFO1000) come back
-# as build errors. Returns the name unchanged when no such directory exists.
-function Get-PwizCheckoutDirName([string] $Root, [string] $Name) {
-    $dir = Get-ChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -eq $Name } | Select-Object -First 1
-    if ($dir) { $dir.Name } else { $Name }
+# as build errors. Segments that do not exist are kept as typed.
+function Get-PwizOnDiskPath([string] $Path) {
+    if ($Path -notmatch '^[A-Za-z]:') { return $Path }
+    $onDisk = (Split-Path -Qualifier $Path).ToUpperInvariant() + '\'
+    foreach ($segment in ($Path.Substring(2) -split '[\\/]' | Where-Object { $_ })) {
+        $match = [IO.Directory]::GetDirectories($onDisk, $segment) | Select-Object -First 1
+        $onDisk = if ($match) { $match } else { Join-Path $onDisk $segment }
+    }
+    $onDisk
+}
+
+# The pwiz_tools folder a skyclaude launch indexes, or $null when there is none to index.
+# $Checkout is a checkout name under the project root ('IMoffset'), a path relative to the
+# current directory ('.\IMoffset', '..'), or empty for the current directory. A relative path
+# or the current directory may be anywhere inside a checkout (e.g. pwiz_tools\Skyline): the
+# search walks up to the nearest folder holding pwiz_tools. Passing through the project root,
+# the single-clone 'pwiz' beside 'ai' counts as the checkout. A checkout name is not searched
+# for: a mistyped name fails rather than landing on some other checkout.
+function Resolve-PwizLspDir([string] $Root, [string] $Checkout) {
+    if ($Checkout -and -not $Checkout.StartsWith('.')) {
+        $lspDir = Join-Path (Get-PwizOnDiskPath (Join-Path $Root $Checkout).TrimEnd('\', '/')) 'pwiz_tools'
+        return (Test-Path -LiteralPath $lspDir -PathType Container) ? $lspDir : $null
+    }
+    $start = [IO.Path]::GetFullPath(($Checkout ? $Checkout : '.'), $PWD.ProviderPath)
+    $dir = Get-PwizOnDiskPath $start.TrimEnd('\', '/')
+    while ($dir) {
+        $candidates = if ($dir -eq $Root) { @($dir, (Join-Path $dir 'pwiz')) } else { @($dir) }
+        foreach ($candidate in $candidates) {
+            $lspDir = Join-Path $candidate 'pwiz_tools'
+            if (Test-Path -LiteralPath $lspDir -PathType Container) { return $lspDir }
+        }
+        $dir = Split-Path $dir -Parent
+    }
+    $null
 }
 
 function Start-PwizClaude {
     [CmdletBinding()]
     param(
         # Name of the checkout directory under the project root to scope the C#
-        # LSP to (e.g. 'IMoffset', 'master_clean'). Omit to use $PwizLspDefault,
-        # or, in single-clone layouts, the built-in 'pwiz' fallback.
+        # LSP to (e.g. 'IMoffset', 'master_clean'), or a path starting with '.'
+        # (e.g. '.\IMoffset'), which is taken relative to the current directory.
+        # Omit to use $PwizLspDefault, else a PWIZ_LSP_DIR you set yourself,
+        # else the checkout holding the current directory, else <root>\pwiz.
+        # The launch fails when none of these has a pwiz_tools folder.
         [Parameter(Position = 0)]
         [string] $Checkout,
 
@@ -117,35 +150,42 @@ function Start-PwizClaude {
 
     $root = $Global:PwizClaudeRoot
 
-    # PWIZ_LSP_DIR holds the full pwiz_tools path, so append it to the checkout.
+    # Which checkout, first match wins: the argument; $PwizLspDefault from the
+    # profile; a PWIZ_LSP_DIR the developer set for themselves (single-clone setups
+    # set it once at User scope - skyclaude restores its own on exit, so a value
+    # here is never left over from an earlier launch); the checkout holding the
+    # current directory; the single-clone <root>\pwiz.
+    # A session with no workspace is not worth starting: the C# LSP would index
+    # nothing, and the checkout hooks would have no checkout to scope to.
+    $priorLspDir = $env:PWIZ_LSP_DIR
     if ($Checkout) {
-        $Checkout = Get-PwizCheckoutDirName $root $Checkout
-        $env:PWIZ_LSP_DIR = Join-Path (Join-Path $root $Checkout) 'pwiz_tools'
-        if (-not (Test-Path -LiteralPath $env:PWIZ_LSP_DIR)) {
-            Write-Warning "$env:PWIZ_LSP_DIR not found -- starting anyway; the C# LSP will have no workspace."
-        }
+        $lspDir = Resolve-PwizLspDir $root $Checkout
+        $where = "'$Checkout'"
     }
-    elseif (-not $env:PWIZ_LSP_DIR) {
-        if ($Global:PwizLspDefault) {
-            $env:PWIZ_LSP_DIR = Join-Path (Join-Path $root (Get-PwizCheckoutDirName $root $Global:PwizLspDefault)) 'pwiz_tools'
-        }
-        # else: leave PWIZ_LSP_DIR unset so the plugin's built-in default
-        # (${CLAUDE_PROJECT_DIR}/pwiz/pwiz_tools) applies -- correct for single-clone.
+    elseif ($Global:PwizLspDefault) {
+        $lspDir = Resolve-PwizLspDir $root $Global:PwizLspDefault
+        $where = "'$($Global:PwizLspDefault)' (`$PwizLspDefault in your profile)"
+    }
+    elseif ($priorLspDir) {
+        $lspDir = if (Test-Path -LiteralPath $priorLspDir -PathType Container) { Get-PwizOnDiskPath $priorLspDir } else { $null }
+        $where = "PWIZ_LSP_DIR ($priorLspDir)"
     }
     else {
-        # Inherited from an earlier launch in this window, possibly typed in the wrong case.
-        $inheritedCheckout = Split-Path $env:PWIZ_LSP_DIR -Parent
-        if ((Split-Path $inheritedCheckout -Parent) -eq $root) {
-            $env:PWIZ_LSP_DIR = Join-Path (Join-Path $root (Get-PwizCheckoutDirName $root (Split-Path $inheritedCheckout -Leaf))) 'pwiz_tools'
+        $lspDir = Resolve-PwizLspDir $root ''
+        $where = "the current directory ($($PWD.ProviderPath)) or any folder above it, or in $root\pwiz"
+        # Outside any checkout (a new terminal opens in the home folder), a single-clone
+        # layout still has exactly one candidate.
+        if (-not $lspDir) {
+            $fallback = Join-Path $root 'pwiz\pwiz_tools'
+            if (Test-Path -LiteralPath $fallback -PathType Container) { $lspDir = Get-PwizOnDiskPath $fallback }
         }
     }
-
-    if ($env:PWIZ_LSP_DIR) {
-        Write-Host "C# LSP workspace: $env:PWIZ_LSP_DIR" -ForegroundColor DarkGray
+    if (-not $lspDir -or (Split-Path $lspDir -Leaf) -ne 'pwiz_tools') {
+        Write-Error "No pwiz_tools folder in $where. Pass a checkout name under $root, cd into a checkout, or set `$PwizLspDefault in your profile."
+        return
     }
-    else {
-        Write-Host "C# LSP workspace: <root>\pwiz\pwiz_tools (PWIZ_LSP_DIR unset)" -ForegroundColor DarkGray
-    }
+    $env:PWIZ_LSP_DIR = $lspDir
+    Write-Host "C# LSP workspace: $env:PWIZ_LSP_DIR" -ForegroundColor DarkGray
 
     Set-Location -LiteralPath $root
 
@@ -162,7 +202,7 @@ function Start-PwizClaude {
         # it is how we recognize our own record and clear it when we exit.
         $env:SKYCLAUDE_LAUNCH_ID = $launchId
 
-        $checkoutName = Get-PwizCheckoutName ($env:PWIZ_LSP_DIR ? $env:PWIZ_LSP_DIR : (Join-Path $root 'pwiz'))
+        $checkoutName = Get-PwizCheckoutName $env:PWIZ_LSP_DIR
         $interrupted = Get-PwizInterruptedState -Checkout $checkoutName -ExcludeLaunchId $launchId
         if ($interrupted -and $interrupted.Sessions) { $resumeId = $interrupted.Sessions[0].sessionId }
 
@@ -213,12 +253,8 @@ function Start-PwizClaude {
         elseif ($pin) {
             # Build "<PR> <checkout> <branch>" for the active checkout, dropping
             # any field we can't resolve. The checkout dir is the parent of
-            # PWIZ_LSP_DIR (which is <checkout>\pwiz_tools); fall back to
-            # <root>\<checkout> when an explicit name was passed.
-            $checkoutDir =
-                if ($Checkout) { Join-Path $root $Checkout }
-                elseif ($env:PWIZ_LSP_DIR) { Split-Path $env:PWIZ_LSP_DIR -Parent }
-                else { $null }
+            # PWIZ_LSP_DIR (which is <checkout>\pwiz_tools).
+            $checkoutDir = if ($env:PWIZ_LSP_DIR) { Split-Path $env:PWIZ_LSP_DIR -Parent } else { $null }
             if ($checkoutDir) {
                 $checkoutName = Split-Path $checkoutDir -Leaf
                 # Current branch of the checkout (silent if it isn't a git repo).
@@ -257,6 +293,7 @@ function Start-PwizClaude {
             Remove-PwizSessionRecord -LaunchId $launchId
         }
         $env:SKYCLAUDE_LAUNCH_ID = ''
+        $env:PWIZ_LSP_DIR = $priorLspDir
         if ($pinnedTitle) {
             $Host.UI.RawUI.WindowTitle = $priorTitle
             $env:CLAUDE_CODE_DISABLE_TERMINAL_TITLE = $priorDisable

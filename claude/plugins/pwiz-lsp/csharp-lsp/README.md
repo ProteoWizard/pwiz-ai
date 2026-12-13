@@ -139,9 +139,16 @@ $PwizLspDefault = 'master_clean'   # optional: checkout for a no-arg launch
 Then start Claude Code with `skyclaude` instead of `claude`:
 
 ```powershell
-skyclaude IMoffset   # scope the C# LSP to <root>\IMoffset\pwiz_tools, then launch
-skyclaude            # use $PwizLspDefault (multi-checkout) or the 'pwiz' fallback
+skyclaude IMoffset     # scope the C# LSP to <root>\IMoffset\pwiz_tools, then launch
+skyclaude .\IMoffset   # a path starting with '.' is relative to the current directory
+skyclaude              # $PwizLspDefault, else a PWIZ_LSP_DIR you set, else the checkout you are in
 ```
+
+With no checkout named, `skyclaude` uses the checkout holding the current
+directory, from any folder inside it (such as `pwiz_tools\Skyline`). From the
+project root, or from outside any checkout, a single-clone layout uses its
+`pwiz` clone. The launch stops with an error when none of these has a
+`pwiz_tools` folder.
 
 > **Note on the nested default.** `${VAR:-default}` is documented for `.mcp.json`
 > and LSP config claims parity, but a *nested* `${CLAUDE_PROJECT_DIR}` inside the

@@ -1692,9 +1692,16 @@ contains `pwiz_tools` directly, so that segment lives inside the `:-` default.
   Then start Claude Code with `skyclaude` instead of `claude`:
 
   ```powershell
-  skyclaude IMoffset   # scope the C# LSP to <root>\IMoffset\pwiz_tools, then launch
-  skyclaude            # use $PwizLspDefault, or the 'pwiz' fallback in single-clone layouts
+  skyclaude IMoffset     # scope the C# LSP to <root>\IMoffset\pwiz_tools, then launch
+  skyclaude .\IMoffset   # a path starting with '.' is relative to the current directory
+  skyclaude              # $PwizLspDefault, else a PWIZ_LSP_DIR you set, else the checkout you are in
   ```
+
+  With no checkout named, `skyclaude` uses the checkout holding the current
+  directory, from any folder inside it (such as `pwiz_tools\Skyline`). From the
+  project root, or from outside any checkout, a single-clone layout uses its
+  `pwiz` clone. The launch stops with an error when none of these has a
+  `pwiz_tools` folder.
 
   Each session is typically dedicated to one checkout, so per-session scoping
   fits naturally and avoids mid-session reindex churn. `Enable-PwizLsp.ps1`
