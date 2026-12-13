@@ -3932,3 +3932,18 @@ Spectronaut before any PR.
 * Running: absence-placed arms (off, bonus 6, protein-best; started 08:20), then shared-only TDP-43 163 and CHS 446
   (off, protein-best). Deck v187. Logs: pm-summary-own.log, seeds-ci.log, reweight-filter.log,
   false-proteins-protq.log, chain-chs-fill.log (ai/.tmp/sessions/20261121-tdp43).
+
+### 2026-12-13 - Absence-placed entrapment library: direct test of the weighted estimate
+
+* Library: the r 0.2 seed 1 shared-only entrapment peptides, re-paired onto real proteins in proportion to
+  A_P = n_P - d_P (d_P = union of boost-off and protein-best real targets at q 1%). Only the pairing manifest changes.
+* SEA-AD 82 runs, plain FDP at q 1%, original -> absence-placed (weighted estimate on the original):
+  protein-best 1.28 -> 0.89% (1.03), entrapment 214 -> 149, targets 100,350 -> 100,322;
+  bonus 6 1.08 -> 0.89% (0.92), entrapment 175 -> 145, targets 96,959 -> 97,203.
+  Boost off ignores protein labels and was bit-identical (92,035 targets, 155 entrapment, 1.01%): a control only.
+* Placement accounts for the whole protein-boost excess on the shared half; the weighted estimate is if anything
+  conservative. Hypothesis for protein-best landing 0.14 below its prediction: the union present set is larger than
+  any one run's, so this placement leans further toward absent peptides than the weighted estimate assumes; one seed
+  also carries about +/-0.08-0.10 points of counting noise.
+* Next on MACS2: SEA-AD standard-off (started 15:19), then shared-only TDP-43 163 and CHS 446. Logs:
+  chain-shared-seeds.log, build-absent-placed.log (ai/.tmp/sessions/20261121-tdp43).
