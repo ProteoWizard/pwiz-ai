@@ -1,6 +1,6 @@
 # Remove the run-level peptide q-value from Osprey
 
-**Status**: Active since 2026-12-10 (SKYLINE-DEV6, Brendan). Committed 2026-12-11 as 289bd82966, with
+**Status**: PR #5134 CLOSED unmerged 2026-12-13 (see the last entry). Was: active since 2026-12-10 (SKYLINE-DEV6, Brendan). Committed 2026-12-11 as 289bd82966, with
 master (the #5133 squash bd4c35432a) merged in as 74f7e77e39. All local gates green; PR not yet opened.
 **Branch**: `Skyline/work/20261210_osprey_run_precursor_q` (was stacked on #5133, which merged
 2026-12-11; the PR now targets master), checkout `C:\proj\pwiz`
@@ -282,3 +282,14 @@ Commit 53af9806d8. One conflict, `PercolatorEngine.cs`: #5109 added `ApplyProtei
 `PerFileScoringTask.cs` now compute only the run precursor q. Gates on the merged tree: unit tests
 665/665, inspection 232 (baseline), `regression-parallel.ps1 -Dataset All` 49 PASS / 0 FAIL in 54:42
 (`ai\.tmp\sessions\20261210-stubdisk\regression-5134-merge.log`). TeamCity Perf/Regression not rerun.
+
+### 2026-12-13 - Closed #5134 without merging
+
+Decision (Brendan): removing the run peptide q-value changes what Osprey reports while the meaning of
+`--fdr-level` is still open with Mike, so the PR was closed and the branch kept for reference. The disk
+saving is taken alone, with no change to any golden, in
+[TODO-20261213_osprey_stub_one_run_q.md](TODO-20261213_osprey_stub_one_run_q.md). What master does with each
+q-value, gate by gate, is on the review sheet `ai\.tmp\sessions\20261210-stubdisk\qgates\index.html`.
+Brendan's proposed reading, to apply consistently once Mike answers: a level accepts a value only when its
+own q and every lower level's q pass (operative q = max over precursor, peptide, protein; protein does not
+apply at the run scope).
