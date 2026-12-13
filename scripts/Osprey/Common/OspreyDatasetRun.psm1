@@ -242,6 +242,9 @@ function Invoke-OspreyDatasetRun {
         [string]$Ratio = '1.0',
         [ValidateSet('default', 'transfer', 'transfer-compete', 'protein-compact')]
         [string]$Pass2Mode = 'default',
+        # The experiment-level q-value the report is cut on (--fdr-level). 'precursor' is what
+        # every arm before 2026-12-11 ran, so it is the default and adds nothing to the name.
+        [ValidateSet('precursor', 'peptide', 'both')] [string]$FdrLevel = 'precursor',
         [switch]$PickProduct,
         # Emit Osprey's post-GC [MEM ...] probes (OSPREY_LOG_MEMORY=1). Those probes are what
         # answer "will it fit" - --memstamp includes uncollected garbage and shows shape, not
@@ -632,6 +635,7 @@ function Invoke-OspreyDatasetRun {
         if ($SpectraCache) { $csel += "-cache$SpectraCache" }
         if ($ReadAhead -ge 0) { $csel += "-ra$ReadAhead" }
         if ($ReadThreads -ge 0) { $csel += "-rt$ReadThreads" }
+        if ($FdrLevel -ne 'precursor') { $csel += "-fdr$FdrLevel" }
         $name = "$($Dataset.Key)-$($inputs.Count)files-$DecoyMode-r$Ratio-$Pass2Mode$pick$agg$qual$csel$Tag"
         if ($Fresh) { $name += '-' + (Get-Date -Format 'yyyyMMdd_HHmmss') }
         $OutDir = [System.IO.Path]::GetFullPath((Join-Path $runsRootResolved $name))
@@ -685,7 +689,7 @@ function Invoke-OspreyDatasetRun {
         '-l', $libraryPath,
         '-o', $blib,
         '--resolution', 'hram',
-        '--fdr-level', 'precursor',
+        '--fdr-level', $FdrLevel,
         '--threads', "$Threads",
         '--timestamp', '--memstamp',
         '--output-dir', $OutDir

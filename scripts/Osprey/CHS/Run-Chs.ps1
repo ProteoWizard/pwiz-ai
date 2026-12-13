@@ -46,6 +46,7 @@ param(
     [string]$Ratio = '1.0',
     [ValidateSet('default', 'transfer', 'transfer-compete', 'protein-compact')]
     [string]$Pass2Mode = 'default',
+    [ValidateSet('precursor', 'peptide', 'both')] [string]$FdrLevel = 'precursor',
     [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
     [switch]$PickProduct,
     [switch]$LogMemory,
