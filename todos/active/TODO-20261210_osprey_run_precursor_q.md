@@ -247,3 +247,38 @@ SEA-AD inputs are not on DEV6 (only the library); a SEA-AD pair needs another ma
 Scripts and logs: `ai\.tmp\sessions\20261210-stubdisk\{night-fdrlevel.ps1,night-fdrlevel.log,seed-summary.py,
 gate-diff.py,chs-compare.py}`; night log `ai\.tmp\night-session-budget-20261211.md` (SKYLINE-DEV6).
 The runner gained `-FdrLevel` (`OspreyDatasetRun.psm1`, `Run-Chs.ps1`; not yet committed).
+
+## Run-level cost of the cumulative peptide cut-off (2026-12-12 evening)
+
+Brendan's observation: the old blib per-run q, max(run precursor q, run peptide q), is the cumulative
+peptide-level cut-off applied within a run, so Mike may have wanted exactly that for the run level.
+
+Measured within one run (no gate differences), on stubs that still carry both run q-values
+(`D:\test\osprey-runs\chs-seer\runs\chs-12files-libdecoy-r1.0-default-5127-A-rawdefault-20261211_173959`,
+script `ai\.tmp\sessions\20261210-stubdisk\runq\count.py`), target rows at 1% summed over 12 files:
+
+| Stage | run precursor q | max(precursor, peptide) | Difference |
+|---|---|---|---|
+| First pass (`scores.parquet`) | 374,919 | 371,011 | -1.04% |
+| Reconciled (`scores-reconciled.parquet`) | 358,910 | 356,089 | -0.79% |
+
+So #5134 has two separate run-level effects of about 1%:
+* Gates: more rows reach the second pass. This is what moved the Astral diagnostics golden
+  `pass2.coAssign.fdrCrossingNonDecoys` 145,834 -> 147,689; that count used the run precursor q on both
+  sides at the default level, so it is NOT a blib effect (an earlier reading of it as one was wrong).
+  Which gate is not isolated; the retained set is the likely one.
+* Blib value: `RetentionTimes.score` stops being the max (the table above).
+
+Options discussed: (1) #5134 as is; (2) recompute the run peptide q in memory for the blib writer only
+(it is a competition over the file's scores, labels and sequences, all still available), which restores
+the blib meaning but not the experiment-level goldens; (3) recompute at every stub load and keep all the
+old gates, which reverts most of the PR. Recommendation: not (3); (1) against (2) is the run-level
+question for Mike. Undecided.
+
+### 2026-12-12 - Merged master (after #5109, #5127, #5140)
+
+Commit 53af9806d8. One conflict, `PercolatorEngine.cs`: #5109 added `ApplyProteinBonus` /
+`AddProteinBonus`, which still computed the run peptide q; both and the bonus-only path in
+`PerFileScoringTask.cs` now compute only the run precursor q. Gates on the merged tree: unit tests
+665/665, inspection 232 (baseline), `regression-parallel.ps1 -Dataset All` 49 PASS / 0 FAIL in 54:42
+(`ai\.tmp\sessions\20261210-stubdisk\regression-5134-merge.log`). TeamCity Perf/Regression not rerun.
