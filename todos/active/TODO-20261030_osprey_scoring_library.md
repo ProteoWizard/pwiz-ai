@@ -3916,3 +3916,19 @@ Spectronaut before any PR.
   (single-peptide library or boost off).
 * Deck v176. Logs: split-three.log, split-three-tdp43-163.log, scale-weighted.log, pm-summary-own.log
   (ai/.tmp/sessions/20261121-tdp43).
+
+### 2026-12-13 - Fifth entrapment seed; finished runs filled into the deck
+
+* Shared-only ratio sweep now has 5 seeds (SEA-AD 82 runs). FDP at q 1%, mean +/- SD, plain -> weighted (own-run
+  coverage): r 0.1 protein-best 1.31 +/- 0.10 -> 1.01 +/- 0.08, bonus 6 1.09 -> 0.92, off 1.09 -> 1.01;
+  r 0.2 1.20 -> 0.96, 1.05 -> 0.90, 1.05 -> 0.98; r 0.5 1.09 -> 0.91, 0.96 -> 0.85, 0.92 -> 0.88.
+* Design minus boost off in the same seed, weighted: protein-best -0.00 / -0.02 / +0.04 (r 0.1 / 0.2 / 0.5), within
+  one SD; bonus 6 -0.09 / -0.08 / -0.03. Plain: protein-best +0.22 / +0.16 / +0.17. Boost-off coverage instead:
+  protein-best 1.03 / 0.98 / 0.93.
+* TDP-43 163 reduced boost off: 133 false proteins and 133 false peptides at q 1% (10 and 33 with protein q 1%);
+  halves own 0.93%, shared 0.91%.
+* CHS 446 Osprey single-peptide control: 68,004 at q 1%, 68,602 at FDP 1%. Gains at FDP 1% over it: boost off +0.5%,
+  bonus 4 +6.6%, bonus 6 +8.6%, protein-best +11.9%.
+* Running: absence-placed arms (off, bonus 6, protein-best; started 08:20), then shared-only TDP-43 163 and CHS 446
+  (off, protein-best). Deck v187. Logs: pm-summary-own.log, seeds-ci.log, reweight-filter.log,
+  false-proteins-protq.log, chain-chs-fill.log (ai/.tmp/sessions/20261121-tdp43).
