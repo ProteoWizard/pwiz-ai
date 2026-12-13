@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261211_osprey_entry_id_packing` (worktree `C:\proj\pwiz-delta` on SKYLINE-DEV6)
 - **Base**: `master` (a669bc05a2)
 - **Created**: 2026-12-11
-- **Status**: In review
-- **PR**: [#5140](https://github.com/ProteoWizard/pwiz/pull/5140) (opened 2026-12-11)
+- **Status**: Completed
+- **PR**: [#5140](https://github.com/ProteoWizard/pwiz/pull/5140) (merged 2026-12-12)
 - **Module**: `osprey`
 - **Follows**: [TODO-20261210_osprey_stub_disk.md](../completed/2026/12/TODO-20261210_osprey_stub_disk.md) (#5133, which
   halved the stub and left `entry_id` plain)
@@ -77,3 +77,11 @@ team's fork (`skylinedev/Parquet.Net6`, `PATCH-NOTES.md` there) and is not submi
 
 Written on a local branch stacked on #5134 and verified there (above). Moved the five files to a branch
 from master on the night of 12/11 (`git apply --3way`, clean).
+
+### 2026-12-12 - Merged
+
+PR #5140 merged as commit 249bafce98. Shipped: the patched Parquet.Net at 6.1.0-osprey4 and the per-run scores
+stub's `entry_id` column written `DELTA_BINARY_PACKED` (-9.2% on the stubs of 3 CHS runs), with `entry_id` still
+the library's own id. The fork fix (uw-maccosslab/developers PR #10) merged the same day with a merge commit
+(`13137a5`). Nothing deferred. Left on SKYLINE-DEV6: the superseded stacked branch
+`Skyline/work/20261211_osprey_entry_id_delta` in `C:\proj\pwiz` with uncommitted copies of the same five files.
