@@ -3902,3 +3902,17 @@ Spectronaut before any PR.
 * Deck v174: scale rows ordered by boost strength; three-estimate chart shows both datasets; slides built on the
   shared-only libraries labelled SEA-AD 82 runs. Logs: split-three-tdp43-163.log, scale-weighted.log, chain-fill5.log
   (ai/.tmp/sessions/20261121-tdp43).
+
+### 2026-12-13 - Weighted estimate defined from the measured run alone
+
+* d_P is now the protein's real target peptides that the same run reports at q 1%, so one split search gives own,
+  shared and weighted; this is the form --model-diagnostics can report without naming a second run. A boost-off run's
+  detections (a smaller present set) raise the weighted value by 0.00-0.04 points; kept as the sensitivity.
+* Protein-best weighted, own-run coverage: split-sized 5 / 82 / 163 / 446 runs 1.06 / 1.01 / 1.14 / 1.19%;
+  split-matched SEA-AD 82 0.99%, TDP-43 163 1.13%; shared-only seeds r 0.1 / 0.2 / 0.5 1.01 / 0.95 / 0.91%
+  (minus boost off -0.01 / -0.02 / +0.03); shared-only r 1.0 seed 1 0.79%.
+* Earlier slide 17 vs scale-slide mismatch was the coverage source (own run vs boost off), not the library type.
+* Recommendation recorded for later: any protein-boost assessment should still include a protein-blind baseline
+  (single-peptide library or boost off).
+* Deck v176. Logs: split-three.log, split-three-tdp43-163.log, scale-weighted.log, pm-summary-own.log
+  (ai/.tmp/sessions/20261121-tdp43).
