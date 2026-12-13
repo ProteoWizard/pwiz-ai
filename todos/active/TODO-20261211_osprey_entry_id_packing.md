@@ -68,7 +68,8 @@ team's fork (`skylinedev/Parquet.Net6`, `PATCH-NOTES.md` there) and is not submi
   gate fails only above 4% with every rep agreeing). Verdict `ai\.tmp\perf-gate\20261212-223638Z\verdict.md`,
   log `ai\.tmp\sessions\20261210-stubdisk\perfgate-5140.log`
 - [x] TeamCity Perf/Regression: build #411 (4307210) on `pull/5140` at 4b5170ae07, SUCCESS (2026-12-12)
-- [ ] Fork PR #10 merged (a merge commit, or the binaries are rebuilt from the squash)
+- [x] Fork PR #10 merged 2026-12-12 with a merge commit (`13137a5`, parents `5040ca9` and `99eba6d`), so the
+  commits the committed `Parquet.dll` was built from are in the fork's master history and no rebuild is needed
 
 ## Progress Log
 
