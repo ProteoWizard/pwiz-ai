@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261213_osprey_stub_one_run_q` (worktree `C:\proj\pwiz-delta` on SKYLINE-DEV6)
 - **Base**: `master` (249bafce98, the #5140 squash)
 - **Created**: 2026-12-13
-- **Status**: Local gates all pass on the final code. Not committed, no PR: awaiting approval of the commit and PR text.
-- **PR**: none yet
+- **Status**: Experimental draft PR, held (Brendan, 2026-12-13): not for merge until the `--fdr-level` semantics are settled with Mike. Local gates all pass; TeamCity Perf/Regression deliberately not run.
+- **PR**: [#5150](https://github.com/ProteoWizard/pwiz/pull/5150) (draft)
 - **Module**: `osprey`
 - **Follows**: [TODO-20261210_osprey_run_precursor_q.md](TODO-20261210_osprey_run_precursor_q.md) (#5134, closed
   unmerged 2026-12-13; this is the part of it that changes no result)
