@@ -310,6 +310,18 @@ Coelution scoring time is unchanged (108-109 s and 105 s). With the probes' forc
 phase peaks at 20 GB private on a file that peaks at 30-36 GB in the 82-file run without them: the
 difference is uncollected garbage, as the spike analysis said.
 
+## Review before the PR (`/code-review medium`, 2026-12-13, on the branch with master merged in)
+
+Master (#5140) merged in locally; re-gated: 669/669, inspection clean, Stellar regression passed. Two findings,
+both checked against the code and dropped:
+
+* "More than 251 distinct numeric loss masses aborts the library load." True and by design: the limit was
+  reviewed on 2026-12-13 (above), it fails loudly, and the route past it is recorded. No library in use
+  carries numeric losses in that number.
+* "A resumed non-stub scores parquet assigns FDR vectors to `FdrEntry.Features`, which `SlotsOf` would refuse."
+  Not reachable: `ScoreOrLoadForFile`'s three callers test the returned list only for null and discard it,
+  so those rows reach neither the writer nor `RunModelScorer`.
+
 ## One unexplained test host crash (2026-12-13 08:26), recorded rather than dismissed
 
 The Debug test run of the compact-row changes died after 630 passing tests, just after
