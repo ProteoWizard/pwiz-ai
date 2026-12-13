@@ -3870,3 +3870,23 @@ Spectronaut before any PR.
   r 0.5 protein-best 1.09 -> 0.95; bonus 6 0.94 -> 0.85; off 0.92 -> 0.88.
   Coverage source (off1 / off5 / own1) still moves the result by 0.03 or less.
 * Logs: ai/.tmp/sessions/20261121-tdp43/seeds-ci.log, reweight-filter.log (.tsv beside each).
+
+### 2026-12-12 - Coverage-weighted shared half at every run count: protein-best still over 1% on the split library
+
+* n_P now counts the real target peptides the searched library holds (1,131,671); the manifest lists 23% more,
+  which made coverage low and the correction too small. reweight_filter.py, coverage_bins.py and scale_weighted.py
+  all use it (split-sized-held.tsv); earlier outputs kept as *-manifestnp.tsv.
+* Shared-only seeds, weighted mean over seeds (4-5): protein-best 1.04 / 0.97 / 0.92% at r 0.1 / 0.2 / 0.5;
+  protein-best minus boost off +0.02 / -0.00 / +0.05 (plain +0.21 / +0.15 / +0.17). Coverage source moves 0.04 or less.
+* Split-sized library, estimator B, weighted (plain) at q 1%, 5 / 82 / 163 / 446 runs:
+  protein-best 1.08 (1.24) / 1.04 (1.24) / 1.18 (1.45) / 1.22 (1.50); w 0.02 0.74 / 0.85 / 0.88 / 0.85;
+  w 0.03 - / 0.82 / 0.92 (matched) / 0.94; DIA-NN 0.76 / 0.88 / 1.12 / 0.90; boost off 0.70 / 0.77 / 0.89 / 0.79;
+  Osprey single-peptide 0.70 / 0.79 / 0.81 / 0.83 (446 is new); DIA-NN single-peptide 0.74 / 0.91 / 0.98 / 0.96.
+  Plain values equal the deck's earlier scale slide in every cell. Own-run coverage moves every cell 0.04 or less.
+* Hypothesis (untested): on the split library protein-best removes the own half and its decoys whole, but
+  estimator B still counts the own pool in r, inflating protein-best's shared-half estimate there. A real shared-only
+  search at 82 runs reads protein-best at 0.80% weighted (0.91% plain) against B's 1.04%. Test: shared-only
+  protein-best and boost off at 163 (TDP-43) and 446 (CHS) runs; not queued.
+* Deck v171: new slides on placement, the weighted estimate, the three-estimate bracket, seeds, the absence test;
+  scale table and chart now weighted. Logs: scale-weighted.log, reweight-filter.log, coverage-bins-r0.1.log,
+  pm-summary.log (ai/.tmp/sessions/20261121-tdp43).
