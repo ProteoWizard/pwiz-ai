@@ -480,7 +480,7 @@ cleared before each arm. Three arms back to back: `.raw`; mzML with no cache bes
   46.0 and 48.5 GB in PerFileScoring.
 * Seen in passing: the library load from the derived `.blib` took 284 s and 276 s on this machine
   (`[TIMING] Library parse`, 8 threads), against 26 s recorded on UW8 above. Same in every arm; not looked at.
-* 82-file chain launched 21:07 on 12/11 (raw, then mzML, then cache). Cache results to follow here.
+* 82-file chain launched 21:07 on 12/11 (raw, then mzML, then cache). All three arms finished with exit 0 and identical counts.
 * **`.raw` arm, 82 files: exit 0 in 7h 58m (21:07 to 05:05), peak private 51.3 GB, no paging, no
   `.spectra.bin` written.** `perfviz.py --files 82` on
   `D:\test\osprey-runs\sea-ad\runs\pr5127\seaad-raw-82files-libdecoy-r1.0-defaultuw25-raw-20261211_210737\run.log`:
@@ -524,6 +524,30 @@ cleared before each arm. Three arms back to back: `.raw`; mzML with no cache bes
 * Brendan's reading (12/12 morning): every PerFileScoring iteration completes inside 64 GB with a level band on
   both formats, and that stage is the high-water mark, so neither `.raw` nor mzML is a problem for a 64 GB
   machine.
+
+* **Cache arm (mzML with `.spectra.bin` beside the files, all 82 read with `Streaming spectra from cache`), 82
+  files: exit 0 in 7h 59m (13:52 to 21:51 on 12/12), peak private 55.4 GB, no paging, counts identical to the
+  other two arms** (102,767 precursors, 6,753 protein groups, 102,676 library spectra).
+  `perfviz.py --files 82` on
+  `D:\test\osprey-runs\sea-ad\runs\pr5127\seaad-82files-libdecoy-r1.0-defaultuw25-cache-20261212_135212\run.log`
+  (plot `perfviz-cache-82.png` beside it):
+
+  | Stage | cache | mzML | `.raw` | cache managed p10 / p50 / peak | cache private peak | mzML | `.raw` |
+  |---|---|---|---|---|---|---|---|
+  | PerFileScoring | 6h 48m | 6h 32m | 6h 39m | 8.0 / 14.9 / 45.4 GB | 55.4 GB | 54.3 GB | 51.3 GB |
+  | FirstPassFDR | 13m | 13m | 13m | 6.0 / 12.1 / 22.5 GB | 50.4 GB | 50.0 GB | 48.9 GB |
+  | PerFileRescoring | 49m | 35m | 55m | 5.0 / 6.1 / 13.2 GB | 19.6 GB | 27.2 GB | 23.9 GB |
+  | SecondPassFDR | 10m | 10m | 11m | 3.6 / 4.3 / 7.2 GB | 13.8 GB | 21.6 GB | 17.6 GB |
+  | Total | 7h 59m | 7h 31m | 7h 58m | | | | |
+
+  The floor falls across the run (total -126 MB/file); 10 reporting gaps of 30-37 s. The cache did not make the
+  run faster on this machine: per-file scoring is processor-bound at about 4.9 min per file on all three arms, and
+  the cache arm was 16m slower there and 14m slower than mzML in re-scoring, although its re-scoring parquet reads
+  took 265 s against 723 s. Why re-scoring from the cache is slower than from mzML on this HDD is not
+  investigated. Re-scoring and second-pass memory is lower with the cache (private peak 19.6 and 13.8 GB against
+  27.2 and 21.6 GB for mzML).
+* **Summary for a 64 GB machine: all three input routes complete SEA-AD 82 files in 7.5 to 8 hours with private
+  peaks of 51 to 55 GB, no paging, and the same results.**
 
 ### A 32 GB machine, emulated: SEA-AD `.raw` 4 files with 32 GB locked (12/12, 12:36-13:23)
 
@@ -574,7 +598,7 @@ memory counters sampled every 15 s (`ai/.tmp/sessions/20261210-01RYVSWa/mem-hold
     training (no probe lands inside it; under the hold it is where the three stalls are). That step has to come
     down by 10 GB or more before a 32 GB machine runs SEA-AD without paging. Not investigated: what that step
     holds beyond the 200,000-row training subsample (4.4 million candidates per file feed it).
-* The 82-file cache arm restarted 13:52 on 12/12.
+* The 82-file cache arm restarted 13:52 on 12/12 and finished 21:51 (above).
 
 ## A real 64 GB machine: CHS 12 files on SKYLINE-DEV6 (2026-12-11, 16:31-22:38)
 
