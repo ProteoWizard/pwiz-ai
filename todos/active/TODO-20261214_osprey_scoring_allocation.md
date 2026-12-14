@@ -6,7 +6,7 @@
 - **Base**: `master` at bde0dd78cb (#5152, merged 2026-12-14)
 - **Created**: 2026-12-14
 - **Status**: In progress
-- **PR**: none yet
+- **PR**: [#5153](https://github.com/ProteoWizard/pwiz/pull/5153)
 - **Module**: `osprey`
 - **Predecessor**: `todos/completed/2026/12/TODO-20261213_osprey_memory_followup.md` (PR #5152), which holds
   the measurements behind every item here
@@ -59,3 +59,8 @@ lowers the peak with the collector setting on).
 The three changes were made and measured on `Skyline/work/20261214_osprey_feature_store_experiment`,
 stacked on #5152's branch: 673 unit tests, inspection clean, `regression-parallel.ps1 -Dataset All`
 49 PASS / 0 FAIL in 56:17. After #5152 merged, master was merged into the branch and the branch renamed.
+
+### 2026-12-14 - PR #5153 opened
+
+After merging master: all unit tests pass, inspection clean; `/code-review medium` returned no findings.
+TeamCity Perf/Regression not yet triggered.
