@@ -3947,3 +3947,27 @@ Spectronaut before any PR.
   also carries about +/-0.08-0.10 points of counting noise.
 * Next on MACS2: SEA-AD standard-off (started 15:19), then shared-only TDP-43 163 and CHS 446. Logs:
   chain-shared-seeds.log, build-absent-placed.log (ai/.tmp/sessions/20261121-tdp43).
+
+### 2026-12-14 - Protein-best strength dial (night session, in progress)
+
+* Goal: a smooth dial from bonus 6 to protein-best, and an equivalence between protein-best's learned boost and
+  bonus N. Local pwiz branch nightlywork/20261213_protein_best_dial (bb3974e3ae, not pushed): developer variables
+  OSPREY_PROTEIN_BEST_SCALE (s, validity-keyed when not 1) and OSPREY_PROTEIN_BEST_DIAL_DUMP (per-run scores at
+  several strengths). Build, inspection and the 668 Osprey tests pass.
+* First design, shrinking the column toward the run's floor after training (floor + s (value - floor)), is not
+  smooth. The gradient-boosted trees split only near the top of the column's range: on 3 SEA-AD runs (shared-only
+  r 0.2 seed 1, first pass per run) s 0 / 0.25 / 0.5 give 180.3k / 180.2k / 180.7k targets at run q 1%, s 0.75
+  198.0k, s 1 204.2k.
+* Shipped design: scale the column's contribution. A row scores at the floor plus s times what its column adds,
+  in both passes. Offline on the same runs it is smooth and concave: s 0.3 / 0.5 / 0.7 / 1 give 194.7k / 199.9k /
+  202.6k / 204.2k (60 / 82 / 93 / 100% of the gain); first-pass plain FDP about 1.0% at every s.
+* Equivalence (3 runs, rows within one calibrated unit of the run threshold): protein-best's boost fits
+  0.049 ln(1 + e) on the calibrated scale, about bonus 10 (bonus 6 is 0.03). It is not the bonus's shape:
+  at the same evidence it lifts targets about twice as much as their paired decoys (e >= 21: +0.176 vs +0.082),
+  where the bonus lifts both alike.
+* Running on MACS2 (82 runs, shared-only r 0.2 seed 1, for plain / weighted FDP and the protein q filter):
+  s 0.6 (about bonus 6's mean strength; started 23:59, writes the 82-run dumps), then s 0.8 and 0.4.
+  Reference arms on this library: kept at q 1% / plain / weighted (own) / lost to the protein q filter:
+  off 92,035 / 1.01 / 0.95 / 1,457; bonus 6 96,959 / 1.08 / 0.92 / 894; protein-best 100,350 / 1.28 / 1.03 / 6.
+* Scripts: dial_analysis.py, dial_cs.py, dial_summary.py; chain Start-DialChain.ps1, queue dial-queue.txt; log
+  ai/.tmp/night-session-budget-20261213.md (ai/.tmp/sessions/20261121-tdp43).
