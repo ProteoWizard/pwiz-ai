@@ -5,8 +5,8 @@
 - **Branch**: `Skyline/work/20261213_osprey_memory_followup` (`C:\proj\pwiz` on BRENDANX-UW8; local only)
 - **Base**: `master` at 1a89d7c8e4 (#5146, merged 2026-12-13; master merged into the branch as c34e82e936)
 - **Created**: 2026-12-13
-- **Status**: In progress
-- **PR**: none yet
+- **Status**: Completed
+- **PR**: [#5152](https://github.com/ProteoWizard/pwiz/pull/5152) (merged 2026-12-14)
 - **Module**: `osprey`
 - **Predecessor**: `todos/completed/2026/12/TODO-20261212_osprey_scoring_phase_memory.md` (PR #5146), section "Follow-up PR, before memory
   is called optimized for a first release"
@@ -22,16 +22,16 @@ so what one file holds there decides how many files fit at once.
 
 ## Tasks
 
-- [ ] Library, at load, no change to results (about 0.45 GB off every phase, shared across lanes):
-  - [ ] share protein id arrays between entries with the same list (0.18 GB)
-  - [ ] replace the id dictionary with a direct index (0.19 GB)
-  - [ ] share identical modification lists (about 0.1 GB)
+- [x] Library, at load, no change to results (about 0.45 GB off every phase, shared across lanes):
+  - [x] share protein id arrays between entries with the same list (0.18 GB)
+  - [x] replace the id dictionary with a direct index (0.19 GB)
+  - [x] share identical modification lists (about 0.1 GB)
 - [ ] `FdrEntry` slimming by a base class: the base holds what scoring produces; `FdrEntry` derives and adds the
       six experiment-level fields. About 0.21 GB per file. The re-score stage mixes freshly scored rows with
       loaded entries, so there the scorer must create the derived type.
 - [ ] Transient garbage for small effort: the safeguard's per-thread arrays (3.3 GB allocated in 2.6 s), the
       calibration scoring burst at the start of each file.
-- [ ] `--parallel-files` automatic choice: its memory estimate has no term for the fixed base (about 17-19 GB)
+- [x] `--parallel-files` automatic choice: its memory estimate has no term for the fixed base (about 17-19 GB)
       and its per-file figure for mzML (12.9 GB) is below the 15 GB measured. See the sweep in the predecessor
       TODO. Decide after a 64 GB measurement whether to stop at 2.
 - [ ] FirstPassFDR peak: 24.8 GB on 64 GB (UW25), no longer the run's highest point. Look only if cheap.
@@ -416,3 +416,22 @@ in `todos/completed/2026/12/TODO-20261212_osprey_scoring_phase_memory.md` ("PR #
 * A `--parallel-files` sweep on UW25 (1 / 2 / auto, 12 files, mzML then `.raw`, PerFileScoring only) started
   11:17; it answers the "64 GB measurement" task above. Runs in `D:\test\osprey-runs\sea-ad\runs\parallelfiles\`
   on UW25.
+
+### 2026-12-14 - Merged
+
+PR #5152 merged as commit bde0dd78cb. Shipped: `System.GC.ConserveMemory=8`, target-decoy winners as a
+struct list, `LibraryIndex`, and shared protein and modification arrays in the library. The
+`--parallel-files` analysis is complete with no change to `FileParallelism` recommended.
+
+Deferred or dropped, with the reason recorded above:
+- `FdrEntry` slimming by a base class and `FdrEntry` as a struct array: not done. The row-gathering
+  probe showed the row layout does not set the peak.
+- Spectra held in blocks: not done. The probe gained 2.3 GB with the default collector and nothing
+  with the collector setting on.
+- 64 GB and 32 GB memory-limited runs with several files at once: not run on this machine; the PR
+  test-plan box is unticked.
+- FirstPassFDR peak and read start `auto`: not looked at.
+
+Carried to `TODO-20261214_osprey_scoring_allocation.md`: the three experiments measured here (feature
+rows held in blocks, per-thread scratch for the running minimum and wavelet convolution, XIC array
+reuse) as the next PR; the float feature probe; the remaining transient allocation sites.

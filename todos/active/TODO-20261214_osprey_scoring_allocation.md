@@ -1,0 +1,61 @@
+# Osprey scoring allocation: feature rows in blocks and reused scoring arrays
+
+## Branch Information
+
+- **Branch**: `Skyline/work/20261214_osprey_scoring_allocation` (`C:\proj\pwiz` on BRENDANX-UW8)
+- **Base**: `master` at bde0dd78cb (#5152, merged 2026-12-14)
+- **Created**: 2026-12-14
+- **Status**: In progress
+- **PR**: none yet
+- **Module**: `osprey`
+- **Predecessor**: `todos/completed/2026/12/TODO-20261213_osprey_memory_followup.md` (PR #5152), which holds
+  the measurements behind every item here
+
+## Goal
+
+Cut what Osprey allocates while scoring a file, for speed, with no change to results. Osprey's first
+release is 4-6 weeks from 2026-12-13; the memory target is one file comfortable on 32 GB and two or
+three at once on 64 GB.
+
+Why: a SEA-AD Astral file allocated about 690 GB against 7.5 GB live. With the collector now set to
+conserve memory (#5152), each collection that holds the peak down costs time in proportion to what
+there is to collect, so less allocation pays twice.
+
+## Tasks
+
+- [x] Scored rows hold their features as a run of a shared block (`FeatureRow`, `FeatureRowStore`), in
+      place of one `double[]` per row. Blocked because rows x features is the one count in range of the
+      2 billion element limit of an array.
+- [x] The running minimum filters only the peak's range into a thread's scratch; every fragment's
+      wavelet convolution goes into one scratch array.
+- [x] A candidate's fragment XIC arrays return to a per-thread pool once it is scored (`XicArrayPool`).
+- [ ] Probe: float feature rows on top of the feature store (Skyline holds its feature scores as float,
+      with double weights and sums). Measure peak, allocation and output differences.
+- [ ] Remaining scoring sites, 7-10% of allocation each after the three above:
+      `TukeyMedianPolish.Compute`, `TimeCorrelations.Compute`, `PeakDetector.ComputeSnr`,
+      `FragmentMath.TopIndicesByIntensity`, `LibraryAgreement.Compute`, the rest of
+      `ExtractXicsScanMajor`.
+- [ ] `FeatureRowStore.NewRow` takes a lock per row; lock contentions rose from 12K to 40K per four
+      files. A block per thread would remove it.
+
+## Measurements carried from the predecessor (4 SEA-AD raw files, one at a time, 30 threads)
+
+| Measure | #5152 without the setting | + the three changes | + `ConserveMemory=8` |
+|---|---|---|---|
+| Wall time | 14.7 min | 13.1 | 13.4 |
+| Allocated | 2,750 GB | 1,338 | 1,328 |
+| Collection pause | 41.5 s | 25.5 | 33.6 |
+| Private peak | 31.6 GB | 29.2 | 22.2 |
+
+One run per arm; the baseline's peak varied by 2 GB between two runs of one binary.
+
+Not doing, measured in the predecessor: `FdrEntry` as a struct array and spectra held in blocks (neither
+lowers the peak with the collector setting on).
+
+## Progress Log
+
+### 2026-12-14 - Branch carried forward from the experiment branch
+
+The three changes were made and measured on `Skyline/work/20261214_osprey_feature_store_experiment`,
+stacked on #5152's branch: 673 unit tests, inspection clean, `regression-parallel.ps1 -Dataset All`
+49 PASS / 0 FAIL in 56:17. After #5152 merged, master was merged into the branch and the branch renamed.
