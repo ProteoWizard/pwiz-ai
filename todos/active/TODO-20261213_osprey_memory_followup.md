@@ -211,6 +211,39 @@ Recommendation:
    gain is. That should wait for (a) the mzML sweep on this build (running, larger files and a
    larger estimate) and (b) one real 64 GB run with `--parallel-files 2`, since a machine with less
    free memory also has less file cache and the collector behaves differently under pressure.
+   **Withdrawn 06:35 after the mzML sweep below: do not lower the multiplier.**
 3. Until then, `--parallel-files 2` given explicitly is the setting to test on 64 GB, and the
    default (1 by arithmetic) on 32 GB, where the single-file peak of 22.7 GB private leaves about
    9 GB for the OS and file cache.
+
+### 2026-12-14 06:35 - mzML sweep on the new build; direction changed to measured experiments
+
+12 SEA-AD mzML files, otherwise as the raw sweep. Runs:
+`D:\test\osprey-runs\sea-ad\runs\parallelfiles\seaad-12files-libdecoy-r1.0-defaultf3pf*`.
+
+| `--parallel-files` | Time, #5146 | Time, #5152 | Private peak, #5146 | Private peak, #5152 |
+|---|---|---|---|---|
+| 1 | 40.8 min | 41.2 min | 32.4 GB | 21.0 GB |
+| 2 | 35.5 | 35.8 | 48.1 | 35.0 |
+| auto (3) | 33.5 | 33.7 | 63.2 | 46.9 |
+| 4 | 33.8 | 34.1 | 76.1 | 59.8 |
+
+The automatic count logged `~12.9 GB est per file` for mzML (these files are smaller on disk than
+the raw ones, 4.3 against 6.3 GB), while each added file measured 12 to 14 GB. So on mzML the estimate
+is at the measured cost, not above it, and `FOOTPRINT_MULTIPLIER` should stay at 3.0. On 64 GB the
+arithmetic gives 46 GB x 80% / 12.9 = 2 files (35.0 GB peak here).
+
+Direction after review with the developer (2026-12-14 morning):
+
+* The collector setting lowers what the process holds, not what Osprey allocates, and the default
+  collector is slightly faster. It is treated as information; whether it ships is undecided.
+* Struct arrays, `BlockedArray`-style storage and float features are to be built on experimental
+  branches and measured, not ruled out by estimate. An earlier note here said no array was near the
+  size `BlockedArray` exists for; that is wrong for a flat per-file feature matrix (4.4M x 70 doubles
+  = 2.5 GB in one block).
+* Each experiment reports, with default collector settings: time, private and managed peak, live
+  bytes and object count after one file, bytes allocated, collection counts and pause time
+  (`dotnet-counters`, `run-exp-measure.ps1`, runs under `D:\test\osprey-runs\sea-ad\runs\experiments`).
+* Order: 0 baseline and allocation sources; 1 scored rows (`FdrEntry`, `PercolatorEntry`, feature
+  rows) as structs in blocked storage; 2 library as a struct array with a blocked fragment store;
+  3 float features on top of 1; 4 transient allocations found in 0.
