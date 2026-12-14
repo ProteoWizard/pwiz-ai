@@ -721,6 +721,11 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     (two isomers lack it), y5+80-98 1.00. Caveat: the dashed isobaric cells have no exported
     intensity, so loss rows read more specific than they are; the real pane must read the full
     library spectrum at that m/z.
+  - Results view colors per isomer (dev 2026-12-14 question: why against the view maximum when
+    the library view is per spectrum?): no reason beyond raw areas from the export. Now color and
+    the best-intensity threshold use area / the isomer's largest area, cancelling isomer abundance
+    in the sample (S8 no longer reads all red next to S4); the cell still prints the area and the
+    tooltip adds the percentage. Prototype v17.
   - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
     dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
