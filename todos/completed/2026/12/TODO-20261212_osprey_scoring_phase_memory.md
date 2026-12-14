@@ -283,7 +283,8 @@ directory: `run.part1-before-reboot.log` (files 1-31, plot `perfviz-part1-files1
       and was never compared with a deferred start, which did not exist then. To measure: mode 0 against 1 on
       SEA-AD from `.raw` (first priority) and mzML, HDD and SSD, reading the lane wait. Likely outcome a
       memory-aware `auto` (eager when memory allows, deferred when short), decided at startup and logged.
-- [ ] Repeat UW25's 32 GB hold with this branch; Brendan will also run a real 32 GB laptop (8 logical
+- [x] (hold done 12/14: 29.5 min, about 1 GB paged, see "PR #5146 on a real 64 GB machine"; the laptop run is
+      carried in the follow-up TODO) Repeat UW25's 32 GB hold with this branch; Brendan will also run a real 32 GB laptop (8 logical
       processors) once there is a PR. Baseline to beat: TODO-20261207, 4 SEA-AD `.raw` files with 32 GB held
       completed but paged (46 min against 29), managed peak 34-36 GB in end-of-file model training.
 
@@ -351,8 +352,29 @@ one after another: `.raw`, mzML with no cache, mzML with `.spectra.bin`. Chain l
 * **Summary for a 64 GB machine on #5146: the three input routes complete SEA-AD 82 files in 7h 0m to 7h 31m
   (27 to 34 minutes faster than #5127) with private peaks of 25.6 to 35.7 GB where #5127 reached 51 to 55 GB,
   and the same results.**
-* The 4-file 32 GB hold started 10:47 on 12/14, followed by a `--parallel-files` sweep (results in
-  TODO-20261213_osprey_memory_followup.md).
+* **32 GB machine, emulated (4 SEA-AD `.raw` files, whole pipeline, 32 GB locked by `Hold-Memory.ps1`, 10:47 to
+  11:17 on 12/14): exit 0 in 29.5 min, the time of the unheld run on #5127 (29 min), where #5127 with the hold
+  took 46 min. About 1 GB written to the pagefile where #5127 wrote about 120 GB.** Same counts as #5127
+  (83,274 precursors, 6,377 protein groups). Run:
+  `D:\test\osprey-runs\sea-ad\runs\pr5146\seaad-raw-4files-libdecoy-r1.0-defaultuw25-hold32-20261214_104735\run.log`
+  (plot `perfviz-hold32.png` beside it); 15 s samples in `ai/.tmp/sessions/20261210-01RYVSWa/mem-5146-hold32.csv`.
+
+  | 4 `.raw` files, 32 GB held | #5146 | #5127 |
+  |---|---|---|
+  | Wall | 29.5 min | 46 min |
+  | Managed peak | 18.2 GB | 35.7 GB |
+  | Private peak (log / 15 s samples) | 20.8 / 20.6 GB | 37.8 / 41.4 GB |
+  | Samples with page output (above 1,000 pages/s) | 13 of 126 (2) | 92 of 198 (78) |
+  | Written to the pagefile | about 1 GB | about 120 GB |
+  | Pagefile use, peak | 7.1% | 50% |
+  | Longest reporting gap | 33 s | 251 s (stalls of 251, 235 and 166 s) |
+
+  PerFileScoring 24m 25s (private peak 20.8 GB), FirstPassFDR 1m 53s (16.4), PerFileRescoring 2m 36s (16.7),
+  SecondPassFDR 36s (16.1). Available memory fell to 1.1 GB at its lowest and page input was steady (median
+  2,000 pages/s), which is the `.raw` files being read with little room left for the file cache, not Osprey's
+  own memory being paged: private minus working set never exceeded 4.5 GB (18 GB on #5127). The stalls in
+  end-of-file model training are gone.
+* A `--parallel-files` sweep on this machine followed (results in TODO-20261213_osprey_memory_followup.md).
 
 ## Compact feature rows, measured (4ba9f4d6c7; two SEA-AD mzML files, `-LogMemory`, PerFileScoring only)
 

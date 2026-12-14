@@ -402,3 +402,17 @@ the spectra leave, and a heap that cannot be compacted keeps its own free space 
 spectra-in-blocks store has no measured case while the setting ships; its ceiling would be the
 difference between one file's spectra held exactly (4.4 GB) and what gen2 holds for them now.
 One run per arm; the baseline has varied by 2 GB between runs of one binary.
+
+### 2026-12-14 12:10 - UW25 (64 GB): #5146 82-file arms and the 32 GB hold
+
+From the BRENDANX-UW25 session, on the merged #5146 build (`516b252e5d`), not this branch. Detail and tables
+in `todos/completed/2026/12/TODO-20261212_osprey_scoring_phase_memory.md` ("PR #5146 on a real 64 GB machine").
+
+* SEA-AD 82 files, whole pipeline: `.raw` 7h 24m / private peak 32.8 GB, mzML 7h 0m / 35.7 GB, spectra cache
+  7h 31m / 25.6 GB (#5127: 7h 58m / 51.3, 7h 31m / 54.3, 7h 59m / 55.4). Identical counts, no paging.
+* 4 `.raw` files with 32 GB of the machine locked: 29.5 min (the unheld time), about 1 GB written to the
+  pagefile, managed peak 18.2 GB, private peak 20.8 GB, longest reporting gap 33 s. #5127 took 46 min, wrote
+  about 120 GB and stalled three times for 166 to 251 s. The base for a real 32 GB laptop run is now sound.
+* A `--parallel-files` sweep on UW25 (1 / 2 / auto, 12 files, mzML then `.raw`, PerFileScoring only) started
+  11:17; it answers the "64 GB measurement" task above. Runs in `D:\test\osprey-runs\sea-ad\runs\parallelfiles\`
+  on UW25.
