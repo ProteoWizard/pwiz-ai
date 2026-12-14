@@ -709,7 +709,9 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     specificity uses it; "Narrowing ions only" stays combinatorial. Loss rows get a real bar in
     data views. The report column keeps the combinatorial value. Random presentation fills removed
     altogether (dev 2026-12-14: "too confusing"; y13 read ~0.5 from a filled S5 cell), so the real
-    peptide shows only exported values and grey elsewhere. Prototype v13. Real data:
+    peptide shows only exported values and grey elsewhere. Bar drawn horizontal (48 px) with the
+    value printed, since a 16 px vertical bar could not tell 1/4 from 1/6 (dev read b3 as still 1/6;
+    it is 0.25: four isomers carry it at similar intensity). Prototype v14. Real data:
     y13 badge 1/2 but specificity 1.00 (S5 has no library peak), b3 badge 1/6 but 0.25
     (two isomers lack it), y5+80-98 1.00. Caveat: the dashed isobaric cells have no exported
     intensity, so loss rows read more specific than they are; the real pane must read the full
