@@ -165,10 +165,52 @@ private peak for 0.7% more time. Committed as `System.GC.ConserveMemory=8` in
 against the .NET 10 runtime source (`src/coreclr/gc/gcconfig.h`). Not yet measured: several files at
 once, the experiment-level stages, and Stellar-size inputs for time.
 
-### 2026-12-14 02:20 - Gates on the three commits
+### 2026-12-14 02:08 - Gates on the three commits
 
 `regression-parallel.ps1 -Dataset All` on 99702e4cf9: 49 PASS / 0 FAIL in 51:51 (earlier runs on this
 machine 50:34 to 59:26), log `ai/.tmp/sessions/20261129-tdp43-uw8/regression-all1.log`. Debug gates:
 673 tests, inspection zero warnings. `/code-review medium` on the branch returned no findings.
-The 32 GB and 64 GB emulation arms (`run-parallelfiles-hold.ps1`, snapshot
-`D:\test\osprey-runs\_bin\followup3-vendor`) are running.
+TeamCity Osprey Perf/Regression build 4308272 on `pull/5152` (99702e4cf9): SUCCESS, 49 PASS / 0 FAIL /
+0 SKIP in 01:18:38 wall. The two builds before it on other branches took 01:18:42 and 01:20:19, so
+the collector setting did not slow the 16-thread agent.
+
+The 32 GB and 64 GB emulation arms (`run-parallelfiles-hold.ps1`, which locks 96 or 64 GB) did not
+run. The 96 GB arm was 8 minutes in (file 1 at 47% of scoring, 17.3 GB free after the lock) when
+Claude Code stopped the chain because the system was critically low on memory, which is the state the
+test creates on purpose. The lock was released and the arms were not restarted; they need a session
+started with `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`, or a real 32/64 GB machine.
+
+### 2026-12-14 04:05 - `--parallel-files` on the new build, and the recommendation
+
+Same 8 SEA-AD raw files, PerFileScoring only, 30 threads, no memory locked, snapshot
+`followup3-vendor` (PR #5152 head). Runs: `D:\test\osprey-runs\sea-ad\runs\parallelfiles\*f3rawpf*`.
+
+| `--parallel-files` | Time, #5146 | Time, #5152 | Private peak, #5146 | Private peak, #5152 | Managed peak, #5152 |
+|---|---|---|---|---|---|
+| 1 | 28.6 min | 28.8 min | 31.0 GB | 22.7 GB | 16.5 GB |
+| 2 | 24.0 | 24.4 | 44.8 | 34.4 | 23.9 |
+| auto (3) | 24.0 | 24.5 | 57.1 | 44.0 | 32.8 |
+| 4 | 23.3 | 23.8 | 66.9 | 54.1 | 43.4 |
+
+* Private peak is 8 to 13 GB lower at every count, for 1 to 2% more time.
+* Each added file now costs 10 to 12 GB (was 12 to 14). The first file costs about 13 GB above the
+  loaded library (private ~9.5 GB when the count is resolved).
+* Speed: 2 files is 15% faster than 1; 3 and 4 add nothing measurable (24.4, 24.5, 23.8 min).
+* The automatic count logged `108.5 GB free x 80% / ~18.8 GB est per file -> 4 by RAM, capped to 3 by
+  30 threads`. The estimate is 3.0 x the largest input (6.27 GB raw) = 18.8 GB, against a measured 13 GB
+  for the first file and 10 to 12 GB for each further one. It is conservative on this input.
+
+Recommendation:
+
+1. No change to `FileParallelism` in PR #5152. The estimate errs high everywhere measured, and a
+   fixed first-file term (proposed from the #5146 numbers) is no longer needed: the first file now
+   costs less than the estimate.
+2. On a 64 GB machine the arithmetic gives about 46 GB free at resolve time, x 80% = 37 GB, / 18.8 =
+   1.98, so auto will probably choose 1 file although 2 files peaked at 34.4 GB private here. Lowering
+   `FOOTPRINT_MULTIPLIER` from 3.0 to about 2.0 would let it choose 2, which is where all of the speed
+   gain is. That should wait for (a) the mzML sweep on this build (running, larger files and a
+   larger estimate) and (b) one real 64 GB run with `--parallel-files 2`, since a machine with less
+   free memory also has less file cache and the collector behaves differently under pressure.
+3. Until then, `--parallel-files 2` given explicitly is the setting to test on 64 GB, and the
+   default (1 by arithmetic) on 32 GB, where the single-file peak of 22.7 GB private leaves about
+   9 GB for the OS and file cache.
