@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261212_osprey_scoring_phase_memory` (`C:\proj\pwiz` on BRENDANX-UW8; pushed 2026-12-13)
 - **Base**: `master` at 4293c73038 (#5127, merged 2026-12-12; master merged into the branch as b6f0196c05)
 - **Created**: 2026-12-12
-- **Status**: In progress
-- **PR**: [#5146](https://github.com/ProteoWizard/pwiz/pull/5146) (opened 2026-12-13; TeamCity Perf/Regression not yet run)
+- **Status**: Completed
+- **PR**: [#5146](https://github.com/ProteoWizard/pwiz/pull/5146) (merged 2026-12-13)
 - **Module**: `osprey`
 - **Follows**: `todos/completed/2026/12/TODO-20261207_osprey_raw_read_warm.md` (#5127), whose follow-up list holds the first read of this
 
@@ -273,10 +273,10 @@ directory: `run.part1-before-reboot.log` (files 1-31, plot `perfviz-part1-files1
 - [x] The gradient-boosted trees' working arrays: NOT 2-3 GB. That figure counted shared arrays once per
       closure (294 closures referencing a few arrays); model training's live peak is about 1.4 GB above its
       start. HeapReport now credits a large object once per holder. Nothing to do here.
-- [ ] The scored entries: rows hold only the recorded features (70 of 109 by default), about 1.4 GB per file,
+- [x] The scored entries: rows hold only the recorded features (70 of 109 by default), about 1.4 GB per file,
       and the model takes the rows without a copy. Edited 2026-12-13 (`PinFeatureSelection.SlotsOf`,
       `VectorLength`); one row shape per search, a wrong size throws `ArgumentException`; tests state rows
-      through `Osprey.Test/TestFeatureRows.cs`. To gate (full four-dataset regression) and measure.
+      through `Osprey.Test/TestFeatureRows.cs`. Gated and measured (see "Compact feature rows, measured").
 - [x] SSD arms: read-ahead as it is, deferred start, and off (above)
 - [ ] Read start default. Mode 1 is free only as measured: 12 CHS `.raw` files (18 s reads) on SSD and HDD.
       Mode 0 is the reader's design from #5127, built to hide a cold HDD read behind scoring (TODO-20261207),
@@ -414,6 +414,26 @@ First release is 4-6 weeks out. After this branch merges:
 
 Branch created from the #5127 tip while #5127 waits on UW25. Step 1, the phase tracker and the safeguard
 committed locally as fc9a62b3f7 after the gates. Session files: `ai/.tmp/sessions/20261129-tdp43-uw8/`.
+
+### 2026-12-13 - Merged
+
+PR #5146 merged as commit 1a89d7c8e4. Shipped: less held by PerFileScoring while a run's model trains, the
+reader's budget fix, the 16-byte library fragment with its 4-byte annotation (zh and zhh ion types), scored
+feature rows that hold only the recorded features and reach the model without a copy, and the HeapReport
+developer tool. Gates: 669 unit tests, inspection clean, 49 regression legs locally and 49 on TeamCity (build
+4307919). Measured on 82 SEA-AD files: UW8 (128 GB) scoring private peak 36 GB where it was about 54 GB; UW25
+(64 GB, `.raw`) 7h24m at 32.8 GB where #5127 took 7h58m at 51.3 GB, identical counts.
+
+Master gained #5142, #5145 and #5148 between the tested head (516b252e5d) and the merge; the merge was clean
+and those three were not part of this PR's TeamCity runs.
+
+Deferred to TODO-20261213_osprey_memory_followup.md (branch `Skyline/work/20261213_osprey_memory_followup`):
+the `FdrEntry` base class, the three library reductions, transient garbage, the `--parallel-files` memory
+estimate, the read start default, and the 32 GB runs (the laptop run waits for that branch). Still open and
+not carried: the review of PerFileRescoring's model phase and the under-20 GB target for the scoring phase.
+The UW25 session's remaining arms for this PR (mzML, spectra cache, the 4-file 32 GB hold) report into this
+file at its completed path. The transient test host access violation is recorded above and needs its own
+investigation.
 
 ## --parallel-files sweep on the PR #5146 code, 2026-12-13 (BRENDANX-UW8, 32 threads, 128 GB)
 
