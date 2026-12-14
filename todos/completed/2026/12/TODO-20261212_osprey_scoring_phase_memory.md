@@ -329,7 +329,30 @@ one after another: `.raw`, mzML with no cache, mzML with `.spectra.bin`. Chain l
   The same shape as the `.raw` arm: PerFileScoring 27m faster and 18.6 GB lower, FirstPassFDR's private peak
   nearly halved, later stages unchanged. Both floors fall over the run (managed -58 MB/file, total
   -92 MB/file); 14 reporting gaps of 30-31 s.
-* Cache arm started 03:15 on 12/14; the 4-file 32 GB hold follows.
+* **Cache arm (mzML with `.spectra.bin` beside the files, all 82 read with `Streaming spectra from cache`): exit 0
+  in 7h 31m (03:15 to 10:46 on 12/14), peak private 25.6 GB where #5127 reached 55.4 GB, no paging at any
+  check-in, identical counts** (102,767 precursors, 6,753 protein groups, 102,676 library spectra).
+  `perfviz.py --files 82` on
+  `D:\test\osprey-runs\sea-ad\runs\pr5146\seaad-82files-libdecoy-r1.0-defaultuw25-cache-20261214_031529\run.log`
+  (plot `perfviz-cache-82.png` beside it):
+
+  | Stage | #5146 | #5127 | #5146 managed p10 / p50 / peak | #5146 private peak | #5127 private peak |
+  |---|---|---|---|---|---|
+  | PerFileScoring | 6h 21m | 6h 48m | 4.9 / 8.0 / 15.7 GB | 25.6 GB | 55.4 GB |
+  | FirstPassFDR | 12m | 13m | 3.9 / 11.5 / 16.7 GB | 24.0 GB | 50.4 GB |
+  | PerFileRescoring | 48m | 49m | 5.0 / 6.1 / 14.1 GB | 16.9 GB | 19.6 GB |
+  | SecondPassFDR | 9m | 10m | 3.5 / 4.4 / 6.8 GB | 12.5 GB | 13.8 GB |
+  | Total | 7h 31m | 7h 59m | | | |
+
+  The cache arm has the lowest memory of the three (PerFileScoring 29.8 GB below #5127, and 7 to 10 GB below
+  this build's `.raw` and mzML arms) and is still the slowest: per-file scoring is 16m slower than mzML and
+  re-scoring 14m slower, the same differences as on #5127. Floors fall over the run (managed -6 MB/file, total
+  -40 MB/file); 7 reporting gaps of 30-38 s.
+* **Summary for a 64 GB machine on #5146: the three input routes complete SEA-AD 82 files in 7h 0m to 7h 31m
+  (27 to 34 minutes faster than #5127) with private peaks of 25.6 to 35.7 GB where #5127 reached 51 to 55 GB,
+  and the same results.**
+* The 4-file 32 GB hold started 10:47 on 12/14, followed by a `--parallel-files` sweep (results in
+  TODO-20261213_osprey_memory_followup.md).
 
 ## Compact feature rows, measured (4ba9f4d6c7; two SEA-AD mzML files, `-LogMemory`, PerFileScoring only)
 
