@@ -387,3 +387,29 @@ First release is 4-6 weeks out. After this branch merges:
 
 Branch created from the #5127 tip while #5127 waits on UW25. Step 1, the phase tracker and the safeguard
 committed locally as fc9a62b3f7 after the gates. Session files: `ai/.tmp/sessions/20261129-tdp43-uw8/`.
+
+## --parallel-files sweep on the PR #5146 code, 2026-12-13 (BRENDANX-UW8, 32 threads, 128 GB)
+
+PerFileScoring only, `--threads 30`, no spectra cache, inputs pre-read into the OS file cache
+before the first arm. Runs in `D:/test/osprey-runs/sea-ad/runs/parallelfiles/` (one folder per
+arm, `perfviz.png` in each); summaries in `ai/.tmp/sessions/20261129-tdp43-uw8/parallelfiles-sweep.out`
+and `parallelfiles-sweep-raw.out`. The raw arms used `_bin/phase-mem12-vendor`, one commit behind
+the PR head (before the merge of master).
+
+| Files at once | mzML, 12 files: wall / private peak | raw, 8 files: wall / private peak |
+|---|---|---|
+| 1 | 40.8 min / 32.4 GB | 28.6 min / 31.0 GB |
+| 2 | 35.5 min / 48.1 GB | 24.0 min / 44.8 GB |
+| auto (chose 3 both times) | 33.5 min / 63.2 GB | 24.0 min / 57.1 GB |
+| 4 | 33.8 min / 76.1 GB | 23.3 min / 66.9 GB |
+
+- Speed gain over one file at a time tops out at 16-19% for both formats; raw gains no more than mzML.
+  Most of it arrives at 2 files. The 8-threads-per-file floor (3 files here) still picks a count on
+  the plateau.
+- Memory: about 12-15 GB of private peak per added file on a base of about 17-19 GB. Managed p10
+  stays at 5.5-8.4 GB in every arm, so much of each peak is garbage not yet collected.
+- Auto's memory side: it estimated 12.9 GB per file for mzML (6 fit by RAM) and 18.8 GB for raw
+  (4 fit). It has no term for the fixed base, so on a 64 GB machine with about 55 GB free and 24+
+  threads it would choose 3 files, which peaked at 57-63 GB here. Not changed yet; open question
+  is whether auto should weigh the small speed gain against the memory, for example stopping at 2.
+- Only 8 raw files are on this machine, so the 3- and 4-file raw arms ran uneven rounds.
