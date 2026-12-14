@@ -140,3 +140,35 @@ held in `List<FdrEntry>` and sorted) becomes a struct row in a blocked array wit
 reference XICs and the six experiment-level values as parallel arrays allocated only by the stages that
 use them. That replaces the `ExperimentFdrEntry` subclass split in `followup_patch3.py`, which is why
 that patch is held and not in this PR.
+
+### 2026-12-14 01:10 - Collector setting: System.GC.ConserveMemory
+
+The histogram showed 12.7 GB of the 20.2 GB heap was dead or free, so the collector was measured
+directly. Four SEA-AD raw files, PerFileScoring, one file at a time, 30 threads, snapshot
+`D:\test\osprey-runs\_bin\followup2-vendor` (library sharing + winner struct), settings by environment
+variable. Runs: `D:\test\osprey-runs\sea-ad\runs\gcconserve\` (each has `run.log`, `perfviz.png`).
+
+| Setting | Time | Private peak | Managed peak |
+|---|---|---|---|
+| none (today) | 14.4 min | 29.5 GB | 20.6 GB |
+| GCgen0MaxBudget 64 MB | 14.3 | 30.8 | 21.6 |
+| GCgen0MaxBudget 256 MB | 14.2 | 30.0 | 21.9 |
+| GCConserveMemory 7 | 14.2 | 25.7 | 18.0 |
+| GCConserveMemory 7 + gen0 256 MB | 14.5 | 25.8 | 18.7 |
+| GCConserveMemory 8 | 14.5 | 21.2 | 16.5 |
+| GCConserveMemory 9 | 15.0 | 20.3 | 15.7 |
+
+The gen0 budget has no effect; the conserve setting does. Level 8 was chosen: 8.3 GB (28%) off the
+private peak for 0.7% more time. Committed as `System.GC.ConserveMemory=8` in
+`pwiz_tools/Osprey/Directory.Build.props` (a `RuntimeHostConfigurationOption`, so it lands in
+`Osprey.runtimeconfig.json`; `DOTNET_GCConserveMemory` still overrides it). Both names were checked
+against the .NET 10 runtime source (`src/coreclr/gc/gcconfig.h`). Not yet measured: several files at
+once, the experiment-level stages, and Stellar-size inputs for time.
+
+### 2026-12-14 02:20 - Gates on the three commits
+
+`regression-parallel.ps1 -Dataset All` on 99702e4cf9: 49 PASS / 0 FAIL in 51:51 (earlier runs on this
+machine 50:34 to 59:26), log `ai/.tmp/sessions/20261129-tdp43-uw8/regression-all1.log`. Debug gates:
+673 tests, inspection zero warnings. `/code-review medium` on the branch returned no findings.
+The 32 GB and 64 GB emulation arms (`run-parallelfiles-hold.ps1`, snapshot
+`D:\test\osprey-runs\_bin\followup3-vendor`) are running.
