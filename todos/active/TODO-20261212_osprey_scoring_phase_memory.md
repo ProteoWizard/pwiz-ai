@@ -287,6 +287,33 @@ directory: `run.part1-before-reboot.log` (files 1-31, plot `perfviz-part1-files1
       processors) once there is a PR. Baseline to beat: TODO-20261207, 4 SEA-AD `.raw` files with 32 GB held
       completed but paged (46 min against 29), managed peak 34-36 GB in end-of-file model training.
 
+## PR #5146 on a real 64 GB machine: SEA-AD 82 files on BRENDANX-UW25 (started 12/13)
+
+Build `516b252e5d` (Release, vendor readers) at `D:\test\osprey-runs\_bin\pr5146-516b252e5d-vendor`, the same
+three arms, runner (`Run-SeaAd.ps1`) and defaults as the #5127 runs in TODO-20261207 ("A real 64 GB machine"),
+one after another: `.raw`, mzML with no cache, mzML with `.spectra.bin`. Chain log
+`ai/.tmp/sessions/20261210-01RYVSWa/chain-5146.log`; runs under `D:\test\osprey-runs\sea-ad\runs\pr5146\`.
+
+* **`.raw` arm: exit 0 in 7h 24m (12:50 to 20:15 on 12/13), peak private 32.8 GB where #5127 reached 51.3 GB,
+  no paging, identical counts** (102,767 precursors at 1% experiment FDR, 6,753 protein groups, 102,676 library
+  spectra). `perfviz.py --files 82` on
+  `D:\test\osprey-runs\sea-ad\runs\pr5146\seaad-raw-82files-libdecoy-r1.0-defaultuw25-raw-20261213_125025\run.log`
+  (plot `perfviz-raw-82.png` beside it):
+
+  | Stage | #5146 | #5127 | #5146 managed p10 / p50 / peak | #5146 private peak | #5127 private peak |
+  |---|---|---|---|---|---|
+  | PerFileScoring | 6h 8m | 6h 39m | 9.6 / 14.3 / 25.0 GB | 32.8 GB | 51.3 GB |
+  | FirstPassFDR | 12m | 13m | 3.9 / 10.1 / 17.9 GB | 24.8 GB | 48.9 GB |
+  | PerFileRescoring | 55m | 55m | 7.8 / 11.0 / 19.9 GB | 23.8 GB | 23.9 GB |
+  | SecondPassFDR | 10m | 11m | 3.4 / 4.9 / 7.1 GB | 16.5 GB | 17.6 GB |
+  | Total | 7h 24m | 7h 58m | | | |
+
+  PerFileScoring is 31m faster as well as 18.5 GB lower. FirstPassFDR's private peak halves because it no
+  longer starts with the scoring stage's uncollected heap. The later stages are unchanged, as the PR says.
+  The managed floor is level through scoring (7.3 to 7.8 GB) and the total floor falls over the run
+  (-112 MB/file); 8 reporting gaps of 30-33 s.
+* mzML arm started 20:15 on 12/13; cache arm and the 4-file 32 GB hold follow.
+
 ## Compact feature rows, measured (4ba9f4d6c7; two SEA-AD mzML files, `-LogMemory`, PerFileScoring only)
 
 Gates: 669/669 tests, inspection clean, `regression-parallel.ps1 -Dataset All` 49 PASS / 0 FAIL. Committed
