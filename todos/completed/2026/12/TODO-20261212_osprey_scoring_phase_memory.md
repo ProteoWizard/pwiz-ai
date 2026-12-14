@@ -312,7 +312,24 @@ one after another: `.raw`, mzML with no cache, mzML with `.spectra.bin`. Chain l
   longer starts with the scoring stage's uncollected heap. The later stages are unchanged, as the PR says.
   The managed floor is level through scoring (7.3 to 7.8 GB) and the total floor falls over the run
   (-112 MB/file); 8 reporting gaps of 30-33 s.
-* mzML arm started 20:15 on 12/13; cache arm and the 4-file 32 GB hold follow.
+* **mzML arm (no cache beside the files): exit 0 in 7h 0m (20:15 on 12/13 to 03:15 on 12/14), peak private
+  35.7 GB where #5127 reached 54.3 GB, no paging at any check-in, identical counts** (102,767 precursors,
+  6,753 protein groups, 102,676 library spectra). `perfviz.py --files 82` on
+  `D:\test\osprey-runs\sea-ad\runs\pr5146\seaad-82files-libdecoy-r1.0-defaultuw25-mzml-20261213_201529\run.log`
+  (plot `perfviz-mzml-82.png` beside it):
+
+  | Stage | #5146 | #5127 | #5146 managed p10 / p50 / peak | #5146 private peak | #5127 private peak |
+  |---|---|---|---|---|---|
+  | PerFileScoring | 6h 5m | 6h 32m | 10.3 / 14.8 / 29.7 GB | 35.7 GB | 54.3 GB |
+  | FirstPassFDR | 12m | 13m | 3.9 / 10.2 / 17.8 GB | 26.7 GB | 50.0 GB |
+  | PerFileRescoring | 34m | 35m | 9.8 / 13.3 / 23.5 GB | 26.6 GB | 27.2 GB |
+  | SecondPassFDR | 9m | 10m | 3.5 / 4.2 / 7.1 GB | 18.9 GB | 21.6 GB |
+  | Total | 7h 0m | 7h 31m | | | |
+
+  The same shape as the `.raw` arm: PerFileScoring 27m faster and 18.6 GB lower, FirstPassFDR's private peak
+  nearly halved, later stages unchanged. Both floors fall over the run (managed -58 MB/file, total
+  -92 MB/file); 14 reporting gaps of 30-31 s.
+* Cache arm started 03:15 on 12/14; the 4-file 32 GB hold follows.
 
 ## Compact feature rows, measured (4ba9f4d6c7; two SEA-AD mzML files, `-LogMemory`, PerFileScoring only)
 
