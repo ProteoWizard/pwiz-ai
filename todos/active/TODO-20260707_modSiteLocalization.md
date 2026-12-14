@@ -703,7 +703,10 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     of the ion's shares across isomers = 1 / effective number of isomers carrying the ion, in
     (0, 1]. Shares: library intensity (rank view uses the same spectrum), or peak area as a
     fraction of the isomer's largest area (abundance-invariant); absent peak (grey) = 0; an
-    isomer without a spectrum / not in the document counts at the row average (tooltip says so);
+    isomer without a spectrum / not in the document is LEFT OUT (dev 2026-12-14: the row-average
+    rule capped y7+80-98 of GSSPSSSK at 0.5 from one known peak; the missing spectrum is a caveat,
+    not evidence), bar drawn dashed and the tooltip names the isomer; when no isomer with data has
+    the ion the bar falls back to the badge value, drawn pale;
     no data at all = produced ? 1 : 0, which gives exactly the badge 1/k, so the fallback view
     is unchanged (blank when every isomer produces the ion). Bold = one isomer only. Sort by
     specificity uses it; "Narrowing ions only" stays combinatorial. Loss rows get a real bar in
@@ -711,7 +714,7 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     altogether (dev 2026-12-14: "too confusing"; y13 read ~0.5 from a filled S5 cell), so the real
     peptide shows only exported values and grey elsewhere. Bar drawn horizontal (48 px) with the
     value printed, since a 16 px vertical bar could not tell 1/4 from 1/6 (dev read b3 as still 1/6;
-    it is 0.25: four isomers carry it at similar intensity). Prototype v14. Real data:
+    it is 0.25: four isomers carry it at similar intensity). Prototype v15. Real data:
     y13 badge 1/2 but specificity 1.00 (S5 has no library peak), b3 badge 1/6 but 0.25
     (two isomers lack it), y5+80-98 1.00. Caveat: the dashed isobaric cells have no exported
     intensity, so loss rows read more specific than they are; the real pane must read the full
