@@ -247,3 +247,59 @@ Direction after review with the developer (2026-12-14 morning):
 * Order: 0 baseline and allocation sources; 1 scored rows (`FdrEntry`, `PercolatorEntry`, feature
   rows) as structs in blocked storage; 2 library as a struct array with a blocked fragment store;
   3 float features on top of 1; 4 transient allocations found in 0.
+
+### 2026-12-14 07:20 - Experiment 0: allocation volume and its sources
+
+Tools: `dotnet-counters` and `dotnet-trace` in `ai/.tmp/tools`; `run-exp-measure.ps1`,
+`run-alloc-trace.ps1`, `summarize-counters.py` in `ai/.tmp/sessions/20261129-tdp43-uw8`;
+`ai/.tmp/tools/alloctop/alloctop.ps1` reads a `.nettrace` and totals the sampled allocation by type
+and by first Osprey frame. Runs: `D:\test\osprey-runs\sea-ad\runs\experiments`.
+
+Baseline (`followup2-vendor`: library sharing + winner struct, default collector), 4 SEA-AD raw files,
+PerFileScoring, 30 threads, 14.7 min: **2,750 GB allocated (about 690 GB a file)** against about 7.5 GB
+live; 1,759 gen0 / 1,092 gen1 / 60 gen2 collections; 41.5 s paused (4.7% of wall); peak gen2 14.8 GB
+with 7.1 GB fragmentation, large-object heap 6.1 GB with 2.2 GB fragmentation; private peak 31.6 GB.
+
+Allocation sampled for 45 s of one file's scoring (238 GB, 5.3 GB/s, 87% `double[]`, 0.2%
+large-object), by first Osprey frame:
+
+| Site | Share |
+|---|---|
+| `PeakDataExtractor.ExtractXicsScanMajor` (the XIC arrays of a block of candidates) | 32.0% |
+| `ReferenceCorrelations.RunningMinimum` (a filtered copy of every XIC, whole length) | 23.7% |
+| `CwtPeakDetector.Convolve` (a convolved array per fragment XIC) | 13.5% |
+| `TukeyMedianPolish.Compute` | 3.6% |
+| `TimeCorrelations.Compute` | 3.0% |
+| `PeakDetector.ComputeSnr` | 2.7% |
+| `FragmentMath.TopIndicesByIntensity` (LINQ ordering) | 2.4% |
+| `LibraryAgreement.Compute` | 2.2% |
+| all others, none above 1.5% | 17% |
+
+The per-row objects the struct work targets (feature rows 2.5 GB a file) are under half a percent of
+the allocation. They matter for object count, gen2 size and fragmentation, not allocation volume.
+`ReferenceCorrelations.Compute` runs twice a candidate by design (normal and wider-tolerance XICs).
+Also seen: each scored row allocates two reference-XIC arrays that are dropped before the model
+trains, and `PerFileFirstPassModel` builds an extended copy of every row for out-of-fold scoring when
+the run has a protein-best column.
+
+### 2026-12-14 07:20 - Experiment 1a: feature rows in blocks
+
+Branch `Skyline/work/20261214_osprey_feature_store_experiment` (local only), commit `0bee32940d`, on
+top of the PR #5152 branch. `FeatureRow` is a 16-byte struct (array, offset, length) that reads as the
+`double[]` it replaces; `FeatureRowStore` hands out rows from blocks of 4,096 rows (2.3 MB at 70
+values; only this store is blocked, since values = rows x features is the count within two doublings
+of the array limit). `FdrEntry.Features`, `PercolatorEntry.Features` and the row signatures take
+`FeatureRow`; rows read back from a parquet are still an array each. 673 tests pass, inspection clean.
+
+| Measure (4 raw files, default collector, one run each) | Baseline | Blocked rows |
+|---|---|---|
+| Wall time | 14.7 min | 14.3 min |
+| Private peak | 31.6 GB (29.5 in an earlier run of the same binary) | 28.2 GB |
+| Managed peak | 20.7 GB | 19.5 GB |
+| gen2 peak | 14.8 GB | 12.7 GB |
+| Large-object heap peak | 6.1 GB | 8.2 GB |
+| Collection pause | 41.5 s | 38.3 s |
+| Allocated | 2,750 GB | 2,748 GB |
+| Lock contentions | 12,395 | 39,737 (the store's one lock) |
+
+A modest gain at the edge of run-to-run spread; a repeat is needed before it is claimed.
