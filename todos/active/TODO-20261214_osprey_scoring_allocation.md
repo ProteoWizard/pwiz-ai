@@ -29,7 +29,7 @@ there is to collect, so less allocation pays twice.
 - [x] The running minimum filters only the peak's range into a thread's scratch; every fragment's
       wavelet convolution goes into one scratch array.
 - [x] A candidate's fragment XIC arrays return to a per-thread pool once it is scored (`XicArrayPool`).
-- [ ] Probe: float feature rows on top of the feature store (Skyline holds its feature scores as float,
+- [x] Probe: float feature rows on top of the feature store (Skyline holds its feature scores as float,
       with double weights and sums). Measure peak, allocation and output differences.
 - [ ] Remaining scoring sites, 7-10% of allocation each after the three above:
       `TukeyMedianPolish.Compute`, `TimeCorrelations.Compute`, `PeakDetector.ComputeSnr`,
@@ -64,3 +64,34 @@ stacked on #5152's branch: 673 unit tests, inspection clean, `regression-paralle
 
 After merging master: all unit tests pass, inspection clean; `/code-review medium` returned no findings.
 TeamCity Perf/Regression not yet triggered.
+
+### 2026-12-14 14:15 - Float feature probe
+
+Local branch `Skyline/work/20261214_osprey_float_features_probe`, stacked on #5153, uncommitted: the
+rows of `FeatureRowStore` are `float`; `FeatureRow` hands every reader `double`, so training and
+scoring arithmetic is unchanged. Skyline holds its feature scores the same way (`float` from every
+calculator and in the `.skyd` cache, `double` weights and composite score). Five training-export unit
+tests fail (they compare features at double precision); the rest pass. Same 4 raw files.
+
+| Measure | #5153, default | Float, default | #5153, conserve 8 | Float, conserve 8 |
+|---|---|---|---|---|
+| Wall time | 13.1 min | 13.0 | 13.4 | 13.3 |
+| Private peak | 29.2 GB | 28.9 | 22.2 | **19.7** |
+| Managed peak | 19.0 GB | 18.4 | 16.5 | 15.5 |
+| Committed peak after a collection | 25.5 GB | 26.2 | 20.2 | 17.6 |
+| Large-object heap peak | 8.0 GB | 7.9 | 7.0 | 5.8 |
+| Allocated | 1,338 GB | 1,330 | 1,328 | 1,181 |
+
+Targets passing each file's own model at run q 0.01 (identical in both float runs):
+
+| File | double | float | change |
+|---|---|---|---|
+| 1 | 63,977 | 63,974 | -3 |
+| 2 | 71,646 | 71,403 | -243 (-0.34%) |
+| 3 | 71,413 | 71,037 | -376 (-0.53%) |
+| 4 | 52,736 | 52,473 | -263 (-0.50%) |
+
+2.5 GB off the peak with the setting on, at no cost in time. The count moves one way in all four
+files, which rounding noise alone would not explain; which feature needs the precision is not yet known.
+Runs: `D:\test\osprey-runs\sea-ad\runs\experiments\seaad-raw-4files-libdecoy-r1.0-default-cacheoffexp6float`
+and `...exp6floatgc8`.
