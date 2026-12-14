@@ -707,7 +707,8 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     no data at all = produced ? 1 : 0, which gives exactly the badge 1/k, so the fallback view
     is unchanged (blank when every isomer produces the ion). Bold = one isomer only. Sort by
     specificity uses it; "Narrowing ions only" stays combinatorial. Loss rows get a real bar in
-    data views. The report column keeps the combinatorial value. Prototype v11. Real data:
+    data views. The report column keeps the combinatorial value. Random presentation fills count
+    as absent (dev caught y13 at ~0.5 from a filled S5 cell). Prototype v12. Real data:
     y13 badge 1/2 but specificity 1.00 (S5 has no library peak), b3 badge 1/6 but 0.25
     (two isomers lack it), y5+80-98 1.00. Caveat: the dashed isobaric cells have no exported
     intensity, so loss rows read more specific than they are; the real pane must read the full
