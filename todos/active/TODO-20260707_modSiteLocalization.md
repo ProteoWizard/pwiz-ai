@@ -334,6 +334,29 @@ downloaded as-is (local copy on D:, untouched; all analysis ran on a copy).
       Unit test: Phospho (ST) + Phospho (Y) in settings, Y-form and S-form of one sequence share a
       key and an isomer count of 5; a document with only Phospho (ST) keeps the old behavior.
 
+### S1 follow-up: the isobar rule is general, the implementation is blanket (2026-12-14)
+Dev asked whether -98 is the only loss with an isobaric pair. The rule: a modified fragment
+minus loss L is isobaric with the unmodified fragment minus L' exactly when L = mod + L'. Cases:
+- L = mod (HPO3 from pY, SO3 from sulfo-Tyr, HexNAc from O-GlcNAc, whole Hex from glycation):
+  L' = 0, identical to the plain unmodified fragment. Every isomer produces it.
+- L = mod + generic loss: phospho H3PO4 = HPO3 + H2O (the handled case); Oxidation (M)
+  CH3SOH (64) = O + CH3SH, so pairs with methanethiol loss (48) from unmodified Met, a real but
+  minor loss. Pairs only matter when the generic loss actually occurs / is declared.
+- L < mod (glycation Hex -H2O/-2H2O/-3H2O, ADP-ribose adenine/AMP losses, any partial loss):
+  no unmodified partner exists; the ion localizes like the intact modified fragment.
+Two gaps in `HasAmbiguousLoss`, which discards ANY loss whose PrecursorMod is ambiguous:
+1. L < mod ions are wrongly marked non-localizing (harmless for phospho, wrong for glycation /
+   ADP-ribosylation).
+2. Mirror: an unmodified fragment with a declared water loss (Skyline's "Water Loss (D, E, S, T)")
+   is produced at the same m/z by the other isomers as -98, but only losses on the ambiguous
+   mod are checked, so y5-H2O reads as localizing. Needs a document with water-loss transitions.
+Fix direction: match forms by composition across isomers instead of the blanket rule. For each
+isomer enumerate (fragment formula + mods in span - declared losses); an ion's producing set is
+every isomer with a form of the same formula (the prototype's `asLoss` per isomer is this model).
+Handles all cases above, including the mirror, with no special-casing. Not started; the heat map
+pane needs the same per-isomer form enumeration anyway ("produces as declared loss vs isobaric
+generic loss"), so do it once in the analyzer.
+
 ### S1 + S2 implemented (2026-11-02, late evening)
 - S1: every analyzer ion query takes `TransitionLosses` (overloads on `TransitionDocNode`,
   `(Transition, losses)` and `(IonType, offset, losses)`; the loss-free `Transition` overloads are
