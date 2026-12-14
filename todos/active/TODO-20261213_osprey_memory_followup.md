@@ -376,3 +376,29 @@ The large-object excess is the per-file feature blocks, training matrices and sc
 The setting takes 7.0 GB off the private peak for 2% of wall time; with the transient changes under
 it the run is still 9% faster than the baseline without the setting (14.7 min). 4.4 GB of gen2
 fragmentation remains with the setting on, which is the most a spectra-in-blocks change could add to it.
+
+### 2026-12-14 11:10 - Spectra probe (arrays kept out of gen2), with and without the collector setting
+
+Decision recorded: the collector setting stays in PR #5152 (agreed 2026-12-14); the three experiments
+are to become the next PR once #5152 is merged; no `FdrEntry` struct refactor for memory.
+
+Probe, reverted, not for merge: `SpectrumBuilder.CreateMs2Spectrum` copied each spectrum's m/z and
+intensity arrays to the pinned object heap, so a file's spectra never enter gen2. Same 4 raw files,
+on top of 4b.
+
+| Measure | 4b, default | Probe, default | 4b, conserve 8 | Probe, conserve 8 |
+|---|---|---|---|---|
+| Wall time | 13.1 min | 13.7 | 13.4 | 14.0 |
+| Private peak | 29.2 GB | 26.9 | 22.2 | 23.9 |
+| Managed peak | 19.0 GB | 18.0 | 16.5 | 16.2 |
+| gen2 size / fragmentation peak | 12.9 / 7.7 GB | 9.4 / 4.2 | 12.2 / 4.4 | 7.3 / 3.2 |
+| Pinned heap size / free peak | 0 | 5.9 / 5.5 | 0 | 5.7 / 5.3 |
+| Collection pause | 25.5 s | 24.0 | 33.6 | 34.4 |
+
+With the default collector the spectra account for 3.5 GB of the gen2 holes and taking them out
+lowers the peak 2.3 GB; the pinned heap reuses its space file after file (5.9 GB over four files).
+With the setting on, the probe is 1.7 GB higher, not lower: the collector already compacts the holes
+the spectra leave, and a heap that cannot be compacted keeps its own free space instead. So a
+spectra-in-blocks store has no measured case while the setting ships; its ceiling would be the
+difference between one file's spectra held exactly (4.4 GB) and what gen2 holds for them now.
+One run per arm; the baseline has varied by 2 GB between runs of one binary.
