@@ -698,6 +698,20 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     with the site in the span); "Loss ions" toolbar switch, default on; loss rows are never
     random-filled. Dev confirmed: badges ignore isobaric losses, the library view does not.
     Data point: y5-98 is the rank 1 peak of the T15 spectrum.
+  - Row bar generalized to information (dev 2026-12-14): the combinatorial 1 / producing-isomers
+    bar looked out of place in the rank/intensity views. Bar = specificity = exp(-H), H = entropy
+    of the ion's shares across isomers = 1 / effective number of isomers carrying the ion, in
+    (0, 1]. Shares: library intensity (rank view uses the same spectrum), or peak area as a
+    fraction of the isomer's largest area (abundance-invariant); absent peak (grey) = 0; an
+    isomer without a spectrum / not in the document counts at the row average (tooltip says so);
+    no data at all = produced ? 1 : 0, which gives exactly the badge 1/k, so the fallback view
+    is unchanged (blank when every isomer produces the ion). Bold = one isomer only. Sort by
+    specificity uses it; "Narrowing ions only" stays combinatorial. Loss rows get a real bar in
+    data views. The report column keeps the combinatorial value. Prototype v11. Real data:
+    y13 badge 1/2 but specificity 1.00 (S5 has no library peak), b3 badge 1/6 but 0.25
+    (two isomers lack it), y5+80-98 1.00. Caveat: the dashed isobaric cells have no exported
+    intensity, so loss rows read more specific than they are; the real pane must read the full
+    library spectrum at that m/z.
   - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
     dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
