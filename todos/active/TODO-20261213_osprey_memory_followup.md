@@ -2,14 +2,13 @@
 
 ## Branch Information
 
-- **Branch**: `Skyline/work/20261213_osprey_memory_followup` (`C:\proj\pwiz` on BRENDANX-UW8; local only, created
-  from the head of #5146, `516b252e5d`, before that PR merged)
-- **Base**: `master` (merge `origin/master` in once #5146 lands; no PR exists yet, so nothing is public)
+- **Branch**: `Skyline/work/20261213_osprey_memory_followup` (`C:\proj\pwiz` on BRENDANX-UW8; local only)
+- **Base**: `master` at 1a89d7c8e4 (#5146, merged 2026-12-13; master merged into the branch as c34e82e936)
 - **Created**: 2026-12-13
 - **Status**: In progress
 - **PR**: none yet
 - **Module**: `osprey`
-- **Predecessor**: TODO-20261212_osprey_scoring_phase_memory.md (PR #5146), section "Follow-up PR, before memory
+- **Predecessor**: `todos/completed/2026/12/TODO-20261212_osprey_scoring_phase_memory.md` (PR #5146), section "Follow-up PR, before memory
   is called optimized for a first release"
 
 ## Goal
