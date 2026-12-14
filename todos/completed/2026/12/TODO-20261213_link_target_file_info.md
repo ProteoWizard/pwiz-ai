@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261213_link_target_file_info` (worktree `C:\proj\pwiz-link` on SKYLINE-DEV6)
 - **Base**: `master` (1e1b3ff4ac, the #5142 squash)
 - **Created**: 2026-12-13
-- **Status**: PR open, waiting on the Osprey Linux .NET build for the link cases
-- **PR**: [#5151](https://github.com/ProteoWizard/pwiz/pull/5151)
+- **Status**: Completed
+- **PR**: [#5151](https://github.com/ProteoWizard/pwiz/pull/5151) (merged 2026-12-14)
 - **Module**: `osprey`
 - **Follows**: #5142 and #5148 (Michael Riffle, merged 2026-12-13), which fixed symlink-staged inputs
   in the Osprey search and in CarafeSharp prediction, each with its own link-following code.
@@ -83,7 +83,7 @@ that must describe the link itself: `// FileInfo OK: <why>`. No site needs it to
   reads as "missing" instead of throwing (spectra cache fingerprint, validity keys). Dropped as intended:
   it matches the existing missing-source behavior and the run still fails when it opens the file. One
   comment added in `SpectraCache.TryComputeSourceFingerprint`.
-- [ ] Osprey Linux .NET on TeamCity (runs on PR open). This is the gate that exercises the link cases:
+- [x] Osprey Linux .NET on TeamCity: passed. Also run locally in WSL on SKYLINE-DEV6 (`bash ./tcbuild.sh`, 672 Osprey + 113 CarafeSharp tests passed). This is the gate that exercises the link cases:
   SKYLINE-DEV6 refuses `File.CreateSymbolicLink` (no Developer Mode / elevation), so
   `TestTargetFileInfo` stops after its ordinary-file cases there, and Michael's symlink tests return
   early on Windows.
@@ -103,3 +103,11 @@ that must describe the link itself: `// FileInfo OK: <why>`. No site needs it to
 Helper added to `PathEx`; eleven call sites converted; the two earlier helpers
 (`SearchIdentity.TargetFileInfo`, `FileParallelism.TargetLength`) removed; unit test and inspection test
 added.
+
+### 2026-12-14 - Merged
+
+PR #5151 merged as commit 2e9fd50b81. Shipped `PathEx.GetTargetFileInfo` / `GetTargetFileLength` in
+CommonUtil, the conversion of every Osprey and CarafeSharp site that measured a link, and
+`TestFileMetadataReadThroughPathEx`. All PR checks passed, including Osprey Linux .NET (where the link
+cases run) and one Perf/Regression run (TeamCity build 4308248). Deferred, as listed under Later: the
+Skyline / SkylineCmd call sites.
