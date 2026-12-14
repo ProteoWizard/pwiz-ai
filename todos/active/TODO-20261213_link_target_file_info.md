@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261213_link_target_file_info` (worktree `C:\proj\pwiz-link` on SKYLINE-DEV6)
 - **Base**: `master` (1e1b3ff4ac, the #5142 squash)
 - **Created**: 2026-12-13
-- **Status**: In progress
-- **PR**: (pending)
+- **Status**: PR open, waiting on the Osprey Linux .NET build for the link cases
+- **PR**: [#5151](https://github.com/ProteoWizard/pwiz/pull/5151)
 - **Module**: `osprey`
 - **Follows**: #5142 and #5148 (Michael Riffle, merged 2026-12-13), which fixed symlink-staged inputs
   in the Osprey search and in CarafeSharp prediction, each with its own link-following code.
