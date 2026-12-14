@@ -303,3 +303,43 @@ of the array limit). `FdrEntry.Features`, `PercolatorEntry.Features` and the row
 | Lock contentions | 12,395 | 39,737 (the store's one lock) |
 
 A modest gain at the edge of run-to-run spread; a repeat is needed before it is claimed.
+
+### 2026-12-14 08:35 - Experiments 4a and 4b (transient arrays), and where the peak is
+
+Stacked on 1a on the local experiment branch: `4a2980635a` (running minimum over the peak's range
+only, into a thread's scratch; every fragment's wavelet convolution into one scratch array) and
+`ddffe07bbe` (`XicArrayPool`: a candidate's XIC arrays go back to a per-thread pool of arrays by exact
+length once it is scored; cleared at each window's end; off under a diagnostics sink). Each: 673
+tests pass, inspection clean. 1a passed `regression.ps1 -Dataset Stellar`; the three together are in
+`regression-parallel.ps1 -Dataset All` (log `regression-exp4b-all.log`).
+
+| Measure (4 raw files, default collector, one run each) | Baseline | + 1a | + 4a | + 4b |
+|---|---|---|---|---|
+| Wall time | 14.7 min | 14.3 | 13.5 | 13.1 |
+| Coelution scoring, file 1 | 110.1 s | 109.7 | 103.1 | 100.5 |
+| Allocated | 2,750 GB | 2,748 | 1,950 | 1,338 |
+| gen0 / gen1 / gen2 collections | 1,759 / 1,092 / 60 | 1,725 / 1,133 / 66 | 1,618 / 648 / 67 | 1,115 / 348 / 70 |
+| Collection pause | 41.5 s | 38.3 | 33.1 | 25.5 |
+| Private peak | 31.6 GB | 28.2 | 28.7 | 29.2 |
+| Managed peak | 20.7 GB | 19.5 | 19.2 | 19.0 |
+| gen2 fragmentation peak | 7.1 GB | 6.7 | 7.3 | 7.7 |
+
+Allocation pressure and time move together (51% less allocated, 11% faster); the peak does not move
+with them. A second trace (`alloc4bscore.nettrace`) has no dominant site left: `TukeyMedianPolish.Compute`
+10.5%, the rest of `ExtractXicsScanMajor` 9.5%, `TimeCorrelations.Compute` 9.1%, `PeakDetector.ComputeSnr`
+8.2%, `FragmentMath.TopIndicesByIntensity` 7.1%, `LibraryAgreement.Compute` 6.8%.
+
+The peak of each file is in the 15 s after its model trains, through the write of its rows (managed
+12.7 GB after the folds, 16.8 after out-of-fold scoring and the safeguard, 19.2 at the write), not in
+scoring. A heap dump there with 4b (`runs\heap\seaad-raw-2files-...heappeak4b\P-peak.all.txt`,
+`P-peak.report.txt`): heap 19.0 GB = **7.7 GB free in 4.98M blocks**, 8.2 GB live, 3.1 GB dead (the
+feature blocks just released). Live: the next file's spectra read ahead 4.4 GB (`double[]` m/z 2.96,
+`float[]` 1.46), library fragments 1.59, `FdrEntry` 0.88 (4.4M), library entries 0.59, strings and
+`int[]` 0.48. Committed 25.5 GB.
+
+Hypothesis: the free blocks (4.98M) are the holes around the rows (4.4M `FdrEntry`), each allocated
+among its candidate's scoring arrays and promoted with them; one live row then keeps a region that
+would otherwise be released whole. A struct array would matter for that layout far more than for its
+0.35 GB of headers. Probe before the refactor: copy each row to a new object once scoring ends
+(`FdrEntry.CopyTogether`), so the rows are allocated together, and see whether free space and the
+peak fall.
