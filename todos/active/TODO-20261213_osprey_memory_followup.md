@@ -63,3 +63,80 @@ Branch and TODO created. Design read from the code:
 - Id lookup: `PerFileScoringTask` builds `Dictionary<uint, LibraryEntry>` over the whole library and every
   consumer takes `IReadOnlyDictionary<uint, LibraryEntry>`. Several enumerate `.Values`, so a replacement must
   enumerate in the library's order, as the dictionary does today.
+
+### 2026-12-13 22:35 - Spectra-cache sweep, library step committed, struct question raised
+
+`--parallel-files` on UW8 (128 GB, 30 threads, PerFileScoring only, #5146 code), all three inputs,
+as minutes per file and private peak (perfviz "total"):
+
+| Files at once | mzML (12 files) | raw (8 files) | spectra cache (12 files) |
+|---|---|---|---|
+| 1 | 3.40 min/file, 32.4 GB | 3.58, 31.0 GB | 3.39, 24.8 GB |
+| 2 | 2.96, 48.1 GB | 3.00, 44.8 GB | 2.84, 32.9 GB |
+| auto (3) | 2.79, 63.2 GB | 3.00, 57.1 GB | 2.71, 41.3 GB |
+| 4 | 2.82, 76.1 GB | 2.91, 66.9 GB | 2.68, 48.1 GB |
+
+The spectra cache is no faster than mzML or raw per file, but its peak is 7-28 GB lower: about
+8 GB per added file instead of 12-15 GB. Logs and plots: `D:\test\osprey-runs\sea-ad\runs\parallelfiles\`
+(`...defaultbinpf{1,2,auto,4}`), summary `ai/.tmp/sessions/20261129-tdp43-uw8/parallelfiles-sweep-bin.out`.
+
+Library step (LibraryIndex, shared protein and modification arrays) committed locally as 90c9237e21:
+673 tests pass, inspection clean. Not yet measured.
+
+Question raised during the session: whether millions of small class instances (LibraryEntry, FdrEntry,
+per-row `double[] Features`, per-entry fragment arrays) should be arrays of structs, as Skyline does with
+`BlockedArray<T>` (`pwiz_tools/Skyline/Util/Util.cs`). `LibraryFragment`, `FragmentAnnotation` and
+`CwtCandidate` are already structs. Decision for the night: take a heap type histogram
+(`run-heap-histogram.ps1`, dotnet-gcdump) before applying the FdrEntry / ExperimentFdrEntry split,
+because a struct layout would replace that split with a parallel array. The patch stays unapplied
+(`followup_patch3.py`) until the histogram is read.
+
+### 2026-12-13 23:10 - Heap type histogram: where structs help and where they do not
+
+Method: one SEA-AD raw file, PerFileScoring, full process dump when the first per-run model iteration
+starts (all 4.4M rows scored, library loaded), `dotnet-dump analyze -c "dumpheap -stat"` with and
+without `-live`. `dotnet-gcdump` is not usable at this size (it stops at 10M objects). Scripts:
+`ai/.tmp/sessions/20261129-tdp43-uw8/run-heap-dump.ps1`. Reports:
+`D:\test\osprey-runs\sea-ad\runs\heap\seaad-raw-1files-libdecoy-r1.0-default-cacheoffheap3\C-scored.report.txt`
+(all objects) and `...heap4live\C-scored.report.txt` (reachable only). Tools in `ai/.tmp/tools`.
+
+The managed heap at that moment is 20.2 GB: **7.5 GB reachable, 5.0 GB dead and not yet collected,
+7.7 GB free space inside the heap (6.3M free blocks)**. So 63% of the heap is not live data.
+
+Reachable (7.5 GB, 34.1M objects):
+
+| Type | GB | Objects | What it is |
+|---|---|---|---|
+| `double[]` | 3.22 | 4.65M | one 70-feature array per scored row (2.57 GB) plus reference XICs and spectra |
+| `LibraryFragment[]` | 1.59 | 6.18M | one array per library entry, 16 B per fragment |
+| `FdrEntry` | 0.85 | 4.40M | 192 B each |
+| `LibraryEntry` | 0.59 | 6.18M | 96 B each |
+| `String` | 0.32 | 5.75M | interned library strings |
+| `PercolatorEntry` | 0.28 | 4.40M | 64 B view of each row for the per-run model |
+| `Int32[]` | 0.16 | 2.26M | not yet identified |
+| `String[]` | 0.11 | 0.12M | protein lists, shared after 90c9237e21 (2.38M arrays before sharing, counting dead) |
+
+Dead but present (the larger items): `Dictionary<uint, KeyValuePair<int,double>>` entries 1.46 GB in
+1,026 arrays and `Tuple<int,double,bool,uint>` 0.54 GB in 13.5M objects plus 0.27 GB of arrays, both
+from `TargetDecoyCompetition`; `double[]` 1.0 GB; `Int32[]` 0.54 GB.
+
+Reading against the struct question:
+
+* The class tuple per competition winner was the clear case and is fixed (b-commit after 90c9237e21:
+  a `Winner` struct in one list). The same method runs the experiment-level competitions, where the
+  log comment cites ~344M rows at 82 files, so the saving there is larger than per file.
+* `LibraryEntry` as a struct saves the 16 B header and 8 B reference: 0.15 GB of 0.59. One flat
+  fragment block with offsets instead of 6.18M arrays saves another 0.20 GB. Together 0.35 GB of the
+  ~2.75 GB library (13%), and 12M fewer objects for the collector to trace.
+* Scored rows as structs: `FdrEntry` header and reference 0.11 GB, one flat feature matrix instead of
+  4.4M `double[]` 0.14 GB, `PercolatorEntry` as a struct 0.11 GB. Together 0.35 GB of ~4.6 GB per
+  file (8%), and 13M fewer objects. Float features would save 1.2 GB on their own.
+* The class-to-struct work is therefore worth about 0.7 GB reachable per file-at-once plus tracing
+  cost, against 12.7 GB of dead and free space in the same heap. The collector's behavior is the
+  larger target; `GCConserveMemory` (runtime configuration, no explicit GC call) is being measured.
+
+Proposed design for review, not started: `FdrEntry` (about 400 references in 35 non-test files, mutable,
+held in `List<FdrEntry>` and sorted) becomes a struct row in a blocked array with the feature matrix,
+reference XICs and the six experiment-level values as parallel arrays allocated only by the stages that
+use them. That replaces the `ExperimentFdrEntry` subclass split in `followup_patch3.py`, which is why
+that patch is held and not in this PR.
