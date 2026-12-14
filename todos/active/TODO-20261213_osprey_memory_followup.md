@@ -343,3 +343,36 @@ would otherwise be released whole. A struct array would matter for that layout f
 0.35 GB of headers. Probe before the refactor: copy each row to a new object once scoring ends
 (`FdrEntry.CopyTogether`), so the rows are allocated together, and see whether free space and the
 peak fall.
+
+### 2026-12-14 09:45 - Row-gathering probe, free space by generation, and the collector setting on top
+
+**Probe (rows copied together after scoring, `exp1cprobe`, reverted):** private peak 29.4 GB against
+29.2, managed 19.1 against 19.0; gen2 fragmentation peak 6.0 GB against 7.7, large-object
+fragmentation 3.05 against 2.3. The rows pin about 1.7 GB of gen2 holes and the peak does not follow.
+The row-layout hypothesis above is withdrawn: `FdrEntry` as a struct array would not lower the peak
+on this evidence.
+
+**Free space by generation at the peak** (`runs\heap\seaad-raw-2files-...heappeak4c\P-peak.all.txt`,
+`gcheapstat`; 26.5 GB committed): gen0+gen1 2.1 GB, all of it allocation budget; gen2 13.7 GB of which
+5.8 GB free; large-object heap 5.5 GB of which 1.8 GB free, with 10.4 GB committed. About 12.5 GB of
+the commit holds no live data. Reading: each file's spectra (4.4 GB in ~330K arrays of a few KB to
+tens of KB) live for minutes, are promoted to gen2 and die window by window, so gen2 carries one
+file of live spectra plus the previous file's holes; the default collector does not compact gen2.
+The large-object excess is the per-file feature blocks, training matrices and score arrays.
+
+**The three experiments with `DOTNET_GCConserveMemory=8` (`exp4bgc8`, same binary as 4b):**
+
+| Measure | 4b, default | 4b, conserve 8 |
+|---|---|---|
+| Wall time | 13.1 min | 13.4 |
+| Private peak | 29.2 GB | 22.2 |
+| Managed peak | 19.0 GB | 16.5 |
+| Committed peak after a collection | 25.5 GB | 20.2 |
+| gen2 size / fragmentation peak | 12.9 / 7.7 GB | 12.2 / 4.4 |
+| Large-object size / fragmentation peak | 8.0 / 2.3 GB | 7.0 / 1.7 |
+| gen0 / gen1 / gen2 collections | 1,115 / 348 / 70 | 863 / 430 / 144 |
+| Collection pause | 25.5 s | 33.6 |
+
+The setting takes 7.0 GB off the private peak for 2% of wall time; with the transient changes under
+it the run is still 9% faster than the baseline without the setting (14.7 min). 4.4 GB of gen2
+fragmentation remains with the setting on, which is the most a spectra-in-blocks change could add to it.
