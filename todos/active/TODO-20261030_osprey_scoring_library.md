@@ -3971,3 +3971,24 @@ Spectronaut before any PR.
   off 92,035 / 1.01 / 0.95 / 1,457; bonus 6 96,959 / 1.08 / 0.92 / 894; protein-best 100,350 / 1.28 / 1.03 / 6.
 * Scripts: dial_analysis.py, dial_cs.py, dial_summary.py; chain Start-DialChain.ps1, queue dial-queue.txt; log
   ai/.tmp/night-session-budget-20261213.md (ai/.tmp/sessions/20261121-tdp43).
+
+### 2026-12-14 - Protein-best dial: 82-run results (night session)
+
+* 82-run equivalence (SEA-AD shared-only r 0.2 seed 1, rows within one calibrated unit of the run threshold):
+  full protein-best fits 0.0557 ln(1 + e), about bonus 11. The dial scales the boost linearly, so bonus 6 is
+  about s 0.54. Targets gain more than paired decoys at the same evidence (e >= 21: +0.187 vs +0.109; bonus 6
+  lifts both +0.103). First pass per run, targets summed: s 0 / 0.3 / 0.6 / 1 give 4.056M / 4.387M / 4.550M /
+  4.620M (s 0.6 = 88% of the gain).
+* Full searches, kept at precursor q 1% / gain over off / plain FDP / weighted (own, off) / lost to the protein
+  q filter / false proteins at q:
+  - off 92,035 / - / 1.01% / 0.95%, 0.95% / 1,457 / 86
+  - bonus 6 96,959 / +5.4% / 1.08% / 0.92%, 0.93% / 894 / 53
+  - dial s 0.6 97,579 / +6.0% / 1.17% / 0.97%, 0.99% / 608 / 35
+  - dial s 0.8 99,266 / +7.9% / 1.25% / 1.02%, 1.04% / 224 / 26
+  - protein-best 100,350 / +9.0% / 1.28% / 1.03%, 1.05% / 6 / 23
+* Reading: the gain is smooth in s, and the weighted estimate stays at 0.92-1.05% across the whole dial.
+  The protein q filter becomes redundant only near full strength: pq loss falls 894 -> 608 -> 224 -> 6.
+  At matched strength (s 0.6 vs bonus 6) the dial keeps slightly more and passes fewer false proteins (35 vs 53).
+  Hypothesis: the redundancy comes from the target-over-decoy asymmetry, which grows with s, not from boost size.
+* Queue: s 0.4 running (started 05:07), then s 0.9 (added to probe the pq-loss knee). Log
+  ai/.tmp/night-session-budget-20261213.md.
