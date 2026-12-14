@@ -52,6 +52,14 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 
 ## Progress Log
 
+### 2026-12-14 - Thermo on ARM64, vendor switches per processor
+- Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.
+- PwizVendorSupport.props: one processor list per vendor (Thermo x64;arm64, the rest x64) and ThermoSdkAvailable, WatersSdkAvailable, ... in place of VendorSdksAvailable / NativeVendorsAvailable / PwizTargetIsX64. Override one build with -p:PwizWatersProcessors=...
+- Verified: Thermo.Tests 18/18 on macOS x64 (Rosetta) with the AnyCPU DLLs; 17/18 native osx-arm64, the one failure being HDF.PInvoke, which has no ARM64 natives (mzMLb round trip). On Windows 9/18 fail identically with original and converted DLLs: this machine's en-US decimal separator is customized and Thermo formats filter strings with new CultureInfo("en-US"), user overrides included.
+- mzMLb and mz5 are off where HDF.PInvoke has no libhdf5 ($(PwizHdf5Processors) = x64;x86 in MsData.csproj, NO_HDF5, Hdf5Support.IsAvailable): readers leave the file dialogs and throw a NotSupportedException naming the processor, the writer and msconvert --mzMLb refuse, DIA-Umpire in Skyline writes mzML. Verified on a NoMac arm64 Mac: Thermo.Tests 18/18 (was 9 failures).
+- Open: ship a libhdf5 1.10 for osx-arm64/linux-arm64 to turn mzMLb back on there; Thermo filter strings follow a customized en-US separator.
+- A cross-RID `dotnet build` of one project needs -p:RuntimeIdentifiers=<rid> as well as -r, or its library references stay RID-agnostic, build for the host and stage Windows vendor DLLs (PWIZ0003). build.ps1 already passes it.
+
 ### 2026-12-11 (autonomous, from 15:12; log `ai/.tmp/night-session-budget-20261211.md`) - menus (all pushed)
 
 - 9a4bb1617a Refine > Associate Proteins (FASTA or background proteome; wizard mode unchanged)
