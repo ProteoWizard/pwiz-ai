@@ -107,6 +107,15 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   Round trip WinForms -> Avalonia -> WinForms keeps "0,1,2,3,4,5,6|5,5" exactly (`layout-roundtrip-treestate.log`).
   Top row is written but not restored (Avalonia scrolls to the selection). Verified: CEOpt, GroupedStudies1,
   MethodEdit headless
+- dc5e6e2e9a heat maps in .sky.view: saved as Skyline's HeatMapGraph|<DataGridType>|<name> through core
+  DockLayoutWindow.DataboundGraph/OwnerGrid (#5078 61a1677a61), opened after their grid. Also: the first and last
+  panes of the panel row always save as the left/right zones (a grid docked at the right edge used to be counted
+  as document zone), and a nameless ListGridForm shows the first list as SkylineWindow.CreateListForm does.
+  LiveReports cover.view in Avalonia now gives Document [chroms,HeatMap], Left [Targets]/[List:Samples],
+  Right [FoldChangeGrid]/[AuditLog] - WinForms' arrangement less the Files tab
+  (`test-TestScratchHeatMapLayoutPortable-avalonia-headless.log`). PCA plot not mapped (Avalonia has none).
+  Verified: LiveReports, MethodRefine, GroupedStudies1 headless; CEOpt round trip unchanged
+  (`layout-roundtrip-zones.log`)
 - d6c888380f wizard DDA transition filter rules from core ImportPeptideSearch.GetSearchFilter (#5078 5c433697cc);
   5986d2167b Transition Settings full-scan ion type rule from core TransitionFilter.ChangeIonTypeForFullScan
   (#5078 ed2672e5ff, which also replaced three WinForms copies); 1ccaaa2d53 FASTA peptide lists read through

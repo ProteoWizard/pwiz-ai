@@ -526,6 +526,8 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
   `e6b7e9db8d` `DockLayoutWindow.Targets(treeState)` and `TreeState`. Verified: CodeInspection,
   TestTreeRestoration, TestFilesTreeForm, TestLayoutExportImport, TestSummaryGraphVisibility,
   TestDocumentFileLocking (`core-treestate-tests.log`)
+- `61a1677a61` `DockLayoutWindow.DataboundGraph(type, ownerGrid)` and `OwnerGrid`: heat map / PCA persist strings
+  with the DataGridId of their grid. Verified: CodeInspection, TestLayoutExportImport, TestArrangeGraphs
 
 ### 2026-12-15 - More UI rules moved into core (pushed)
 - `5c433697cc` `ImportPeptideSearch.GetSearchFilter` (DDA precursors, auto-select) from PeptideSearchWizardDlg
