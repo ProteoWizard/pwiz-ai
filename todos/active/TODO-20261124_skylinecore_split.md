@@ -501,3 +501,17 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
 - Verified: CodeInspection, TestRenameProteins, TestSkylineMenu (`core-refine-tests.log`); CodeInspection,
   TestRefineListDlg, TestRefineProteinListDlg, TestMethodRefinementTutorial (`core-acceptlist-tests.log`).
   Merged forward to Avalonia bc7ad193f1, 6467fa530d.
+
+### 2026-12-15 - Peak boundary changes moved into core (`c6db4e1e27`, `66d0b008e8`, pushed)
+- New `SkylineCore/Model/PeakBoundsChange.cs` (group path, transition, replicate, file, start/end, identified):
+  `ChangePeakBounds(doc, changes)` (was SkylineWindow.ChangePeakBounds: precursors of matching RelativeRT get
+  the same bounds), `GetSynchronizedChanges(doc, change, getAlignment)` (alignment passed as a per-file
+  AlignmentFunction lookup so GraphValues stays in the UI), `RemovePeak(...)` (was EditMenu.RemovePeakInternal;
+  now names the replicate from the document it changes, not DocumentUI). SkylineWindow and EditMenu wrap them,
+  converting ChangedPeakBoundsEventArgs.
+- Lesson from the port: Avalonia had copied only the synchronized-file part and silently lacked the
+  matching-RT propagation; behavior that lives in a UI class gets half-copied.
+- Verified: CodeInspection, TestSynchronizedIntegration, TestReimportResults, TestCandidatePeaks, TestChromUI,
+  TestGroupedStudies1Tutorial, TestSmallMoleculesQuantificationTutorial, TestMs1Tutorial
+  (`core-peakbounds-tests.log`); TestRemovePeakFromAll, TestRowActions, TestScheduleMethodDlg
+  (`core-removepeak-tests.log`). Merged forward to Avalonia 2c83375d62, 6ecff96724.

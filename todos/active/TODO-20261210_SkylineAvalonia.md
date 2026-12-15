@@ -95,6 +95,10 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - 4931ae51d2 Sort Proteins / Rename Proteins use the core SrmDocument methods; 54368ecab6 Accept Peptides /
   Accept Proteins read their lists through core AcceptedPeptideList / AcceptedProteinList. No portable test
   drives these four commands (only build + MethodRefine smoke); worth a portable test
+- d417b24740 **fix**: dragging peak bounds (and Apply Peak with synchronized integration) now goes through core
+  PeakBoundsChange, so precursors of matching retention time get the same bounds, as in Skyline (Avalonia
+  had only the synchronized-file part). a40a48f417 Remove Peak uses core RemovePeak; ChangeSynchronizedPeaks
+  deleted. Verified: GroupedStudies1, SmallMolQuant, Ms1FullScanFiltering, PeakPicking, TargetedMSMS headless
 
 ### 2026-12-14 - Thermo on ARM64, vendor switches per processor
 - Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.
