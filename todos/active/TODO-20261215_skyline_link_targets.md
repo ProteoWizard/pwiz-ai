@@ -6,7 +6,7 @@
   STACKED branch: its PR targets that branch, not master, until #5078 merges.
 - **Created**: 2026-12-15
 - **Status**: In Progress
-- **PR**: (pending)
+- **PR**: [#5156](https://github.com/ProteoWizard/pwiz/pull/5156), base `Skyline/work/20261124_skylinecore_split`
 - **Module**: `skyline`
 - **Follows**: #5151 (`PathEx.GetTargetFileInfo`, merged 2026-12-14) and #5143 (Thermo reader).
   See `todos/completed/2026/12/TODO-20261213_link_target_file_info.md`.
@@ -56,7 +56,7 @@ names), the log roll-over name in `UtilIO`, and anything that writes, deletes or
 - [x] `UtilTest.TestLinkTargetSizeAndTime` (link cases run where the account may create links)
 - [x] Windows: build + new test; Test.dll (395 run, only the machine's AaantivirusTestExclusion failed: the new worktree is not excluded from antivirus) and TestData.dll all passed
 - [x] Linux (WSL): 19 link checks passed in a probe program against SkylineCore (`~/dev/skylink-probe.txt`; source in `ai/.tmp/sessions/20261210-stubdisk/skylink-probe`)
-- [ ] Commit, push, open the stacked PR
+- [x] Commit, push, open the stacked PR (#5156)
 
 ## Progress Log
 
