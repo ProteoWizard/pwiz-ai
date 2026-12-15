@@ -105,7 +105,7 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - 351b45aaba Targets tree expansion and selection now saved and restored in .sky.view through core
   TreeStateFormat (#5078 e6e19b04da) and DockLayoutWindow.Targets(treeState)/TreeState (#5078 e6b7e9db8d).
   Round trip WinForms -> Avalonia -> WinForms keeps "0,1,2,3,4,5,6|5,5" exactly (`layout-roundtrip-treestate.log`).
-  Top row is written but not restored (Avalonia scrolls to the selection). Verified: CEOpt, GroupedStudies1,
+  Top row restored since 436208de18 (below). Verified: CEOpt, GroupedStudies1,
   MethodEdit headless
 - dc5e6e2e9a heat maps in .sky.view: saved as Skyline's HeatMapGraph|<DataGridType>|<name> through core
   DockLayoutWindow.DataboundGraph/OwnerGrid (#5078 61a1677a61), opened after their grid. Also: the first and last
@@ -116,6 +116,12 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   (`test-TestScratchHeatMapLayoutPortable-avalonia-headless.log`). PCA plot not mapped (Avalonia has none).
   Verified: LiveReports, MethodRefine, GroupedStudies1 headless; CEOpt round trip unchanged
   (`layout-roundtrip-zones.log`)
+- 6c579349e4 summary graph label layouts (dragged label positions) loaded from a .sky.view are saved again
+  unchanged (core #5078 d891c2bd37 `SummaryGraph(type, graphType, labelLayout)`); 262-char layout from
+  PeakBoundaryImputationDiaViews cover.view came back byte-identical. 436208de18 Targets tree top row restored
+  (LiveReports cover.view: saved back 49, was 11). Verified: LiveReports, CEOpt, MethodEdit, GroupedStudies1,
+  PeakPicking headless. Layout types still dropped: Files, FullScan, Immediate, Pca (no Avalonia window);
+  FindResults is not restored by WinForms either
 - d6c888380f wizard DDA transition filter rules from core ImportPeptideSearch.GetSearchFilter (#5078 5c433697cc);
   5986d2167b Transition Settings full-scan ion type rule from core TransitionFilter.ChangeIonTypeForFullScan
   (#5078 ed2672e5ff, which also replaced three WinForms copies); 1ccaaa2d53 FASTA peptide lists read through

@@ -528,6 +528,8 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
   TestDocumentFileLocking (`core-treestate-tests.log`)
 - `61a1677a61` `DockLayoutWindow.DataboundGraph(type, ownerGrid)` and `OwnerGrid`: heat map / PCA persist strings
   with the DataGridId of their grid. Verified: CodeInspection, TestLayoutExportImport, TestArrangeGraphs
+- `d891c2bd37` `DockLayoutWindow.SummaryGraph(type, graphType, labelLayout)` writes the label layout as
+  GraphSummary does. Verified: CodeInspection, TestLayoutExportImport, TestArrangeGraphs, TestSummaryGraphVisibility
 
 ### 2026-12-15 - More UI rules moved into core (pushed)
 - `5c433697cc` `ImportPeptideSearch.GetSearchFilter` (DDA precursors, auto-select) from PeptideSearchWizardDlg
