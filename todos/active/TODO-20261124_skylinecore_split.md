@@ -449,3 +449,22 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
 - When #5078 merges, update `docs/new-machine-setup.md` section 5.3 to name
   `TestSettings_WinForms.runsettings` (and the Avalonia ones); the text is in pwiz-ai
   `skylinecore_split` commit `ca126e92`.
+
+### 2026-12-14 - Window layout and Arrange Graphs moved into core (`1279a2c8fa`, pushed)
+- Lesson of the Avalonia port: a `.sky.view` must mean the same windows in both UIs, so its reading,
+  writing and the persist-string vocabulary belong in core. New `SkylineCore/Controls/Layout`
+  (namespace `pwiz.Skyline.Controls.Layout`; Model/ fails CodeInspection's UI-dependency rule):
+  `DockLayout` (docking XML 1.0 read/write, any encoding, no WinForms), `DockLayoutNode` (a zone's
+  split-this-pane list <-> split tree), `DockLayoutWindow` (persist string <-> window kind, graph type,
+  name), `GraphArrangement` (Arrange Graphs rows, dealing, split proportions, replicate order; the
+  three Arrange enums moved here, namespace `pwiz.Skyline.EditUI` kept).
+- WinForms: `LoadLayout` reads through `DockLayout` (offscreen moves floating windows in the model);
+  `DeserializeForm` switches on `DockLayoutWindow.Parse`; Arrange Graphs uses `GraphArrangement`.
+  Fix: tiled arrangement no longer makes empty rows (`rows < groups` guard).
+- Verified: CodeInspection, TestLayoutExportImport, TestArrangeGraphs, TestSummaryGraphVisibility,
+  TestTreeRestoration, TestFilesTreeForm, TestChromUI, TestManageResults, TestListClustering,
+  TestAlignedIdTimes, TestDocumentFileLocking (logs `ai/.tmp/sessions/20261210-smquant/core-layout-tests*.log`);
+  a scratch round trip of all 118 `.view` files in the tree (read, write, tree conversion) is exact.
+- Still WinForms-only, candidates for the same treatment: Paste text parsing (EditMenu; its messages
+  are resx strings tests assert on, so the move carries resx entries in three languages), Export
+  Method rules (ExportMethodDlg), Refine document changes, tree expansion-state format.
