@@ -125,3 +125,32 @@ screenshots/text move to PR E.
       fingerprint includes the existing library and saved model timestamps; the model list is read only when
       needed. Dropped: the duplicated two-line Carafe checks (Build Library and Run hosts)
 - [x] PR created
+
+### 2026-12-15 - Merged master and ported to master's wizard (Brendan's session, commits e2b48a0105 and 961114d034)
+
+The parents (#4923, #4928, #4944) squash-merged with a different page order than this branch was written for, so
+the merge took master's tree and re-applied this PR's own diff file by file.
+
+- [x] Osprey is chosen in the engine list on the search settings page (DIA), like DIA-NN; Search > Osprey Search...
+      preselects it
+- [x] DIA Workflow page (after search settings) asks for a predicted or an existing library; the Library Model page
+      follows only when predicting
+- [x] Entrapment (#5011) restored on the DIA Workflow page, in place of the removed wizard's FASTA page
+- [x] Osprey's rows on the DIA Workflow page have each label above its control (Brendan's review: translation-safe)
+- [x] Osprey logo (from Osprey.ico) on the search settings page; File > Search reordered to DIA-NN, Osprey,
+      EncyclopeDIA, Feature Detection with engine images (EncyclopeDIA's 20 px icon is from its Apache 2.0 repository)
+- [x] Osprey is out of the engine list in a released build (SearchSettingsControl.GetOfferedEngines, gated on
+      Install.ShowUnreleasedFeatures); TestUnreleasedFeaturesHidden asserts it
+- [x] Protein parsimony options polished at high DPI (not new to this PR): FlatStyle.System labels, a NumericUpDown
+      margin that scales twice, label-to-control spacing, help link height
+- [x] Tests passing on 961114d034: TestOspreySearch, TestOspreySearchTuning, TestUnreleasedFeaturesHidden,
+      TestDiannSearch, TestDdaSearch, TestDdaSearchSettingsPreset, TestDiaSearch, TestAssociateProteins,
+      TestAssociateProteinsParsimonySettings, TestImportPeptideSearch, CodeInspection; TestPerf builds
+
+Open for Matt:
+- Additional Settings is opened on the search settings page, before the library choice on the DIA Workflow page,
+  so its grid shows prediction settings until the user chooses an existing library and comes back
+- Presets do not carry the predict/existing choice or the entrapment settings
+- No test covers restoring the old library when a run fails
+- TestOspreySearchPerf not run; the parsimony options not checked at 100% or in Associate Proteins / Import FASTA
+- Follow-up issue #5155: the stock PropertyGrid toolbar in Additional Settings (and the spectrum properties sheet)
