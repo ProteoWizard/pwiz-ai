@@ -334,6 +334,12 @@ downloaded as-is (local copy on D:, untouched; all analysis ran on a copy).
       Unit test: Phospho (ST) + Phospho (Y) in settings, Y-form and S-form of one sequence share a
       key and an isomer count of 5; a document with only Phospho (ST) keeps the old behavior.
 
+### Pushed 2026-12-15
+`6de9b7d639` (Pick Children toggle) and `d38eb8258b` (LocalizationSpecificity column, amended
+with two redundant-cast fixes from the inspection) pushed to the PR after the gate: build, the
+CodeInspection test, full ReSharper inspection (gate-20261215.log in the session folder; the 423
+other issues are Shared/* unresolved symbols and pre-existing findings outside the PR).
+
 ### S1 follow-up: the isobar rule is general, the implementation is blanket (2026-12-14)
 Dev asked whether -98 is the only loss with an isobaric pair. The rule: a modified fragment
 minus loss L is isobaric with the unmodified fragment minus L' exactly when L = mod + L'. Cases:
