@@ -89,6 +89,9 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   respects CanSchedule, COV optimizing counts primary transitions, as WinForms
 - Verified after both: all 18 portable tests headless (`merge-headless.log`), CEOpt/SmallMolMethodDevCEOpt/
   MethodRefine again after the export change
+- 9c872c7f11 targets paste reads text through core PastedText (#5078 17e41d6bcd); ~210 copied lines gone and
+  its messages are now localized. Verified: MethodEdit, AbsoluteQuant, Irt, SmallMolQuant, HiResMetabolomics,
+  ExistingQuant, GroupedStudies1 portable tests headless
 
 ### 2026-12-14 - Thermo on ARM64, vendor switches per processor
 - Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.

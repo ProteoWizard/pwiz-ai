@@ -477,3 +477,15 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
 - Verified: CodeInspection, TestExportMethodDlg, TestScheduleMethodDlg, TestExportIsolationList,
   TestOptimization (`ai/.tmp/sessions/20261210-smquant/core-export-tests.log`; TestOptimization needs a
   -VendorLicenses build). Merged forward: algorithms b3a3fdb86e, Avalonia 39374951bc.
+
+### 2026-12-15 - Paste text reading moved into core (`17e41d6bcd`, pushed)
+- New `SkylineCore/Model/PastedText.cs`: `PastedText.Read(text, settings, modeUI)` -> type (fasta,
+  peptide_list_fasta, transition_list, protein_columns, sequences) with MassListInputs / FASTA text /
+  IsPeptideList (null = ask) / ErrorMessage; throws InvalidDataException where EditMenu threw.
+  `SequencesToFasta`, `FilterPeptideList` -> `PastedPeptides` (All/Accepted/Filtered), `CleanPeptideSequence`.
+  EditMenu.Paste keeps PasteTypeDlg, PasteFilteredPeptidesDlg, MessageDlg and the imports.
+- Five messages MenusResources -> ModelResources (`PastedText_*`, en/ja/zh-Hans), moved with the session
+  script `ai/.tmp/sessions/20261210-smquant/move_resx.py <src> <dst> old=new ...`.
+- Verified: CodeInspection, TestCopyPaste, TestPasteMolecules, TestPasteTransitionList, TestAutoSelectPeptides,
+  TestCrosslinking, TestExplicitVariable, TestProteinGroupCopy, TestRenameProteins, TestUniquePeptidesDialog,
+  TestMinusOnePrecursor (`core-paste-tests.log`). Merged forward to Avalonia fda1b7d5a3.
