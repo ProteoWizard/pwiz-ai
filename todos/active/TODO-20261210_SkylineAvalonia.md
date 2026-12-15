@@ -119,6 +119,8 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   literals equal an English core resx string (`ai/.tmp/sessions/20261210-smquant/find_resx_literals.py`, output
   `resx-literals.txt`). Many short ones match by accident ("Properties" -> an audit log property name), so a
   sweep needs a decision on which resources Avalonia may borrow; not done
+- f94a391deb Edit iRT Calculator takes IrtLibraryChanges and DocumentRetentionTimeProvider from core (#5078
+  b312fbac15). Verified: TestIrtTutorialPortable headless
 
 ### 2026-12-14 - Thermo on ARM64, vendor switches per processor
 - Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.

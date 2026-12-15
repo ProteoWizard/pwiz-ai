@@ -538,3 +538,12 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
   (was ComparePeakPickingDlg.NormalizeType), `RocPoint`; the dialog only converts to ZedGraph
   (`core-roc-tests.log`: TestPeakBoundaryCompare, TestPeakPickingTutorial)
 - `56c1f8101d` `SrmDocument.ExcludePeptides(paths)` from UniquePeptidesDlg (`core-unique-tests.log`)
+- `b312fbac15` iRT: `IrtLibraryChanges` (from LibraryGridViewDriver.GetPeptideLists) and
+  `DocumentRetentionTimeProvider` (from a nested class of EditIrtCalcDlg). Verified: CodeInspection,
+  TestIrtTutorial, TestAddIrtStandards, TestIrtCalibration, TestLibraryBuild, TestSmallMoleculeIrt,
+  TestPeakImputation (`core-irt-tests.log`)
+- Considered and left in the UI (Avalonia copies stay): GraphHelper.AutoZoomChromatograms (tied to ZedGraph panes;
+  a core zoom-range calculator would need the WinForms graph code reworked), PeptideSettingsUI.UpdateRanks /
+  comboRank (combo state), ImportFastaControl.UpdateDigestSettings (a few lines over combo values),
+  RTLinearRegressionGraphPane GetYCorrelation/GetYResidual (one line each), validation in the settings dialogs'
+  OkDialog methods (bound to MessageBoxHelper and text boxes; moving it means a validation layer, not a move)
