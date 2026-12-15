@@ -95,3 +95,17 @@ Targets passing each file's own model at run q 0.01 (identical in both float run
 files, which rounding noise alone would not explain; which feature needs the precision is not yet known.
 Runs: `D:\test\osprey-runs\sea-ad\runs\experiments\seaad-raw-4files-libdecoy-r1.0-default-cacheoffexp6float`
 and `...exp6floatgc8`.
+
+### 2026-12-14 19:10 - UW25 (64 GB): `--parallel-files` measured on the #5146 build
+
+From the BRENDANX-UW25 session, for the "two or three at once on 64 GB" target. Full table in
+`todos/completed/2026/12/TODO-20261213_osprey_memory_followup.md` (entry of the same time). SEA-AD 12 files,
+PerFileScoring only, build `516b252e5d` (before #5152 and this branch):
+
+* 2 files at once: about 10% less scoring time than 1 for mzML and raw, private peaks 48.9 and 42.8 GB, 7 GB
+  least available, no paging.
+* 3 files at once: 4% more for mzML and nothing for raw, private peaks 52.0 and 47.5 GB, 5-6 GB least
+  available, about 1 GB paged.
+* Auto chose 2 for mzML and 1 for raw.
+* Worth repeating the 2- and 3-file arms on UW25 once this branch merges, since less allocation should help
+  most where the collector is short of memory.

@@ -435,3 +435,49 @@ Deferred or dropped, with the reason recorded above:
 Carried to `TODO-20261214_osprey_scoring_allocation.md`: the three experiments measured here (feature
 rows held in blocks, per-thread scratch for the running minimum and wavelet convolution, XIC array
 reuse) as the next PR; the float feature probe; the remaining transient allocation sites.
+
+### 2026-12-14 19:10 - `--parallel-files` sweep on UW25 (64 GB, 32 logical processors), the "64 GB measurement"
+
+From the BRENDANX-UW25 session, merged #5146 build (`516b252e5d`, `D:\test\osprey-runs\_bin\pr5146-516b252e5d-vendor`),
+not this branch. SEA-AD first 12 files, `--task PerFileScoring`, `--threads 30`, no spectra cache, through
+`Run-SeaAd.ps1`, standby cache cleared before each arm (inputs NOT pre-read: 12 files are about 50 GB and do
+not fit beside Osprey, so reads from D:, a hard disk, are part of the measurement). All eight arms exit 0.
+Runs in `D:\test\osprey-runs\sea-ad\runs\parallelfiles\` on UW25 (`*uw25-pf<N>-<fmt>-*`, `perfviz.png` in
+each); arm times in `ai/.tmp/sessions/20261210-01RYVSWa/after-5146.log` and `after-5146-pf3.log`; 15 s memory
+samples in `mem-5146-pf<N>-<fmt>.csv` beside them.
+
+Wall is the whole process, which includes about 5 min of library load before the first file; "scoring" is
+from the `File parallelism:` line to the end. Private peak is perfviz "total"; the 15 s samples agree within 2 GB.
+
+| Files at once | mzML wall | mzML scoring (per file) | mzML private peak | mzML least available | raw wall | raw scoring (per file) | raw private peak | raw least available |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 57.0 min | 52.2 min (4.35) | 33.0 GB | 21.7 GB | 58.1 min | 53.1 min (4.42) | 30.0 GB | 19.2 GB |
+| 2 | 52.2 min | 47.3 min (3.94) | 48.9 GB | 7.0 GB | 52.9 min | 47.9 min (3.99) | 42.8 GB | 7.2 GB |
+| 3 | 50.3 min | 45.3 min (3.78) | 52.0 GB | 6.2 GB | 53.0 min | 47.9 min (3.99) | 47.5 GB | 4.9 GB |
+| auto | 51.9 min (chose 2) | 46.9 min (3.91) | 46.7 GB | 8.5 GB | 58.4 min (chose 1) | 53.3 min (4.44) | 29.7 GB | 19.0 GB |
+
+* **Parallel files help a little here: about 10% of scoring time at 2 files for both formats (mzML 9.4%, raw
+  9.7%).** A third file adds 4% more for mzML (13.2% in all) and nothing for raw. UW8 (128 GB) measured 13% and
+  16% at 2 and 18% and 16% at 3 on whole-process wall. The two auto arms repeat the 1- and 2-file arms within
+  0.4 min, so differences under about 1% are noise.
+* **No arm paged in any way that mattered**: at most 1 GB written to the pagefile (3-file mzML), page output in
+  at most 8 of about 220 samples. But 3 files leave 5-6 GB available, and 2 files leave 7 GB.
+* The 3-file peaks (52.0 and 47.5 GB) are well below UW8's (63.2 and 57.1 GB) and only 3-5 GB above this
+  machine's 2-file peaks, where UW8 added 12-15 GB per file. The collector is working harder as memory runs
+  short; that is probably why the third file gains so little here. Not verified with collection counts.
+* **Auto's choices on 64 GB**: mzML 2 (`45.2 GB free x 80% / ~12.9 GB est per file -> 2 by RAM`), raw 1
+  (`45.9 GB free x 80% / ~19.5 GB est per file -> 1 by RAM`). It does not choose 3 on this machine, contrary
+  to the prediction in the UW8 entry, because free memory is measured after the library is loaded (about 45 GB,
+  not 55).
+* **Answer to "should auto stop at 2": on 64 GB it already does, and 2 is the right ceiling here.** 3 is not
+  worth 4% for 6 GB of headroom on a machine someone else may be using. The miss is raw: auto picks 1 and
+  gives up the 10% that 2 files deliver in the same memory as mzML's 2 (42.8 GB peak, 7.2 GB least available).
+  Raw's 19.5 GB per-file estimate is high against the measured step from 1 to 2 files (12.8 GB for raw, 15.9 GB
+  for mzML); mzML's 12.9 GB is low. This confirms the 04:05 entry's prediction that auto chooses 1 for raw on
+  64 GB, and is the "one real 64 GB run with `--parallel-files 2`" that entry asked for. It does not by itself
+  overturn the decision recorded at the merge (no change to `FileParallelism`): this build predates #5152's
+  `System.GC.ConserveMemory=8`, under which UW8's 2-file raw peak fell to 34.4 GB, so on current master 2 raw
+  files should leave more than the 7 GB measured here. Whether to let auto choose 2 for raw on 64 GB is a
+  judgement for Brendan; the measurement says it fits and is worth 10%.
+* Per file, UW25 is slower than UW8 at every count (4.35 against about 3.4 min for mzML at 1 file, whole-wall
+  basis 4.75), so the absolute times are not comparable across the machines, only the ratios.
