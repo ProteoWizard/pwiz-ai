@@ -66,6 +66,41 @@ scorer already copies each row into a per-thread buffer, so the column value now
 pinned heap (out of gen2), which showed no gain with the collector setting on; a real block layout would
 also remove about 200k array objects per file, which that probe could not show.
 
+## Float feature rows at 82 files (2026-12-15)
+
+Run: `D:\test\osprey-runs\sea-ad\runs\experiments\seaad-82files-libdecoy-r1.0-default-floatgc8`
+(`run.log`, plot `perfviz.png`), float build `exp6float-vendor`, `DOTNET_GCConserveMemory=8`, exit 0,
+5h28m. Double comparator: `...\runs\phasemem\seaad-82files-libdecoy-r1.0-defaultphasemem11-20261212_212759`
+(v26.1.1.346). That comparator is valid for identifications: on the four files of the four-file arms its
+per-file first-pass counts equal the `exp4bgc8` double arm exactly (63977, 71646, 71413, 52736), so nothing
+between v346 and #5153 moved them. Scripts: `ai/.tmp/sessions/20261129-tdp43-uw8/cmp82*.py`.
+
+| | double | float | change |
+|---|---|---|---|
+| Per-file first pass, targets at run q 0.01, summed over 82 files | 4,669,963 | 4,671,427 | +1,464 (+0.03%) |
+| Files down / up / same | | | 42 / 39 / 1 (largest -1,024 and +1,031) |
+| Pass 2 precursors at 1% (blib) | 102,676 | 102,823 | +147 |
+| Peptides at 1% | 91,338 | 91,479 | +141 |
+| Protein groups at 1% | 6,753 | 6,732 | -21 |
+| Pass 2 experiment-wide: targets / entrapment at q 0.01 | 102,426 / 41 | 102,687 / 46 | combined FDP 0.08% to 0.09% |
+| Pass 2 per-run: targets / entrapment at q 0.01 | 141,049 / 2,159 | 141,083 / 2,227 | combined FDP 3.02% to 3.11% |
+| Protein entrapment groups at q 0.01 | 16 of 6,723 | 20 of 6,715 | |
+
+**Reading.** The loss seen on the first four files (-3, -243, -376, -263) is not the direction at 82 files:
+files move both ways by up to about a thousand targets and the sum is level. Float rows cost no
+identifications. Entrapment counts are a little higher in every view (+5 experiment-wide, +68 per-run,
++4 protein groups); small, but all in one direction, so worth one more look before float rows are proposed.
+
+**Time.** The two wall times are not comparable: the comparator log shows 51 file loads, so 31 files came
+from an earlier part of that run. Seconds between successive file loads: double median about 207,
+float about 198.
+
+**Memory (plot read).** Per-file scoring holds a level band across all 82 files, about 13 to 21 GB private
+with no drift (peak 22.0 GB; the comparator, default collector and older build, 36.1 GB). FirstPassFDR is
+now the run's peak at **38.1 GB private** (comparator 42.2 GB), a ten-minute stage; PerFileRescoring 22.2 GB
+(27.0 GB); SecondPassFDR 15.9 GB (22.4 GB). On a 32 GB machine an 82-file cohort would page in FirstPassFDR,
+which the single-file target does not cover.
+
 ## Runs in progress or queued
 
 - 82-file SEA-AD, float feature build (`D:\test\osprey-runs\_bin\exp6float-vendor`),
