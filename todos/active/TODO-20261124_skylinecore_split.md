@@ -468,3 +468,12 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
 - Still WinForms-only, candidates for the same treatment: Paste text parsing (EditMenu; its messages
   are resx strings tests assert on, so the move carries resx entries in three languages), Export
   Method rules (ExportMethodDlg), Refine document changes, tree expansion-state format.
+
+### 2026-12-15 - Export Method rules moved into core (`1a066a8327`, pushed)
+- `ExportInstrumentType.IsSingleDwellInstrumentType` / `IsAlwaysScheduledInstrumentType(type, doc)`;
+  `ExportProperties.HasMultipleSchedulingOptions(doc)` and `ValidatePrecursorFit(doc, max, optimizeType,
+  stepCount, primaryCount)` returning the message or null. The two messages moved FileUIResources ->
+  ModelResources (`ExportProperties_ValidatePrecursorFit_...`, en/ja/zh-Hans). ExportMethodDlg calls them.
+- Verified: CodeInspection, TestExportMethodDlg, TestScheduleMethodDlg, TestExportIsolationList,
+  TestOptimization (`ai/.tmp/sessions/20261210-smquant/core-export-tests.log`; TestOptimization needs a
+  -VendorLicenses build). Merged forward: algorithms b3a3fdb86e, Avalonia 39374951bc.

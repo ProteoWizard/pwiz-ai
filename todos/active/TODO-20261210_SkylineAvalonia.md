@@ -79,6 +79,16 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - Hang-diagnosis tools: `dotnet-stack` / `dotnet-dump` installed to ai/.tmp/sessions/20261210-smquant/tools
   (tool-path, not global). `dotnet-stack report -p <TestRunner pid>` shows the UI and test threads of a stuck
   portable test
+- 34f42303bc cross-UI layout verified (scratch TestScratchLayoutPortable + layout-roundtrip.ps1 in the session
+  folder): WinForms -> Avalonia -> WinForms keeps zones, panes, Files tab and floating windows exactly; an
+  Avalonia arrangement opens in WinForms as written. Fixes: a graph docked beside the whole graph area stays in
+  the document zone (was saved as DockRight); windows Avalonia lacks (Files tree) ride along in their pane
+  (`_layoutPassengers`) and are written back; Dock `Tool` is also an `IDocument`, so the document-zone test
+  excludes tools first
+- 5cc86b3ed8 Export Method uses the core rules from #5078 1a066a8327 (copies deleted); run duration now
+  respects CanSchedule, COV optimizing counts primary transitions, as WinForms
+- Verified after both: all 18 portable tests headless (`merge-headless.log`), CEOpt/SmallMolMethodDevCEOpt/
+  MethodRefine again after the export change
 
 ### 2026-12-14 - Thermo on ARM64, vendor switches per processor
 - Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.
