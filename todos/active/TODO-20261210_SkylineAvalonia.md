@@ -52,6 +52,34 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 
 ## Progress Log
 
+### 2026-12-14 night - .sky.view window layouts shared with WinForms (log `ai/.tmp/night-session-budget-20261214.md`)
+- Nick: a .sky.view must mean the same windows in both UIs, so the code moved into core in #5078
+  (`1279a2c8fa`, SkylineCore/Controls/Layout: DockLayout, DockLayoutNode, DockLayoutWindow, GraphArrangement),
+  merged #5078 -> algorithms (21f308600a) -> here (536246b576). Merge fixes: Avalonia Associate Proteins calls
+  master's AssociateProteinsResults.Calculate (Produce removed); AiConnector csproj pins System.Text.Json only
+  through SkylineTool; ModelResources union in 4 files
+- 40e336385f MainWindow.Layout.cs: opening a document loads its .sky.view (WinForms windows mapped to Avalonia ids:
+  chromatograms, summary graphs by type, grids, lists, fold-change grid/bar/volcano, audit log, calibration,
+  candidate peaks, spectrum); panes become Dock docks, zone split trees become ProportionalDocks, floating
+  windows SplitToWindow; left/right/top/bottom zones around the graph area; Targets stays docked (left if
+  the layout has no place for it), Properties stays right. No .sky.view -> a chromatogram graph per replicate.
+  Saving writes the layout (walks the row and any edge splits; floating windows with bounds). Files tree,
+  Immediate window, heat map, PCA not mapped (no Avalonia window by persist string yet). A panel is detached
+  from its old dock before it goes in a new one (a control can have one parent)
+- Arrange Graphs uses core GraphArrangement; Avalonia's own enum copies and dealing code deleted
+- 79b65ea1a8 **regression from 64820b192e fixed**: TestMethodRefineTutorialPortable took ~17 min headless (passes
+  in 106 s now; e668552b3a, before 64820b192e, 114 s). dotnet-dump: pooled streams on the removed
+  WormUnrefined.skyd, reopened by views drawing the previous document after the ChromatogramManager had closed
+  them, so imports could not replace the file. MainWindow.CloseRemovedCacheStreams closes, on every shown document
+  change, the caches of the previous document the new one lacks (as BackgroundLoader.CloseRemovedStreams)
+- Verified: all 18 portable tests headless; CodeInspection, TestLayoutExportImport, TestArrangeGraphs,
+  TestTreeRestoration (WinForms, this checkout); MethodRefine opens the tutorial's WinForms .sky.view and saves
+  one; 118 .view files in the tree round-trip through core (scratch `layoutcheck`). Not yet verified: a WinForms
+  run opening an Avalonia-written layout with graphs, floating windows in Avalonia windowed mode
+- Hang-diagnosis tools: `dotnet-stack` / `dotnet-dump` installed to ai/.tmp/sessions/20261210-smquant/tools
+  (tool-path, not global). `dotnet-stack report -p <TestRunner pid>` shows the UI and test threads of a stuck
+  portable test
+
 ### 2026-12-14 - Thermo on ARM64, vendor switches per processor
 - Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.
 - PwizVendorSupport.props: one processor list per vendor (Thermo x64;arm64, the rest x64) and ThermoSdkAvailable, WatersSdkAvailable, ... in place of VendorSdksAvailable / NativeVendorsAvailable / PwizTargetIsX64. Override one build with -p:PwizWatersProcessors=...
