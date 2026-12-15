@@ -53,7 +53,9 @@ given up front or later) and P17 rule 1 (a per-run product belongs to the fan-ou
 
 ## Limits
 
-- Per-feature distribution plots are pooled over all runs, not per run (page size at 446 runs).
+- Per-feature distribution plots: pooled in the Summary view, the run's own when a run is selected. Above
+  100 runs (`MAX_RUNS_WITH_HISTOGRAMS`) the per-run ones are left out of the page and every view shows the
+  pooled plot (page size at 446 runs). The plots come from the saved summaries, not the feature Parquet.
 - Training-set analysis (fold ROC, permutation importance, correlation) stays off for per-run models;
   the page now says so in place of "written by a build that did not record its training sets".
 - Model files written before this change have no summary; the tab needs the runs scored again.
@@ -68,8 +70,11 @@ given up front or later) and P17 rule 1 (a per-run product belongs to the fan-ou
 
 ## Remaining
 
-- [ ] Build, tests, inspection (`Build-Osprey.ps1 -RunTests -RunInspection`) once the timed run finishes
-- [ ] Run a small real dataset with `--model-diagnostics`; render the Model tab and check both views
+- [x] Build, tests, inspection (`Build-Osprey.ps1 -RunTests -RunInspection`): 679/679, inspection clean
+- [x] Run a small real dataset with `--model-diagnostics` under both classifiers (below)
+- [ ] Render the single-run view and a run's own feature distribution in a browser (only Summary was rendered)
+- [ ] Exercise the fallback marking and the over-100-runs path on real data (mock data only so far)
+- [ ] Commit (nothing committed on the branch yet)
 - [ ] Check the SubsetPipelineTest report comparisons between the up-front and later arms (P16)
 - [ ] Measure the cost of the feature-sums pass per file (one standardize pass over the run's rows)
 - [ ] `/code-review medium`, then PR (`osprey: ` prefix, label `osprey`)
@@ -79,3 +84,19 @@ given up front or later) and P17 rule 1 (a per-run product belongs to the fan-ou
 ### 2026-12-15
 
 Root cause identified, design agreed, code and tests written on the branch. Nothing compiled yet.
+
+### 2026-12-15 - Built and run on Stellar, GBDT and SVM
+
+The tab opens on "Summary (N runs)" and each run is chosen from the Run list, as asked. Per-run feature
+distributions added (100-run cap). Gate: 679/679 tests, inspection clean. Stellar, 3 mzML, 8 threads,
+snapshot `D:\test\osprey-runs\_bin\modeltab2`, script `ai/.tmp/sessions/20261129-tdp43-uw8/run-model-tab.ps1`:
+
+| `OSPREY_FDR_MODEL` | Report | Model targets at 1% per run | Wall |
+|---|---|---|---|
+| `gbdt` | `D:\test\osprey-runs\model-tab-20261215\gbdt\output.model-diagnostics.html` | 37,059 / 37,120 / 37,484 | 761 s |
+| `svm` | `D:\test\osprey-runs\model-tab-20261215\svm\output.model-diagnostics.html` | 33,956 / 33,844 / 34,111 | 1039 s |
+
+Both exit 0, no script errors in headless Chrome, no run on the fallback feature, split shares and
+contributions sum to 1, each run's histograms sum to the pooled one (724,036 targets). Wall times were
+taken while an 82-file run shared the machine. "Targets alone" is 0 for 56 of 66 features: it is the
+safeguard's own count (higher taken as better, at 1%), and the page says so.

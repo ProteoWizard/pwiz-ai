@@ -102,6 +102,39 @@ now the run's peak at **38.1 GB private** (comparator 42.2 GB), a ten-minute sta
 (27.0 GB); SecondPassFDR 15.9 GB (22.4 GB). On a 32 GB machine an 82-file cohort would page in FirstPassFDR,
 which the single-file target does not cover.
 
+### Same-build double run (finished 2026-12-15 10:53)
+
+Run: `D:\test\osprey-runs\sea-ad\runs\experiments\seaad-82files-libdecoy-r1.0-default-doublegc8`
+(`run.log`), build `exp4b-vendor` (#5153), `DOTNET_GCConserveMemory=8`, 30 threads, exit 0, 5h45m.
+Plots: `ai/.tmp/sessions/20261129-tdp43-uw8/perf82-double.png` and `perf82-float.png`; numbers from
+`cmp82e.py` beside them.
+
+**Identifications and entrapment.** Every count of this run equals the older comparator's column in the
+table above (4,669,963 first-pass targets; 102,426 / 41; 141,049 / 2,159; 16 of 6,723 protein groups), so
+the table stands as a same-build comparison and nothing between v346 and #5153 moved results.
+
+**Memory (both plots read).** Float rows do not lower the run's peak at 82 files.
+
+| Private peak (managed p50) | double | float |
+|---|---|---|
+| PerFileScoring | 24.1 GB (11.5) | 22.0 GB (10.7) |
+| FirstPassFDR (the run's peak) | 36.2 GB | 38.1 GB |
+| PerFileRescoring | 22.7 GB | 22.2 GB |
+| SecondPassFDR | 13.9 GB | 15.9 GB |
+
+The scoring band is level across 82 files in both, about 1 to 2 GB lower with float rows. FirstPassFDR,
+which sets the peak, is 1.9 GB higher in the float run; managed peaks are 27.9 and 26.9 GB, so the two
+are equal within the run-to-run spread seen in the four-file arms.
+
+**Time.** Float 5h28m, double 5h45m; PerFileScoring 16,271 s against 17,272 s, the other three steps
+within 30 s. The double run shared the machine with Osprey builds and two three-file Stellar runs from
+about 08:40 to 10:00 (3h30 to 4h50 elapsed, where its log gaps lengthen), so the 17 minutes cannot be
+credited to float rows. Its disk figure (15.8 GB against 12.5 GB) is drive-wide and includes those runs.
+
+**Conclusion.** At cohort scale float rows buy about 2 GB in the scoring band, nothing at the peak, no
+identifications either way, and slightly more entrapment in every view. That does not justify a change
+that alters results; the probe branch stays local.
+
 ## Read-defer and row-copy arms (2026-12-15)
 
 Four SEA-AD raw files, one at a time, 30 threads, `ConserveMemory=8`; runs under
@@ -222,14 +255,11 @@ Nothing here needs a new build: master has `ConserveMemory=8` (#5152) and the re
 
 ## Runs in progress or queued
 
-- 82-file SEA-AD with double rows on the float run's own base build (`exp4b-vendor`, `ConserveMemory=8`),
-  started 2026-12-15 05:08, expected about 5.5 hours:
-  `D:\test\osprey-runs\sea-ad\runs\experiments\seaad-82files-libdecoy-r1.0-default-doublegc8`. Purpose: a
-  same-build, same-collector comparison for the float run's memory, time and entrapment (the earlier double
-  baseline is an older build on the default collector, and its log covers only 51 file loads). Script
-  `ai/.tmp/sessions/20261129-tdp43-uw8/run-double-82.ps1`; compare with `cmp82*.py` beside it. Windows
-  Update was not paused.
+None running. Finished:
 
+- 82-file SEA-AD with double rows on the float run's own base build (`exp4b-vendor`, `ConserveMemory=8`):
+  `D:\test\osprey-runs\sea-ad\runs\experiments\seaad-82files-libdecoy-r1.0-default-doublegc8`, results in
+  "Same-build double run" above. Script `ai/.tmp/sessions/20261129-tdp43-uw8/run-double-82.ps1`.
 - 82-file SEA-AD, float feature build (`D:\test\osprey-runs\_bin\exp6float-vendor`),
   `DOTNET_GCConserveMemory=8`, started 2026-12-14 18:47:
   `D:\test\osprey-runs\sea-ad\runs\experiments\seaad-82files-libdecoy-r1.0-default-floatgc8`. Double baseline
