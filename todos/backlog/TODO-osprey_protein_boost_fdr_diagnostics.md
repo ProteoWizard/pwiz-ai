@@ -1,0 +1,143 @@
+# Osprey: diagnostics a user needs to check FDR under protein boosting
+
+## Branch Information
+- **Branch**: TBD
+- **Base**: `master`
+- **Status**: Backlog (draft, 2026-12-15)
+- **Module**: `osprey`
+- **GitHub Issue**: (pending)
+
+## Goal
+
+A user who searches with a protein boost (Osprey's `protein-best` default, a `bonus` weight,
+or another tool's equivalent) should be able to check the boost's FDR calibration from
+Osprey's own outputs. Today they can't. The protocol worked out in the protein-boost
+analysis is run from about 40 session scripts in
+`ai/.tmp/sessions/20261121-tdp43` (the paths below are relative to that folder). That
+protocol needs a split entrapment library, a per-half estimate with each half blind to the
+other, a coverage-weighted estimate, false proteins against false peptides, and the cost of
+protein q. This TODO moves the parts a user needs into the library build and
+`--model-diagnostics`. Everything else stays as research scripts.
+
+The analyses and their numbers are in the protein-boost presentation deck. This TODO
+records only what the code has to do.
+
+## What exists on master (5d9eedd4c6)
+
+- **Library build:**
+  - `--entrapment [r]` builds entrapment on proteins of its own, with the FDRBench pairing
+    manifest.
+  - `--entrapment-in-targets r` adds entrapment placed on real target proteins.
+  - **Gap:** each in-target peptide gets a host protein drawn uniformly over the library's
+    proteins (`EntrapmentFastaBuilder.AssignEntrapmentProteins`). That is the
+    "random-protein" placement, not size or absence placement.
+- **`--model-diagnostics`:**
+  - The FDP view (`ModelDiagnosticsData.FdpView`) already splits accepted entrapment into
+    on-target-protein and own-protein counts (`EntrapmentPlacement`, `HasPlacementSplit`).
+  - **Gap:** each half's `Combined*` is `(1 + 1/r_half)·n_half / (n_t + n_half)`. That leaves
+    the other half out of the list. On random subsets of one boost-off search this estimator
+    reads 0.46–0.63% against 0.83% for the whole set: it is biased low, and the bias depends
+    on the half's size.
+- **Protein entrapment view:** this counts entrapment-only protein groups. By design it
+  ignores entrapment placed on target proteins.
+- **`--fdrbench`:** writes the input FDRBench reads. FDRBench itself knows nothing of
+  halves or weighting.
+
+## Scope
+
+### 1. Per-half FDP blind to the other half (estimator B)
+- [ ] Replace the per-half `Combined*` in `FdpView` with estimator B:
+  `E_s (1 + (N_T + N_E − n_s) / n_s) / (T + E)`, where `n_s` is the half's library
+  entrapment count and `N_T` / `N_E` are the library's target and entrapment counts.
+  The other half stays in the list and in the unknown pool.
+- [ ] Unit test (`ModelDiagnosticsDataTest`): random subsets of one entrapment set give the
+  whole set's estimate on average, at subset fractions 0.1, 0.2 and 0.5.
+  - Reference: `random_subset_fdp.py`, `halves_fdp.py`.
+- [ ] Report card: the own-half value (the lower bound, what a standard library sees) and
+  the shared-half value (the upper bound), side by side at the user's q.
+  - Flag the shared half when it is over q. Name the series by label, never by colour.
+
+### 2. Coverage-weighted estimate
+- [ ] A shared-half hit on protein P counts `(1 − d_P/n_P)/r` false targets instead of `1/r`.
+  - `d_P`: P's real target peptides the same run reports at q 1%.
+  - `n_P`: P's library target peptides.
+  - Weighted FDP = `(E + Σ_hits (1 − d_P/n_P)/r) / (T + E)`.
+  - All inputs come from the one run, so it needs no second search.
+- [ ] Show it beside the plain shared-half value as the best estimate, with a note that
+  `d_P` undercounts present peptides, so the correction is if anything too small.
+- [ ] Unit test against `reweight_fdp.py` / `scale_weighted.py` on a fixture.
+- [ ] Open question: should the weighted value also be written to a machine-readable output
+  (the diagnostics JSON), so external pipelines can read it without parsing HTML?
+
+### 3. Entrapment placement in the library build
+- [ ] A placement mode for in-target entrapment:
+  - `uniform`: today's behaviour, kept as the random-protein control.
+  - `size`: hosts drawn in proportion to `n_P`. This is the deck's shared half.
+  - `absence`: hosts drawn in proportion to `A_P = n_P − d_P`, given a present set from a
+    prior search.
+- [ ] Decide whether `absence` belongs in the product, or only in
+  `scripts/Osprey/Library/Build-EntrapmentVariant.py`.
+  - Argument for the product: it is the direct test of the weighted estimate.
+  - Argument against: it needs a prior search's results as input.
+  - Reference: `build_absent_placed.py`.
+- [ ] Own-half proteins at real protein sizes (the deck's "matched" construction), not one
+  entrapment protein per target.
+  - The reduced and matched constructions agree within 0.07 points for every arm except
+    compact, so this is about plausibility, not accuracy. Low priority.
+
+### 4. Controls that size the boost
+- [ ] Build options for the two protein-blind libraries: single-peptide proteins, and random
+  protein groups (real group sizes, shuffled accessions).
+  - A boost's gain is read against these; random groups should gain nothing.
+  - `scripts/Osprey/Library/Build-PerPeptideProteins.py` and `Build-ShuffledProteins.py`
+    exist; decide whether they stay scripts.
+- [ ] Diagnostics need not compare two searches. Instead, document the procedure:
+  - run with the boost off, or on a control library;
+  - compare peptides kept at shared-half FDP 1%.
+
+### 5. Where the errors land
+- [ ] False proteins: entrapment-only protein groups with a precursor at q 1%, with and
+  without the tool's protein q.
+- [ ] False peptides: entrapment precursors on real proteins at q 1%, with and without
+  protein q.
+- [ ] One-peptide real proteins kept, with and without protein q (the cost of protein q).
+  - References: `false_proteins_protq.py`, `protq_single.py`.
+- [ ] Response curve: real targets and on-target entrapment reported, binned by the protein's
+  other reported peptides (0, 1, 2–3, 4–7, 8+).
+  - Read either against a control library, or within one run against the boost-off
+    expectation.
+  - Undecided whether this belongs in the report or stays a research plot.
+  - Reference: `boost_response_protq.py`.
+
+### 6. Other tools
+- [ ] The estimators in 1, 2 and 5 need only a library, its pairing manifest and a tool's
+  reported q.
+  - Package them as a standalone reader, either a `--task` over a tool's report or a
+    script, so any DIA tool's output can be checked the same way.
+  - Alternatively, propose them for FDRBench.
+- [ ] Per-tool settings sheet for each external tool measured: version, edition and every
+  option.
+
+### 7. Documentation
+- [ ] `pwiz_tools/Osprey/docs/protein-shuffled-entrapment.md`: add the placement modes, both
+  estimators and the weighted estimate, with the derivations from the deck's method and
+  weighting slides.
+- [ ] `fractional-entrapment.md`: say why the per-half estimator must keep the other half in
+  the list.
+
+## Not in scope
+- Changing the boost itself, or which boost is the default.
+- Shuffled versus foreign-species entrapment; that is covered in `fractional-entrapment.md`.
+
+## Open questions
+- Which estimator is primary in the report: shared-half plain, weighted, or both?
+  - This is also one of the questions the presentation asks the audience.
+- Should a library build with entrapment default to a split (own plus in-target)?
+  - Splitting would let every user see a boost's shared half without a special build.
+
+## Progress Log
+
+### 2026-12-15 - Drafted
+Draft from the protein-boost analysis, before the absence-placed TDP-43 result (expected
+the same day). Master was surveyed at 5d9eedd4c6. Session scripts:
+`ai/.tmp/sessions/20261121-tdp43`.
