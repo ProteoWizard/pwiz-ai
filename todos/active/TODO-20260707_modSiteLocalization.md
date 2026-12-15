@@ -749,6 +749,16 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     the best-intensity threshold use area / the isomer's largest area, cancelling isomer abundance
     in the sample (S8 no longer reads all red next to S4); the cell still prints the area and the
     tooltip adds the percentage. Prototype v17.
+  - Precursors (dev question 2026-12-15, proposed): an isomer is a modified sequence, so charge,
+    label type and fragment charge are data under a column, never new columns. The pane follows the
+    selected precursor (Library Match idiom): each isomer column uses its precursor of the same
+    charge and label type for the LibKey spectrum and the peak areas; an isomer lacking one gets
+    the not-in-document treatment (combinatorial fill, header "no 3+ precursor", bar per the
+    count-unknown rule). Heavy precursors: look up the heavy LibKey, fall back to the light
+    spectrum with a header note (same fragmentation), areas from the heavy. Fragment charge:
+    one row per ion (same producing set), cell = best over fragment charges (best rank / largest
+    intensity), tooltip lists each; optional per-charge row expansion later. Precursor ions stay
+    out of the rows (every isomer produces them). Adducts: small-molecule mode only, pane hidden.
   - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
     dockable pane following the Targets selection, like Library Match).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
