@@ -101,6 +101,40 @@ now the run's peak at **38.1 GB private** (comparator 42.2 GB), a ten-minute sta
 (27.0 GB); SecondPassFDR 15.9 GB (22.4 GB). On a 32 GB machine an 82-file cohort would page in FirstPassFDR,
 which the single-file target does not cover.
 
+## Read-defer and row-copy arms (2026-12-15)
+
+Four SEA-AD raw files, one at a time, 30 threads, `ConserveMemory=8`; runs under
+`D:\test\osprey-runs\sea-ad\runs\experiments\seaad-raw-4files-libdecoy-r1.0-default-cacheoff<tag>`
+(`run.log`, `perfviz.png`), counters `<tag>.counters.csv` beside them. Every arm gives the same four
+first-pass counts (63977, 71646, 71413, 52736). Summary script: `ai/.tmp/sessions/20261129-tdp43-uw8/sum-arms.sh`.
+
+| Arm (tag) | Build | Read defer | Peak private | Peak managed | Wall |
+|---|---|---|---|---|---|
+| `exp4bgc8` (reference, 12/14 morning) | #5153 | 0 | 22.2 GB | 16.5 GB | 13.4 min |
+| `exp7rowcopygc8` | row-copy fix | 0 | 22.3 GB | 16.5 GB | 14.0 min |
+| `exp4bgc8defer1b` | #5153 | 1 | 21.2 GB | 16.4 GB | 13.9 min |
+| `exp7rowcopygc8defer1` | row-copy fix | 1 | 21.4 GB | 16.1 GB | 13.8 min |
+| `exp4bgc8defer2` | #5153 | 2 | **16.5 GB** | 14.4 GB | 14.3 min |
+| `exp7rowcopygc8defer2` | row-copy fix | 2 | **18.7 GB** | 15.0 GB | 14.3 min |
+
+(`exp4bgc8defer1`, 20.5 GB / 15.3 min, ran with a cold disk cache straight after the 82-file run: its
+first file took 2 minutes to load. Not used.)
+
+- **Read defer 2 is the lever: 3.5 to 5.7 GB off the peak for 0.3 to 0.9 min in 14** (the defer-0 arms
+  themselves span 13.4 to 14.0). The plots show a level band; perfviz's text calls the private floor
+  RISING on both defer-2 arms, which the plot does not bear out (floor 8.5 GB is the first file's start).
+- **Read defer 1 buys about 1 GB.** The next file fills while the model trains, and the model's end is the peak.
+- **The row-copy fix shows nothing** in peak, time or collections at this resolution (committed locally,
+  601a51cea8; allocation totals between identical builds differ by more than the 2.5 GB it removes).
+  Two defer-2 arms differ by 2.2 GB, so differences under about 2 GB need repeats.
+- **Where the peak is with defer 2:** the last seconds of the file's model. Managed goes 7.3 to 10.0 GB
+  across the safeguard, to 12.0 GB across calibration, and stays there through the stub parquet write
+  (`run.log` of `exp7rowcopygc8defer2`, 01:14:02 to 01:14:19). The safeguard counts all 70 features at once,
+  each count holding a `ScoreCompetition.Scratch` of 41 bytes per base_id; calibration runs the general
+  competition (`PercolatorQValues.ComputePerFileRunQvalues`) and a dictionary of best decoys.
+  `OSPREY_SAFEGUARD_THREADS` (diagnostic, uncommitted, snapshot `exp8sg-vendor`) caps the counts in flight
+  to measure how much of the peak that is.
+
 ## Runs in progress or queued
 
 - 82-file SEA-AD, float feature build (`D:\test\osprey-runs\_bin\exp6float-vendor`),
