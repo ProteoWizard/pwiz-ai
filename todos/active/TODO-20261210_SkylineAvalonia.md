@@ -107,6 +107,18 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   Round trip WinForms -> Avalonia -> WinForms keeps "0,1,2,3,4,5,6|5,5" exactly (`layout-roundtrip-treestate.log`).
   Top row is written but not restored (Avalonia scrolls to the selection). Verified: CEOpt, GroupedStudies1,
   MethodEdit headless
+- d6c888380f wizard DDA transition filter rules from core ImportPeptideSearch.GetSearchFilter (#5078 5c433697cc);
+  5986d2167b Transition Settings full-scan ion type rule from core TransitionFilter.ChangeIonTypeForFullScan
+  (#5078 ed2672e5ff, which also replaced three WinForms copies); 1ccaaa2d53 FASTA peptide lists read through
+  core PastedText.ReadPeptideList (#5078 3c28a6a1ac), Unimod question now localized; e1f998b63c Compare Peak
+  Picking ROC curves from core ComparePeakBoundaries.GetRocPoints (#5078 d2b3318630; no portable test opens
+  this dialog, build only); dcad3e01cd Unique Peptides exclusion through core SrmDocument.ExcludePeptides
+  (#5078 56c1f8101d). Verified headless: Ms1FullScanFiltering, TargetedMSMS, SmallMolQuant, HiResMetabolomics,
+  Irt, MethodEdit, MethodRefine, PeakPicking
+- Finding: SkylineResources and the other resx of SkylineCore are usable from Avalonia, and 692 Avalonia string
+  literals equal an English core resx string (`ai/.tmp/sessions/20261210-smquant/find_resx_literals.py`, output
+  `resx-literals.txt`). Many short ones match by accident ("Properties" -> an audit log property name), so a
+  sweep needs a decision on which resources Avalonia may borrow; not done
 
 ### 2026-12-14 - Thermo on ARM64, vendor switches per processor
 - Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.

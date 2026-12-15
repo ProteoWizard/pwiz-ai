@@ -526,3 +526,15 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
   `e6b7e9db8d` `DockLayoutWindow.Targets(treeState)` and `TreeState`. Verified: CodeInspection,
   TestTreeRestoration, TestFilesTreeForm, TestLayoutExportImport, TestSummaryGraphVisibility,
   TestDocumentFileLocking (`core-treestate-tests.log`)
+
+### 2026-12-15 - More UI rules moved into core (pushed)
+- `5c433697cc` `ImportPeptideSearch.GetSearchFilter` (DDA precursors, auto-select) from PeptideSearchWizardDlg
+- `ed2672e5ff` `TransitionFilter.ChangeIonTypeForFullScan` replaces three copies (TransitionSettingsUI peptide and
+  small molecule, PeptideSearchWizardDlg). Verified: TestFullScanFilterInteraction, TestEditDialogs,
+  TestEditCustomMoleculeDlg, TestFunctionalPrmAcquisitionMethod, TestMs1Tutorial, TestImportPeptideSearch,
+  TestSmallMoleculesQuantificationTutorial, TestTargetedMSMSTutorial (`core-iontype-tests.log`)
+- `3c28a6a1ac` `PastedText.ReadPeptideList` from SkylineWindow.ImportFasta (`core-peptidelist-tests.log`)
+- `d2b3318630` ROC curves: `ComparePeakBoundaries.GetRocPoints/SortBestFirst/GetScalingFactor`, `RocNormalizeType`
+  (was ComparePeakPickingDlg.NormalizeType), `RocPoint`; the dialog only converts to ZedGraph
+  (`core-roc-tests.log`: TestPeakBoundaryCompare, TestPeakPickingTutorial)
+- `56c1f8101d` `SrmDocument.ExcludePeptides(paths)` from UniquePeptidesDlg (`core-unique-tests.log`)
