@@ -210,8 +210,15 @@ Nothing here needs a new build: master has `ConserveMemory=8` (#5152) and the re
    0.3 to 0.9 min in 14. Output is identical.
 3. If still short, lower `--threads`. On UW8, 16 threads with defer 2: 15.1 GB, 17.5 min for four files.
 4. `OSPREY_READ_DEFER=1` is worth about 1 GB and is not worth choosing over 2.
-5. The whole-experiment FirstPassFDR step scales with the number of files, not with these switches
-   (38 to 42 GB private at 82 files); a laptop run of a large cohort will meet that separately.
+5. The whole-experiment FirstPassFDR step does not grow with the number of files. Its memory is a flat
+   band set by the number of file lanes, which the step chooses from free memory. In the 82-file float
+   run the log reads `First-pass FDR file lanes: 7 (limited by memory; 30 threads, 112.4 GB free, 7.3 GB
+   per lane, 82 files)`, and managed memory holds at 21 to 27 GB through the diagnostics row walk
+   (`--model-diagnostics` on) and at 5.5 to 5.7 GB outside it
+   (`D:\test\osprey-runs\sea-ad\runs\experiments\seaad-82files-libdecoy-r1.0-default-floatgc8`). On a
+   machine with less free memory the step takes fewer lanes. An earlier version of this item said the
+   step scales with the number of files; that was wrong, read from one run's peak, and the step has been
+   run at 446 files without such growth.
 
 ## Runs in progress or queued
 

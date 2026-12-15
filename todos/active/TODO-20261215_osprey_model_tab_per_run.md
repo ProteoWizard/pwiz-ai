@@ -1,0 +1,81 @@
+# Osprey model diagnostics: Model tab for per-run first-pass models
+
+## Branch Information
+
+- **Branch**: `Skyline/work/20261215_osprey_model_tab_per_run` (`C:\proj\pwiz` on BRENDANX-UW8), local, not pushed
+- **Base**: `master` at 5d9eedd4c6 (#5153, merged 2026-12-14)
+- **Created**: 2026-12-15
+- **Status**: In progress - code, page and tests written; not yet built or run (an 82-file timed run holds
+  the machine until about 10:40 on 2026-12-15)
+- **PR**: none yet
+- **Module**: `osprey`
+
+## Goal
+
+The Model tab of the `--model-diagnostics` report was written for one analysis-wide linear SVM. The
+pipeline now trains one first-pass model per run (gradient-boosted trees by default) in PerFileScoring,
+and the tab is empty: "0 features", "Model table unavailable", training-set cards n/a. Screenshot of the
+tab before this work: `C:\proj\ai\.tmp\sessions\20261129-tdp43-uw8\model-slide-float82.png`.
+
+Wanted: a run selector showing one model per run, and a summary over all runs.
+
+## Root cause
+
+`FirstPassFdrTask` scores with `scoresPrecomputed: true`, so nothing is trained there, the captured
+`FeatureContributions` is always null, and `ModelView` is null in both the in-flight report and
+`FoldDiagnosticsOnly`. The analysis-wide model file was removed when models became per-run. Feature
+vectors are not on disk after PerFileScoring (the scores parquet is a stub), so a later process cannot
+recompute anything about a run's model from its rows.
+
+## Design
+
+Follows doc 00 P16 (the report is a derived view over durable artifacts, the same whether the flag was
+given up front or later) and P17 rule 1 (a per-run product belongs to the fan-out).
+
+- Each run saves a `RunModelSummary` inside its `<stem>.1st-pass.model.json`, with or without
+  `--model-diagnostics`: the run's `FeatureSums` (rows standardized by the run's own model, protein-best
+  column included; about 34 KB binary, base64 in the JSON beside a ~5 MB model), the model's passing
+  target count, and each feature's targets-passing-alone count. The two counts are what the safeguard
+  (`ChooseFallbackFeature`) already computed and discarded. Optional additive field; no schema bump;
+  an older or damaged summary loads as null and never fails the model's load.
+- The feature sums are reduced in fixed 65,536-row chunks merged in chunk order, so the floating-point
+  sums do not depend on the thread count.
+- `ModelDiagnosticsData.ModelView.FromRunModels` builds the tab from the run model files alone: pooled
+  feature rows and distributions, plus one `RunModelRow` per run (`modelRuns` in the report JSON). Runs
+  are loaded one at a time. All-or-nothing: if any run lacks a summary the tab keeps its note, because
+  a tab over some runs would describe another population.
+- Tree importance is split share: the fraction of the fold ensembles' splits made on the feature. The
+  saved ensemble carries no split gains. Linear models show contribution percent and coefficient.
+- Page: a Run dropdown with Prev/Next on the Model card ("All runs (summary of N)" then each run). A
+  run's table: feature, split share, targets alone (count and share of the model's count), mean gap; red
+  where a feature alone passes more than the model. Summary: median with range across runs, the models'
+  median passing count, and how many runs were scored by a single fallback feature.
+
+## Limits
+
+- Per-feature distribution plots are pooled over all runs, not per run (page size at 446 runs).
+- Training-set analysis (fold ROC, permutation importance, correlation) stays off for per-run models;
+  the page now says so in place of "written by a build that did not record its training sets".
+- Model files written before this change have no summary; the tab needs the runs scored again.
+
+## Files
+
+- New: `Osprey.FDR/RunModelSummary.cs`, `Osprey.FDR/ModelDiagnostics/ModelDiagnosticsData.RunModels.cs`
+- Changed: `Osprey.FDR/PerFileFirstPassModel.cs`, `Osprey.FDR/RunFirstPassModel.cs`,
+  `Osprey.Tasks/FirstPassModelIO.cs`, `Osprey.Tasks/FirstPassFdrTask.cs`,
+  `Osprey.Tasks/ModelDiagnostics/ModelDiagnosticsReport.cs`, `model-diagnostics-template.html`,
+  `Osprey.FDR/ModelDiagnostics/ModelDiagnosticsData.ModelView.cs`, `Osprey.Test/FirstPassModelIoTest.cs`
+
+## Remaining
+
+- [ ] Build, tests, inspection (`Build-Osprey.ps1 -RunTests -RunInspection`) once the timed run finishes
+- [ ] Run a small real dataset with `--model-diagnostics`; render the Model tab and check both views
+- [ ] Check the SubsetPipelineTest report comparisons between the up-front and later arms (P16)
+- [ ] Measure the cost of the feature-sums pass per file (one standardize pass over the run's rows)
+- [ ] `/code-review medium`, then PR (`osprey: ` prefix, label `osprey`)
+
+## Progress Log
+
+### 2026-12-15
+
+Root cause identified, design agreed, code and tests written on the branch. Nothing compiled yet.
