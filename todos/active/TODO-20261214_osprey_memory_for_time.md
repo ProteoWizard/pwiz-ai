@@ -25,16 +25,17 @@ target is met. Testing on a 32 GB laptop starts 2026-12-15. Osprey's first relea
 
 ## Tasks
 
-- [ ] Measure `OSPREY_READ_DEFER=1` and `2` (existing diagnostic switch, `Osprey.Core/OspreyEnvironment.cs`):
-      4 SEA-AD raw files, `ConserveMemory=8`, against 22.2 GB / 13.4 min. No build needed.
-- [ ] Out-of-fold scoring no longer copies every row one value wider to append the protein-best column
-      (`PerFileFirstPassModel.TrainAndScore`, `PercolatorScorer.ScoreRowsWithModel` `lastColumn`): written,
-      not yet built. Build, unit tests, measure. No output change by construction; for everyone.
+- [x] Measure `OSPREY_READ_DEFER=1` and `2`: defer 2 takes 22.2 GB to 16.5-20.0 GB for under a minute in
+      14; defer 1 about 1 GB. Results below.
+- [x] Out-of-fold scoring no longer copies every row one value wider (601a51cea8, local): built, 679/679
+      tests, inspection clean, measured. No gain visible; not worth a PR by itself.
+- [x] Cap on the safeguard's parallel feature counts: measured, no gain, removed.
 - [ ] Decide how the opt-in is exposed: a command argument, automatic below a physical-memory threshold,
       or both.
 - [ ] Repeat the chosen arms with memory held to 32 GB (needs the memory-hold harness; ask before
       relaunching it).
-- [ ] Float feature rows: read the 82-file result (below), then find which feature loses targets in float.
+- [ ] Float feature rows: 82-file result read (no identification loss; entrapment slightly up in every
+      view, to be looked at before proposing). With defer 2: 16.2-16.3 GB. Find which feature moves in float.
       First change that would alter results; local branch `Skyline/work/20261214_osprey_float_features_probe`.
 - [ ] Carried from #5153: remaining scoring allocation sites, 7-10% each (`TukeyMedianPolish.Compute`,
       `TimeCorrelations.Compute`, `PeakDetector.ComputeSnr`, `FragmentMath.TopIndicesByIntensity`,
@@ -135,6 +136,77 @@ first file took 2 minutes to load. Not used.)
   `OSPREY_SAFEGUARD_THREADS` (diagnostic, uncommitted, snapshot `exp8sg-vendor`) caps the counts in flight
   to measure how much of the peak that is.
 
+## Safeguard cap arms (2026-12-15): no gain, switch dropped
+
+Same four files, read defer 2 unless noted, snapshot `D:\test\osprey-runs\_bin\exp8sg-vendor` (row-copy fix
+plus a diagnostic `OSPREY_SAFEGUARD_THREADS`, never committed). Same four first-pass counts in every arm.
+
+| Arm (tag) | Read defer | Features counted at once | Peak private | Peak managed | Wall |
+|---|---|---|---|---|---|
+| `exp8gc8defer2sg4` | 2 | 4 | 16.9 GB | 14.8 GB | 14.6 min |
+| `exp8gc8defer2sg8` | 2 | 8 | 17.2 GB | 15.4 GB | 14.4 min |
+| `exp8gc8defer2sg0` | 2 | all (30) | 20.0 GB | 14.2 GB | 14.2 min |
+| `exp8gc8defer0sg4` | 0 | 4 | 20.9 GB | 16.3 GB | 14.1 min |
+
+- **Uncapped defer-2 arms now span 16.5 / 18.7 / 20.0 GB** on the same settings, so the capped arms
+  (16.9, 17.2) are inside the spread. The cap is not shown to do anything, and the switch was removed
+  from the working tree.
+- **Where the defer-2 peak really is: the next file's calibration scoring**, in 5 of 6 defer-2 runs
+  (`run.log` of `exp8gc8defer2sg0`, 02:27:32 to 02:27:55). The model finishes and managed memory falls from
+  12.2 to 4.1 GB, but private bytes stay at 16.8 GB; the next file's two calibration passes then allocate
+  4 to 5 GB in 2 to 4 seconds each on top of that, to 20.4 GB. How high that lands depends on when the
+  collector runs, which is the run-to-run spread. The peak is unreturned heap plus a burst of garbage, not
+  data being held.
+- Calibration scoring's allocations, for the record (`Calibrator.cs` around line 1589): every window load
+  copies the window's resident spectra (`SpectraWindowIndex.CopyResidentWindow`, because calibration
+  adjusts m/z in place), and `PreprocessSpectrumForXcorrF32` allocates three working arrays per spectrum
+  that a per-thread buffer would remove (about 56 KB per spectrum, 9 GB per pass, 18 GB per file of roughly
+  330). A burst that large fills the collector's budget either way, so removing it is not expected to lower
+  the peak; unmeasured.
+- A zero-output change is in the working tree, unbuilt: the model's calibration computed peptide q-values
+  over every row and discarded them (`PercolatorQValues.ComputePerFileRunQvalues` with `out _`); it now
+  calls a precursor-only `ComputePerFileRunPrecursorQvalues`. Too small to measure at this noise level.
+
+## Float rows with read defer 2, and 16 threads (2026-12-15)
+
+Same four files, `ConserveMemory=8`, read defer 2. Double = `exp4b-vendor` (#5153); float =
+`exp6float-vendor` (probe branch). Console log `ai/.tmp/sessions/20261129-tdp43-uw8/float-defer-arms.console.log`.
+
+| Arm (tag) | Rows | Threads | Peak private | Peak managed | Wall | First-pass counts |
+|---|---|---|---|---|---|---|
+| `exp4bgc8defer2`, `exp7rowcopygc8defer2`, `exp8gc8defer2sg0` | double | 30 | 16.5 / 18.7 / 20.0 GB | 14.2 to 15.0 GB | 14.2 to 14.3 min | 63977 71646 71413 52736 |
+| `exp6floatgc8defer2` | float | 30 | 16.2 GB | 14.6 GB | 13.8 min | 63974 71403 71037 52473 |
+| `exp6floatgc8defer2b` | float | 30 | 16.3 GB | 14.9 GB | 13.9 min | same as above |
+| `exp4bgc8defer2t16` | double | 16 | 15.1 GB | 12.0 GB | 17.5 min | 63977 71646 71413 52736 |
+| `exp6floatgc8defer2t16` | float | 16 | 12.4 GB | 10.7 GB | 17.0 min | 63974 71403 71037 52473 |
+
+- **Float rows on top of read defer 2: 16.2 and 16.3 GB**, at the low end of the double arms' 16.5 to 20.0 GB
+  and without their spread in these two runs; no time cost. Both float peaks are still at the next file's
+  calibration scoring. Float changes results (four-file first-pass counts 0.0% to 0.5% lower per file; at
+  82 files the totals were level, see above), so it stays a proposal.
+- **Fewer threads lower the peak**: 16 threads take double rows to 15.1 GB and float rows to 12.4 GB, for
+  about 3 minutes in 14 on this machine. A laptop with fewer cores gets this without asking.
+- **One crash, not reproduced:** `exp4bgc8defer2b` (double, 30 threads, defer 2; the #5153 build) ended on
+  its fourth file with `System.AccessViolationException` inside `List<int>.Sort` called from
+  `CalibrationScorer.CompeteCalibrationPairs` (calibration pass 2; peak to that point 19.6 GB). That code is
+  safe managed code with a consistent comparison, so the fault is memory corrupted elsewhere (native reader,
+  runtime or hardware), not that method. The Windows event log holds no other Osprey crash in 45 days, and
+  the same build and settings completed in `exp4bgc8defer2`. Stack: the console log above, lines 1987 on;
+  event 1026 at 2026-12-15 03:46:33. No dump was written. Watch for a second one.
+
+## Laptop recipe (32 GB, from 2026-12-15)
+
+Nothing here needs a new build: master has `ConserveMemory=8` (#5152) and the read-defer switch (#5153).
+
+1. Run master as is, one file at a time, with `--timestamp --memstamp`, and plot the log with
+   `ai/scripts/perfviz.py <log> --files N` (or `perfviz.html`). On UW8 at 30 threads this is 22.2 GB.
+2. If memory is short, set `OSPREY_READ_DEFER=2` (environment variable). On UW8: 16.5 to 20.0 GB for
+   0.3 to 0.9 min in 14. Output is identical.
+3. If still short, lower `--threads`. On UW8, 16 threads with defer 2: 15.1 GB, 17.5 min for four files.
+4. `OSPREY_READ_DEFER=1` is worth about 1 GB and is not worth choosing over 2.
+5. The whole-experiment FirstPassFDR step scales with the number of files, not with these switches
+   (38 to 42 GB private at 82 files); a laptop run of a large cohort will meet that separately.
+
 ## Runs in progress or queued
 
 - 82-file SEA-AD, float feature build (`D:\test\osprey-runs\_bin\exp6float-vendor`),
@@ -151,3 +223,13 @@ first file took 2 minutes to load. Not used.)
 
 Branch stacked on #5153's branch before it merged; master still to be merged in. The row-copy change is
 uncommitted and unbuilt because a timed 82-file run holds the machine.
+
+### 2026-12-15 - Night session: read defer, float rows, safeguard cap
+
+Timeline in `ai/.tmp/night-session-budget-20261214.md`. Branch is now on master 5d9eedd4c6 with one local
+commit (601a51cea8, row-copy fix) and an unbuilt-at-time-of-writing calibration q-value change. Measured:
+float rows at 82 files, read defer 0/1/2, row-copy fix, safeguard cap, float with defer 2, 16 threads.
+Outcome: `OSPREY_READ_DEFER=2` is the one switch that pays, and it is already on master; none of the
+zero-output code changes tried tonight shows a gain above the 2 to 3.5 GB run-to-run spread, so no PR was
+opened. Open question for the opt-in: expose read defer 2 as an argument, switch it on automatically below a
+physical-memory threshold, or both.
