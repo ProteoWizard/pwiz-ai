@@ -60,6 +60,23 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - Open: ship a libhdf5 1.10 for osx-arm64/linux-arm64 to turn mzMLb back on there; Thermo filter strings follow a customized en-US separator.
 - A cross-RID `dotnet build` of one project needs -p:RuntimeIdentifiers=<rid> as well as -r, or its library references stay RID-agnostic, build for the host and stage Windows vendor DLLs (PWIZ0003). build.ps1 already passes it.
 
+### 2026-12-14 - Split Graph, FASTA/peptide paste
+- b403225c05 (subagent) chromatogram Split Graph: ReplicateChromatograms.Panes follows GraphChromatogram/PaneKey
+  (MS1 vs product panes for one precursor; one pane per precursor key otherwise). Lower panes are child GraphViews
+  in ChromatogramView sharing zoom, peak editing, context menu. Scratch (TargetedMSMS, 2-precursor peptide, every
+  Transitions choice, split on/off) prints identical panes and curves in both UIs, from the graph menu and the View
+  menu. Product ions now take colors after precursor ions, as WinForms (also unsplit Products). Omitted: Copy/Save
+  Image and the connector image show only the top pane (needs PlotView); a programmatic ZoomTo on the top pane
+  reaches lower panes only on the next redraw
+- e668552b3a Edit > Paste of FASTA, ">>" peptide lists, protein columns (FastaImporter.ToFasta) and bare sequences,
+  with Paste Type and Paste Peptides dialogs; MainWindow.ImportFastaTextAsync shares the file import path.
+  Same commit: View > Transitions > Split Graph. Scratch (MethodEdit) gives identical dialogs, documents, undo
+  text and messages in both UIs
+- **Core finding (not fixed)**: pasting a bare protein sequence creates `<protein label_name="sequence1">` with
+  no name attribute, which fails WinForms test-harness XML validation of the saved document. Same core path
+  (">>" custom name for a non-peptide-list group) in both UIs
+- Still missing: Koina; chromatogram QC traces
+
 ### 2026-12-11 (autonomous, from 15:12; log `ai/.tmp/night-session-budget-20261211.md`) - menus (all pushed)
 
 - 9a4bb1617a Refine > Associate Proteins (FASTA or background proteome; wizard mode unchanged)
