@@ -163,9 +163,15 @@ plus a diagnostic `OSPREY_SAFEGUARD_THREADS`, never committed). Same four first-
   that a per-thread buffer would remove (about 56 KB per spectrum, 9 GB per pass, 18 GB per file of roughly
   330). A burst that large fills the collector's budget either way, so removing it is not expected to lower
   the peak; unmeasured.
-- A zero-output change is in the working tree, unbuilt: the model's calibration computed peptide q-values
-  over every row and discarded them (`PercolatorQValues.ComputePerFileRunQvalues` with `out _`); it now
-  calls a precursor-only `ComputePerFileRunPrecursorQvalues`. Too small to measure at this noise level.
+- A zero-output change, committed locally as ddd4716af5 (679/679 tests, inspection clean): the model's
+  calibration computed peptide q-values over every row and discarded them
+  (`PercolatorQValues.ComputePerFileRunQvalues` with `out _`); it now calls a precursor-only
+  `ComputePerFileRunPrecursorQvalues`. Measured with defer 2 (snapshot `exp9cal-vendor`):
+  `exp9calgc8defer2` 16.5 GB / 14.2 min, `exp9calgc8defer2b` 19.1 GB / 14.2 min, against the unchanged build
+  run alongside, `exp4bgc8defer2c` 18.4 GB / 14.4 min and `exp4bgc8defer2d` 17.7 GB / 14.4 min. Same counts;
+  no gain above the spread.
+- **Double rows with read defer 2 over ten runs: 16.5 to 20.0 GB, middle about 18 GB.** The access
+  violation (next section) did not recur in the two repeats.
 
 ## Float rows with read defer 2, and 16 threads (2026-12-15)
 
@@ -208,6 +214,14 @@ Nothing here needs a new build: master has `ConserveMemory=8` (#5152) and the re
    (38 to 42 GB private at 82 files); a laptop run of a large cohort will meet that separately.
 
 ## Runs in progress or queued
+
+- 82-file SEA-AD with double rows on the float run's own base build (`exp4b-vendor`, `ConserveMemory=8`),
+  started 2026-12-15 05:08, expected about 5.5 hours:
+  `D:\test\osprey-runs\sea-ad\runs\experiments\seaad-82files-libdecoy-r1.0-default-doublegc8`. Purpose: a
+  same-build, same-collector comparison for the float run's memory, time and entrapment (the earlier double
+  baseline is an older build on the default collector, and its log covers only 51 file loads). Script
+  `ai/.tmp/sessions/20261129-tdp43-uw8/run-double-82.ps1`; compare with `cmp82*.py` beside it. Windows
+  Update was not paused.
 
 - 82-file SEA-AD, float feature build (`D:\test\osprey-runs\_bin\exp6float-vendor`),
   `DOTNET_GCConserveMemory=8`, started 2026-12-14 18:47:
