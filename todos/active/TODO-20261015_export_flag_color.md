@@ -1,8 +1,7 @@
 # TODO-20261015_export_flag_color.md - Note color in the Document Grid, editable and importable
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261015_export_flag_color` (checkout `C:\skygit\sky_exportflagcolor`,
-  a worktree of `C:\skygit\pwiz`; pushed 2026-10-15)
+- **Branch**: `Skyline/work/20261015_export_flag_color` (pushed 2026-10-15)
 - **Base**: `master`
 - **Module**: `skyline`
 - **Created**: 2026-10-15
