@@ -759,8 +759,18 @@ Y = row index, Tag = Color, text axis labels; see `HeatMapGraph.UpdateGraph`) wi
     one row per ion (same producing set), cell = best over fragment charges (best rank / largest
     intensity), tooltip lists each; optional per-charge row expansion later. Precursor ions stay
     out of the rows (every isomer produces them). Adducts: small-molecule mode only, pane hidden.
-  - Still open: columns = all enumerable isomers vs document isomers; placement (View menu
-    dockable pane following the Targets selection, like Library Match).
+  - Decided for implementation (dev 2026-12-15): dockable pane from the View menu, item and
+    title "Modification Localization Map"; follows the Targets selection (no tree in the pane;
+    an isomer-group dropdown is a nice-to-have for later); isomer group derived from the selected
+    peptide, never a Targets node; columns = all enumerable isomers, falling back to document
+    isomers with a note above ~30 columns; results = the replicate selected in the main window;
+    precursor charge / label type from the selected precursor (see above); custom-painted grid,
+    not ZedGraph. Ambiguous mods: NOT one group at a time. The analyzer already treats a
+    peptide's ambiguous mods together (S2 merges same-mass-shift mods such as Phospho (ST) +
+    Phospho (Y); IsomerCount and GetProducingSetSize are the product over the remaining
+    mass-shift groups; LocalizationGroupKey lists them all), so an isomer is one full arrangement
+    and the columns are that product. Column header: one line per mass-shift group ("S4" /
+    "K10"), row labels carry the total mass shift in the span (b6+80, b6+160, b6+122).
 - Note from the pivot: an N/A cell there means "not in the document for that isomer", not "not
   produced" (b3 is produced by all six isomers but N/A in two columns), so the pane must take
   production from the analyzer and only the color from the library.
