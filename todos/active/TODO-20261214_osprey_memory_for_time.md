@@ -253,6 +253,15 @@ Nothing here needs a new build: master has `ConserveMemory=8` (#5152) and the re
    step scales with the number of files; that was wrong, read from one run's peak, and the step has been
    run at 446 files without such growth.
 
+## 32 GB laptop testing (from 2026-12-15)
+
+- **4 files, raw, cache off** (`seaad-raw-4files-libdecoy-r1.0-default-cacheoff\run.log` on the laptop,
+  14:00 to 14:54): identifications reported as matching, no memory issues. Total 54:15; peak 17.5 GB
+  private, in PerFileScoring (89% of the wall); FirstPassFDR 2:42 with a peak near 16 GB; one log gap of
+  40 s at about 0:46. From the perfviz plot the developer shared; the log itself is on the laptop.
+- Next: 12 files, then all 82. The stage to watch at 82 is FirstPassFDR (36 to 38 GB private on the
+  64 GB desktop, where it sizes its file lanes from free memory).
+
 ## Runs in progress or queued
 
 None running. Finished:
