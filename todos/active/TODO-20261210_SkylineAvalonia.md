@@ -76,6 +76,17 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   no name attribute, which fails WinForms test-harness XML validation of the saved document. Same core path
   (">>" custom name for a non-peptide-list group) in both UIs
 - Still missing: Koina; chromatogram QC traces
+- 64820b192e chromatogram graphs shown as WinForms shows them (Nick: users expect it): each replicate a change adds
+  gets a graph (up to MaxChromatogramGraphs), first on top; renamed replicate keeps its graph; choosing a replicate
+  with no chromatogram graph open opens one. Scratch (CEOptimization) matches WinForms for import, Close All + switch,
+  rename, add. Not copied: WinForms re-shows every hidden (closed) chromatogram graph on any results change
+  - Found by it: a graph open during import read a per-file .skyd being rewritten -> FileModifiedException crashed
+    Avalonia; ChromatogramView now catches the GraphChromatogram exception set and shows "(load failed: ...)"
+  - RetentionTimeRegressionView dialogs did nothing behind another tab (no TopLevel); GraphView.OwnerWindow falls
+    back to DialogOwner
+  - Portable tests look up GraphChromatogram:<replicate> instead of the only one; MS1 test accepts the Importing
+    Results window after Associate Proteins OK (a race the extra graph work exposed). 12 tutorials headless +
+    MS1/DIA/AuditLog winforms pass
 
 ### 2026-12-11 (autonomous, from 15:12; log `ai/.tmp/night-session-budget-20261211.md`) - menus (all pushed)
 
