@@ -92,6 +92,9 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - 9c872c7f11 targets paste reads text through core PastedText (#5078 17e41d6bcd); ~210 copied lines gone and
   its messages are now localized. Verified: MethodEdit, AbsoluteQuant, Irt, SmallMolQuant, HiResMetabolomics,
   ExistingQuant, GroupedStudies1 portable tests headless
+- 4931ae51d2 Sort Proteins / Rename Proteins use the core SrmDocument methods; 54368ecab6 Accept Peptides /
+  Accept Proteins read their lists through core AcceptedPeptideList / AcceptedProteinList. No portable test
+  drives these four commands (only build + MethodRefine smoke); worth a portable test
 
 ### 2026-12-14 - Thermo on ARM64, vendor switches per processor
 - Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.

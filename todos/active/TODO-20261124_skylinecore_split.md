@@ -489,3 +489,15 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
 - Verified: CodeInspection, TestCopyPaste, TestPasteMolecules, TestPasteTransitionList, TestAutoSelectPeptides,
   TestCrosslinking, TestExplicitVariable, TestProteinGroupCopy, TestRenameProteins, TestUniquePeptidesDialog,
   TestMinusOnePrecursor (`core-paste-tests.log`). Merged forward to Avalonia fda1b7d5a3.
+
+### 2026-12-15 - Refine pieces moved into core (`96beca9ca6`, `a73d15d2e8`, pushed)
+- `SrmDocument.SortMoleculeGroups(comparison)` (iRT standard groups first, decoys last),
+  `RenameMoleculeGroups(nameToNewName)` (names looked up before any rename, so renames can swap),
+  `GetMoleculeGroupRenamesFromFasta(reader)`; RefineMenu.PerformSort/RenameProtein and
+  RenameProteinsDlg.UseFastaFile call them.
+- New `SkylineCore/Model/AcceptList.cs`: `AcceptedPeptideList.Read(doc, text, matchModified)` and
+  `AcceptedProteinList.Read(doc, text, specType)` with `GetErrorMessage()` / `GetNotFoundQuestion()`;
+  RefineListDlg / RefineProteinListDlg keep only their message boxes.
+- Verified: CodeInspection, TestRenameProteins, TestSkylineMenu (`core-refine-tests.log`); CodeInspection,
+  TestRefineListDlg, TestRefineProteinListDlg, TestMethodRefinementTutorial (`core-acceptlist-tests.log`).
+  Merged forward to Avalonia bc7ad193f1, 6467fa530d.
