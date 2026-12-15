@@ -5,8 +5,8 @@
 - **Branch**: `Skyline/work/20261214_osprey_scoring_allocation` (`C:\proj\pwiz` on BRENDANX-UW8)
 - **Base**: `master` at bde0dd78cb (#5152, merged 2026-12-14)
 - **Created**: 2026-12-14
-- **Status**: In progress
-- **PR**: [#5153](https://github.com/ProteoWizard/pwiz/pull/5153)
+- **Status**: Completed
+- **PR**: [#5153](https://github.com/ProteoWizard/pwiz/pull/5153) (merged 2026-12-14)
 - **Module**: `osprey`
 - **Predecessor**: `todos/completed/2026/12/TODO-20261213_osprey_memory_followup.md` (PR #5152), which holds
   the measurements behind every item here
@@ -109,3 +109,12 @@ PerFileScoring only, build `516b252e5d` (before #5152 and this branch):
 * Auto chose 2 for mzML and 1 for raw.
 * Worth repeating the 2- and 3-file arms on UW25 once this branch merges, since less allocation should help
   most where the collector is short of memory.
+
+### 2026-12-14 - Merged
+
+PR #5153 merged as commit 5d9eedd4c6. Shipped: feature rows as runs of a shared block, scratch arrays for
+the running minimum and the wavelet convolution, and the per-thread XIC array pool, with output unchanged.
+TeamCity Perf/Regression build 4309901 passed on the PR head. Deferred to
+`todos/active/TODO-20261214_osprey_memory_for_time.md`: the two unticked tasks above (remaining scoring
+allocation sites, the `FeatureRowStore.NewRow` lock), the follow-up to the float feature probe (an 82-file
+run was in progress at merge), and the opt-in memory-for-time arms.
