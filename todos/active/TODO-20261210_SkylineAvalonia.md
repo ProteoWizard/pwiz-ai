@@ -99,6 +99,14 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
   PeakBoundsChange, so precursors of matching retention time get the same bounds, as in Skyline (Avalonia
   had only the synchronized-file part). a40a48f417 Remove Peak uses core RemovePeak; ChangeSynchronizedPeaks
   deleted. Verified: GroupedStudies1, SmallMolQuant, Ms1FullScanFiltering, PeakPicking, TargetedMSMS headless
+- 4ccedba899 Import Peptide Search PRM/DIA transition defaults come from core
+  ImportPeptideSearch.GetWorkflowTransitionSettings (#5078 0990f194c8); copy deleted. Verified: TargetedMSMS,
+  Ms1FullScanFiltering headless
+- 351b45aaba Targets tree expansion and selection now saved and restored in .sky.view through core
+  TreeStateFormat (#5078 e6e19b04da) and DockLayoutWindow.Targets(treeState)/TreeState (#5078 e6b7e9db8d).
+  Round trip WinForms -> Avalonia -> WinForms keeps "0,1,2,3,4,5,6|5,5" exactly (`layout-roundtrip-treestate.log`).
+  Top row is written but not restored (Avalonia scrolls to the selection). Verified: CEOpt, GroupedStudies1,
+  MethodEdit headless
 
 ### 2026-12-14 - Thermo on ARM64, vendor switches per processor
 - Thermo ships RawFileReader and MassPrecisionEstimator marked x64 only (IL only, no P/Invoke); ThermoAnyCpu.targets rewrites the extracted copies as AnyCPU at build time. Modified Thermo DLLs are never committed: the repo is public.

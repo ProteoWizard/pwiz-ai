@@ -515,3 +515,14 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
   TestGroupedStudies1Tutorial, TestSmallMoleculesQuantificationTutorial, TestMs1Tutorial
   (`core-peakbounds-tests.log`); TestRemovePeakFromAll, TestRowActions, TestScheduleMethodDlg
   (`core-removepeak-tests.log`). Merged forward to Avalonia 2c83375d62, 6ecff96724.
+
+### 2026-12-15 - Wizard transition defaults and tree state format moved into core (pushed)
+- `0990f194c8` `ImportPeptideSearch.GetWorkflowTransitionSettings(settings, isDia)` (was inline in
+  TransitionSettingsControl.Initialize). Verified: CodeInspection, TestDiaTutorial, TestImportPeptideSearch,
+  TestTargetedMSMSTutorial, TestEncyclopeDiaPeptidesWithNoSignal, TestImportEncyclopeDiaLibrary
+  (`core-wizard-tests.log`)
+- `e6e19b04da` new `Shared/CommonUtil/SystemUtil/TreeStateFormat.cs`: the "expansion|selection|top" text of a
+  tree for any node type (was in WinForms TreeViewStateRestorer / TreeViewMSStateRestorer, which now use it).
+  `e6b7e9db8d` `DockLayoutWindow.Targets(treeState)` and `TreeState`. Verified: CodeInspection,
+  TestTreeRestoration, TestFilesTreeForm, TestLayoutExportImport, TestSummaryGraphVisibility,
+  TestDocumentFileLocking (`core-treestate-tests.log`)
