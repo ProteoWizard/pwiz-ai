@@ -13,6 +13,7 @@ regression data, so `SubsetPipelineTest` can run the whole Osprey pipeline in-pr
 | `subset_library.py` | Library precursors in the rectangle: detected (from a full-run blib) + undetected (by library RT) |
 | `subset_libdecoy.py` | The library-decoy + entrapment variant (target, p_target, decoy of each) from stellar-libdecoy-v3 |
 | `subset_fasta.py` | The subset's proteins: real records from the dataset FASTA, or `--concatenated` synthetic ones (what `SubsetPipelineTest.WriteSubsetProteinFasta()` writes) |
+| `subset_diann.py` | DIA-NN's results for the Stellar rectangle: DIA-NN on the three full runs, its report and library parquet cut to the window and RT slice (`TestData\OspreyCommandLineTestDiann.zip`, template `DiannSubset-README.txt`) |
 | `Measure-Subset.ps1` | One candidate subset, cut and run through the tuned one command on the CPU; writes `<run root>\subset-<name>\summary.txt` |
 
 `subset_mzml.py` keeps one window (`--target`) or a contiguous band (`--target-lo/--target-hi`).
@@ -40,6 +41,21 @@ python build_subset.py stellar --data-root $R --full-blib <regression Stellar st
 `StellarSubset.zip` and `OspreySearchTest.zip` must come from the same build (same geometry), since the
 Osprey and Skyline tests assert on the same runs; a Skyline test cannot read the Osprey zip, because
 SkylineTester's zip installer collects test data from the Skyline tree only.
+
+DIA-NN's results for the same rectangle, which Skyline's `OspreyCommandLineTest.TestDiannCommandLine`
+imports through BlibBuild beside the mzML of `OspreySearchTest.zip` (needs DIA-NN and `pip install pyarrow`):
+
+```bash
+python subset_diann.py --data-root $R --diann C:/DIA-NN/2.7.0/diann.exe --work D:/test/osprey-runs/subset-diann \
+    --out-zip C:/proj/pwiz/pwiz_tools/Skyline/TestData/OspreyCommandLineTestDiann.zip
+```
+
+DIA-NN searches the full runs because it cannot search the subset: its mzML reader wants an index
+and stops at the first gap in the scan numbers (the subset keeps native ids), and one 4 m/z window
+over 7 minutes gives it 0-2 precursors per run at 1% FDR. Even one window over the whole gradient
+gave 63, 0 and 0. The full runs give 506 precursors for the 590-599 m/z library, 130 in the rectangle.
+If the rectangle of `build_subset.py`'s stellar preset changes, pass the new one (`--target`,
+`--half-width`, `--rt-min`, `--rt-max`, padded as the mzML is) and rebuild this zip with the others.
 
 `$R` is wherever `regression.ps1` extracted the data: `<Downloads>\Perftests`, where Downloads
 honours `SKYLINE_DOWNLOAD_PATH` and a relocated Downloads folder (on some machines that is
