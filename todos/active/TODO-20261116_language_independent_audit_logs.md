@@ -5,7 +5,9 @@
 - **Base**: `master`
 - **Created**: 2026-11-16
 - **Status**: In Progress
-- **PR**: (none yet)
+- **PR**: (none yet; branch pushed through `895ba115ff`)
+- **Needed by**: PR #5157 (Russian, German, French, Spanish translations). Plan: land this as its
+  own PR first, then merge master into #5157
 
 ## Objective
 
@@ -62,13 +64,41 @@ something different per language may opt out (`AuditLogIsLanguageSpecific`).
       restored from git. Note: record mode copies only non-"equivalent" logs (numeric tolerance),
       so digit noise rode along only where another real diff forced a copy.
 
+### Session 2026-12-16
+- [x] Merged master (`297971859f`, no conflicts). Committed and pushed the fixes below (`895ba115ff`)
+- [x] Fixed a FormatException this branch exposed: `Reflector.ToStringInternal` put an object's name
+      into a format string, so a name holding a token ("Results only" scheme, `{8:..}`) failed the log
+      entry for Run Peptide Search. From the code, a user-typed name with braces fails on master too
+- [x] Fixed `{0:TransitionFullScan_}` in the AcquisitionComparison logs: `ResLocalizer` had no name
+      for `ProductRes`/`PrecursorRes` when the analyzer is none and the old value is not known.
+      Falls back to "Resolution", so no new resource string
+- [x] Fixed EncyclopeDIA settings (`AuditParameters`) logging numbers in the current culture. Seen
+      only because this computer's Windows decimal symbol was set to an emoji; a custom decimal
+      symbol is a good way to find such leaks in an English run
+- [x] Checks for the first two in `TestAuditLogLocalization`. Audit log tests passed in en/ja/fr and
+      CodeInspection in en, before the EncyclopeDIA fix
+- [x] 12 of 48 tutorials recorded in en: AbsoluteQuantification, AcquisitionComparison, AuditLog,
+      CEOptimization (and AsSmallMolecules), CustomReports, Dda, DiannSearchDraft, DiaPasef,
+      DiaQeDiaNnFullSearchExtra, DiaQeDiaNnDraft, EncyclopeDiaSearchDraft. Only
+      AcquisitionComparison changed (the two Resolution lines in each language)
+
+Recording notes:
+- Build `-Target TestTutorial` and `-Target TestPerf` as well: the Solution target skips them, and
+  stale copies stop the test runner with "Could not load type"
+- Run one tutorial per process. Claude Code stopped a run for low system memory again; it was
+  resumed after Visual Studio was closed
+
 ## Remaining
-- [ ] Record all 48 audited tutorials in en; review every language diff (resume from batch 1 again,
-      since batch-1 logs predate the 3 fixes above; launcher `-Language en -Record`)
+- [ ] Record the other 36 tutorials in en (running 2026-12-16); review every language diff. Watch
+      Run Peptide Search: #4972 moved Osprey search into it after the leak inventory
+- [ ] Rerun the audit log tests and CodeInspection with the EncyclopeDIA fix
 - [ ] Verify all in fr, ja, zh, tr without record
 - [ ] Decide on SmallMoleculesQuantificationTutorial (pastes Concentrations_ja/zh.xlsx)
-- [ ] CodeInspection, ReSharper pass, AuditLogSavingTest etc.
-- [ ] Commit, PR
+- [ ] ReSharper pass
+- [ ] Commit the remaining logs, PR
+- [ ] After merge, in #5157: merge master (one conflict expected, in
+      `ImportTransitionListColumnSelectDlg.cs`), add de, es and ru to `AUDIT_LOG_CULTURE_NAMES`,
+      record once. Most fr logs should change too, since French becomes a translated language
 
 ## Not fixed (by design)
 - Exception-path entries (`AuditLogEntry.CreateExceptionEntry`): localized undo description
