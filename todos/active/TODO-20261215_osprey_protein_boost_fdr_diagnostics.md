@@ -246,3 +246,9 @@ snapshot `_bin\pboost1`, 1 h 10 min; counts match the original run exactly), at 
   recompute the FDP views, so a new estimator needs the FDR stages repeated. Its log line
   names the linked source run's folder, though it wrote into the new one.
 - The 82-file weighted estimate (0.81%) is close to the two-file one (0.84%).
+- Reading of the per-run rows: per-run q-values are not expected to add up to an
+  experiment-wide FDR. False detections are random and accumulate with each added run
+  while true detections repeat, so the union's FDP rises with run count; experiment-wide
+  q exists to control that. The run-level views are kept to check this expectation, and
+  these numbers hold it: per-run 3.0-3.5% (standard) and 10-13% (split) against
+  experiment-wide 0.08% and 0.64-0.81%.
