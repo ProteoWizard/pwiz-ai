@@ -70,6 +70,25 @@ Matching, most specific first:
 A~B and B~C but not A~C. It is a candidate-verification predicate and must never be a dictionary key or a
 hash input. Any design that makes these objects `Equals`/`GetHashCode` participants is subtly wrong.
 
+### BLOCKS STAGE 2: does an id outrank a name, or the reverse?
+
+Found by `/code-review xhigh` on stage 1 (2026-12-16). A Unimod id names a **composition, not a
+structure**, and 196 unimod.obo records are glycan compositions - `Hex(5)HexNAc(2)` is one id that Man5
+and a hybrid isomer both legitimately carry. The rule above consults ids first, so once stage 2 populates
+both fields, the isomers this work exists to separate will match each other.
+
+The obvious fix collides with the requirement that motivated the work:
+
+| Rule | Isomers | Nick's rename case (library `Phospho` id 21 vs document `Phospho (ST)` id 21) |
+|---|---|---|
+| id decides | silently merged | works |
+| a name conflict overrides an agreeing id | separated | breaks |
+
+The two are indistinguishable from the data alone, so this needs a convention, not a cleverer predicate:
+**what do real glycan producers write - do they stamp isomers with a shared Unimod id, or omit the id
+when they bother to name a structure?** Ask Nick before writing stage 2. Until then stage 1 ships with
+ids first, which is latent rather than wrong, because nothing yet populates more than one field.
+
 **Lookup speed is largely already solved.** `LibKeyIndex` buckets by unmodified sequence, binary-searches
 on modification positions (`CompareModIndexes`), then compares values over a handful of candidates. Only
 that last comparison changes. The risk is memory, not time: the index interns strings and reuses
