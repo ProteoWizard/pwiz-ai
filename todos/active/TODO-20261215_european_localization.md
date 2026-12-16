@@ -1,13 +1,13 @@
 # TODO-20261215_european_localization.md
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261215_european_localization` (pushed 2026-12-16, no PR yet)
-- **Base**: `Skyline/work/20261215_russian_localization` (stacked on draft PR #5157)
+- **Branch**: `Skyline/work/20261215_russian_localization` (2026-12-16: the de/fr/es commits were
+  pushed onto the Russian branch at Nick's request; the european_localization branch was deleted)
 - **Created**: 2026-12-15
 - **Status**: In Progress
 - **Module**: `skyline`
 - **GitHub Issue**: (none)
-- **PR**: (none yet)
+- **PR**: [#5157](https://github.com/ProteoWizard/pwiz/pull/5157) (shared with Russian)
 
 ## Objective
 
@@ -43,6 +43,10 @@ sourcing every entry of `pwiz_tools/Skyline/Translation/Terminology/TrickyTermin
   (300 footnotes; daggers: ru 6, ja 12, zh-Hans 3, fr 2, es 5, de 6).
 - Help pages `Documentation/Help/{de,fr,es}` recorded for Skyline and Osprey; help-page tests
   pass. Commit 8dc955d81c (local).
+- Feature preview "Localized Skyline" 26.1.2.350 (from 8dc955d81c, unsigned) published 2026-12-16:
+  https://proteome.gs.washington.edu/~nicksh/SpecialSkylines/FeaturePreviews/Localized%20Skyline.html
+  Same recipe as TODO-20261208_PeakImputationForms.md: temporary ProductName / InstallUrl in
+  app.config, `Executables/Installer/build.ps1`, copy the 6 files from `bin/installer` (.json last), revert.
 - Test.dll passes under fr-FR (452 tests), de-DE (450) and es-ES (450), 2026-12-16.
 
 ## Remaining
