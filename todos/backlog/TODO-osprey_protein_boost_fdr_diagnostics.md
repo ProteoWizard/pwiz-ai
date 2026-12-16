@@ -141,3 +141,24 @@ records only what the code has to do.
 Draft from the protein-boost analysis, before the absence-placed TDP-43 result (expected
 the same day). Master was surveyed at 5d9eedd4c6. Session scripts:
 `ai/.tmp/sessions/20261121-tdp43`.
+
+### 2026-12-15 - Absence placement on TDP-43 (163 runs)
+The test compared two shared-only libraries at entrapment ratio 0.2: one with entrapment
+placed by protein size, and one with the same entrapment placed in proportion to absent
+peptides. The figures are plain FDP at q 1%, size-placed → absence-placed:
+- protein-best: 1.52% → 1.07% (177 → 124 entrapment hits; real targets 69,509 vs 69,332).
+- bonus 6: 0.88% → 0.94% (98 → 105 hits).
+- Boost off ignores protein labels, so it was not re-run.
+
+The finding matches SEA-AD (82 runs: protein-best 1.28% → 0.89%, bonus 6 1.08% → 0.89%):
+- Placement accounts for most of protein-best's excess. 1.07% is within counting noise
+  of 1% (124 hits, about ±0.1 points).
+- It falls below the split library's weighted estimate for TDP-43 (1.13%), as it did on
+  SEA-AD, so the weighted estimate is if anything conservative.
+
+This supports item 2 (the weighted estimate) and the size and absence modes in item 3.
+
+Master 5d9eedd4c6 was checked against the measuring build on SEA-AD protein-best and
+bonus 6 runs, and its FDRBench output was byte-identical.
+
+Log: `ai/.tmp/sessions/20261121-tdp43/chain-shared-seeds.log`.
