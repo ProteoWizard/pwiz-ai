@@ -6,7 +6,7 @@
   built on `SiteDeterminingIonAnalyzer`, which is not on master yet. Rebase onto master after
   #4391 squash-merges and BEFORE opening this branch's PR (a rebase is allowed while no PR exists).
 - **Created**: 2026-12-15
-- **Status**: In Progress
+- **Status**: In Progress (implemented 2026-12-15, pending inspection gate and review)
 - **PR**: (none yet; open only after #4391 merges)
 - **Checkout**: `pwiz2`
 - **Module**: `skyline`
@@ -35,21 +35,89 @@ isomers carrying the ion). Full design record below.
   small-molecule mode.
 
 ## Task breakdown
-- [ ] Analyzer: per-isomer form enumeration (`EnumerateIsomers`, per-isomer `Produces` by
+- [x] Analyzer: per-isomer form enumeration (`EnumerateIsomers`, per-isomer `Produces` by
       composition: fragment formula + mods in span - declared losses), replacing the blanket
       `HasAmbiguousLoss` so the two S1 gaps below close; unit tests (phospho -98 vs -H2O mirror,
       L < mod stays localizing, L = mod degenerate).
-- [ ] Library lookup per isomer (LibKey from the isomer's modified sequence + selected charge),
+- [x] Library lookup per isomer (LibKey from the isomer's modified sequence + selected charge),
       ranked with the document transition settings; heavy -> light fallback with header note.
-- [ ] Results lookup: areas of the isomer's matching precursor in the selected replicate,
+- [x] Results lookup: areas of the isomer's matching precursor in the selected replicate,
       normalized per isomer to its largest area for color, threshold and specificity.
-- [ ] Specificity = exp(-entropy of the shares); isomers without data left out (dashed bar) or
+- [x] Specificity = exp(-entropy of the shares); isomers without data left out (dashed bar) or
       counted at the row average (toolbar checkbox); combinatorial 1/k fallback (pale bar).
-- [ ] Pane: DockableForm, View menu, toolbar (color source x3, ions without data, narrowing
+- [x] Pane: DockableForm, View menu, toolbar (color source x3, ions without data, narrowing
       only, loss ions, count isomers without data, best rank/intensity threshold, sort), header
       with RT/iRT and not-in-document / no-spectrum notes, legend, tooltips, column click selects
       the peptide, resources for every string.
-- [ ] Tests: functional test on a small document with a hand-built .blib; CodeInspection gate.
+- [x] Tests: unit tests (analyzer composition + enumeration, map model) and a functional test on
+      a library built in the test; [ ] CodeInspection gate before push.
+
+## Implementation record (2026-12-15)
+
+### What was built
+- `SiteDeterminingIonAnalyzer`: production by composition replaces the blanket `HasAmbiguousLoss`.
+  For a span, the isomers are grouped by in-span occupancy vector (count of each mass-shift
+  group's sites inside the span; `EnumerateInSpanCounts`, `CountIsomers`); an occupancy produces a
+  form when its modification mass minus some total of DECLARED losses (fixed mods in the span plus
+  the group's pooled sibling losses, one per instance, up to MaxNeutralLosses;
+  `GetDeclaredLossMasses`) equals the form's mass (`IonProduction.declared`), or does so only with
+  a generic H2O or NH3 loss on top (`IonProduction.isobaric`, the -98 / water-loss isobar). The
+  producing set is the sum of `CountIsomers` over producing occupancies, still analytic, so the
+  pick list, tree badges and report column never enumerate isomers. Closes both S1 gaps: L < mod
+  (glycation - H2O) localizes like the intact ion; the mirror (declared water loss on the
+  unmodified fragment vs the other placement's -98) is caught. `EnumerateIsomers` (lexicographic,
+  lazy), `Isomer` (Key, SiteLabels, GetInSpanCounts, GetExplicitMods with the applicable sibling
+  entry per site), `CreateIsomer` to adopt another placement's isomer, groups sorted by mass shift
+  so keys agree across placements. `TransitionGroup.CalcResidueLosses` split out of
+  `CalcPotentialLosses` and shared.
+- `Model/Localization/LocalizationMap.cs`: pure model. Columns = enumerated isomers (document
+  isomers only above 30, `ColumnsLimited`), each with its document peptide/precursor (same charge
+  and label type), library spectrum by LibKey (heavy -> light fallback, `SpectrumIsLight`),
+  measurement in the replicate, RT or iRT. Rows = every mass form per cleavage (occupancy x
+  declared loss totals), deduplicated by mass, labeled by the representation with the most
+  modification mass (`b4+80-98`, never `b4-18`). Cells = production + best rank / intensity /
+  area over product charges; ranks are per spectrum over the peaks the declared forms match, an
+  isobaric peak ranks where its intensity falls. `GetView(options)` applies the filters
+  (narrowing only, loss ions, best rank <= / best intensity >=, ions without data), the sort,
+  and the specificity rule (exp(-entropy) of shares; isomers without data left out or row
+  average; combinatorial fallback drawn pale; blank when combinatorial and every isomer produces).
+- `Controls/Graphs/LocalizationMapControl.cs`: owner-painted, scrolling grid (title, column
+  header with site labels / RT / notes, row labels bold when unique, specificity bars dashed or
+  pale per rule, cells colored green-yellow-red on the prototype's scale, dashed inner outline for
+  isobaric cells, legend with scale), tooltips per cell/row/column, header click selects the
+  isomer's peptide. `LocalizationMapForm`: DockableFormEx + IUpdatable, toolbar (color source,
+  four toggles, threshold box, sort), options in `Settings.Default.LocalizationMap*`, follows the
+  Targets selection and the selected replicate, rebuilds only when document / peptide /
+  precursor / replicate identity changes. View menu item "Modification Locali&zation Map"
+  (proteomic UI mode), `SkylineWindow.ShowLocalizationMapForm`, layout persistence.
+- Strings: `Controls/Graphs/LocalizationMapResources.resx` (+ Designer, generated by
+  `ai/.tmp/sessions/20261102-modsite/gen_resources.py` from `strings.txt` there; regenerate rather
+  than hand-edit while the branch is open).
+- Tests: `Test/SiteDeterminingIonTest.cs` (+ TestLossComposition, TestEnumerateIsomers),
+  `Test/LocalizationMapTest.cs` (model on a library-less document),
+  `TestFunctional/LocalizationMapFunctionalTest.cs` (two placements, .blib built with `BlibDb`
+  from fragment m/z, ranks / intensities / specificity hand-computed, toolbar options, selection
+  following, fallback). Form registered in `TestRunnerFormLookup.csv`.
+
+### Decisions made while implementing
+- Losses are pooled over a mass-shift group's sibling entries (Phospho (ST) + Phospho (Y) share
+  the H3PO4 loss), matching the group-level ambiguity model; exact per-entry losses would need
+  real enumeration in the badge paths.
+- Generic losses = H2O and NH3 only; the Met CH3SH case is left out (needs residue context).
+- Library ranks are computed in the map (strongest matched peak = 1 over the isomer's declared
+  forms, filter ion types and product charges <= precursor charge) rather than through
+  `SpectrumRanker`, which needs a `TransitionGroupDocNode` per isomer; the numbers agree with the
+  document's Library Rank for document precursors in the normal case.
+- Peak matching uses the document's library ion match tolerance; with the 0.5 m/z default a peak
+  can match a near-isobar of another cleavage (y4+80-98 vs unmodified b5 of SAAAAATAAK, 0.035
+  apart), which is the same behavior as the Library Match pane.
+- iRT comes from the document's retention time calculator when it is usable, else the measured RT.
+
+### Open items
+- [ ] Run the CodeInspection gate and fix findings before push.
+- [ ] Try the pane on the IFI16 phospho document (library + results) and compare with the
+      prototype's numbers for NDESSSSSIIFAEPTPEK.
+- [ ] Rebase onto master after #4391 merges, then open the PR.
 
 ## Design record (moved from TODO-20260707_modSiteLocalization.md on 2026-12-15)
 
