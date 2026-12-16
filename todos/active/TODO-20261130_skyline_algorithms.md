@@ -223,3 +223,6 @@ readers for Skyline's binary formats (for example `.skyd`), written so that:
   from `SkyArchive.OpenSky` to end its thread.
 - Committed and pushed as `9da9445b5e`. Next: publish the package, then move the consumers to it: skyline-prism #185 before
   it merges, the RemoteReports tool, and SkylightSharp (which also keeps SkylineAlgorithms).
+- Renamed the SkylineAlgorithms package ID to `ProteoWizard.Skyline.Algorithms` (Nick), to match the
+  other packages; the project, assembly and namespace names are unchanged. RelEx and SkylightSharp
+  need the new ID when they next update. Never reference both IDs: they hold the same DLL.
