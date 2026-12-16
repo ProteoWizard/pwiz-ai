@@ -208,3 +208,18 @@ readers for Skyline's binary formats (for example `.skyd`), written so that:
     does (fixes LabKey's `inten = _times[i]` bug).
   - Open: upload 0.2.0; live LabKey import; Panorama bilinear/log-space (turning-point column,
     chart); a Blazor demo; Phase 4d writer.
+
+### 2026-12-16
+- Split `Formats/Sky` and `Formats/Zip` out of SkylineAlgorithms into a new package,
+  `ProteoWizard.Skyline.RemoteReports` (name chosen by Nick), project `Shared/RemoteReports`,
+  namespace `pwiz.Skyline.RemoteReports`. It is a second, partial reader of the `.sky` that Skyline
+  does not use, so it does not belong with the math. It references nothing in the repository.
+- Moved in the code that the RemoteReports tool (SkylineSideProjects) and skyline-prism PR #185 each
+  had a copy of: `TransitionReportReader`/`Row`/`Column`, `ReadAheadStream`, `SkypFile`, and
+  `SkyArchive` (finds and opens the `.sky` in a zip). Left out: Parquet writing (the patched
+  `Parquet.dll`) and sign-in. No `async` API; the reader returns an `IEnumerable`.
+- `TestTransitionReport` compares the rows with the same report exported by Skyline.
+- `SkyDocumentReader` does not dispose the stream it is given, so a caller must dispose the one
+  from `SkyArchive.OpenSky` to end its thread.
+- Committed and pushed as `9da9445b5e`. Next: publish the package, then move the consumers to it: skyline-prism #185 before
+  it merges, the RemoteReports tool, and SkylightSharp (which also keeps SkylineAlgorithms).
