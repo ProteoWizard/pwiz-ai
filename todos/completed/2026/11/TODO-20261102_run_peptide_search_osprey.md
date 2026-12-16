@@ -5,10 +5,10 @@
 - **Base**: `Skyline/work/20261029_run_peptide_search_diann` (PR [#4944](https://github.com/ProteoWizard/pwiz/pull/4944), PR C),
   stacked on #4928 (PR B) and #4923 (PR A)
 - **Created**: 2026-11-02
-- **Status**: In Review
+- **Status**: Completed
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: [#4972](https://github.com/ProteoWizard/pwiz/pull/4972)
+- **PR**: [#4972](https://github.com/ProteoWizard/pwiz/pull/4972) (merged 2026-12-16)
 - **Checkout**: `C:\dev\pwiz-inspect`
 
 ## Objective
@@ -154,3 +154,17 @@ Open for Matt:
 - No test covers restoring the old library when a run fails
 - TestOspreySearchPerf not run; the parsimony options not checked at 100% or in Associate Proteins / Import FASTA
 - Follow-up issue #5155: the stock PropertyGrid toolbar in Additional Settings (and the spectrum properties sheet)
+
+### 2026-12-16 - Merged
+
+PR #4972 merged as commit 53e33a020e, approved by Brendan after a few polish fixes. Shipped: Osprey as a DIA
+search engine in Run Peptide Search (predicted or existing library, entrapment, Library Model page),
+OspreySearchDlg removed, File > Search reordered with engine logos, and Osprey hidden in released builds.
+After the 2026-12-15 entry: master merged again (9c1b554385) and two TeamCity failures fixed in 0958d4f301
+(two redundant casts in RunPeptideSearchDlg; en and ja keyboard shortcuts help for the new menu order).
+All 19 checks were green, including Skyline PR Perf and Tutorial tests (TestOspreySearchPerf). Osprey
+Perf/Regression was not run: the PR changes nothing under pwiz_tools/Osprey or pwiz_tools/CarafeSharp.
+
+Deferred, not shipped: the three "Open for Matt" design points above (Additional Settings before the library
+choice, presets without the predict/existing and entrapment choices, no test for restoring the library after a
+failed run), the parsimony options unchecked at 100% scale and in their other dialogs, and issue #5155.
