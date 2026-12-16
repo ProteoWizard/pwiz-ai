@@ -149,7 +149,7 @@ records only what the code has to do.
 
 ## Runs for the diagnostics review (2026-12-15)
 
-Two full 82-file SEA-AD runs, one after the other, started 2026-12-15 17:10 on snapshot
+Two full 82-file SEA-AD runs, one after the other, started 2026-12-15 16:59 on snapshot
 `D:\test\osprey-runs\_bin\modeltab3` (master 5d9eedd4c6 plus the Model tab work, before the
 estimator change), script `ai/.tmp/sessions/20261129-tdp43-uw8/run-seaad-diag.ps1`:
 
@@ -160,8 +160,24 @@ estimator change), script `ai/.tmp/sessions/20261129-tdp43-uw8/run-seaad-diag.ps
 
 The split run's report will carry the old per-half estimator; its diagnostics are to be
 written again with the new build once it finishes (`-Task ModelDiagnostics -LinkFrom`).
-Two-file check of the new estimators on the split library:
-`...\mdiag\seaad-2files-libdecoy-r1.0-default-pboost1-split` (snapshot `_bin\pboost1`).
+**Two-file check of the new estimators** (snapshot `_bin\pboost1`, split library, 8 threads, 23.6 min):
+`...\mdiag\seaad-2files-libdecoy-r1.0-default-pboost1-splitm`, card rendered to
+`ai/.tmp/sessions/20261129-tdp43-uw8/fdr-split2-exp.png`, numbers from `split-read.py` beside it.
+Library: 771,279 of 1,543,715 entrapment peptides on a target protein (r 0.499 and 0.500).
+
+| At q 1% | targets | entrapment (on target / own) | combined | own half | target half | weighted | mean weight |
+|---|---|---|---|---|---|---|---|
+| Pass 1 experiment-wide | 74,020 | 225 / 9 | 0.63% | 0.05% | 1.21% | 0.84% | 0.87 |
+| Pass 1 per-run | 76,728 | 344 / 26 | 0.96% | 0.13% | 1.79% | 1.25% | 0.86 |
+| Pass 2 experiment-wide | 73,980 | 225 / 9 | 0.63% | 0.05% | 1.21% | 0.84% | 0.87 |
+| Pass 2 per-run | 76,206 | 316 / 23 | 0.89% | 0.12% | 1.65% | 1.16% | 0.86 |
+
+**A stale derived library misreads a split library without any message.** The first attempt
+(`...-pboost1-split`) used `lib\target+decoy+entrapment-20260817-split-sized`, whose
+`carafe_spectral_library.tsv.blib` (2026-11-08) flags 1,544,873 `DecoyPairs` rows as entrapment
+where `...-split-sized-master` (2026-11-09) flags 3,087,492. The in-target half was read as
+targets: exit 0, entrapment ratio 0.33, no placement split. Use `-split-sized-master`. Whether
+Osprey should detect a `.blib` that disagrees with its manifest is undecided.
 
 ## Progress Log
 
