@@ -129,6 +129,15 @@ records only what the code has to do.
   - Alternatively, propose them for FDRBench.
 - [ ] Per-tool settings sheet for each external tool measured: version, edition and every
   option.
+  - DIA-NN has a command-line flag that turns protein boosting off, described as critical
+    for classical entrapment studies (reported to the developer by a MacCoss lab member,
+    2026-12-15). The flag name is not recorded here yet; the sheet must record whether it
+    was set.
+- [ ] The 82-file SEA-AD pair is the worked example of why the standard design fails with
+  protein boosting on: the same search reads 0.08% on the standard library (41 hits, all on
+  entrapment proteins a boost cannot reach) and 0.81% coverage-weighted on the split library
+  (301 hits on target proteins, 11 on own). The standard method (Wen et al., Nat. Methods
+  2025) under-reads by about ten times here.
 
 ### 7. Documentation
 - [ ] `pwiz_tools/Osprey/docs/protein-shuffled-entrapment.md`: add the placement modes, both
