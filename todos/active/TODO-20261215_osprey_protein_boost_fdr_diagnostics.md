@@ -1,9 +1,10 @@
 # Osprey: diagnostics a user needs to check FDR under protein boosting
 
 ## Branch Information
-- **Branch**: TBD
+- **Branch**: `Skyline/work/20261215_osprey_model_tab_per_run` (shared with the Model tab fix,
+  `TODO-20261215_osprey_model_tab_per_run.md`; nothing committed yet)
 - **Base**: `master`
-- **Status**: Backlog (draft, 2026-12-15)
+- **Status**: In progress (scope 1 and 2 written, 2026-12-15)
 - **Module**: `osprey`
 - **GitHub Issue**: (pending)
 
@@ -46,28 +47,39 @@ records only what the code has to do.
 ## Scope
 
 ### 1. Per-half FDP blind to the other half (estimator B)
-- [ ] Replace the per-half `Combined*` in `FdpView` with estimator B:
+- [x] Replace the per-half `Combined*` in `FdpView` with estimator B:
   `E_s (1 + (N_T + N_E − n_s) / n_s) / (T + E)`, where `n_s` is the half's library
   entrapment count and `N_T` / `N_E` are the library's target and entrapment counts.
   The other half stays in the list and in the unknown pool.
-- [ ] Unit test (`ModelDiagnosticsDataTest`): random subsets of one entrapment set give the
-  whole set's estimate on average, at subset fractions 0.1, 0.2 and 0.5.
-  - Reference: `random_subset_fdp.py`, `halves_fdp.py`.
-- [ ] Report card: the own-half value (the lower bound, what a standard library sees) and
-  the shared-half value (the upper bound), side by side at the user's q.
-  - Flag the shared half when it is over q. Name the series by label, never by colour.
+- [x] Unit test (`ModelDiagnosticsDataTest.TestFdpViewHalfEstimators`): every k-th entrapment
+  precursor as the half, averaged over the k offsets, equals the whole set's estimate exactly,
+  at fractions 0.1, 0.2 and 0.5.
+  - Reference: `random_subset_fdp.py`, `halves_fdp.py` (not on BRENDANX-UW25; written from
+    the formula).
+- [x] Report card: the own-half value (the lower reading, what a standard library sees) and
+  the shared-half value (the upper reading), side by side at q 1%.
+  - The note flags the shared half when it is over 1%. Series are named by label.
+  - In ratio form the estimator is `n_half (1 + r) / r_half / (T + E)`.
 
 ### 2. Coverage-weighted estimate
-- [ ] A shared-half hit on protein P counts `(1 − d_P/n_P)/r` false targets instead of `1/r`.
+- [x] A shared-half hit on protein P counts `(1 − d_P/n_P)/r` false targets instead of `1/r`.
+  - **As written, to be confirmed against `reweight_fdp.py`:** `r` is the shared half's own
+    ratio; `E` is all accepted entrapment (both halves, counted as observed); `n_P` and `d_P`
+    are counted in **precursors**, not peptides, because the FDP view is per precursor and the
+    entrapment hits are precursors; `d_P` is taken at q 1% on the view's own q axis (run or
+    experiment); a precursor listing several proteins is held by the first accession.
   - `d_P`: P's real target peptides the same run reports at q 1%.
   - `n_P`: P's library target peptides.
   - Weighted FDP = `(E + Σ_hits (1 − d_P/n_P)/r) / (T + E)`.
   - All inputs come from the one run, so it needs no second search.
-- [ ] Show it beside the plain shared-half value as the best estimate, with a note that
+- [x] Show it beside the plain shared-half value as the best estimate, with a note that
   `d_P` undercounts present peptides, so the correction is if anything too small.
-- [ ] Unit test against `reweight_fdp.py` / `scale_weighted.py` on a fixture.
-- [ ] Open question: should the weighted value also be written to a machine-readable output
-  (the diagnostics JSON), so external pipelines can read it without parsing HTML?
+- [x] Unit tests: a two-protein fixture in `TestFdpViewHalfEstimators`, and on the subset
+  split library in `SubsetPipelineTest.AssertPlacementSplit`.
+- [ ] Compare with `reweight_fdp.py` / `scale_weighted.py` on one run (scripts are on the
+  machine the analysis was done on).
+- The weighted value is in the diagnostics JSON (`fdpViews[].coverageWeighted`, with
+  `coverageWeightOnTargetProteins`), so external pipelines can read it without the HTML.
 
 ### 3. Entrapment placement in the library build
 - [ ] A placement mode for in-target entrapment:
@@ -135,12 +147,35 @@ records only what the code has to do.
 - Should a library build with entrapment default to a split (own plus in-target)?
   - Splitting would let every user see a boost's shared half without a special build.
 
+## Runs for the diagnostics review (2026-12-15)
+
+Two full 82-file SEA-AD runs, one after the other, started 2026-12-15 17:10 on snapshot
+`D:\test\osprey-runs\_bin\modeltab3` (master 5d9eedd4c6 plus the Model tab work, before the
+estimator change), script `ai/.tmp/sessions/20261129-tdp43-uw8/run-seaad-diag.ps1`:
+
+- Standard library (`target+decoy+entrapment-20260817`):
+  `D:\test\osprey-runs\sea-ad\runs\mdiag\seaad-82files-libdecoy-r1.0-default-mdiag-std`
+- Split library (`target+decoy+entrapment-20260817-split-sized-master`):
+  `D:\test\osprey-runs\sea-ad\runs\mdiag\seaad-82files-libdecoy-r1.0-default-mdiag-split`
+
+The split run's report will carry the old per-half estimator; its diagnostics are to be
+written again with the new build once it finishes (`-Task ModelDiagnostics -LinkFrom`).
+Two-file check of the new estimators on the split library:
+`...\mdiag\seaad-2files-libdecoy-r1.0-default-pboost1-split` (snapshot `_bin\pboost1`).
+
 ## Progress Log
 
 ### 2026-12-15 - Drafted
 Draft from the protein-boost analysis, before the absence-placed TDP-43 result (expected
 the same day). Master was surveyed at 5d9eedd4c6. Session scripts:
 `ai/.tmp/sessions/20261121-tdp43`.
+
+### 2026-12-15 - Scope 1 and 2 written
+Moved from backlog. Per-half estimator B and the coverage-weighted estimate are in
+`ModelDiagnosticsData.BuildFdpView`; host proteins are recorded by
+`ModelDiagnosticsReport.RecordHostProteins` only for a library with entrapment on target
+proteins; the placement card shows lower reading, upper reading and weighted estimate.
+Gate: 679/679 tests, inspection clean. Not yet seen on real split data at scale.
 
 ### 2026-12-15 - Absence placement on TDP-43 (163 runs)
 The test compared two shared-only libraries at entrapment ratio 0.2: one with entrapment
