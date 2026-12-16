@@ -5,7 +5,7 @@
 - **Base**: `master`
 - **Created**: 2026-12-16
 - **Status**: In Progress
-- **PR**: (pending)
+- **PR**: [#5160](https://github.com/ProteoWizard/pwiz/pull/5160)
 - **Module**: `pwiz`
 
 ## Goal
@@ -57,8 +57,11 @@ counts as attended, so its Build tab may show a UAC prompt. Someone is present i
 - [x] Nightly path: SkylineTester's CommandShell launch flags (UseShellExecute=false,
       CreateNoWindow, redirected output), WT_SESSION removed, unsatisfiable global.json -> refused,
       exit 1 (ai/.tmp/sessions/20261216-ensuresdk/Test-NightlyLaunch.ps1)
-- [ ] /code-review medium
-- [ ] PR
+- [x] /code-review medium: 7 of 8 findings fixed (751eb041a0); WT_SESSION inheritance dropped
+      (UAC shows on the launching user's desktop; the nightly task has no WT_SESSION)
+- [x] Full clean build on the final code: both SDK checks one line, 23 pwiz test projects green,
+      Skyline build + staging green
+- [x] PR #5160
 - [ ] Docs: troubleshooting row in ai/docs/new-machine-bootstrap.md (publish to the
       NewMachineBootstrap wiki page); note in new-machine-setup.md that VS 2026 18.13.2 has no
       .NET 10 SDK component
