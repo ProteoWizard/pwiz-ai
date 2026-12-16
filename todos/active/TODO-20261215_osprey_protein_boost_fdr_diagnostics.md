@@ -213,3 +213,36 @@ Master 5d9eedd4c6 was checked against the measuring build on SEA-AD protein-best
 bonus 6 runs, and its FDRBench output was byte-identical.
 
 Log: `ai/.tmp/sessions/20261121-tdp43/chain-shared-seeds.log`.
+
+### 2026-12-16 - Both 82-file SEA-AD diagnostics runs
+
+Both runs under `D:\test\osprey-runs\sea-ad\runs\mdiag\`, 30 threads, exit 0, about 6 h each
+(`ai/.tmp/sessions/20261129-tdp43-uw8/seaad-diag.out`).
+
+Standard library (`seaad-82files-libdecoy-r1.0-default-mdiag-std`), at q 1%:
+
+| View | Targets | Entrapment | Combined | Paired |
+|---|---|---|---|---|
+| Pass 1 experiment-wide | 102,494 | 41 | 0.08% | 0.08% |
+| Pass 1 per-run | 143,856 | 2,533 | 3.46% | 3.19% |
+| Pass 2 experiment-wide | 102,426 | 41 | 0.08% | 0.08% |
+| Pass 2 per-run | 141,049 | 2,159 | 3.02% | 2.79% |
+
+Split library (`-split-sized-master`), from `seaad-82files-libdecoy-r1.0-default-mdiag-split-pboost1-fdr`
+(the `-mdiag-split` search linked, first-pass FDR onward repeated with the estimator build,
+snapshot `_bin\pboost1`, 1 h 10 min; counts match the original run exactly), at q 1%:
+
+| View | Targets | Entrapment on target / own proteins | Combined | Own half | Target half | Weighted | Mean weight |
+|---|---|---|---|---|---|---|---|
+| Pass 1 experiment-wide | 97,351 | 301 / 11 | 0.64% | 0.05% | 1.23% | 0.81% | 0.80 |
+| Pass 1 per-run | 133,926 | 7,164 / 616 | 10.98% | 1.74% | 20.24% | 13.29% | 0.77 |
+| Pass 2 experiment-wide | 97,309 | 300 / 11 | 0.64% | 0.05% | 1.23% | 0.81% | 0.80 |
+| Pass 2 per-run | 131,866 | 6,451 / 541 | 10.07% | 1.56% | 18.60% | 12.21% | 0.77 |
+
+- Model tab: 82 per-run models, none on the single-feature fallback, summary view rendered
+  and read. FDR calibration and the placement card rendered and read for the first pass
+  at experiment-wide scope (`ai/.tmp/sessions/20261129-tdp43-uw8/fdr82-*.png`, `model82-std-all.png`).
+- `--task ModelDiagnostics` re-renders the HTML from the per-pass JSON files and does not
+  recompute the FDP views, so a new estimator needs the FDR stages repeated. Its log line
+  names the linked source run's folder, though it wrote into the new one.
+- The 82-file weighted estimate (0.81%) is close to the two-file one (0.84%).
