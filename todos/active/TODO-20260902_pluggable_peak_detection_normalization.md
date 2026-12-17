@@ -13,6 +13,10 @@
   [#4097](https://github.com/ProteoWizard/pwiz/issues/4097) peptide/protein rollup - these asked for
   specific algorithms; this TODO changes the approach to a plug-in contract that lets any library supply them
 - **Related**:
+  - [[TODO-20261217_pluggable_peak_algorithms]] - continues this work from `master` (the net8_port base
+    here has since merged). The uncommitted `pwiz_tools/Shared/Algorithms` draft described below was
+    carried into that branch on 2026-12-17 and extended with peak detection, integration and scoring.
+    New work goes there.
   - [[TODO-20260329_rt_loess_normalization]] - the earlier approach (PR [#4170](https://github.com/ProteoWizard/pwiz/pull/4170),
     branch `Skyline/work/20260428_PeakScoringAndNormalization`). Superseded as a direction; kept open as a
     cherry-pick source for reference algorithms and parity tests. Do not merge that branch into this one.

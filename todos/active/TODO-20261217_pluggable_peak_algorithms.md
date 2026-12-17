@@ -1,0 +1,189 @@
+# TODO-20261217_pluggable_peak_algorithms.md
+
+## Branch Information
+- **Branch**: `Skyline/work/20261217_pluggable_peak_algorithms` (local, not yet pushed)
+- **Base**: `master`
+- **Created**: 2026-12-17
+- **Status**: In Progress - step 1 (contract assembly) drafted and building; nothing committed yet
+- **Module**: `skyline`
+- **PR**: (pending)
+- **Related**:
+  - [[TODO-20260902_pluggable_peak_detection_normalization]] - the September start on the same idea, on a
+    branch cut from the old `net8_port` tip (now merged to master as a squash, so that branch is stale).
+    Its uncommitted `pwiz_tools/Shared/Algorithms` contract draft (normalization and rollup) was carried
+    into this branch and is the starting point here. That TODO's decisions still hold unless a 2026-12-17
+    decision below replaces them. It deferred peak detection; this TODO takes it up.
+  - [[TODO-20260329_rt_loess_normalization]] / PR [#4170](https://github.com/ProteoWizard/pwiz/pull/4170) -
+    cherry-pick source for reference normalization algorithms and parity tests (do not merge).
+  - PR [#5126](https://github.com/ProteoWizard/pwiz/pull/5126) (`Skyline/work/20261204_tool_min_skyline_version`) -
+    adds `tool-inf/tool.json`. Plug-ins are to be distributed as external tools; an `algorithms` section in
+    that file is proposed below. Step 6 depends on it landing.
+  - `Skyline/work/20261130_skyline_algorithms` - adds `pwiz_tools/Shared/SkylineAlgorithms` (Skyline's own
+    algorithms as a dependency-free package for PRISM). Moving the managed peak finder out of
+    `Shared/Common/PeakFinding` belongs there, not here; do not move it on this branch.
+- **Skills to load**: `/skyline-development`, `/version-control` before any commit.
+
+## Objective
+
+Let algorithms packaged in a separate DLL do Skyline's peak detection, background estimation, peak area
+calculation, peak scoring and normalization/rollup, chosen by settings in the document. Sources of the
+first external implementations: `maccoss/datum` (peak detection, background, integration; .NET 8) and
+`maccoss/skyline-prism` `dotnet/src/SkylinePrism.Core` (normalization, rollup, batch correction; .NET 10).
+Those algorithms may be reshaped to fit the interfaces.
+
+## Decisions (Nick, 2026-12-17)
+
+1. **Peak detection is per peptide**: one call gets every precursor and transition of a peptide in one run
+   and returns candidate peaks with boundaries per precursor. It replaces both the per-transition
+   find/merge (`ChromDataSet.PickChromatogramPeaks`) and the cross-precursor reconciliation
+   (`PeptideChromDataSets.PickPeptidePeaks`). Eventually a detector may look at many peptides at once;
+   the contract reserves `IRunPeakDetector` for that.
+2. **Peak scoring is separate from peak detection.** Any scorer can be used with any detector, whether or
+   not the combination makes sense. Detectors return unranked candidates; a scorer picks the best.
+3. **Extra per-peak information**: the place for it is new "score" types. Score names in the `.skyd` are
+   currently `DetailedPeakFeatureCalculator` class names but can be arbitrary strings. In general do NOT
+   store extra per-peak information in the `.skyd`; calculate it on the fly and store it in the document.
+4. **Distribution**: the same way as external tools. PR #5126's `tool.json` may also carry information
+   about the algorithms.
+5. **Scope**: everything (chromatogram-level and matrix-level) is in the first release.
+
+Carried over from the September TODO: contract lives in `pwiz_tools/Shared/Algorithms` (assembly and
+namespace `pwiz.Algorithms`, no "Skyline" in the name), `netstandard2.0`, records, no dependencies;
+in-process loading; identity in saved files = library `Name` + algorithm `Name`; parameters declared by
+descriptors and passed as strings; matrix values are log2 with NaN for missing.
+
+## Design summary
+
+Two families of interface in one contract assembly.
+
+**Chromatogram level** (hot path: once per peptide per run, called from up to 4 threads per file, several
+files at once). Each `IAlgorithm` is a factory: the host calls `Create...(parameters)` once and reuses the
+configured, immutable, thread-safe instance.
+
+| Algorithm interface | Instance | Input | Output |
+|---|---|---|---|
+| `IPeakDetectionAlgorithm` | `IPeakDetector` (optionally `IRunPeakDetector`) | `PeptideChromatograms` | unranked `PeakCandidate`s, one `PrecursorPeak` per precursor |
+| `IBackgroundAlgorithm` | `IBackgroundEstimator` | one `Chromatogram` + `PeakBounds` | baseline `float[]` (not a subtracted trace) |
+| `IPeakIntegrationAlgorithm` | `IPeakIntegrator` | `PeakIntegrationInput` (peptide, precursor index, peak, baselines) | `PeakMeasurement` per transition, with optional declared extra `Values` |
+| `IPeakScoreAlgorithm` | `IPeakScorer` | `PeakScoringInput` (peptide, candidate, measurements) | one `float` |
+
+Contract rules: times in minutes; boundaries are times, never indices, and need not sit on a sample point;
+areas in intensity x minutes with background removed (host converts to its own units); deterministic;
+an unmeasurable peak is `PeakFlags.not_quantifiable`, not an exception or a silent NaN. Each algorithm
+declares `ChromatogramSampling` (`as_acquired` or `shared_uniform_grid` = what `EvenlySpaceTimes` does now).
+
+**Matrix level** (once per document state): `INormalizationAlgorithm` (covers batch correction too) and
+`IRollupAlgorithm` over `AbundanceMatrix`, from the September draft.
+
+### Where each attaches in Skyline (surveyed on master 2026-12-17)
+
+- Import per peptide: `PeptideChromDataSets.PickChromatogramPeaks` (`Model/Results/PeptideChromData.cs`).
+  Detector plug-in replaces the `chromDataSet.PickChromatogramPeaks` loop and `PickPeptidePeaks`; each
+  `PrecursorPeak` is wrapped in an `IFoundPeak` adapter that keeps exact times and exposes nearest indices.
+- Integration: `PeakIntegrator.IntegrateFoundPeak` (import) and `IntegratePeak` (manual integration,
+  imputation, reintegration, via `TransitionGroupIntegrator.CalcPeak`). Skyline calls per transition; compute
+  the precursor result once per bounds and cache it in `PeakGroupIntegrator` (as `MedianPeakShape` is).
+  `PeakIntegrator.HasBackgroundSubtraction` (none for triggered acquisition and DDA fragments) stays host policy.
+- Scores: `PeakFeatureCalculator.CALCULATORS` is a fixed list of 28; `FeatureNames` resolves cache header
+  strings back to types and yields null for unknown names, which then reaches `Activator.CreateInstance(null)`
+  in the `ChromCacheBuilder` constructor. Import-time best-peak choice is hard-wired to
+  `LegacyScoringModel.DEFAULT_MODEL` (`PeptideChromDataPeakList` constructor).
+- Reintegration (`MProphetResultsHandler` / `ReintegrateResultsHandler`) only chooses among the stored
+  candidates (max 10), so a detector must return several candidates.
+- The cache is not keyed on settings. "Rescore" (`MeasuredResults.ChangeRecalcStatus`) re-runs the whole
+  picking pipeline from cached chromatograms; that is how a changed algorithm gets applied.
+- `ChromPeak` stores start/end as float times, so fractional boundaries need no cache format change.
+- Normalization: `NormalizationMethod` has a private constructor and is applied by if/else in
+  `NormalizedValueCalculator.TryGetDenominator` and `PeptideQuantifier`; it is one denominator per file,
+  so matrix methods need a second, matrix-lookup path cached like `NormalizationData`.
+
+### Proposed, not yet agreed
+
+- **Import-time scorer** becomes a document setting: the default legacy model or one named score.
+- **Provenance in the document, not the cache**: each result file's entry in the `.sky` records the
+  algorithm identities, versions and parameters in effect at import/rescore; a mismatch with current
+  settings is shown and prompts for Rescore. No `.skyd` format change.
+- **Extra integrator values** are computed for the chosen peak during results update and stored in the
+  `.sky`; this forces reading chromatograms on every results update when the integrator declares any.
+- **`tool.json` `algorithms` section** (id, kind, assembly, type, localized names, parameters). Open
+  against the September decision that metadata comes from code (`IAlgorithmLibrary`): likely answer is
+  code as the source of truth with the manifest section generated at build time by the tool build package.
+  An in-process algorithm DLL must target a runtime Skyline itself runs on (no downloaded runtime), and a
+  zip may hold algorithms and no menu items - check both against #5126.
+- **Missing plug-in**: document opens and shows stored peaks; import, Rescore and manual integration stop
+  with a message naming the library. No silent fallback to the built-in integrator.
+
+## Tasks
+
+### Step 1 - Contract assembly and built-in implementations
+- [x] Branch from master; carry over the September `pwiz_tools/Shared/Algorithms` draft
+- [x] Add chromatogram-level contract types (`Chromatogram`, `PrecursorChromatograms`, `PeptideChromatograms`,
+  `PeakContext`, `PeakBounds`, `PrecursorPeak`, `PeakCandidate`, `PeakMeasurement`, the four algorithm
+  interfaces, `IRunPeakDetector`); contract version 0.2. Project builds with 0 warnings and is in `Skyline.sln`
+- [ ] Baseline: full Skyline build on the branch, plus the peak-picking and scoring tests that will guard
+  the default path (find them: `TestData/Results`, `PeakFinding`, mProphet/scoring tests)
+- [ ] Reference `Algorithms.csproj` from `Skyline.csproj`; adapters between Skyline types
+  (`ChromData`, `TimeIntensities`, `IFoundPeak`, `ChromPeak`) and the contract types
+- [ ] Express Skyline's current integration and background as contract implementations; default path must
+  stay byte-identical (existing documents import to identical `.skyd` peaks)
+- [ ] Contract-level unit tests
+
+### Step 2 - Score names as strings
+- [ ] `FeatureNames` / `MeasuredResults.CachedScoreTypes` / `ChromCacheBuilder` tolerate unknown score
+  names (keep stored values readable, no crash); scoring model XML writes non-built-in scores by identifier
+
+### Step 3 - Integrator and background seam
+- [ ] Route `PeakIntegrator.IntegrateFoundPeak` / `IntegratePeak` through the selected integrator
+- [ ] Extra values stored with the chosen peak in the document; report columns
+
+### Step 4 - Per-peptide detector seam
+- [ ] Review every reader of `IFoundPeak.StartIndex`/`EndIndex`/`TimeIndex` and `IDetailedPeakData` indices
+  for the assumption that boundaries sit on grid points
+- [ ] Plug-in branch in `PeptideChromDataSets.PickChromatogramPeaks`; `IFoundPeak` adapter
+
+### Step 5 - Scorer setting and plug-in scores
+- [ ] Import-time scorer setting; adapter from `IPeakScorer` to `DetailedPeakFeatureCalculator`
+
+### Step 6 - Settings, provenance, manifest, loading (needs #5126)
+- [ ] `TransitionSettings.Integration` elements, document format version, audit log, CLI (must work via MCP `RunCommand()`)
+- [ ] `AssemblyLoadContext` per library; discovery from installed tools; SkylineCmd
+- [ ] Settings UI: default case unchanged, algorithm choices behind one advanced control
+
+### Step 7 - Normalization, rollup, batch correction
+- [ ] Plug-in `NormalizationMethod` / `SummarizationMethod`; matrix cache; wire into `NormalizedValueCalculator`,
+  `PeptideQuantifier`, group comparison
+- [ ] Decide which precursors a matrix row represents (charge states, labels)
+
+### Step 8 - Run-level detection
+- [ ] Host support for `IRunPeakDetector` (whole file in memory, or a second pass over the cache)
+
+### External repositories (owner to be agreed with Mike)
+- [ ] datum: implement the contract (CWT detectors return several unranked candidates; subtractors return
+  baselines; integrators return full measurements); drop the vendored pwiz peak finder
+- [ ] skyline-prism: split algorithm code from the DuckDB/Parquet/plotting dependencies and implement the contract
+
+## Open questions
+- Exact `tool.json` `algorithms` schema and its relation to `IAlgorithmLibrary` (see above).
+- Can the import-time scorer be a trained model, or only the legacy default or a single score?
+- Cost of reading chromatograms on every results update for extra integrator values.
+- Memory strategy for run-level detection.
+
+## Progress Log
+
+### 2026-12-17 - Design agreed, branch created, contract drafted
+
+Read datum (`Datum.Core/Algorithms/Interfaces.cs`: single-trace `IPeakDetector`, `IIntegrator`,
+`IMultiTransitionIntegrator`, `IBackgroundSubtractor`, shared `DetectorParams`; `OspreyCwtDetector.DetectFromXics`
+and `ConsensusEmgIntegrator.IntegrateAll` already take all transitions) and PRISM's C# port. Wrote a design
+and reviewed it with Nick, who made the five decisions above.
+
+Found the September TODO and its uncommitted contract draft only when starting implementation. Carried the
+draft's 15 files into this branch unchanged apart from the version (0.1 -> 0.2) and two comments, and added
+the chromatogram-level types in the same style. Differences from the design as first shown to Nick, all to
+follow the September decisions: assembly is `pwiz.Algorithms` (not a Skyline-named one); `netstandard2.0`
+(so chromatograms are `IReadOnlyList<float>` and baselines `float[]`, no `ReadOnlyMemory`/`Span`);
+algorithm metadata comes from `IAlgorithm`/`IAlgorithmLibrary` in code; batch correction is an
+`INormalizationAlgorithm`, not a separate interface. New relative to the September draft: hot-path
+algorithms are factories for configured instances so parameters are parsed once.
+
+`dotnet build` of `Algorithms.csproj` (Release): 0 warnings, 0 errors. Nothing committed or pushed.
