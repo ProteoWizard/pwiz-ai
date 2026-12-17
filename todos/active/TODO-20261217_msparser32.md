@@ -7,7 +7,7 @@
 - **Status**: In Review
 - **GitHub Issue**: (none - requested by email)
 - **Module**: `pwiz`
-- **PR**: (pending)
+- **PR**: [#5163](https://github.com/ProteoWizard/pwiz/pull/5163)
 - **Checkout**: `C:\dev\pwiz-msparser32` (git worktree of `C:\dev\pwiz`; remove once the PR merges)
 
 ## Objective
