@@ -7,7 +7,7 @@
 - **Created**: 2026-12-15
 - **Status**: In progress - two commits on the branch, master merged in 2026-12-17, gate 679/679 and
   inspection clean; verified on 82-file SEA-AD (see the protein boost TODO, which shares the branch)
-- **PR**: none yet
+- **PR**: [#5162](https://github.com/ProteoWizard/pwiz/pull/5162) (opened 2026-12-17; `/code-review medium` gave two page findings, both fixed in `d8238f9abe`; TeamCity not yet run)
 - **Module**: `osprey`
 
 ## Goal
