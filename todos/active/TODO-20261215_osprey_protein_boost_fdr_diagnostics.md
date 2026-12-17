@@ -290,3 +290,47 @@ At q 1%, experiment-wide, first pass:
   outputs are checked against.
 - Placement card rendered and read at experiment-wide scope, first pass
   (`ai/.tmp/sessions/20261129-tdp43-uw8/fdr82-splitoff-exp.png`).
+
+### 2026-12-17 - Absence placement on five SEA-AD seeds and TDP-43 (research chain)
+
+This repeats the absence test on all five SEA-AD seeds (82 runs, shared-only library at r 0.2), on master
+5d9eedd4c6. Seeds 2-5 are new; seed 1 was run before. The tables give plain FDP at q 1%, placed by protein size →
+placed in proportion to absent peptides.
+
+SEA-AD, mean of five seeds:
+
+| Design | Placed by size | Placed by absence |
+|---|---|---|
+| protein-best | 1.20% | 0.96% |
+| bonus 6 | 1.05% | 1.00% |
+| boost off | 1.05% | 1.05% |
+
+TDP-43, 163 runs:
+
+| Design | Placed by size | Placed by absence |
+|---|---|---|
+| protein-best | 1.52% | 1.07% |
+| bonus 6 | 0.88% | 0.94% |
+| boost off | 0.94% | 0.94% |
+
+- protein-best fell on every seed, by 0.14-0.39 points.
+- bonus 6 moved within counting noise, in both directions.
+- Boost off does not read protein labels, so placement cannot change its search. It was run once and holds for
+  both placements.
+
+Weighted estimate with own-run coverage (`reweight-filter.tsv`), SEA-AD seed means:
+
+| Design | Weighted | Compared with absence placement |
+|---|---|---|
+| protein-best | 0.96% | equal |
+| bonus 6 | 0.90% | 0.10 points lower |
+| boost off | 0.98% | 0.07 points below its own plain value |
+
+The weighted estimate is lower than plain even with no boost, because weighting also removes detected peptides
+from the pool of possible false targets. The boost-off rows above show the same thing (weighted 0.80% against
+combined 0.83%). So:
+- the seed-1 reading "weighted is if anything conservative" does not hold;
+- a report should read each design against boost off within one estimator;
+- by both estimators, neither boost exceeds boost off once entrapment is placed by absence.
+
+Logs: `ai/.tmp/sessions/20261121-tdp43/chain-shared-seeds.log` (on MACS2).
