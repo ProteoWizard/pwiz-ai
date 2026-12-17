@@ -1067,6 +1067,10 @@ if ($Skip -contains "rust") {
     if (-not $vcpkgRoot -and $vcpkgRootPersisted) { $vcpkgRoot = $vcpkgRootPersisted }
     if (-not $vcpkgRoot -and $env:VCPKG_INSTALLATION_ROOT) { $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT }
     if (-not $vcpkgRoot -and (Test-Path 'C:\vcpkg\.vcpkg-root')) { $vcpkgRoot = 'C:\vcpkg' }
+    # Same last fallback as Build-OspreyRust.ps1 and Dataset-Config.ps1, so the verifier does
+    # not report "not found" for an install the Osprey scripts use every day.
+    $homeVcpkg = Join-Path $env:USERPROFILE 'vcpkg'
+    if (-not $vcpkgRoot -and (Test-Path (Join-Path $homeVcpkg '.vcpkg-root'))) { $vcpkgRoot = $homeVcpkg }
 
     if (-not $vcpkgRoot -or -not (Test-Path (Join-Path $vcpkgRoot '.vcpkg-root'))) {
         Add-Result "vcpkg (OpenBLAS/OpenSSL)" "WARN" "not found - maccoss/osprey cannot build. See ai/docs/new-machine-setup.md Phase 7" $false -SkipId "rust"

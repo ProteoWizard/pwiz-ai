@@ -121,6 +121,11 @@ You don't need to do anything special to record these. I'll take notes as we go 
   >   default, TortoiseGitPlink, which cannot use the OpenSSH key.
   > - **Optional utilities (3.2):** use the `winget list --id` probes in that section.
   > - **Nightly scheduled task (8):** `Get-ScheduledTask -TaskName '*Skyline*'`.
+  > - **Vendor license props (4.5):** `Test-Path <checkout>\Directory.Build.user.props`, per
+  >   checkout. A machine whose `b.bat` passes `--i-agree-to-the-vendor-licenses` can still lack
+  >   it, and Visual Studio builds then get stub vendor readers. Observed 2026-12-17.
+  > - **C# LSP workspace (7.6):** run a `workspaceSymbol` query for `SrmDocument`. A registered
+  >   plugin says nothing about whether a workspace loaded.
   > - **Visual Studio settings (Phase 5), the Markdown viewer (7.5) and the Defender exclusion
   >   (8.3):** these are GUI-only, so ask the developer.
   >
@@ -1732,6 +1737,13 @@ contains `pwiz_tools` directly, so that segment lives inside the `:-` default.
 >
 > The same-file-only result is the tell: Roslyn serves those from the single open document
 > without any workspace, so a partial answer is not necessarily a partial *index*.
+>
+> **The fallback is not broken everywhere, so test before setting anything.** Observed
+> 2026-12-17 (Claude Code 2.1.352, plugin v0.5.1, `C:\proj` with `ai/` + `pwiz/` and
+> `PWIZ_LSP_DIR` unset): `workspaceSymbol` for `SrmDocument` returned "No symbols found" on the
+> first call, right after the server started, and 77 symbols across Skyline, Shared and
+> SharedBatch about 90 seconds later. The process metrics alone looked like the broken column
+> (332 MB flat, no `roslyn-logs`), so only the repeated query settles it.
 >
 > **Fix:** set `PWIZ_LSP_DIR` to the full `pwiz_tools` path (see the single-clone bullet above),
 > then relaunch Claude Code from a new terminal. Verified 2026-07-30: the same query went from
