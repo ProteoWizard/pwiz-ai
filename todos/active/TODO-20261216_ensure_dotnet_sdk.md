@@ -78,6 +78,13 @@ counts as attended, so its Build tab may show a UAC prompt. Someone is present i
       git_hash falls back to `rev-parse --short HEAD`. BuildRetry renamed BuildFailure. Checked
       end to end by running the real `Nightly.Parse` (SkylineNightly.dll loaded in pwsh) on a
       fabricated SDK-missing log: XML had revision 26350, the hash, and the banner; not posted
+- [x] /code-review high: 3 findings, all verified and fixed (51a56cc34e). (1) The run-type key
+      phrases come from TestRunner, so a failed perf/leak build posted to the standard folder; now
+      falls back to the requested RunSpec when testCount == 0 (checked: master/perf parse).
+      (2) `SkylineNightly indefinitely` looped on an empty result; a missing SDK now returns the
+      stop line from Run() so the loop ends. (3) ESC written by XmlTextWriter as &#x1B; made Post's
+      XDocument.Parse throw (reproduced); Describe strips terminal codes, AddBuildFailure applies
+      ReplaceInvalidXmlChars
 - [ ] Docs: troubleshooting row in ai/docs/new-machine-bootstrap.md (publish to the
       NewMachineBootstrap wiki page); note in new-machine-setup.md that VS 2026 18.13.2 has no
       .NET 10 SDK component
