@@ -62,6 +62,13 @@ counts as attended, so its Build tab may show a UAC prompt. Someone is present i
 - [x] Full clean build on the final code: both SDK checks one line, 23 pwiz test projects green,
       Skyline build + staging green
 - [x] PR #5160
+- [x] SkylineNightly: no retry when the build stopped at the SDK check (6cce667ad8). Raised by
+      Brendan: RetryTester reran SkylineTester (fresh clone + build) every ~10 min with no attempt
+      cap whenever an attempt ran no tests, so a missing SDK looped all night. Now matched by
+      `BuildRetry.FindUnretryableFailure` on the "SDK MISSING" / "STILL MISSING" / "dotnet IS NOT ON
+      PATH" banners only; compile errors, global.json banners and network failures still retry
+      (a later commit can fix them). Test in RunInterruptionTest from the banner captured under a
+      SkylineTester-style launch (plain text, no ANSI)
 - [ ] Docs: troubleshooting row in ai/docs/new-machine-bootstrap.md (publish to the
       NewMachineBootstrap wiki page); note in new-machine-setup.md that VS 2026 18.13.2 has no
       .NET 10 SDK component
@@ -72,3 +79,7 @@ counts as attended, so its Build tab may show a UAC prompt. Someone is present i
 - Diagnosed the VS update removing the SDK; confirmed no VS-managed .NET 10 SDK component in the
   18.13.2 catalog before and after the update.
 - Wrote the helper, wired the five scripts, tested all three paths above.
+- Nightly retry: a failed build posts nothing ("No tests found in log"), so the machine only shows
+  as missing on skyline.ms and the retry loop was invisible. Left as is: posting a run with no
+  tests needs the results schema to accept one, which was not checked. Retries for other
+  failures still have no attempt cap.
