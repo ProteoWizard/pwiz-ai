@@ -1,10 +1,10 @@
 # TODO-20261217_pluggable_peak_algorithms.md
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261217_pluggable_peak_algorithms` (local, not yet pushed)
+- **Branch**: `Skyline/work/20261217_pluggable_peak_algorithms` (pushed)
 - **Base**: `master`
 - **Created**: 2026-12-17
-- **Status**: In Progress - step 1 (contract assembly) drafted and building; nothing committed yet
+- **Status**: In Progress - step 1 partly done (contract + built-in integrator committed); seams not started
 - **Module**: `skyline`
 - **PR**: (pending)
 - **Related**:
@@ -120,9 +120,9 @@ declares `ChromatogramSampling` (`as_acquired` or `shared_uniform_grid` = what `
 - [x] Add chromatogram-level contract types (`Chromatogram`, `PrecursorChromatograms`, `PeptideChromatograms`,
   `PeakContext`, `PeakBounds`, `PrecursorPeak`, `PeakCandidate`, `PeakMeasurement`, the four algorithm
   interfaces, `IRunPeakDetector`); contract version 0.2. Project builds with 0 warnings and is in `Skyline.sln`
-- [ ] Baseline: full Skyline build on the branch, plus the peak-picking and scoring tests that will guard
+- [x] Baseline: full Skyline build on the branch passes. Still to find: the peak-picking and scoring tests that will guard
   the default path (find them: `TestData/Results`, `PeakFinding`, mProphet/scoring tests)
-- [ ] Reference `Algorithms.csproj` from `Skyline.csproj`; adapters between Skyline types
+- [x] Reference `Algorithms.csproj` from `Skyline.csproj` (done). Partly done: adapters between Skyline types
   (`ChromData`, `TimeIntensities`, `IFoundPeak`, `ChromPeak`) and the contract types
 - [ ] Express Skyline's current integration and background as contract implementations; default path must
   stay byte-identical (existing documents import to identical `.skyd` peaks)
@@ -186,4 +186,15 @@ algorithm metadata comes from `IAlgorithm`/`IAlgorithmLibrary` in code; batch co
 `INormalizationAlgorithm`, not a separate interface. New relative to the September draft: hot-path
 algorithms are factories for configured instances so parameters are parsed once.
 
-`dotnet build` of `Algorithms.csproj` (Release): 0 warnings, 0 errors. Nothing committed or pushed.
+Renamed the contract's `PeakBounds` to `TimeRange` (Skyline already has `pwiz.Common.PeakFinding.PeakBounds`).
+
+Added `Model/Results/Algorithms`: `AlgorithmAdapters` (`TimeIntensities` -> `Chromatogram`, units, nearest index),
+`DefaultPeakIntegrationAlgorithm` (the `PeakIntegrator.IntegratePeak` background-subtracting path as an
+`IPeakIntegrationAlgorithm`, name `default`) and `BuiltInAlgorithmLibrary` (name `Skyline`). Nothing in the
+import pipeline calls them yet. The built-in path is NOT routed through the contract: area conversion
+(x interval, then x 60) can differ from `ChromPeak` in the last float bit, so the default must keep calling
+the native code to stay byte-identical; the contract implementation is for mixing with plug-in detectors.
+`PluggableAlgorithmTest` (3 tests) compares it with `PeakIntegrator.IntegratePeak` to 1e-6 relative: passes.
+Full solution build passes. Committed and pushed as 47f6e71193.
+
+Note for scripts: Git Bash `sed -i` rewrites CRLF files as LF; re-add CR afterwards and check with `file`.
