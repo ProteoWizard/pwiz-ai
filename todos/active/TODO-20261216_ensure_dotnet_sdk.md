@@ -69,6 +69,15 @@ counts as attended, so its Build tab may show a UAC prompt. Someone is present i
       PATH" banners only; compile errors, global.json banners and network failures still retry
       (a later commit can fix them). Test in RunInterruptionTest from the banner captured under a
       SkylineTester-style launch (plain text, no ANSI)
+- [x] SkylineNightly: post a failed build to skyline.ms (041ce1d897). A run with no tests whose log
+      has "# Building Skyline..." but no "# Build done." gets a `BuildFailed` failure (pass 0,
+      test 0, like LeakCheckingIncomplete) carrying the SDK banner, or else the last 30 lines of
+      build output; Post accepts XML with a `<failure ` as well as `<test id`. GetRevision now gives
+      yy + day-of-year of the HEAD commit date (as PwizVersion.targets), since build.bat prints the
+      version banner only after the SDK check and the server needs `Integer.parseInt(revision)`;
+      git_hash falls back to `rev-parse --short HEAD`. BuildRetry renamed BuildFailure. Checked
+      end to end by running the real `Nightly.Parse` (SkylineNightly.dll loaded in pwsh) on a
+      fabricated SDK-missing log: XML had revision 26350, the hash, and the banner; not posted
 - [ ] Docs: troubleshooting row in ai/docs/new-machine-bootstrap.md (publish to the
       NewMachineBootstrap wiki page); note in new-machine-setup.md that VS 2026 18.13.2 has no
       .NET 10 SDK component
@@ -79,7 +88,10 @@ counts as attended, so its Build tab may show a UAC prompt. Someone is present i
 - Diagnosed the VS update removing the SDK; confirmed no VS-managed .NET 10 SDK component in the
   18.13.2 catalog before and after the update.
 - Wrote the helper, wired the five scripts, tested all three paths above.
-- Nightly retry: a failed build posts nothing ("No tests found in log"), so the machine only shows
-  as missing on skyline.ms and the retry loop was invisible. Left as is: posting a run with no
-  tests needs the results schema to accept one, which was not checked. Retries for other
-  failures still have no attempt cap.
+- Nightly retry: a failed build posted nothing ("No tests found in log"), so the machine only
+  showed as missing on skyline.ms. Now posted (see above). Server side read from
+  TestResultsController.NIGHTLY_POSTER.ParseAndStoreXML (MacCossLabModules develop): a run with
+  0 passes is accepted when revision is an int and `<leaks>`/`<failures>` exist. Not verified: how
+  the results pages and the daily report show a 0-test run. Side effect: a leak run with 0 tests
+  now posts its LeakCheckingIncomplete failure. Retries for other failures still have no attempt
+  cap.
