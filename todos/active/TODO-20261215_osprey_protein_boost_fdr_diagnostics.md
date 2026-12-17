@@ -261,3 +261,32 @@ snapshot `_bin\pboost1`, 1 h 10 min; counts match the original run exactly), at 
   q exists to control that. The run-level views are kept to check this expectation, and
   these numbers hold it: per-run 3.0-3.5% (standard) and 10-13% (split) against
   experiment-wide 0.08% and 0.64-0.81%.
+
+### 2026-12-17 - Boost-off control, 82-file SEA-AD, both libraries
+
+`--protein-boost off` on the estimator build (snapshot `_bin\pboost1`), runs
+`seaad-82files-libdecoy-r1.0-default-mdiag-split-boostoff` and `...-mdiag-std-boostoff` under
+`D:\test\osprey-runs\sea-ad\runs\mdiag\` (`ai/.tmp/sessions/20261129-tdp43-uw8/seaad-boostoff.out`).
+At q 1%, experiment-wide, first pass:
+
+| Run | Targets | Entrapment on target / own proteins | Combined | Own half | Target half | Weighted |
+|---|---|---|---|---|---|---|
+| Split, boost off | 86,223 | 173 / 187 | 0.83% | 0.86% | 0.80% | 0.80% |
+| Standard, boost off | 86,223 | 360 (all own) | 0.83% | | | |
+| Split, boost on | 97,351 | 301 / 11 | 0.64% | 0.05% | 1.23% | 0.81% |
+| Standard, boost on | 102,494 | 41 (all own) | 0.08% | | | |
+
+- With the boost off the two libraries give identical counts in every view (both passes, both
+  scopes): they hold the same peptides and differ only in protein assignment, which nothing
+  reads when the boost is off.
+- With the boost off the two halves agree (ratio 0.93, 173 against 187 hits), so the per-half
+  estimators are unbiased when there is no protein step, and the standard design is valid.
+- With the boost on, the halves split 27 to 1 and the standard library reads 0.08%. The
+  coverage-weighted estimate is 0.81%, level with the boost-off 0.80 to 0.83%: on this
+  reading the boost adds 11,128 targets (12.9%) at an unchanged FDP.
+- Per-run scope, boost off: 12.5% combined (first pass), 11.6% (second), halves agreeing.
+- Each arm took about 6 h, not the 70 min of a linked FDR rerun: the scoring was linked but
+  ran again (PerFileScoring 4 h 41 min), so the boost setting is part of what scoring's
+  outputs are checked against.
+- Placement card rendered and read at experiment-wide scope, first pass
+  (`ai/.tmp/sessions/20261129-tdp43-uw8/fdr82-splitoff-exp.png`).
