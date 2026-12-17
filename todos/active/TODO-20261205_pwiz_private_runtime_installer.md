@@ -1,10 +1,11 @@
 # ProteoWizard installer: carry the .NET runtime, as the Skyline installer does
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261205_pwiz_private_runtime_installer` (in `C:\proj\pwiz` on UW25)
+- **Branch**: `Skyline/work/20261205_pwiz_private_runtime_installer` (was `C:\proj\pwiz` on UW25;
+  taken over by Matt 2026-12-17 in worktree `C:\dev\pwiz-privruntime`)
 - **Base**: `master`
 - **Created**: 2026-12-05
-- **Status**: In Progress - PR open, awaiting TeamCity and review
+- **Status**: In Progress - taken over 2026-12-17; Wine container check waits on container#38
 - **GitHub Issue**: (none)
 - **Module**: `pwiz`
 - **PR**: [#5108](https://github.com/ProteoWizard/pwiz/pull/5108)
@@ -123,3 +124,31 @@ stages, three uninstallers, three Setup.exe.
 Left as they are: the runtime now goes through Inno's solid compression in two passes (build
 time; about a minute here for three installers), and signatures 10 -> 14 (inherent in two
 stages; in the PR description).
+
+### 2026-12-17 - Taken over (Matt)
+* Worktree `C:\dev\pwiz-privruntime`, branch at `180031563b` (17 commits behind master).
+* #5107 has merged: master's Skyline `build.ps1` already sources `common/PrivateDotNetRuntime.ps1`,
+  so that follow-up is done.
+* TeamCity: all green except **ProteoWizard and Skyline Docker container (Wine x86_64)** (build
+  4307762). The `ProteoWizard/container` Dockerfile gates the net10 install on
+  `C:\Program Files\dotnet\dotnet.exe`, which the runtime installer this PR removes used to write,
+  and sets `DOTNET_ROOT=C:\Program Files\dotnet` for the framework-dependent Skyline payload. Needs
+  a container-side change that works for both master's installer and this one until merge.
+* Updated the PR from master (GitHub update-branch): head `9fd4a39`; bt83 4315432 green.
+* Container fix: [ProteoWizard/container#38](https://github.com/ProteoWizard/container/pull/38)
+  (`C:\dev\container-privruntime`, branch `Skyline/work/20261217_private_runtime_pwiz_installer`,
+  `70f9a05`): no machine-wide runtime
+  in the image; `DOTNET_ROOT=C:\pwiz\skyline\dotnet`, the runtime SkylineTester.zip already ships
+  (10.0.3, NETCore + WindowsDesktop; every app targets 10.0.0), gated in the payload stage. When
+  the installer brought `C:\pwiz\dotnet`, `skyline\dotnet` becomes a symlink to it: one runtime
+  (173 MB) either way, where the old image carried two (installer's + Skyline's unused copy).
+  Verified locally with both installers, since TeamCity mounts container master for every pwiz build:
+  - master's installer (`9706df4`): msconvert and SkylineCmd resolve `C:\pwiz\skyline\dotnet` via
+    DOTNET_ROOT; `tctest.sh --vendor Thermo --vendor Waters` 22 passed, 0 failed
+  - this PR's installer (`9fd4a39`): msconvert uses app-relative `C:\pwiz\dotnet`, SkylineCmd
+    reaches the same runtime through the symlink; same sweep 22 passed, 0 failed
+  - both images 5.51 GB (last TeamCity image 5.56 GB)
+  The container PR has to merge before this PR's Wine container check can pass.
+* Open review comment (Matt, 12-07): `DotNetSearchLocations="AppRelative;Global"` so one signed
+  apphost serves both installers (10 signatures, not 14); costs the loud failure when `dotnet` is
+  missing, leaving `Assert-PrivateDotNetRuntimeUsed` as the only guard. Not yet addressed.
