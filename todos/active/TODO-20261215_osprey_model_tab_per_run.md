@@ -2,11 +2,11 @@
 
 ## Branch Information
 
-- **Branch**: `Skyline/work/20261215_osprey_model_tab_per_run` (`C:\proj\pwiz` on BRENDANX-UW8), local, not pushed
+- **Branch**: `Skyline/work/20261215_osprey_model_tab_per_run` (`C:\proj\pwiz` on BRENDANX-UW8), local
 - **Base**: `master` at 5d9eedd4c6 (#5153, merged 2026-12-14)
 - **Created**: 2026-12-15
-- **Status**: In progress - code, page and tests written; not yet built or run (an 82-file timed run holds
-  the machine until about 10:40 on 2026-12-15)
+- **Status**: In progress - two commits on the branch, master merged in 2026-12-17, gate 679/679 and
+  inspection clean; verified on 82-file SEA-AD (see the protein boost TODO, which shares the branch)
 - **PR**: none yet
 - **Module**: `osprey`
 
@@ -74,7 +74,7 @@ given up front or later) and P17 rule 1 (a per-run product belongs to the fan-ou
 - [x] Run a small real dataset with `--model-diagnostics` under both classifiers (below)
 - [ ] Render the single-run view and a run's own feature distribution in a browser (only Summary was rendered)
 - [ ] Exercise the fallback marking and the over-100-runs path on real data (mock data only so far)
-- [ ] Commit (nothing committed on the branch yet)
+- [x] Commit: `d1b271c579` (Model tab), `913e6653b1` (placement estimators), merge of master `acd0022714`
 - [ ] Check the SubsetPipelineTest report comparisons between the up-front and later arms (P16)
 - [ ] Measure the cost of the feature-sums pass per file (one standardize pass over the run's rows)
 - [ ] `/code-review medium`, then PR (`osprey: ` prefix, label `osprey`)
@@ -100,3 +100,15 @@ Both exit 0, no script errors in headless Chrome, no run on the fallback feature
 contributions sum to 1, each run's histograms sum to the pooled one (724,036 targets). Wall times were
 taken while an 82-file run shared the machine. "Targets alone" is 0 for 56 of 66 features: it is the
 safeguard's own count (higher taken as better, at 1%), and the page says so.
+
+### 2026-12-17 - Prepared for a PR
+
+82-file SEA-AD run with the standard library: 82 per-run models in the tab, none on the fallback feature
+(`D:\test\osprey-runs\sea-ad\runs\mdiag\seaad-82files-libdecoy-r1.0-default-mdiag-std\out.model-diagnostics.html`).
+Master (00dc9fbc19, no Osprey changes) merged in; gate rerun on the merge: 679/679, inspection clean.
+
+Known gaps carried past this PR: the "Final training set - ROC" and "Feature correlation and grouped
+contribution" cards never show data (training-set analysis is collected only for the analysis-wide SVM
+path, `PercolatorEngine.cs`; `PerFileFirstPassModel.cs` forces it off) - collect for one representative
+run or remove the cards, undecided. The Summary tab null-alignment check declines on SEA-AD GBDT scores
+(Ashman's D 1.93 / 1.82 against a floor of 2.0); a decline, not an alarm.
