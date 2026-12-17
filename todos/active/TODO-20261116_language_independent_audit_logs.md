@@ -5,7 +5,7 @@
 - **Base**: `master`
 - **Created**: 2026-11-16
 - **Status**: In Progress
-- **PR**: (none yet; branch pushed through `895ba115ff`)
+- **PR**: (none yet; branch pushed through `df73091cae`)
 - **Needed by**: PR #5157 (Russian, German, French, Spanish translations). Plan: land this as its
   own PR first, then merge master into #5157
 
@@ -82,84 +82,44 @@ something different per language may opt out (`AuditLogIsLanguageSpecific`).
       DiaQeDiaNnFullSearchExtra, DiaQeDiaNnDraft, DiaQe, EncyclopeDiaSearchDraft. Only
       AcquisitionComparison changed (the two Resolution lines in each language)
 
+### Session 2026-12-16/17 (macs2, pushed `df73091cae`)
+- [x] Recorded the 33 remaining tutorials in en. All pass; reviewed every language diff
+- [x] Value token `{10:type|invariant}` (`AuditLogFormat.Value`, `AuditLogTokens.ParseValue` with a registry
+      of type names; the parser now reads indices of up to two digits). First type `spectrum_filter`: the log
+      stores the invariant filter string and shows `GetText` in each language, which replaces the colon fix.
+      DiaSearch Stellar/QE ja/zh logs from an en run now match the committed logs recorded in ja/zh
+- [x] Test hook `PrepareAuditLogEntry` + `ReplaceAuditLogText` in `TestFunctional`: a test turns text it knows
+      Skyline wrote in the current language into a token. Used by Irt (default replicate name) and MethodEdit
+      (default peptide list name ">>peptides1")
+- [x] LiveReports: "Add new item to list" logged as a format token (`EditDescription.Message` takes args)
+- [x] View names: `SkylineViewContext.GetViewNameLogText(ViewInfo)` tokenizes Document Grid built-in views and
+      default main-group reports (OrbiPrm "Peptide Quantification"); `ResultsGridViewContext` keeps its built-in
+      names, which are English in every language (Quasar "Replicates")
+- [x] Expected changes kept: pasted transition lists lose a trailing blank line; GroupedStudies1 logs only
+      the 24 rows the grid read, not all 42 on the clipboard
+- [x] TestAuditLogLocalization passes in en/ja/fr; MethodEdit verified (no record) in en and ja
+- TestOrbiPrmTutorialDraft no longer exists (dropped from the list)
+
 Recording notes:
+- On macs2 this checkout has no `Directory.Build.user.props`: pass `-VendorLicenses` to Build-Skyline.ps1,
+  or tutorials that import vendor raw files fail with "Expected document to have results"
+- Record without `-EnableInternet` except where a test downloads tools (DIA searches): with internet,
+  MethodEdit's inserted proteins get UniProt columns that nightly runs do not have
 - Build `-Target TestTutorial` and `-Target TestPerf` as well: the Solution target skips them, and
   stale copies stop the test runner with "Could not load type"
 - Run one tutorial per process. Claude Code stopped a run for low system memory again; it was
   resumed after Visual Studio was closed
 
 ## Remaining
-- [ ] Fix the colon in spectrum filter text: `SpectrumClassFilter.GetText` calls
-      `TextUtil.ColonSeparate`, which uses the language the test runs in, so an en run writes
-      "MS1: " into the ja and zh logs instead of the full-width colon. Seen in
-      DiaSearchStellarDraft; those two logs were not committed. Check the other `ColonSeparate`
-      callers whose text reaches the audit log
-- [ ] Record the 35 tutorials listed below in en, on a computer with a reliable CPU; review every
-      language diff. Watch Run Peptide Search: #4972 moved Osprey search into it after the leak
-      inventory
-- [ ] Rerun the audit log tests and CodeInspection with the EncyclopeDIA fix
-- [ ] Verify all in fr, ja, zh, tr without record
+- [ ] Verify all tutorials in fr, ja, zh, tr without record (one process per test)
+- [ ] Rerun CodeInspection
 - [ ] Decide on SmallMoleculesQuantificationTutorial (pastes Concentrations_ja/zh.xlsx)
 - [ ] ReSharper pass
-- [ ] Commit the remaining logs, PR
+- [ ] Commit the code and logs, PR
 - [ ] After merge, in #5157: merge master (one conflict expected, in
       `ImportTransitionListColumnSelectDlg.cs`), add de, es and ru to `AUDIT_LOG_CULTURE_NAMES`,
       record once. Most fr logs should change too, since French becomes a translated language
-
-### Tutorials still to record
-
-Recording was stopped on 2026-12-16 because the computer running it (i9-14900K) is suspected of
-having a failing CPU: unrelated programs were crashing too. Run each test in its own process:
-
-```
-pwsh -File ai/scripts/Skyline/Run-Tests.ps1 -SourceRoot <checkout> -TestName <test> -Language en -EnableInternet -RecordAuditLogs
-```
-
-Failed there, so rerun these first:
-- [ ] TestDiaQeDiaUmpireTutorialExtra: msconvert access violation in DIA-Umpire
-- [ ] TestDiaTtofDiaUmpireTutorial: msconvert internal CLR error in DIA-Umpire
-- [ ] TestDiaQeFullSearchTutorialExtra: TestRunner crashed in coreclr.dll
-- [ ] TestDiaSearchQeTutorialDraft: "PersistentFilesDir has been modified": a `.fragtmp` file
-      present at the start was gone at the end. Probably left by an earlier interrupted run
-
-If the DIA-Umpire tests also crash on another computer, look for a bug in the DIA-Umpire code
-instead. A DIA-Umpire failure puts millions of progress lines in the log, and TestRunner then
-appears to hang after "Tests finished", because `Report` builds the error text a line at a time.
-
-Passed, but record again after the colon fix:
-- [ ] TestDiaSearchStellarTutorialDraft
-
-Not run yet:
-- [ ] TestDiaTtofFullSearchTutorialExtra
-- [ ] TestDiaTtofTutorial
-- [ ] TestDiaTutorial
-- [ ] TestDriftTimePredictorTutorial
-- [ ] TestExistingExperimentsTutorial
-- [ ] TestFeatureDetectionTutorialFuture
-- [ ] TestGroupedStudies1Tutorial
-- [ ] TestGroupedStudiesTutorialDraft
-- [ ] TestHiResMetabolomicsTutorial
-- [ ] TestIrtTutorial
-- [ ] TestLibraryExplorerTutorial
-- [ ] TestLiveReportsTutorial
-- [ ] TestMSstatsTutorialLegacy
-- [ ] TestMethodEditTutorial
-- [ ] TestMethodRefinementTutorial
-- [ ] TestMs1Tutorial
-- [ ] TestOrbiPrmTutorial
-- [ ] TestOrbiPrmTutorialDraft
-- [ ] TestPeakBoundaryImputationDiaTutorial
-- [ ] TestPeakPickingTutorial
-- [ ] TestQuasarTutorialLegacy
-- [ ] TestSmallMolMethodDevCEOptTutorial
-- [ ] TestSmallMoleculeLibrariesTutorial
-- [ ] TestSmallMoleculesQuantificationTutorial
-- [ ] TestSmallMoleculesTutorial
-- [ ] TestSmallMoleculesTutorialInferredLabels
-- [ ] TestSrmTutorialLegacy
-- [ ] TestTargetedMSMSTutorial
-- [ ] TestTargetedMSMSTutorialAsSmallMoleculeMasses
-- [ ] TestTargetedMSMSTutorialAsSmallMolecules
+- [ ] Later value types: candidates are the remaining `FromLocalizedText` reverse lookups
 
 ## Not fixed (by design)
 - Exception-path entries (`AuditLogEntry.CreateExceptionEntry`): localized undo description
