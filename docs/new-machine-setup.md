@@ -1212,12 +1212,20 @@ own duration budget.
 each developer creates their own - a fresh checkout has none, and nothing in the repository
 will create them. On master they only save typing. On this branch they are also **the
 bootstrap that makes an IDE build work at all** (see "Iterating in Visual Studio" below), so
-create them before opening the solution. Three single-line files in the checkout root:
+create them before opening the solution. Three short files in the checkout root:
 
 **b.bat**
 ```batch
+@if not exist "%~dp0Directory.Build.user.props" call "%~dp0i-agree-to-the-vendor-licenses.bat"
+@findstr /c:"<IAgreeToVendorLicenses>true<" "%~dp0Directory.Build.user.props" >nul 2>&1 || echo WARNING: Directory.Build.user.props does not turn on IAgreeToVendorLicenses. Visual Studio builds will have no vendor support.
 @call "%~dp0pwiz_tools\%~1\build.bat" --build-only --i-agree-to-the-vendor-licenses %2 %3 %4 %5 %6 %7 %8 %9
 ```
+
+The first two lines write `Directory.Build.user.props` when the checkout has none (a new worktree
+never does: the file is gitignored). Without it, `bs.bat` still builds with vendor readers, but the
+next Ctrl+Shift+B in Visual Studio that has to recompile `ProteowizardWrapper.dll` or a vendor
+project does so in no-vendor mode, and the first sign is a Waters lockmass test failing minutes
+into a run (seen 2026-12-17 on a worktree whose `b.bat` was the old single line).
 
 **bs.bat** - Skyline
 ```batch
