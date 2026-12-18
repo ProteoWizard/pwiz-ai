@@ -7,7 +7,7 @@
     iterative builds and tests without requiring manual Visual Studio interaction.
 
 .PARAMETER Target
-    What to build: Solution, Skyline, SkylineTester, Test, TestData, TestFunctional, TestConnected, TestTutorial, TestPerf, Clean, Rebuild
+    What to build: Solution, Skyline, SkylineTester, Test, TestUI, TestData, TestFunctional, TestConnected, TestTutorial, TestPerf, Clean, Rebuild
     AiConnector and ImageComparer build those DevTools/Tools projects, which are not in Skyline.sln.
     ImageComparer builds the GUI and the ImageComparer MCP server (Core comes in as a reference).
     HeapReport builds the DevTools managed-heap reporter (not in Skyline.sln).
@@ -61,7 +61,7 @@
 
 param(
     [Parameter(Mandatory=$false)]
-    [ValidateSet("Solution", "Skyline", "SkylineTester", "CommonTest", "Test", "TestData", "TestFunctional", "TestConnected", "TestTutorial", "TestPerf", "AiConnector", "ImageComparer", "UniModCompiler", "HeapReport", "Clean", "Rebuild")]
+    [ValidateSet("Solution", "Skyline", "SkylineTester", "CommonTest", "Test", "TestUI", "TestData", "TestFunctional", "TestConnected", "TestTutorial", "TestPerf", "AiConnector", "ImageComparer", "UniModCompiler", "HeapReport", "Clean", "Rebuild")]
     [string]$Target = "Solution",
 
     [Parameter(Mandatory=$false)]
@@ -311,6 +311,7 @@ if ($Target -ne "Solution") {
         "Skyline" { "Skyline" }
         "SkylineTester" { "SkylineTester" }
         "Test" { "Test" }
+        "TestUI" { "TestUI" }
         "TestData" { "TestData" }
         "TestFunctional" { "TestFunctional" }
         "TestConnected" { "TestConnected" }
@@ -382,11 +383,15 @@ if ($isNet8) {
         'Skyline.csproj'
         'CommonTest\CommonTest.csproj'
         'Test\Test.csproj'
+        'TestUI\TestUI.csproj'
         'TestData\TestData.csproj'
         'TestFunctional\TestFunctional.csproj'
         'TestConnected\TestConnected.csproj'
         'TestRunner\TestRunner.csproj'
-    )
+    ) | Where-Object {
+        # TestUI exists only once the SkylineCore split (#5078) is in the checkout
+        Test-Path -LiteralPath (Join-Path $skylineRoot $_)
+    }
     if ($Target -eq 'Skyline') {
         $net8Projects = @('Skyline.csproj')
     } elseif ($Target -eq 'AiConnector') {
@@ -461,7 +466,10 @@ if ($isNet8) {
         Write-Host "dotnet $net8Verb $proj ($Configuration, $SdkTfm)" -ForegroundColor Cyan
         # The AI Connector is a .NET Framework project (it must start without a .NET runtime) that
         # publishes its .NET MCP server itself, so it is built for its own framework, not $SdkTfm.
-        $frameworkArgs = if ($Target -eq 'AiConnector') { @() } else { @('-f', $SdkTfm) }
+        # A project that targets plain net10.0 (SkylineCore, Test, TestUtilCore) has no $SdkTfm
+        # target, and restore fails with NETSDK1005 when -f names one it does not have.
+        $projTargetsSdkTfm = (Get-Content -Raw -LiteralPath (Join-Path $skylineRoot $proj)) -match "<TargetFrameworks?>[^<]*\b$([regex]::Escape($SdkTfm))\b"
+        $frameworkArgs = if ($Target -eq 'AiConnector' -or -not $projTargetsSdkTfm) { @() } else { @('-f', $SdkTfm) }
         $dotnetArgs = @($net8Verb, $proj) + $frameworkArgs + @('-nologo') + $net8Extra + $net8Props + @("-v:$Verbosity")
         if ($Summary) {
             $buildOutput += & dotnet $dotnetArgs 2>&1
@@ -564,6 +572,7 @@ if ($RunTests -and $Target -ne "Clean") {
     $testDll = switch ($Target) {
         "Solution" { "Test.dll" }  # Default to fast unit tests when building entire solution
         "Test" { "Test.dll" }
+        "TestUI" { "TestUI.dll" }
         "TestData" { "TestData.dll" }
         "TestFunctional" { "TestFunctional.dll" }
         "TestConnected" { "TestConnected.dll" }

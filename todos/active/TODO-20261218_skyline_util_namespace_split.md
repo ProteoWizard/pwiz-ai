@@ -128,10 +128,10 @@ Release build of the solution plus TestTutorial, TestPerf and SkylineTester succ
 `CodeInspection` passes. Not yet run: ReSharper inspection (redundant usings), any other test.
 
 **Found on the way:**
-- `ai/scripts/Skyline/Build-Skyline.ps1` and `Run-Tests.ps1` on pwiz-ai master still build `Test`
-  as `net10.0-windows`; #5078 made it plain `net10.0`, so the master scripts fail with NETSDK1005.
-  The corrected copies are in `ai/.tmp/sessions/20261210-stubdisk/ai-skylinecore/scripts/Skyline/`
-  and must be landed on pwiz-ai master.
+- `ai/scripts/Skyline/Build-Skyline.ps1` on pwiz-ai master still built `Test` as `net10.0-windows`;
+  #5078 made it plain `net10.0`, so the build failed with NETSDK1005. Fixed on pwiz-ai master
+  2026-12-18 (it now omits `-f` for a project that does not target it, and has a `TestUI`
+  target). `Run-Tests.ps1` on master was already correct.
 - A checkout built before #5078 keeps stale generated files at the old paths
   (`Skyline/ProtocolBuffers/GeneratedCode`, `Skyline/Model/Koina/Config/KoinaConfig.xml`) and stale
   `obj` folders; they show as untracked after the update and should be deleted.
