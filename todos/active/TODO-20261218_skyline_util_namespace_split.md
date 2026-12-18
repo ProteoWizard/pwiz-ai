@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20261218_skyline_util_namespace_split` (in `C:\proj\pwiz` on SKYLINE-DEV6)
 - **Base**: `master`
 - **Created**: 2026-12-18
-- **Status**: In Progress - started 2026-12-18; audits first
+- **Status**: In Progress - namespace split committed and pushed (`886e2dfea9`), builds, CodeInspection passes; Controls, guardrail, redundant usings and full tests remain
 - **Module**: `skyline`
 - **PR**: (pending)
 - **Supersedes**: `TODO-ui_free_model_phase2.md` (removed 2026-12-18; its last copy is in pwiz-ai
@@ -97,6 +97,44 @@ These four are the only files in SkylineCore with a UI-style namespace.
       written), and a short "Model/Util or UtilUI?" rule.
 - [ ] Full gates: build, CodeInspection, ReSharper inspection, the full local test run, all
       TeamCity configurations including Linux and the Wine container.
+
+## Progress Log
+
+### 2026-12-18 - Started; audits; the mechanical split (SKYLINE-DEV6, `C:\proj\pwiz`)
+
+**Audit: persisted or reflected Util type names - nothing blocks the rename.**
+- No string in code names a `pwiz.Skyline.Util` type. `Type.GetType` readers
+  (`Xml.GetTypeAttribute`, used by `FeatureCalculator`) persist `pwiz.Skyline.Model.Results.Scoring`
+  types only.
+- The report help pages (`Documentation/Help/*/Reports-*.html`) use the full type name as an
+  anchor for `AnnotatedDouble`, `ScoredPeakValue` and `SourcedPeakValue`; rewritten with the rest.
+- Form `.resx` `>>x.Type` entries are informational. They named `Helpers+ModeUIExtender`, a
+  class since renamed `ModeUIHelpers` (the designer files already use that name); they now say `pwiz.Skyline.UtilUI.ModeUIHelpers+ModeUIExtender`.
+
+**Audit: translation tooling - low risk, not yet proven.** `Translation/LastReleaseResources.db`
+(the 26.1 strings) keys localizable text WITHOUT its file (`InvariantResource.File` is null for
+text), so moving `UtilResources.resx` and `ExtensionsResources.resx` does not orphan their
+translations; its paths are already pre-#5078 (`pwiz_tools\Skyline\Util\UtilResources.resx`,
+`...\Skyline\Model\...`). Non-text entries (layout, `>>x.Type`) are keyed with the file, and no
+form `.resx` moved. Still to do: a ResourcesOrganizer round trip on the branch.
+
+**The split** (`886e2dfea9`, 1,603 files): done by `util-split.py` and `util-split-fix.py`
+(session folder `ai/.tmp/sessions/20261210-stubdisk/`). The script inventories the types and
+extension methods each side declares, moves the folders with `git mv`, rewrites namespaces,
+qualified names and `.resx` type names, and gives each file the using or usings it needs
+(505 core only, 157 UI only, 135 both, 23 neither). A build-and-fix loop then added the using to
+32 files that only use extension methods with common names (`IndexOf`, `Contains`, `Deserialize`).
+Release build of the solution plus TestTutorial, TestPerf and SkylineTester succeeds;
+`CodeInspection` passes. Not yet run: ReSharper inspection (redundant usings), any other test.
+
+**Found on the way:**
+- `ai/scripts/Skyline/Build-Skyline.ps1` and `Run-Tests.ps1` on pwiz-ai master still build `Test`
+  as `net10.0-windows`; #5078 made it plain `net10.0`, so the master scripts fail with NETSDK1005.
+  The corrected copies are in `ai/.tmp/sessions/20261210-stubdisk/ai-skylinecore/scripts/Skyline/`
+  and must be landed on pwiz-ai master.
+- A checkout built before #5078 keeps stale generated files at the old paths
+  (`Skyline/ProtocolBuffers/GeneratedCode`, `Skyline/Model/Koina/Config/KoinaConfig.xml`) and stale
+  `obj` folders; they show as untracked after the update and should be deleted.
 
 ## Timing
 
