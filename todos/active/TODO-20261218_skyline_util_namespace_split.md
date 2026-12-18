@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20261218_skyline_util_namespace_split` (in `C:\proj\pwiz` on SKYLINE-DEV6)
 - **Base**: `master`
 - **Created**: 2026-12-18
-- **Status**: In Progress - namespace split committed and pushed (`886e2dfea9`), builds, CodeInspection passes; Controls, guardrail, redundant usings and full tests remain
+- **Status**: In Progress - ready for PR (2026-12-18): master merged, builds, local tests pass; `/code-review` and the PR itself remain
 - **Module**: `skyline`
 - **PR**: (pending)
 - **Supersedes**: `TODO-ui_free_model_phase2.md` (removed 2026-12-18; its last copy is in pwiz-ai
@@ -135,6 +135,38 @@ Release build of the solution plus TestTutorial, TestPerf and SkylineTester succ
 - A checkout built before #5078 keeps stale generated files at the old paths
   (`Skyline/ProtocolBuffers/GeneratedCode`, `Skyline/Model/Koina/Config/KoinaConfig.xml`) and stale
   `obj` folders; they show as untracked after the update and should be deleted.
+
+### 2026-12-18 - Controls out of SkylineCore, guardrail, master merged, tests
+
+- `15c7592539`: all four `SkylineCore/Controls` files went under `Model`, not back to the UI
+  (Brendan: a prior session judged them non-UI; reading them confirms it). `ClusterInput`,
+  `ClusterGraphResults`, `DataSchemaInput` -> `Model/Databinding/Clustering`
+  (`pwiz.Skyline.Model.Databinding.Clustering`); `GraphTypeSummary` -> `pwiz.Skyline.Model`
+  (user settings store the enum's values, not its namespace). SkylineCore has no `Controls` folder.
+- Two `CodeInspection` rules: SkylineCore declares only `pwiz.Skyline`, `pwiz.Skyline.Model.*`
+  and `pwiz.Skyline.Properties` (generated protocol buffer code under `obj` exempt), and nothing
+  declares or uses `pwiz.Skyline.Util`.
+- `d019a7088c`: merged master (with #5156, which edits the moved `UtilIO.cs`) - no conflicts.
+- `190f43ab24`: removed the 21 usings in the split's namespaces that the ReSharper inspection
+  reported redundant; six comments now name the new file locations. The local inspection cannot
+  resolve several referenced projects (6,914 unresolved-symbol errors), so TeamCity's inspection
+  is the real check for redundant usings.
+- AssortResources (Brendan's question): it names a folder's resource file `<Folder>Resources.resx`
+  and its namespace root namespace + folder path. `Model/Util` still gives `UtilResources` and
+  `Model/Util/Extensions` `ExtensionsResources`, in the namespaces the designer files now use;
+  `UtilUI` has no resource file and would get `UtilUIResources` if it ever needs one.
+  `CodeInspection` runs the assorter in inspect mode over SkylineCore and passes.
+- The four candidate files stay in `UtilUI`: three use dialogs or graphs; `SharedSettingsMerger`
+  has no UI dependency but only `Program.cs` uses it.
+- Tests on `190f43ab24` (Release, SKYLINE-DEV6; logs `ai/.tmp/sessions/20261210-stubdisk/utilsplit-tests-*.log`,
+  `utilsplit-func-smoke*.log`): Test.dll 396, TestData.dll 183, CommonTest.dll 43, TestUI.dll 69
+  (includes `CodeInspection`), all passing; functional sample in en/ja/zh: `TestImportSettings`,
+  `TestPeakAreaRelativeAbundanceGraph`, `TestDocumentGridExport`, `TestExportMethodDlg`, and
+  `TestClusteredHeatMap`, `TestListClustering` in en/ja. Not run locally: the rest of
+  TestFunctional, TestTutorial, TestPerf, TestConnected (they compile).
+- At merge: update `ai/docs` (`architecture-files.md`, `architecture-error-handling.md`,
+  `project-context.md`, `style-guide.md`, `skyline-mcp-design-guide.md`) and
+  `ai/scripts/Skyline/Replace-SkylineDailyResx.ps1`, which still name the old paths and namespace.
 
 ## Timing
 
