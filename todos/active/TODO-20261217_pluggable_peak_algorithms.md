@@ -146,7 +146,15 @@ declares `ChromatogramSampling` (`as_acquired` or `shared_uniform_grid` = what `
 ### Step 4 - Per-peptide detector seam
 - [ ] Review every reader of `IFoundPeak.StartIndex`/`EndIndex`/`TimeIndex` and `IDetailedPeakData` indices
   for the assumption that boundaries sit on grid points
-- [ ] Plug-in branch in `PeptideChromDataSets.PickChromatogramPeaks`; `IFoundPeak` adapter
+- [x] Plug-in branch in `PeptideChromDataSets.PickChromatogramPeaks` (`TransitionIntegration.PeakDetector`,
+  XML `peak_detector`, `AlgorithmPeakDetection`)
+- [ ] `IFoundPeak` adapter that keeps exact times: for now a detected boundary is moved to the nearest point
+  of the interpolated grid (via the Crawdad finder's `GetPeak(startIndex, endIndex)`), so fractional
+  boundaries from a detector are lost at import
+- [ ] `PrecursorPeak.TransitionBounds` is ignored (every transition gets the precursor's bounds, as in the
+  rest of Skyline); `PrecursorPeak.ApexTime` is ignored; `Chromatogram.LibraryIntensity` is not filled in;
+  `PeakContext.AcquiredIntervals` is not filled in
+- [ ] Peak detection for triggered acquisition (time intervals) with a plug-in detector is untested
 
 ### Step 5 - Scorer setting and plug-in scores
 - [ ] Import-time scorer setting; adapter from `IPeakScorer` to `DetailedPeakFeatureCalculator`
@@ -233,3 +241,21 @@ Tests: `PluggableAlgorithmTest` (5 tests) plus the scoring-model, settings/docum
 peak boundary, reintegrate, peak imputation, synchronized integration and code inspection tests pass.
 `ChromCacheMinimizerTest` and `FullScanTest` cannot run in this checkout: the build has vendor readers
 disabled (Thermo .raw), which is independent of this branch.
+
+### 2026-12-17 - Step 4 (detector seam) committed (fc7bbd3bb5)
+
+A named detector is called once per peptide per file with every precursor (`PeptideChromatograms`), after
+`EvenlySpaceTimes`, and only when there are no explicit peak bounds. Its candidates go through the same
+structures the explicit-peak-bounds path uses: each precursor gets one `ChromDataPeakList` per candidate
+(an empty forced-integration list where the candidate has no peak for that precursor, which keeps the
+precursors' lists aligned by candidate), and one `PeptideChromDataPeakList` per candidate replaces
+`PickPeptidePeaks`. Nothing is merged, narrowed or shifted between precursors: the detector's bounds stand.
+Scoring (legacy model), `SortAndLimitPeaks` (max 10, drops a candidate contained in a better one) and
+`StorePeaks` are unchanged, so any scorer works with any detector.
+
+Found in testing: transitions without their own `IFoundPeak` are flagged `forced_integration` and count as
+missing unless Integrate All is on, so every transition is given the detected peak.
+
+`PluggablePeakDetectionTest` (TestData) imports AsymDIA.mzML with a test detector and checks the stored
+peak boundaries are the detector's. 67 other tests (import, settings and document serialization, audit log,
+scoring models, code inspection) pass.
