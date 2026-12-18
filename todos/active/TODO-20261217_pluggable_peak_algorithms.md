@@ -173,7 +173,15 @@ declares `ChromatogramSampling` (`as_acquired` or `shared_uniform_grid` = what `
 
 ### Step 6 - Settings, provenance, manifest, loading (needs #5126)
 - [ ] `TransitionSettings.Integration` elements, document format version, audit log, CLI (must work via MCP `RunCommand()`)
-- [ ] `AssemblyLoadContext` per library; discovery from installed tools; SkylineCmd
+- [x] `AssemblyLoadContext` per library (`AlgorithmLibraryLoader.Load(assemblyPath)`)
+- [x] SkylineCmd: `--algorithm-library`, `--peak-detector`, `--peak-scorer`, `--background-estimator`,
+  `--peak-integrator` (value `library/algorithm:name=value`, or `default`)
+- [ ] Discovery of libraries from installed tools at startup (waits for the `tool.json` of #5126, still open
+  on 2026-12-17); until then a library is only loaded by `--algorithm-library`, for the life of the process
+- [ ] Decide whether a document should open and import in a later session without the library being loaded
+  again by hand (it cannot until discovery exists)
+- [ ] `AlgorithmsExample` (`pwiz.Algorithms.Example`) is built with Skyline and referenced by Test and
+  TestData; decide whether it ships, and where implementers get `pwiz.Algorithms.dll` (NuGet with #5126?)
 - [ ] Settings UI: default case unchanged, algorithm choices behind one advanced control
 
 ### Step 7 - Normalization, rollup, batch correction
@@ -308,3 +316,22 @@ the plug-in is not called.
 
 Tests: `TestBaselinePeakIntegrationAlgorithm` (a triangle on a level signal, checked by hand, including
 boundaries between points and truncation), `TestBackgroundAlgorithmSetting`. 70 tests pass.
+
+### 2026-12-17 - Library loader (a890f6d37b) and SkylineCmd arguments (5a44dd0d5d) committed
+
+`AlgorithmLibraryLoader.Load` reads the assembly and its dependencies into memory in an
+`AssemblyLoadContext` of their own (files are not locked; dependencies are found beside the assembly with
+`AssemblyDependencyResolver`), shares only `pwiz.Algorithms` with Skyline, constructs the type named by
+`[assembly: AlgorithmLibrary]` and registers it. Failures are `InvalidDataException` with the path. Native
+dependencies are loaded from their files, so those are locked.
+
+`pwiz_tools/Shared/AlgorithmsExample` is a small library with nothing but the contract as a dependency
+(`example/highest_point` detector with a `width` parameter, `example/linear` background). The tests load a
+copy of it from another folder, so the types really do come from a second load context.
+
+SkylineCmd arguments are in the document settings group; they go through `CommandLine`, so they also work
+from the in-process MCP `RunCommand`. Each algorithm value is checked when it is given: it must parse, the
+library must be loaded, the algorithm must be of the right kind, and every parameter named must exist.
+`TestPluggableAlgorithmCommandLine` loads the example library, imports AsymDIA with its detector and
+background, checks the saved document and the peak width, then the four error cases and `default`.
+`Documentation/Help/*/CommandLine.html` regenerated in record mode. 76 tests pass.
