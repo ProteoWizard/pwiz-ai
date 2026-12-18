@@ -112,3 +112,17 @@ contribution" cards never show data (training-set analysis is collected only for
 path, `PercolatorEngine.cs`; `PerFileFirstPassModel.cs` forces it off) - collect for one representative
 run or remove the cards, undecided. The Summary tab null-alignment check declines on SEA-AD GBDT scores
 (Ashman's D 1.93 / 1.82 against a floor of 2.0); a decline, not an alarm.
+
+### 2026-12-18 - TeamCity build 4315541 failed on the diagnostics regression data; fixed
+
+Osprey Perf/Regression on `pull/5162` at `d8238f9abe`: 3 legs failed (reported as 46 PASS / 9 FAIL because
+each is counted three times), all "mode1b (diagnostics vs golden)" with 1 issue, on StellarLibDecoy,
+StellarGenDecoyEntrap and Astral. Every other leg passed, including every blib comparison and the FDR
+sanity bounds. Cause: the three `osprey-regression.data/*/diagnostics.tsv` files pinned `featureCount` at
+0, which recorded the empty Model tab this branch fixes. Set to 66 (Stellar, both) and 71 (Astral) in
+`cd5becf251`, pushed.
+
+The TeamCity log does not print the issue text and the lane logs are not artifacts, so the cause and the
+values are inferred: `featureCount` is the only model-derived metric, 66 is what the Stellar GBDT run of
+2026-12-15 reported on the same three mzML, and 71 is what the 82-file SEA-AD (Astral, HRAM) run reported.
+Unit resolution has no MS1 features, which accounts for the 5. Not yet confirmed by a rerun.
