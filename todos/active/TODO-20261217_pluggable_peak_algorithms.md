@@ -157,7 +157,15 @@ declares `ChromatogramSampling` (`as_acquired` or `shared_uniform_grid` = what `
 - [ ] Peak detection for triggered acquisition (time intervals) with a plug-in detector is untested
 
 ### Step 5 - Scorer setting and plug-in scores
-- [ ] Import-time scorer setting; adapter from `IPeakScorer` to `DetailedPeakFeatureCalculator`
+- [x] Import-time scorer setting (`TransitionIntegration.PeakScorer`, XML `peak_scorer`); adapter from
+  `IPeakScorer` to `DetailedPeakFeatureCalculator` (`AlgorithmPeakFeatureCalculator`)
+- [ ] Offer plug-in scores in Edit Peak Scoring Model (`PeakFeatureCalculator.Calculators` is still the fixed
+  list); test training and reintegrating with a model that has a plug-in score as a feature
+- [ ] The scorer always gets the interpolated grid (its `Sampling` is not consulted), no mass errors, no
+  library intensities, and a `PeakContext` with only the acquisition type (no predicted time or ID times)
+- [ ] A score found by name (from a scoring model) gets the default values of its parameters; decide whether
+  a model can carry parameter values
+- [ ] Changing `peak_scorer` does not re-choose peaks in results that are already imported
 
 ### Step 6 - Settings, provenance, manifest, loading (needs #5126)
 - [ ] `TransitionSettings.Integration` elements, document format version, audit log, CLI (must work via MCP `RunCommand()`)
@@ -259,3 +267,23 @@ missing unless Integrate All is on, so every transition is given the detected pe
 `PluggablePeakDetectionTest` (TestData) imports AsymDIA.mzML with a test detector and checks the stored
 peak boundaries are the detector's. 67 other tests (import, settings and document serialization, audit log,
 scoring models, code inspection) pass.
+
+### 2026-12-17 - Step 5 (scorer seam) committed (44c9fe329c)
+
+`AlgorithmPeakFeatureCalculator` wraps an `IPeakScorer` as a `DetailedPeakFeatureCalculator`. Its saved name
+is `<library>/<algorithm>`; `FeatureNames.CalculatorFromTypeName` (and so `PeakFeatureCalculator.GetCalculator`)
+falls through to `AlgorithmRegistry.FindPeakFeatureCalculator` for names that are not built-in calculators.
+A class name never contains `/`, so the two kinds of name cannot collide.
+
+At import, when `peak_scorer` is set, `PeptideChromDataPeakList.ScorePeptideSets` takes `CombinedScore` from
+that score instead of the legacy model (negated when the algorithm says lower is better; NaN ranks last).
+The detail scores stored in the .skyd are unchanged, and the plug-in score itself is not stored (decision 3:
+compute on the fly). The scorer is independent of the detector: any detector's candidates, including
+Skyline's own, are ranked by any scorer.
+
+The scorer sees every precursor of the peptide for the candidate, with each transition's area (converted to
+intensity x minutes), background, height, apex and FWHM as measured by whichever integrator is in effect.
+
+`PluggablePeakDetectionTest` now also imports with a "prefer the earliest peak" score and checks that the
+early candidate wins over the apex one, and that the score is found by name only while its library is
+registered. 68 tests pass.
