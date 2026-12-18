@@ -1,10 +1,11 @@
 # Osprey: diagnostics a user needs to check FDR under protein boosting
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261215_osprey_model_tab_per_run` (shared with the Model tab fix,
-  `TODO-20261215_osprey_model_tab_per_run.md`; nothing committed yet)
+- **Branch**: none at present. Scope 1 and 2 shipped on `Skyline/work/20261215_osprey_model_tab_per_run`
+  with the Model tab fix (`TODO-20261215_osprey_model_tab_per_run.md`), merged as a3a3da21c9
+  ([#5162](https://github.com/ProteoWizard/pwiz/pull/5162), 2026-12-18)
 - **Base**: `master`
-- **Status**: In progress (scope 1 and 2 written, 2026-12-15)
+- **Status**: In progress - scope 1 and 2 merged; scope 3-7 not started and need a new branch
 - **Module**: `osprey`
 - **GitHub Issue**: (pending)
 
@@ -334,3 +335,10 @@ combined 0.83%). So:
 - by both estimators, neither boost exceeds boost off once entrapment is placed by absence.
 
 Logs: `ai/.tmp/sessions/20261121-tdp43/chain-shared-seeds.log` (on MACS2).
+
+### 2026-12-18 - Scope 1 and 2 merged
+
+PR #5162 merged as a3a3da21c9 with the per-half and coverage-weighted estimators. Code review changed the
+placement card: it no longer says the coverage-weighted estimate lies between the two halves or labels it
+the best estimate, since with the boost off it reads at or slightly under both (0.80% against 0.86% and
+0.80% on SEA-AD). Scope 3-7 remain.
