@@ -189,6 +189,24 @@ declares `ChromatogramSampling` (`as_acquired` or `shared_uniform_grid` = what `
   `PeptideQuantifier`, group comparison
 - [ ] Decide which precursors a matrix row represents (charge states, labels)
 
+- [x] Plug-in `NormalizationMethod` (`NormalizationMethod.Algorithm`, saved as `algorithm_<library>/<algorithm>`)
+  applied in `NormalizedValueCalculator` and `PeptideQuantifier`, cached in `NormalizationData`
+- [ ] Transition-level normalization algorithms (reported as not supported); `IRollupAlgorithm` / plug-in
+  `SummarizationMethod` not started
+- [ ] The matrix is rebuilt and the algorithm rerun for every new document object that asks for normalized
+  values (same lifetime as the equalize-medians data); needs a key on what the abundances depend on
+- [ ] No progress or cancellation from the UI while an algorithm runs; warnings and `ErrorMessage` are kept
+  on `AlgorithmNormalization` and shown nowhere; `SampleDiagnostics` are not report columns yet
+- [ ] A normalization method whose library is not loaded gives blank normalized values, and an older Skyline
+  reads the unknown name as "None": decide whether either should be louder
+- [ ] Parameters: the methods offered in the UI lists have default parameter values only; `protein_name`
+  and `sample_annotation` parameter types have no editor (the first `sample_annotation` parameter with a
+  value supplies `SampleInfo.BatchId`, otherwise the replicate's batch name does)
+- [ ] Review with Nick: a peptide's abundance for the matrix is the sum of its quantitative transitions in
+  the precursors whose label is not an internal standard (all precursors if it has no others), with
+  truncated peaks left out the way `PeptideQuantifier.GetArea` does
+- [ ] Group comparison (`GroupComparer`) with a plug-in method is untested; PRISM parity tests from #4170
+
 ### Step 8 - Run-level detection
 - [ ] Host support for `IRunPeakDetector` (whole file in memory, or a second pass over the cache)
 
@@ -335,3 +353,26 @@ library must be loaded, the algorithm must be of the right kind, and every param
 `TestPluggableAlgorithmCommandLine` loads the example library, imports AsymDIA with its detector and
 background, checks the saved document and the peak width, then the four error cases and `default`.
 `Documentation/Help/*/CommandLine.html` regenerated in record mode. 76 tests pass.
+
+### 2026-12-17 - Normalization by a library algorithm committed (6ff41e3655)
+
+Skyline's normalization was one denominator per result file. A matrix algorithm can change each peptide
+differently in the same file, so `NormalizedValueCalculator` gained a `TryGetDenominator` overload which
+takes the peptide, used for transition and precursor values; the per-file overload answers "no single
+factor" for a plug-in method (so the Result File normalization factor column is blank).
+
+`AlgorithmNormalization.Calculate` builds the `AbundanceMatrix` at the level the algorithm asks for
+(peptide: one row per non-decoy molecule; protein: one row per molecule list, the sum of its peptides),
+one column per result file (replicate name, sample type, batch, annotations), log2 with NaN for nothing
+measured, runs the algorithm, and keeps `normalized - input` per peptide and file. It lives inside
+`NormalizationData`, which both `PeptideQuantifier` and `NormalizedValueCalculator` already receive and
+which the `Producer` cache already keys on the document, and runs the first time a value is asked for.
+
+Loaded libraries' normalization algorithms are added to `NormalizationMethod.ListNormalizationMethods`, so
+they appear wherever Skyline lists normalization methods (Peptide Settings > Quantification, the Normalize
+To menus) without new UI. Not yet looked at in the running program.
+
+The example library gained `example/median_center`. `TestAlgorithmNormalization` runs it on the Bruderer
+subset document and checks the matrix shape, that every sample ends with the same median, and that
+precursor values and peptide abundances come back multiplied by the algorithm's factor. 88 tests pass
+(now also the MSstats normalization, peptide quantifier and group comparison scenario tests).
