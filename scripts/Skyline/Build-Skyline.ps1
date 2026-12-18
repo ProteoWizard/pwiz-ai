@@ -7,7 +7,7 @@
     iterative builds and tests without requiring manual Visual Studio interaction.
 
 .PARAMETER Target
-    What to build: Solution, Skyline, SkylineTester, Test, TestData, TestFunctional, TestConnected, TestTutorial, TestPerf, Clean, Rebuild
+    What to build: Solution, Skyline, SkylineTester, Test, TestUI, TestData, TestFunctional, TestConnected, TestTutorial, TestPerf, Clean, Rebuild
     AiConnector and ImageComparer build those DevTools/Tools projects, which are not in Skyline.sln.
     ImageComparer builds the GUI and the ImageComparer MCP server (Core comes in as a reference).
     HeapReport builds the DevTools managed-heap reporter (not in Skyline.sln).
@@ -56,12 +56,13 @@
 
 .NOTES
     Author: LLM-assisted development
-    Requires: Visual Studio 2022 or 2026, initial full build with bs.bat
+    Requires: the bootstrap build for the checkout's branch - see Prerequisites in
+    ai/docs/build-and-test-guide.md
 #>
 
 param(
     [Parameter(Mandatory=$false)]
-    [ValidateSet("Solution", "Skyline", "SkylineTester", "CommonTest", "Test", "TestData", "TestFunctional", "TestConnected", "TestTutorial", "TestPerf", "AiConnector", "ImageComparer", "UniModCompiler", "HeapReport", "Clean", "Rebuild")]
+    [ValidateSet("Solution", "Skyline", "SkylineTester", "CommonTest", "Test", "TestUI", "TestData", "TestFunctional", "TestConnected", "TestTutorial", "TestPerf", "AiConnector", "ImageComparer", "UniModCompiler", "HeapReport", "Clean", "Rebuild")]
     [string]$Target = "Solution",
 
     [Parameter(Mandatory=$false)]
@@ -91,15 +92,11 @@ param(
     [switch]$Summary = $false,  # Show only errors and final result (suppresses verbose build output)
 
     [Parameter(Mandatory=$false)]
-    [ValidateSet("Auto", "Net472", "Net8")]
-    [string]$Framework = "Auto",  # Which build path to use. Auto detects it from Skyline.csproj.
+    [string]$DistroZips = $null,  # .NET only: e.g. "SkylineNightly.zip" or "SkylineTester.zip,BiblioSpec.zip" - after the build, makes these distro zips the way build.bat does (into bin\staging\<Config>)
 
     [Parameter(Mandatory=$false)]
-    [string]$DistroZips = $null,  # net8 only: e.g. "SkylineNightly.zip" or "SkylineTester.zip,BiblioSpec.zip" - after the build, makes these distro zips the way build.bat does (into bin\staging\<Config>)
-
-    [Parameter(Mandatory=$false)]
-    [switch]$VendorLicenses = $false, # net8 only: pass -p:IAgreeToVendorLicenses=true so the
-                                     # pwiz-sharp vendor projects link their real readers
+    [switch]$VendorLicenses = $false, # .NET only: pass -p:IAgreeToVendorLicenses=true so the
+                                     # vendor reader projects link their real readers
 
     [Parameter(Mandatory=$false)]
     [string]$ConnectorVersion = $null # AiConnector only: stamp the ZIP with this version (e.g.
@@ -247,25 +244,23 @@ if ($blockingProcesses) {
     exit 2  # Special exit code indicating process block (not build failure)
 }
 
-$isNet8 = $false
-if ($Framework -eq 'Net8') {
-    $isNet8 = $true
-} elseif ($Framework -eq 'Auto') {
-    $skylineCsprojPath = Join-Path $skylineRoot 'Skyline.csproj'
-    if (Test-Path -LiteralPath $skylineCsprojPath) {
-        # Any modern (SDK-style) TFM, not a literal net8.0 - the tree already moved
-        # net8 -> net10 once and a hard-coded match silently fell back to net472.
-        if ((Get-Content -LiteralPath $skylineCsprojPath -Raw) -match '<TargetFrameworks?>[^<]*(net(?:[5-9]|\d{2,})\.0[^;<]*)') {
-            $isNet8 = $true
-            $script:SdkTfm = $Matches[1]
-        }
-    }
+# Two build paths: .NET (currently net10.0-windows), built with dotnet, and .NET Framework
+# (net472, the release branches before the port), built with Visual Studio's MSBuild.
+# Skyline.csproj names any .NET TFM, not a literal version - the tree already moved
+# net8 -> net10 once, and a hard-coded match silently fell back to net472.
+$detectedSdkTfm = $null
+$skylineCsprojPath = Join-Path $skylineRoot 'Skyline.csproj'
+if ((Test-Path -LiteralPath $skylineCsprojPath) -and
+    (Get-Content -LiteralPath $skylineCsprojPath -Raw) -match '<TargetFrameworks?>[^<]*(net(?:[5-9]|\d{2,})\.0[^;<]*)') {
+    $detectedSdkTfm = $Matches[1]
 }
+$isDotNet = [bool]$detectedSdkTfm
+$script:SdkTfm = $detectedSdkTfm
 
-# MSBuild discovery is the net472 path only. On net8 we shell out to dotnet, and a
+# MSBuild discovery is the .NET Framework path only. On .NET we shell out to dotnet, and a
 # machine with the .NET SDK but no Visual Studio is precisely what that path is for -
 # running vswhere there would hard-exit before reaching the build that would have worked.
-if (-not $isNet8) {
+if (-not $isDotNet) {
     # Find MSBuild using vswhere
     $vswherePath = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     if (-not (Test-Path $vswherePath)) {
@@ -287,16 +282,14 @@ if (-not $isNet8) {
 
     Write-Host "Using MSBuild: $msbuild" -ForegroundColor Cyan
 } else {
-    Write-Host "Framework: net8 (detected: $Framework); building with dotnet" -ForegroundColor Cyan
+    Write-Host "Framework: $SdkTfm (from Skyline.csproj); building with dotnet" -ForegroundColor Cyan
 }
 
 # ---------------------------------------------------------------------------
-# net472 vs net8 build path.
+# .NET Framework vs .NET build path.
 #
-# Auto-detection keys on Skyline.csproj declaring a net8 target framework: true on
-# the pwiz-sharp branch, false on master. On net8 we build the same explicit project
-# list pwiz_tools/Skyline/build.bat uses, because Skyline.sln also carries the net472
-# leg, which that branch does not keep green.
+# On .NET we build the same explicit project list pwiz_tools/Skyline/build.bat uses
+# rather than Skyline.sln. On .NET Framework, Skyline.sln.
 # ---------------------------------------------------------------------------
 # Determine MSBuild target
 $Platform = "x64"
@@ -311,6 +304,7 @@ if ($Target -ne "Solution") {
         "Skyline" { "Skyline" }
         "SkylineTester" { "SkylineTester" }
         "Test" { "Test" }
+        "TestUI" { "TestUI" }
         "TestData" { "TestData" }
         "TestFunctional" { "TestFunctional" }
         "TestConnected" { "TestConnected" }
@@ -357,7 +351,7 @@ if ($Target -eq 'ImageComparer') {
     )
 }
 
-if ($isNet8) {
+if ($isDotNet) {
     $verbLabel = if ($Target -eq 'Clean') { "dotnet clean" } elseif ($Target -eq 'Rebuild') { "dotnet build --no-incremental" } else { "dotnet build" }
     Write-Host "`n$Target ($Configuration, $SdkTfm) via $verbLabel" -ForegroundColor Yellow
 } else {
@@ -375,52 +369,56 @@ if ($Target -eq 'AiConnector') {
 
 # Execute build
 $buildStart = Get-Date
-if ($isNet8) {
+if ($isDotNet) {
     # Same project list pwiz_tools/Skyline/build.bat builds. Skyline.csproj pulls in every
     # ProjectReference; the test projects add the suites; TestRunner is the harness.
-    $net8Projects = @(
+    $dotnetProjects = @(
         'Skyline.csproj'
         'CommonTest\CommonTest.csproj'
         'Test\Test.csproj'
+        'TestUI\TestUI.csproj'
         'TestData\TestData.csproj'
         'TestFunctional\TestFunctional.csproj'
         'TestConnected\TestConnected.csproj'
         'TestRunner\TestRunner.csproj'
-    )
+    ) | Where-Object {
+        # TestUI exists only once the SkylineCore split (#5078) is in the checkout
+        Test-Path -LiteralPath (Join-Path $skylineRoot $_)
+    }
     if ($Target -eq 'Skyline') {
-        $net8Projects = @('Skyline.csproj')
+        $dotnetProjects = @('Skyline.csproj')
     } elseif ($Target -eq 'AiConnector') {
         # Not in Skyline.sln. Building the connector also builds SkylineMcpServer (a nested
         # MSBuild call that does not restore) and packages SkylineAiConnector.zip, stamped with
         # the version SkylineVersion.targets computes from the HEAD commit.
-        $net8Projects = @('Executables\Tools\SkylineMcp\SkylineAiConnector\SkylineAiConnector.csproj')
+        $dotnetProjects = @('Executables\Tools\SkylineMcp\SkylineAiConnector\SkylineAiConnector.csproj')
     } elseif ($Target -eq 'ImageComparer') {
         # Not in Skyline.sln. The GUI and the MCP server both reference ImageComparer.Core.
         # The MCP server is what `claude mcp add imagecomparer` points at
         # (bin\<Config>\<TFM>\win-x64\ImageComparer.Mcp.exe); see ai/docs/mcp/image-comparer.md.
-        $net8Projects = @(
+        $dotnetProjects = @(
             'Executables\DevTools\ImageComparer\ImageComparer.csproj'
             'Executables\DevTools\ImageComparer.Mcp\ImageComparer.Mcp.csproj'
         )
     } elseif ($Target -eq 'UniModCompiler') {
         # Not in Skyline.sln. Run bin\<Config>\<TFM>\UniModCompiler.exe afterwards to regenerate
         # Model\DocSettings\UniModData.cs from pwiz\data\common\unimod.obo (see its README.md).
-        $net8Projects = @('Executables\DevTools\UniModCompiler\UniModCompiler.csproj')
+        $dotnetProjects = @('Executables\DevTools\UniModCompiler\UniModCompiler.csproj')
     } elseif ($Target -eq 'HeapReport') {
         # Not in Skyline.sln. Writes what a running .NET process holds on its managed heap as
         # text (bin\x64\<Config>\<TFM>\HeapReport.exe <pid>); see its README.md.
-        $net8Projects = @('Executables\DevTools\HeapReport\HeapReport.csproj')
+        $dotnetProjects = @('Executables\DevTools\HeapReport\HeapReport.csproj')
     } elseif ($Target -notin @('Solution', 'Rebuild', 'Clean')) {
-        $net8Projects = @("$Target\$Target.csproj")
+        $dotnetProjects = @("$Target\$Target.csproj")
     }
 
     # Clean and Rebuild need real dotnet verbs. Without these, -Target Clean ran a
     # full build and reported success having deleted nothing.
-    $net8Verb = 'build'
-    $net8Extra = @()
-    if ($Target -eq 'Clean') { $net8Verb = 'clean' }
-    elseif ($Target -eq 'Rebuild') { $net8Extra = @('--no-incremental') }
-    if ($Target -eq 'AiConnector' -and $ConnectorVersion) { $net8Extra += "-p:SkylineNumericVersion=$ConnectorVersion" }
+    $dotnetVerb = 'build'
+    $dotnetExtra = @()
+    if ($Target -eq 'Clean') { $dotnetVerb = 'clean' }
+    elseif ($Target -eq 'Rebuild') { $dotnetExtra = @('--no-incremental') }
+    if ($Target -eq 'AiConnector' -and $ConnectorVersion) { $dotnetExtra += "-p:SkylineNumericVersion=$ConnectorVersion" }
 
     # The vendor projects gate real reader code on this property. Without it some types
     # (e.g. the Waters lockmass refiners) are compiled out, so anything referencing them
@@ -435,14 +433,14 @@ if ($isNet8) {
     # finds whichever one happens to be there. That is how a stale AnyCPU TestRunner satisfied
     # SkylineTester's staging check on 2026-08-26 after an x64 rebuild, so the run used a binary
     # four hours older than the source and failed on an argument it had never heard of.
-    $net8Props = @("/p:Configuration=$Configuration", "/p:Platform=$Platform")
+    $dotnetProps = @("/p:Configuration=$Configuration", "/p:Platform=$Platform")
     if ($Target -in @('AiConnector', 'ImageComparer', 'UniModCompiler')) {
         # The connector projects have no x64 platform; PackageToolZip reads bin\<Config>\<TFM>.
         # ImageComparer builds AnyCPU into bin\<Config>\<TFM>, where its MCP registration points.
-        $net8Props = @("/p:Configuration=$Configuration")
+        $dotnetProps = @("/p:Configuration=$Configuration")
     }
     if ($VendorLicenses) {
-        $net8Props += '/p:IAgreeToVendorLicenses=true'
+        $dotnetProps += '/p:IAgreeToVendorLicenses=true'
     }
     if (-not $vendorAgreed) {
         Write-Host "Vendor support DISABLED - vendor readers build in no-vendor mode." -ForegroundColor Yellow
@@ -451,18 +449,22 @@ if ($isNet8) {
     }
 
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        Write-Host "dotnet not found on PATH - the net8 build path needs the .NET SDK." -ForegroundColor Red
+        Write-Host "dotnet not found on PATH - the .NET build path needs the .NET SDK." -ForegroundColor Red
         exit 1
     }
 
     $buildExitCode = 0
     $buildOutput = @()
-    foreach ($proj in $net8Projects) {
-        Write-Host "dotnet $net8Verb $proj ($Configuration, $SdkTfm)" -ForegroundColor Cyan
+    foreach ($proj in $dotnetProjects) {
         # The AI Connector is a .NET Framework project (it must start without a .NET runtime) that
         # publishes its .NET MCP server itself, so it is built for its own framework, not $SdkTfm.
-        $frameworkArgs = if ($Target -eq 'AiConnector') { @() } else { @('-f', $SdkTfm) }
-        $dotnetArgs = @($net8Verb, $proj) + $frameworkArgs + @('-nologo') + $net8Extra + $net8Props + @("-v:$Verbosity")
+        # A project that targets plain net10.0 (SkylineCore, Test, TestUtilCore) has no $SdkTfm
+        # target, and restore fails with NETSDK1005 when -f names one it does not have.
+        $projTargetsSdkTfm = (Get-Content -Raw -LiteralPath (Join-Path $skylineRoot $proj)) -match "<TargetFrameworks?>(?:[^<]*;)?\s*$([regex]::Escape($SdkTfm))\s*(?:;|<)"
+        $frameworkArgs = if ($Target -eq 'AiConnector' -or -not $projTargetsSdkTfm) { @() } else { @('-f', $SdkTfm) }
+        $tfmLabel = if ($frameworkArgs) { $SdkTfm } else { 'its own TFM' }
+        Write-Host "dotnet $dotnetVerb $proj ($Configuration, $tfmLabel)" -ForegroundColor Cyan
+        $dotnetArgs = @($dotnetVerb, $proj) + $frameworkArgs + @('-nologo') + $dotnetExtra + $dotnetProps + @("-v:$Verbosity")
         if ($Summary) {
             $buildOutput += & dotnet $dotnetArgs 2>&1
         } else {
@@ -511,8 +513,8 @@ if ($Target -eq 'AiConnector') {
 # Distro zips, the same three steps pwiz_tools/Skyline/build.bat runs for its *.zip arguments:
 # build SkylineTester (not in the project list above), stage it, then its DistroZips target.
 if ($DistroZips -and $Target -ne 'Clean') {
-    if (-not $isNet8) {
-        Write-Host "-DistroZips is for the .NET build; on net472 use build.bat or bs.bat." -ForegroundColor Red
+    if (-not $isDotNet) {
+        Write-Host "-DistroZips is for the .NET build only." -ForegroundColor Red
         exit 1
     }
     $zipList = ($DistroZips -split '[,;]' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join '%3B'
@@ -520,11 +522,11 @@ if ($DistroZips -and $Target -ne 'Clean') {
     Write-Host "`nDistro zips: $($zipList -replace '%3B', ', ')" -ForegroundColor Yellow
     & dotnet restore $testerProj -nologo "-v:$Verbosity"
     if ($LASTEXITCODE -ne 0) { Write-Host "dotnet restore SkylineTester failed" -ForegroundColor Red; exit 1 }
-    & dotnet build $testerProj -f $SdkTfm --no-restore -nologo $net8Props "-v:$Verbosity"
+    & dotnet build $testerProj -f $SdkTfm --no-restore -nologo $dotnetProps "-v:$Verbosity"
     if ($LASTEXITCODE -ne 0) { Write-Host "dotnet build SkylineTester failed" -ForegroundColor Red; exit 1 }
     & pwsh -NoProfile -File (Join-Path $skylineRoot 'Stage-Tests.ps1') -Configuration $Configuration -Projects SkylineTester
     if ($LASTEXITCODE -ne 0) { Write-Host "Staging SkylineTester failed" -ForegroundColor Red; exit 1 }
-    & dotnet build $testerProj -f $SdkTfm --no-restore -nologo $net8Props "-v:$Verbosity" -t:DistroZips "-p:DistroZips=$zipList"
+    & dotnet build $testerProj -f $SdkTfm --no-restore -nologo $dotnetProps "-v:$Verbosity" -t:DistroZips "-p:DistroZips=$zipList"
     if ($LASTEXITCODE -ne 0) { Write-Host "DistroZips target failed" -ForegroundColor Red; exit 1 }
     Write-Host "✅ Distro zips in bin\staging\$Configuration" -ForegroundColor Green
 }
@@ -534,7 +536,7 @@ if ($RunTests -and $Target -ne "Clean") {
     # The SDK-style leg runs from the flat staging directory, produced by staging rather
     # than by the build. Stage-Tests.ps1 is the branch's own script - build.bat
     # calls it the same way before every test pass.
-    if ($isNet8) {
+    if ($isDotNet) {
         $outputDir = "bin\staging\$Configuration"
         $stageScript = Join-Path $skylineRoot 'Stage-Tests.ps1'
         if (-not (Test-Path -LiteralPath $stageScript)) {
@@ -564,6 +566,7 @@ if ($RunTests -and $Target -ne "Clean") {
     $testDll = switch ($Target) {
         "Solution" { "Test.dll" }  # Default to fast unit tests when building entire solution
         "Test" { "Test.dll" }
+        "TestUI" { "TestUI.dll" }
         "TestData" { "TestData.dll" }
         "TestFunctional" { "TestFunctional.dll" }
         "TestConnected" { "TestConnected.dll" }
@@ -744,11 +747,10 @@ if (($RunInspection -or $QuickInspection) -and $Target -ne "Clean") {
     
     if ($jbPath) {
         
-        # The net472 path builds into bin\<Platform>\<Config>; the net8 path stages into
-        # bin\staging\<Config> and never creates the former. Writing the report into a
-        # directory the build did not create was half of why this block used to refuse to run on
-        # net8 at all.
-        $inspectionOutput = if ($isNet8) {
+        # The .NET Framework path builds into bin\<Platform>\<Config>; the .NET path stages into
+        # bin\staging\<Config> and never creates the former, so the report goes where the build
+        # actually wrote.
+        $inspectionOutput = if ($isDotNet) {
             "bin\staging\$Configuration\InspectCodeOutput.xml"
         } else {
             "bin\$Platform\$Configuration\InspectCodeOutput.xml"
@@ -759,26 +761,17 @@ if (($RunInspection -or $QuickInspection) -and $Target -ne "Clean") {
         }
         $dotSettings = "Skyline.sln.DotSettings"
 
-        # The other half of the old refusal was "jb --no-build against Skyline.sln, which the net8
-        # path never builds". That one is real, and worse than it sounds: inspectcode reports the
-        # UNION of every TargetFramework a project declares, so it analyses the net472 leg too -
-        # and on this branch the net472 leg does not resolve, because the pwiz-sharp vendor
-        # projects (Thermo, Waters, Sciex, Agilent, Bruker, Shimadzu, UIMF, UNIFI, ...) are only
-        # built for net8. Measured without the pin below: 161,478 issues, of which 149,436 were
-        # CSharpErrors - "Cannot resolve symbol", "type is defined in an assembly that is not
-        # referenced" - i.e. 92% of the report was one broken leg, and the 4,585
-        # RedundantUsingDirective hits were the same cascade wearing a different hat (a using
-        # looks unused when the types behind it will not resolve).
-        #
-        # So pin the analysis to the framework this build path actually produced. That is the
-        # only leg this branch keeps green, and an unpinned run is not a baseline, it is noise.
-        $net8InspectionTfm = $SdkTfm
-        if ($isNet8) {
-            $inspectArgsTfm = "--properties=TargetFramework=$net8InspectionTfm"
-            Write-Host "Pinning inspection to TargetFramework=$net8InspectionTfm" -ForegroundColor Gray
-            Write-Host "  (inspectcode analyses every declared TFM; the net472 leg of this branch" -ForegroundColor Gray
-            Write-Host "   does not resolve, and swamps the report with unresolved-symbol errors.)" -ForegroundColor Gray
-        }
+        # Match the properties of the build being inspected, as tcinspect.ps1 does for CI. The .NET
+        # build is x64 (bin\x64\<Config>\<tfm>); without Platform, inspectcode resolves project
+        # references in AnyCPU output folders the build never wrote. No TargetFramework: Skyline.sln
+        # mixes net10.0-windows, plain net10.0 (SkylineCore, Test, TestUtilCore) and multi-targeted
+        # projects (SkylineTool), and a single pinned TFM is wrong for most of them.
+        # -VendorLicenses reaches the build as a property, so it has to reach the inspection too, or
+        # the vendor-gated reader code is evaluated as compiled out (Directory.Build.user.props, the
+        # other way to agree, is read by both on its own).
+        $inspectBuildArgs = @()
+        if ($isDotNet) { $inspectBuildArgs += "--properties=Platform=$Platform" }
+        if ($VendorLicenses) { $inspectBuildArgs += '--properties=IAgreeToVendorLicenses=true' }
         
         # Set up persistent cache directory for faster subsequent runs
         # Located in bin/ so it's automatically ignored by git and cleaned by clean.bat
@@ -841,9 +834,7 @@ if (($RunInspection -or $QuickInspection) -and $Target -ne "Clean") {
                 "--verbosity=WARN"
             )
 
-            if ($inspectArgsTfm) {
-                $inspectArgs += $inspectArgsTfm
-            }
+            $inspectArgs += $inspectBuildArgs
 
             # Add project filters for quick mode
             if ($projectFilter.Count -gt 0) {
@@ -870,8 +861,7 @@ if (($RunInspection -or $QuickInspection) -and $Target -ne "Clean") {
             # A crashed inspector leaves an empty report, and an empty report parses as "no
             # issues". jb has been seen to die inside CSharpErrorStageProcess and write a
             # zero-byte file; the batch-tool scripts then printed "All operations completed
-            # successfully". That is the same green-gate-that-inspected-nothing this block used to
-            # refuse to run on net8 for - so refuse here too, rather than only there.
+            # successfully" - a green gate that inspected nothing. Refuse it.
             $inspectionSize = if (Test-Path $inspectionOutput) { (Get-Item $inspectionOutput).Length } else { -1 }
             if ($inspectExitCode -ne 0 -or $inspectionSize -le 0) {
                 Write-Host "`n❌ Code inspection did not produce a usable report" -ForegroundColor Red

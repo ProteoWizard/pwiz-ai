@@ -265,10 +265,6 @@ param(
     [string]$Pass = "",  # Which passes to run, e.g. "1" or "0,1,2" (default: TestRunner's own default, pass 2 only)
 
     [Parameter(Mandatory=$false)]
-    [ValidateSet("Auto", "Net472", "Net8")]
-    [string]$Framework = "Auto",  # Which build output to test. Auto detects it from Skyline.csproj.
-
-    [Parameter(Mandatory=$false)]
     [string[]]$EnvironmentVariables = @()  # NAME=VALUE pairs set for TestRunner, for tests that read a switch
                                            # from the environment, e.g. "SKYLINE_TEST_OSPREY_TORCH_RUNTIMES=$env:LOCALAPPDATA\Osprey\torch".
                                            # Several pairs go comma-separated in one argument ("A=1,B=2"), since
@@ -313,35 +309,31 @@ $skylineRoot = Join-Path $pwizRoot 'pwiz_tools/Skyline'
 $initialLocation = Get-Location
 
 # ---------------------------------------------------------------------------
-# net472 vs net8 output layout.
+# .NET Framework vs .NET output layout.
 #
-# The legacy build drops everything in bin\x64\<Config>. The net8 port builds
-# per-project into bin\<Config>\<tfm> and then STAGES the test binaries
+# The .NET Framework (net472) build drops everything in bin\x64\<Config>. The .NET build
+# goes per-project into bin\<Config>\<tfm> and then STAGES the test binaries
 # into one flat bin\staging\<Config> - the single-bin layout the runner and
 # the Docker workers assume. That staging is what pwiz_tools/Skyline/Stage-Tests.ps1
 # does, and pwiz_tools/Skyline/build.bat calls it before every test pass, so this
 # reuses that script rather than reimplementing the layout here.
 #
-# Auto-detection keys on Skyline.csproj declaring a net8 target framework: true on
-# the pwiz-sharp branch, false on master.
+# Auto-detection keys on Skyline.csproj declaring a .NET target framework (currently
+# net10.0-windows); the .NET Framework release branches (Skyline/skyline_26_1) declare net472.
 # ---------------------------------------------------------------------------
-$isNet8 = $false
-if ($Framework -eq 'Net8') {
-    $isNet8 = $true
-} elseif ($Framework -eq 'Auto') {
-    $skylineCsproj = Join-Path $skylineRoot 'Skyline.csproj'
-    if (Test-Path -LiteralPath $skylineCsproj) {
-        # Match any modern (SDK-style) TFM, not a hard-coded net8.0: the tree has already
-        # moved net8 -> net10 once and a literal broke this silently (it fell back to net472).
-        # net(5-9).0 or net(10+).0, deliberately excluding net4xx.
-        if ((Get-Content -LiteralPath $skylineCsproj -Raw) -match '<TargetFrameworks?>[^<]*(net(?:[5-9]|\d{2,})\.0[^;<]*)') {
-            $isNet8 = $true
-            $detectedTfm = $Matches[1]
-        }
+$isDotNet = $false
+$skylineCsproj = Join-Path $skylineRoot 'Skyline.csproj'
+if (Test-Path -LiteralPath $skylineCsproj) {
+    # Match any .NET TFM, not a hard-coded version: the tree has already
+    # moved net8 -> net10 once and a literal broke this silently (it fell back to net472).
+    # net(5-9).0 or net(10+).0, deliberately excluding net4xx.
+    if ((Get-Content -LiteralPath $skylineCsproj -Raw) -match '<TargetFrameworks?>[^<]*(net(?:[5-9]|\d{2,})\.0[^;<]*)') {
+        $isDotNet = $true
+        $detectedTfm = $Matches[1]
     }
 }
 
-if ($isNet8) {
+if ($isDotNet) {
     # A placeholder for the banner below only. The staging directory name is NOT fixed - it has
     # been "staging" and "staging-net8" on different branches - so the value that gets USED is the
     # one the stager reports after it runs (see below). This reads the same constant the stager
@@ -357,8 +349,8 @@ if ($isNet8) {
 } else {
     $outputDirRelative = "bin\x64\$Configuration"
 }
-Write-Host ("Framework: {0} (detected: {1}); test dir: {2}" -f `
-    $(if ($isNet8) { if ($detectedTfm) { $detectedTfm } else { "sdk-style" } } else { "net472" }), $Framework, $outputDirRelative) -ForegroundColor Gray
+Write-Host ("Framework: {0} (from Skyline.csproj); test dir: {1}" -f `
+    $(if ($isDotNet) { $detectedTfm } else { "net472" }), $outputDirRelative) -ForegroundColor Gray
 
 # Ensure UTF-8 output for status symbols regardless of terminal settings
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -816,11 +808,11 @@ try {
     $outputDir = $outputDirRelative
     $testRunner = Join-Path $skylineRoot "$outputDir\TestRunner.exe"
 
-    # On net8 the flat run directory is produced by staging, not by the build, so it has
+    # On .NET the flat run directory is produced by staging, not by the build, so it has
     # to be refreshed EVERY run - guarding on "runner is missing" would stage once and
     # then silently test the previous build forever. Stage-Tests.ps1 copies with
     # robocopy /XO, so re-staging an up-to-date directory is close to free.
-    if ($isNet8) {
+    if ($isDotNet) {
         # Staging moved from a script into the runner itself partway through the port, so try
         # both. Do NOT fall through when neither is found: skipping staging silently tests
         # whatever is already in the output dir, i.e. the previous build forever - the exact
@@ -866,7 +858,7 @@ try {
             $stagedLine = $stageOutput | Select-String -Pattern 'tests to:\s*(.+?)\s*$' | Select-Object -Last 1
             if (-not $stagedLine) {
                 Write-Host "Staging did not report where it staged, so the run directory is unknown." -ForegroundColor Red
-                Write-Host "Expected a line like: Staged net8 tests to: <path>" -ForegroundColor Yellow
+                Write-Host "Expected a line like: Staged tests to: <path>" -ForegroundColor Yellow
                 exit 1
             }
             $stagedDir = $stagedLine.Matches[0].Groups[1].Value
@@ -883,9 +875,7 @@ try {
 
     if (-not (Test-Path $testRunner)) {
         Write-Host "❌ TestRunner.exe not found at: $testRunner" -ForegroundColor Red
-        $hint = "pwsh -File './ai/scripts/Skyline/Build-Skyline.ps1' -Configuration $Configuration"
-        if ($Framework -ne 'Auto') { $hint += " -Framework $Framework" }
-        Write-Host "Build first with: $hint" -ForegroundColor Yellow
+        Write-Host "Build first with: pwsh -File './ai/scripts/Skyline/Build-Skyline.ps1' -Configuration $Configuration" -ForegroundColor Yellow
         exit 1
     }
 
