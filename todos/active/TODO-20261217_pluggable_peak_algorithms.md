@@ -129,11 +129,18 @@ declares `ChromatogramSampling` (`as_acquired` or `shared_uniform_grid` = what `
 - [ ] Contract-level unit tests
 
 ### Step 2 - Score names as strings
-- [ ] `FeatureNames` / `MeasuredResults.CachedScoreTypes` / `ChromCacheBuilder` tolerate unknown score
-  names (keep stored values readable, no crash); scoring model XML writes non-built-in scores by identifier
+- [x] `FeatureNames` / `MeasuredResults.CachedScoreNames` / `ChromCacheBuilder` tolerate unknown score
+  names (`UnknownPeakFeatureCalculator` keeps the score's place and yields NaN); scoring model XML
+  (`FeatureCalculator`) identifies calculators by name
+- [ ] A scoring model that names a score which is not available still fails to deserialize (clear message,
+  but the document does not open). Decide in step 5 whether such a document should open with the model disabled
 
 ### Step 3 - Integrator and background seam
-- [ ] Route `PeakIntegrator.IntegrateFoundPeak` / `IntegratePeak` through the selected integrator
+- [x] Route `PeakIntegrator.IntegrateFoundPeak` / `IntegratePeak` through the selected integrator
+  (`TransitionIntegration.PeakIntegrator`, XML `peak_integrator`, document format 26.12, `AlgorithmRegistry`)
+- [ ] Background estimator setting (`IBackgroundAlgorithm`) and passing `Baselines`
+- [ ] Changing the setting does not re-measure existing peaks; needs Rescore or the provenance check of step 6
+- [ ] Settings UI and CLI for the integrator (step 6)
 - [ ] Extra values stored with the chosen peak in the document; report columns
 
 ### Step 4 - Per-peptide detector seam
@@ -198,3 +205,31 @@ the native code to stay byte-identical; the contract implementation is for mixin
 Full solution build passes. Committed and pushed as 47f6e71193.
 
 Note for scripts: Git Bash `sed -i` rewrites CRLF files as LF; re-add CR afterwards and check with `file`.
+
+### 2026-12-17 - Steps 2 and 3 (integrator seam) committed
+
+**Step 2 (c93493e1a3)**. Scores are identified by `IPeakFeatureCalculator.FullyQualifiedName` (now virtual on
+`DetailedPeakFeatureCalculator`) instead of by class type. Found while testing: saved mProphet models name
+calculator classes that are not in `PeakFeatureCalculator.Calculators` (`MQuestShapeCalc`), so
+`PeakFeatureCalculator.GetCalculator(string)` falls back to the class of that name before failing.
+`FeatureNames.FromCalculators` used `GetType().FullName`; it now uses `FullyQualifiedName`.
+Note `FeatureNames.Equals` is false for equal lists built from different `ImmutableList` kinds (left alone).
+
+**Step 3 (8f9875661c)**. `AlgorithmReference` (library + algorithm + parameters) is the settings type for any
+algorithm choice; `AlgorithmRegistry` resolves it (built-in library `Skyline`; plug-ins will call `Register`).
+`PeakGroupIntegrator` carries an `AlgorithmIntegration` and caches one result per peak bounds so the algorithm
+is called once per precursor, not once per transition. The algorithm supplies area, background, height, apex,
+FWHM and the degenerate/truncated flags; Skyline still computes mass error, points across and peak shape.
+
+Decisions made here that Nick has not seen:
+- **Host keeps the no-background policy**: where `PeakIntegrator.HasBackgroundSubtraction` is false (triggered
+  acquisition, DDA fragments) Skyline's own no-background integration is used even when an algorithm is named.
+- The integrator is given only the precursor being measured (`PeptideChromatograms` with one precursor),
+  both at import and at reintegration. Opt-step chromatograms are measured alone.
+- A missing algorithm throws `InvalidDataException` naming the algorithm and library (import fails with that
+  message; manual integration would surface it as an unhandled error until the UI work in step 6).
+
+Tests: `PluggableAlgorithmTest` (5 tests) plus the scoring-model, settings/document serialization, audit log,
+peak boundary, reintegrate, peak imputation, synchronized integration and code inspection tests pass.
+`ChromCacheMinimizerTest` and `FullScanTest` cannot run in this checkout: the build has vendor readers
+disabled (Thermo .raw), which is independent of this branch.
