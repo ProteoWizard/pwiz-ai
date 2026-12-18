@@ -12,7 +12,7 @@
   for everything else - the run types are proven there, on machines Brendan controls, and reach
   master when the port merges. The release branch never changes.
 - **Created**: 2026-09-17 (design), by Brendan and Claude
-- **Status**: In Progress - design settled except the open points at the bottom
+- **Status**: Completed 2026-12-18 - the three channels run for master and Integration; see Resolution
 - **GitHub Issue**: (none yet)
 - **PR**: [#4688](https://github.com/ProteoWizard/pwiz/pull/4688) SkylineNightly -> master,
   merged 2026-09-19 as `7037da93c6`; [#4689](https://github.com/ProteoWizard/pwiz/pull/4689)
@@ -369,3 +369,22 @@ and the failures-by-date query in `nightly.py`, and to `scan_testrunner_crashes.
 also had the Perf folder misspelled as "Integration With Perf Tests", which returns no rows, so it
 was fixed too. Checked against the LabKey email for 2026-10-02: 7 folders, 117,583 tests,
 BRENDANX-DT1 clean.
+
+### 2026-12-18 - Completed
+
+Closed at Brendan's request: Standard, Leak Checking and Perf run as separate nightly channels
+for master and Integration. #4684 merged 2026-09-18 as `f6e34de4fa`, #4688 2026-09-19 as
+`7037da93c6`, #4689 2026-09-19 as `1a95f04634`; #4687 was closed, superseded by the split.
+
+## Resolution
+
+**Status**: Completed. The run types reached master with the .NET 10 port, and master and
+Integration machines post to their Standard, Leak Detection and Perf folders.
+
+Carried forward, not tracked by an open TODO:
+- The release branch still runs its combined pass. When the first .NET 10 major release is
+  made, give the release flavor the same three modes, so master, release and Integration each
+  have three: leak and perf folders on skyline.ms, the machines reconfigured, and the folder
+  lists in the labkey MCP, `/pw-nightly` and `/pw-daily-research` extended.
+- The unchecked tasks and open points 2, 3 and 5 above were not reviewed item by item when
+  this was closed.
