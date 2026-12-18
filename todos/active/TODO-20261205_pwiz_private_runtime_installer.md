@@ -151,4 +151,43 @@ stages; in the PR description).
   The container PR has to merge before this PR's Wine container check can pass.
 * Open review comment (Matt, 12-07): `DotNetSearchLocations="AppRelative;Global"` so one signed
   apphost serves both installers (10 signatures, not 14); costs the loud failure when `dotnet` is
-  missing, leaving `Assert-PrivateDotNetRuntimeUsed` as the only guard. Not yet addressed.
+  missing, leaving `Assert-PrivateDotNetRuntimeUsed` as the only guard.
+
+### 2026-12-18 - One signed apphost for both installers (review comment)
+* `RewriteAppHost.proj`: `DotNetSearchLocations="AppRelative;EnvironmentVariable;Global"`, a literal
+  (the command line drops the second flag). EnvironmentVariable added so the NoNetRuntime
+  installer, which now ships the rewritten executables too, keeps DOTNET_ROOT as a built
+  executable does. Probed (SDK 10.0.401, options 14): folder present wins over DOTNET_ROOT; absent
+  -> DOTNET_ROOT, then global. So DOTNET_ROOT does NOT override the private runtime, contrary to
+  the review comment's follow-on; it is only a fallback.
+* `PrivateDotNetRuntime.ps1` split: `Update-PrivateDotNetRuntimeAppHosts` (rewrite, returns the
+  list) and `Add-PrivateDotNetRuntime` (runtime + marker only). Kept the returned list and the
+  own-executables check: a skipped executable would otherwise fall back silently.
+  `Assert-PrivateDotNetRuntimeUsed` doc now says it is the one guard against that fallback.
+* Both `build.ps1` (pwiz and, by Matt's choice, Skyline): rewrite the stage, sign once, copy to
+  the private stage, add the runtime, assert. Signatures: pwiz 14 -> 10, Skyline 10 -> 7.
+* NOTES.md: the cost (missing folder runs on the machine's .NET) and the two checks against it.
+* Verified (unsigned): pwiz `build.ps1 -WithVendorSdks` three installers, build trace check passed;
+  stage vs stage-privateruntime executables byte-identical (pwiz 4, Skyline 3); plain-stage
+  msconvert options 14 -> global install. Installer.Tests per-user, Bundled and NoNetRuntime:
+  version-specific leg (smoke + AssertRuntime) passed, standard leg Inconclusive because this
+  machine has a standard per-user ProteoWizard. Skyline `build.ps1` + `Test-Installer.ps1` on both
+  setups: PASSED (first run failed on an empty Skyline-daily folder left from 2026-10-06, which
+  Inno does not remove because it did not create it; removed and rerun).
+* `/code-review high`: 7 findings. Probed first: a `dotnet` folder that exists but is empty, has
+  no shared framework, or only .NET 9 is still used and the program fails; only an absent folder
+  falls back. Fixed:
+  - Skyline `Test-Installer.ps1` decided private-vs-NoNetRuntime by whether `{app}\dotnet` existed,
+    so a private-runtime installer that lost its runtime passed (SkylineCmd fell back). Now by
+    setup name, as Installer.Tests does; negative test (NoNetRuntime setup under a private name)
+    fails as it should and still uninstalls.
+  - pwiz NoNetRuntime-only build never ran a rewritten executable: now runs msconvert --help.
+  - Signing preceded the private-runtime assert (signatures spent on a failing build): both
+    builds now assert first, then sign the stage and copy the signed executables over.
+  - Docs: "missing or damaged" -> only an absent folder falls back; signature counts for default
+    vs -WithVendorSdks builds; NoNetRuntime executables also use an existing `dotnet` folder
+    (a foreign one without .NET 10 fails; accepted, documented); PrivateDotNetRuntime.cs comment.
+  Dropped: rewriting strips a third-party framework-dependent executable's signature (true of the
+  Bundled stage since #5107; every rewritten executable today is ours).
+  Re-verified: both pwiz builds, Skyline build, Test-Installer both setups + negative,
+  Installer.Tests both (version-specific leg passed; standard leg Inconclusive as before).
