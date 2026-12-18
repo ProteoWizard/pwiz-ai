@@ -138,7 +138,11 @@ declares `ChromatogramSampling` (`as_acquired` or `shared_uniform_grid` = what `
 ### Step 3 - Integrator and background seam
 - [x] Route `PeakIntegrator.IntegrateFoundPeak` / `IntegratePeak` through the selected integrator
   (`TransitionIntegration.PeakIntegrator`, XML `peak_integrator`, document format 26.12, `AlgorithmRegistry`)
-- [ ] Background estimator setting (`IBackgroundAlgorithm`) and passing `Baselines`
+- [x] Background estimator setting (`TransitionIntegration.BackgroundEstimator`, XML `background_estimator`)
+  and passing `Baselines`; built-in `Skyline/trapezoid` integrator (`BaselinePeakIntegrationAlgorithm`) which
+  takes away the baseline it is given
+- [ ] A background method named together with an integrator that handles background itself is silently
+  ignored; the settings UI should not offer the combination
 - [ ] Changing the setting does not re-measure existing peaks; needs Rescore or the provenance check of step 6
 - [ ] Settings UI and CLI for the integrator (step 6)
 - [ ] Extra values stored with the chosen peak in the document; report columns
@@ -287,3 +291,20 @@ intensity x minutes), background, height, apex and FWHM as measured by whichever
 `PluggablePeakDetectionTest` now also imports with a "prefer the earliest peak" score and checks that the
 early candidate wins over the apex one, and that the score is found by name only while its library is
 registered. 68 tests pass.
+
+### 2026-12-17 - Background estimator setting committed (49bf4f7beb)
+
+`background_estimator` names an `IBackgroundAlgorithm`. With no `peak_integrator`, peaks are measured by the
+new built-in `Skyline/trapezoid` integrator: trapezoid sum between the exact boundary times (intensity on the
+straight line between points where a boundary is not on a point), less the area under the baseline, which is
+clipped to between zero and the signal. Height, apex and FWHM are of the signal above the baseline. With a
+named integrator that has `HandlesBackground` false, that integrator gets the baselines. When the estimator
+and the integrator want different sampling, the baseline is estimated on the estimator's points and moved to
+the integrator's by linear interpolation (`AlgorithmIntegration.ResampleBaseline`). A baseline of the wrong
+length is an `InvalidDataException` naming the algorithm.
+
+Host policy is unchanged: where Skyline uses no background at all (triggered acquisition, DDA fragments)
+the plug-in is not called.
+
+Tests: `TestBaselinePeakIntegrationAlgorithm` (a triangle on a level signal, checked by hand, including
+boundaries between points and truncation), `TestBackgroundAlgorithmSetting`. 70 tests pass.
