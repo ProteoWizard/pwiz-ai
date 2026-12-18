@@ -1,0 +1,116 @@
+# TODO-skyline_util_namespace_split.md
+
+## Branch Information
+- **Branch**: (not created) `Skyline/work/YYYYMMDD_skyline_util_namespace_split`
+- **Base**: `master`
+- **Created**: 2026-12-18
+- **Status**: Backlog
+- **Module**: `skyline`
+- **PR**: (pending)
+- **Supersedes**: `TODO-ui_free_model_phase2.md` (removed 2026-12-18; its last copy is in pwiz-ai
+  history before this file was added). This is its task T2, "Util split guardrails".
+- **Follows**: [#5078](https://github.com/ProteoWizard/pwiz/pull/5078)
+  (`completed/2026/11/TODO-20261124_skylinecore_split.md`), which moved the non-UI code into
+  `SkylineCore.dll` with every namespace unchanged.
+
+## Objective
+
+One namespace refactor, one PR: after it, a Skyline type's namespace says which side of the
+UI line it is on, and no `pwiz.Skyline.Util` namespace is left.
+
+- `pwiz.Skyline.Util` in SkylineCore becomes `pwiz.Skyline.Model.Util`, in folder
+  `SkylineCore/Model/Util`.
+- `pwiz.Skyline.Util` in the Skyline UI project becomes `pwiz.Skyline.UtilUI`, in folder
+  `Skyline/UtilUI`.
+- SkylineCore's `Controls` folder goes away.
+
+## Why (Brendan, 2026-12-18)
+
+The Util split was planned as the step BEFORE separating the model into its own assembly. The
+plan was written in `TODO-ui_free_model_phase2.md` (deliverable 3) in 2025: "Model can
+`using pwiz.Skyline.Util` and reach UI code that lives there." When the assembly split was
+handed off, that first step was lost: a 2026-08-18 note recast T2 as "get the Model into its
+own assembly" with "move types, KEEP namespaces" as the template, and #5078 recorded that it
+superseded T2 and kept namespaces unchanged. So the assembly line exists, but one namespace
+still spans both assemblies and does not say which side a type is on.
+
+The full split was chosen over moving only the core side because it draws the line most
+clearly, and the UI project already has many folders ending in `UI` (`EditUI`, `FileUI`,
+`SettingsUI`, `ToolsUI`).
+
+## Measured 2026-12-18 (master at `80d6fd6210` plus #5156)
+
+| | Count |
+|---|---|
+| Core files declaring `pwiz.Skyline.Util` | 39, plus 6 in `pwiz.Skyline.Util.Extensions` (45 files, about 19,200 lines) |
+| UI files declaring `pwiz.Skyline.Util` | 34 (`pwiz_tools/Skyline/Util`) |
+| Files with `using pwiz.Skyline.Util` | 974 (299 in SkylineCore, 675 elsewhere) |
+| `.resx` lines naming a `pwiz.Skyline.Util` type | 764 in 529 files |
+| `*.Designer.cs` files naming one | 14 |
+
+The `.resx` references are all UI types: `FormEx` (421), `Helpers+ModeUIExtender` (280),
+`DockableFormEx` (36), `ModeUIInvariantFormEx` (24), `CreateHandleDebugBase` (3). They become
+`pwiz.Skyline.UtilUI.*` by text replacement, in the English, `ja` and `zh-Hans` files alike.
+
+No string outside C# names a CORE Util type. That search was for the namespace text only; see
+the audit task below.
+
+SkylineCore's `Controls` folder is four files, 330 lines:
+
+| File | Namespace | Used by |
+|---|---|---|
+| `Controls/Clustering/ClusterInput.cs` | `pwiz.Skyline.Controls.Clustering` | 3 UI files, nothing in core |
+| `Controls/Clustering/ClusterGraphResults.cs` | same | 1 UI file, nothing in core |
+| `Controls/Clustering/DataSchemaInput.cs` | same | 1 UI file, nothing in core |
+| `Controls/Graphs/GraphTypeSummary.cs` | `pwiz.Skyline.Controls.Graphs` | 29 UI files, 1 core file |
+
+These four are the only files in SkylineCore with a UI-style namespace.
+
+## Tasks
+
+- [ ] Audit before renaming: persisted or reflected type names under `pwiz.Skyline.Util`
+      (`user.config` and `Settings` types, XML serialization, saved reports and layouts,
+      `Type.GetType`, tool and connector APIs, embedded resource names read by string).
+      Anything persisted needs a reader for the old name.
+- [ ] Check the localization tooling (ResourcesOrganizer CSVs, `proteowizard-translation`
+      skill) keys on `.resx` path or resource name before moving `UtilResources.resx` and
+      `Extensions/ExtensionsResources.resx`, and before rewriting 529 form `.resx` files.
+- [ ] Move `SkylineCore/Util` to `SkylineCore/Model/Util`; namespaces
+      `pwiz.Skyline.Model.Util` and `pwiz.Skyline.Model.Util.Extensions`.
+- [ ] Move `Skyline/Util` to `Skyline/UtilUI`; namespace `pwiz.Skyline.UtilUI`.
+- [ ] Fix the 974 `using` sites: each file gets the one or two namespaces it actually needs,
+      in the order `ai/STYLEGUIDE.md` gives. Watch for partial qualification inside
+      `pwiz.Skyline.Model.*`, where a bare `Util.X` now resolves to `Model.Util` first.
+- [ ] Rewrite the `.resx` and designer type references to `pwiz.Skyline.UtilUI`.
+- [ ] `Controls` out of SkylineCore: confirm no non-UI test needs the three Clustering files,
+      then move them back to the Skyline project (or to `Model` if one does); move
+      `GraphTypeSummary` under `Model` with a `pwiz.Skyline.Model` namespace.
+- [ ] Guardrail: the existing CodeInspection rule already forbids `pwiz.Skyline.*UI` in Model
+      code, which covers `UtilUI`. Add what it does not cover: no file under `SkylineCore/`
+      declares a namespace outside `pwiz.Skyline`, `pwiz.Skyline.Model*` and
+      `pwiz.Skyline.Properties`, and nothing declares `pwiz.Skyline.Util`.
+- [ ] Review while there: UI `Util` files that are model code held in the UI project by one
+      UI dependency (`SettingsImporter`, `SharedSettingsMerger`, `HistogramHelper`,
+      `PanoramaPublishUtil` are candidates). List them; move only the clear ones in this PR.
+- [ ] Docs that name the old folders or namespace: `ai/STYLEGUIDE.md`, `ai/docs/`, the
+      architecture note carried from #5078 (`ai/docs/architecture-skylinecore.md`, not yet
+      written), and a short "Model/Util or UtilUI?" rule.
+- [ ] Full gates: build, CodeInspection, ReSharper inspection, the full local test run, all
+      TeamCity configurations including Linux and the Wine container.
+
+## Timing
+
+The PR touches about a thousand files and conflicts with every open Skyline PR. Announce it,
+pick a moment with few open PRs, and merge quickly once green. Other branches then take
+`git merge origin/master` and re-run the rename on their own new files.
+
+## Carried from `TODO-ui_free_model_phase2.md`
+
+That TODO's other items are finished and need no successor:
+
+- T0, T3, T4, T5 (headless report export, zero Model-to-UI references): PR #3700, 2025-12.
+- T1 (path-scoped inspection rule): the mechanism (`RequiredPathMasks`) landed with the
+  CommonUtil WinForms split, #4587. For the model it is now enforced by the compiler instead:
+  SkylineCore is plain `net10.0` and cannot reference WinForms.
+- T6 (audit `Common` for WinForms that Model could pull in): #5078 split `Common` and
+  `PanoramaClient` into plain `net10.0` and WinForms halves.
