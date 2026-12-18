@@ -1,10 +1,10 @@
-# TODO-skyline_util_namespace_split.md
+# TODO-20261218_skyline_util_namespace_split.md
 
 ## Branch Information
-- **Branch**: (not created) `Skyline/work/YYYYMMDD_skyline_util_namespace_split`
+- **Branch**: `Skyline/work/20261218_skyline_util_namespace_split` (in `C:\proj\pwiz` on SKYLINE-DEV6)
 - **Base**: `master`
 - **Created**: 2026-12-18
-- **Status**: Backlog
+- **Status**: In Progress - started 2026-12-18; audits first
 - **Module**: `skyline`
 - **PR**: (pending)
 - **Supersedes**: `TODO-ui_free_model_phase2.md` (removed 2026-12-18; its last copy is in pwiz-ai
