@@ -5,8 +5,8 @@
 - **Base**: `Skyline/work/20261124_skylinecore_split` (PR #5078, Nick), at `d691fa2159`. This is a
   STACKED branch: its PR targets that branch, not master, until #5078 merges.
 - **Created**: 2026-12-15
-- **Status**: In Progress
-- **PR**: [#5156](https://github.com/ProteoWizard/pwiz/pull/5156), base `Skyline/work/20261124_skylinecore_split`
+- **Status**: Completed
+- **PR**: [#5156](https://github.com/ProteoWizard/pwiz/pull/5156) (merged 2026-12-18, onto master after #5078 merged)
 - **Module**: `skyline`
 - **Follows**: #5151 (`PathEx.GetTargetFileInfo`, merged 2026-12-14) and #5143 (Thermo reader).
   See `todos/completed/2026/12/TODO-20261213_link_target_file_info.md`.
@@ -69,3 +69,25 @@ time for chromatogram cache staleness (the check is commented out in `MeasuredRe
 Building #5078's branch needs the `skylinecore_split` branch of pwiz-ai for `Build-Skyline.ps1`
 (master's copy passes `-f net10.0-windows` to the plain `net10.0` Test project and fails with
 NETSDK1005). Used a detached worktree of that branch for the build scripts only.
+
+### 2026-12-18 - Merged
+
+PR #5156 merged as commit `60c310fd4e`. #5078 merged first, so the branch was reduced to one
+commit on master (`38b8b22d3d`) at Brendan's request. What shipped is smaller than the design
+above: `PathEx` gained only `GetTargetLastWriteTime`, and it and `GetTargetFileInfo` (#5151)
+share one private link-following helper, `GetTargetInfo<T>`. `GetExistingTargetFileLength` was
+written and then removed; its six callers in `UtilIO.cs` use `GetTargetFileInfo(...)?.Length` or
+`GetTargetFileLength`. A vendor data folder staged as a link to the folder is followed for its
+modified time.
+
+`TestLinkTargetSizeAndTime` asserts, on Wine, that a link can be measured but not opened
+(`File.OpenRead` throws `IOException`) and stops there; if Wine learns to open one the test fails
+and that block is to be removed. All 18 checks passed, including the Docker (Wine) build.
+
+Verified: Windows build and `CodeInspection`; Osprey 679/679 on Windows and on Linux (WSL), where
+links can be made. This machine cannot create links, so the Skyline link cases themselves ran
+only on TeamCity.
+
+## Resolution
+
+**Status**: Completed - merged as `60c310fd4e` on 2026-12-18.
