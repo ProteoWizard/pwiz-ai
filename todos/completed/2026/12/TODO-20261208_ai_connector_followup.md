@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20261208_ai_connector_followup` (in `C:\proj\pwiz` on UW25)
 - **Base**: `master`
 - **Created**: 2026-12-08
-- **Status**: In Progress - #5118 merged 2026-12-08; kept active for the Tool Store publish and the follow-up PR below
+- **Status**: Completed 2026-12-18 - #5118 merged 2026-12-08 as `a14be5f72c`; see Resolution
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
 - **PR**: [#5118](https://github.com/ProteoWizard/pwiz/pull/5118) (merged 2026-12-08)
@@ -160,3 +160,17 @@ local and remote. The ZIP on master is 26.1.2.342 (6,379,371 bytes), identical t
       tools per instance in `skyline_get_instances`)
 - [ ] Confirm each `SkylineMcpServer` process exits when its client does
 - [ ] The message form for a newer Skyline running alongside has not been seen live
+
+### 2026-12-18 - Completed
+
+Closed at Brendan's request. The work branch was already deleted when #5118 merged.
+
+## Resolution
+
+**Status**: Completed. PR #5118 merged 2026-12-08 as `a14be5f72c`: registration over an
+existing install, every tool listed with a call-time message, `skyline_list_installed` for
+per-user installs, the tri-state Claude checkbox, and the help page.
+
+The items under "Not done, why this TODO stays active" were not confirmed done when this was
+closed: the Tool Store publish and the `s-02.png` retake after it, the follow-up PR for Nick's
+#1 and #3, the `SkylineMcpServer` exit check, and seeing the newer-Skyline message live.

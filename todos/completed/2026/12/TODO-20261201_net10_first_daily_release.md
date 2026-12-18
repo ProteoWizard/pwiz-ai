@@ -6,9 +6,7 @@
   `Skyline/work/20261208_ai_connector_followup` (`TODO-20261208_ai_connector_followup.md`)
 - **Base**: `master` (.NET 10 release) and `Skyline/skyline_26_1_1` (bridge release)
 - **Created**: 2026-12-01
-- **Status**: In Progress - **bridge released 2026-12-06 as Skyline-daily 26.1.1.340**; **#5107 merged 2026-12-08**; the first
-  .NET 10 release (26.1.2) can be built from `master` and waits for the team's go-ahead. Start
-  at "Where this stands" below
+- **Status**: Completed 2026-12-18 - Skyline-daily 26.1.2.343 released 2026-12-09 from `master`; see Resolution
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
 - **PR**: [#5107](https://github.com/ProteoWizard/pwiz/pull/5107) (.NET 10 installers, official
@@ -941,3 +939,22 @@ already on 26.1.1.340, and one on an earlier Skyline-daily that took the ClickOn
 Brendan deleted the three `test-*` wiki pages (Claude's account cannot delete). The
 `Skyline-test-net10` folder stays: `Skyline-test-*` folders are kept as a starting point for the
 next round of installer testing and are cleaned up in a separate effort, not per release.
+
+### 2026-12-18 - Completed
+
+Closed at Brendan's request. PR #5107 merged 2026-12-08 as `76351c2ef3`; the bridge PRs #5097
+and #5110 merged to `Skyline/skyline_26_1_1`.
+
+## Resolution
+
+**Status**: Completed. The ClickOnce bridge shipped 2026-12-06 as Skyline-daily 26.1.1.340 and
+the first .NET 10 release, Skyline-daily 26.1.2.343, shipped 2026-12-09 from `master`: built,
+uploaded, tagged, announced on skyline.ms and by email, manifest up, and the live update
+confirmed on two computers.
+
+Left unchecked above and not confirmed done when this was closed:
+- The Docker publish of 26.1.2.343, blocked on 2026-12-09 by the `2>&1` in the publish step
+- Rewriting the daily section of `ai/docs/release-guide.md` and `/pw-release` for master
+- The Skyline 26.1 bridge backport and the Skyline 27.1 items under "Skyline 26.1 bridge and
+  Skyline 27.1"
+- The proposal to Matt for Skyline releases through TeamCity
