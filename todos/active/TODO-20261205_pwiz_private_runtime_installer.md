@@ -191,3 +191,10 @@ stages; in the PR description).
   Bundled stage since #5107; every rewritten executable today is ours).
   Re-verified: both pwiz builds, Skyline build, Test-Installer both setups + negative,
   Installer.Tests both (version-specific leg passed; standard leg Inconclusive as before).
+* Pushed `1d9232b0d7`; container#38 merged (`be09b59993`). CI: all 19 checks green. The Wine
+  container check passed 360 tests on #5108's installer. On the way, bt209 4316458 failed on
+  TestReportsHelpDocumentationViewer (WebView2 viewer timeout; 8/100 failures on bt209 since
+  12-15 across master and other PRs, none in nightlies), passed on rerun 4316785.
+* container PR CI note: the auto-triggered container build for container PR #N maps the pwiz root
+  to pwiz `pull/N` (pwiz #38 = a 2018 PR), so it always fails. Trigger it manually with branch
+  `pull/N/head`, which matches the container PR ref and leaves pwiz on master.
