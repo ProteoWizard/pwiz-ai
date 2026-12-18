@@ -3,8 +3,8 @@
 ## Branch Information
 - **Branch**: `Skyline/work/20261124_skylinecore_split` (from `origin/master` @ `62b9748240`)
 - **Created**: 2026-11-24
-- **Status**: In review - all phases done
-- **PR**: [#5078](https://github.com/ProteoWizard/pwiz/pull/5078) (opened 2026-11-25; diagrams in
+- **Status**: Completed
+- **PR**: [#5078](https://github.com/ProteoWizard/pwiz/pull/5078) (merged 2026-12-18; diagrams in
   nickshulman/pr-assets `pwiz/5078-skylinecore-split`)
 - **Module**: `skyline`
 - **Supersedes**: T2 and T6 of `ai/todos/backlog/TODO-ui_free_model_phase2.md`
@@ -551,3 +551,31 @@ files this PR did not touch (pre-existing; CodeQL flags them because the diff is
   comboRank (combo state), ImportFastaControl.UpdateDigestSettings (a few lines over combo values),
   RTLinearRegressionGraphPane GetYCorrelation/GetYResidual (one line each), validation in the settings dialogs'
   OkDialog methods (bound to MessageBoxHelper and text boxes; moving it means a validation layer, not a move)
+
+### 2026-12-16 to 2026-12-17 - Test fixes on the way to merge (Brendan with Claude)
+
+Fixes pushed to the branch while it ran as the integration branch: no-vendor test skipping, DDA search tests
+reading the search FASTA while it was being written (`fafb271241`), `TestOspreyPackageServerUnavailable` leaving a
+folder in TestResults (`e0e658e231`), and Mascot left out of Linux builds because `libmsparser.a` is not
+position-independent (`3b595b5016`). Working files: `ai/.tmp/sessions/20261210-stubdisk/`.
+
+### 2026-12-18 - Merged
+
+PR #5078 merged as commit `80d6fd6210`. Shipped: SkylineCore.dll (plain net10.0) holding the non-UI code,
+SkylineCmd on SkylineCore alone and running on Linux, the Common/PanoramaClient UI splits, immutable settings
+lists, the CA1416 guard, and the Linux test suite on TeamCity. Gate at head `3b595b5016`: all 20 PR checks green,
+TeamCity Perf/Tutorial 118 of 118 on MacCoss TeamCity Agent 1 (cloud agents run out of disk on that
+configuration), and Integration nightly runs clean: standard (SKYLINE-DEV6 13,111; UW6 9,256 at `e53befc09`),
+leak-checking (UW6 14,199 with 0 leaks; UW8 17,771 with one 112 KB memory leak in AgilentFormatsTest, not
+seen before or on UW6), perf (UW7 5,005 at `fafb27124`).
+
+Not done, carried forward:
+- The unchecked boxes under "Phase 1 - original checklist" and the first "Phase 3" list were superseded by the
+  DONE phases that follow them and were left as written
+- "Docs: land the draft below as ai/docs/architecture-skylinecore.md when the PR merges" is still to do
+- Three TestPerf tests fail in a parallel local run, on master too:
+  `ai/todos/backlog/TODO-testperf_stale_fullfileset_and_msfragger_heap.md`
+- Designed, not started: the test runner failing at startup when `vendors=on` meets a build with no vendor
+  readers, and `vendors=off` switching ProteoWizard to refuse vendor files at run time (same build for pass 0
+  and pass 1)
+- #5156 was stacked on this branch; retargeted to master and merged up (`5d0babf0b7`)
