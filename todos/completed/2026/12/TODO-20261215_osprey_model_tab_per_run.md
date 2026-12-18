@@ -5,9 +5,8 @@
 - **Branch**: `Skyline/work/20261215_osprey_model_tab_per_run` (`C:\proj\pwiz` on BRENDANX-UW8), local
 - **Base**: `master` at 5d9eedd4c6 (#5153, merged 2026-12-14)
 - **Created**: 2026-12-15
-- **Status**: In progress - two commits on the branch, master merged in 2026-12-17, gate 679/679 and
-  inspection clean; verified on 82-file SEA-AD (see the protein boost TODO, which shares the branch)
-- **PR**: [#5162](https://github.com/ProteoWizard/pwiz/pull/5162) (opened 2026-12-17; `/code-review medium` gave two page findings, both fixed in `d8238f9abe`; TeamCity not yet run)
+- **Status**: Completed
+- **PR**: [#5162](https://github.com/ProteoWizard/pwiz/pull/5162) (merged 2026-12-18)
 - **Module**: `osprey`
 
 ## Goal
@@ -77,7 +76,7 @@ given up front or later) and P17 rule 1 (a per-run product belongs to the fan-ou
 - [x] Commit: `d1b271c579` (Model tab), `913e6653b1` (placement estimators), merge of master `acd0022714`
 - [ ] Check the SubsetPipelineTest report comparisons between the up-front and later arms (P16)
 - [ ] Measure the cost of the feature-sums pass per file (one standardize pass over the run's rows)
-- [ ] `/code-review medium`, then PR (`osprey: ` prefix, label `osprey`)
+- [x] `/code-review medium`, then PR (`osprey: ` prefix, label `osprey`)
 
 ## Progress Log
 
@@ -126,3 +125,18 @@ The TeamCity log does not print the issue text and the lane logs are not artifac
 values are inferred: `featureCount` is the only model-derived metric, 66 is what the Stellar GBDT run of
 2026-12-15 reported on the same three mzML, and 71 is what the 82-file SEA-AD (Astral, HRAM) run reported.
 Unit resolution has no MS1 features, which accounts for the 5. Not yet confirmed by a rerun.
+
+### 2026-12-18 - Merged
+
+PR #5162 merged as commit a3a3da21c9. TeamCity Osprey Perf/Regression build 4316700 passed on `cd5becf251`,
+which confirms the `featureCount` values of 66 (Stellar) and 71 (Astral). Shipped: the per-run Model tab
+(Summary plus run selector, per-run feature distributions up to 100 runs), the run model summary saved in
+each `<stem>.1st-pass.model.json`, and the protein-placement FDP estimators of the protein boost TODO
+(scope 1 and 2), which shared the branch.
+
+Deferred, not done in this PR (the unchecked items above): rendering the single-run view in a browser,
+the fallback marking and over-100-runs path on real data, the SubsetPipelineTest comparison of the
+up-front and later arms, and the cost of the feature-sums pass. Also open: the "Final training set - ROC"
+and "Feature correlation and grouped contribution" cards show no data for per-run models (collect for one
+representative run, or remove the cards - undecided), and the Summary tab null-alignment check declines on
+SEA-AD GBDT scores. The protein boost TODO stays active for its scope 3-7.
