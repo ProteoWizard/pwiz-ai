@@ -122,8 +122,8 @@ You don't need to do anything special to record these. I'll take notes as we go 
   > - **Optional utilities (3.2):** use the `winget list --id` probes in that section.
   > - **Nightly scheduled task (8):** `Get-ScheduledTask -TaskName '*Skyline*'`.
   > - **Vendor license props (4.5):** `Test-Path <checkout>\Directory.Build.user.props`, per
-  >   checkout. A machine whose `b.bat` passes `--i-agree-to-the-vendor-licenses` can still lack
-  >   it, and Visual Studio builds then get stub vendor readers. Observed 2026-12-17.
+  >   checkout. A checkout built from the command line with `--i-agree-to-the-vendor-licenses` can
+  >   still lack it, and Visual Studio builds then get stub vendor readers. Observed 2026-12-17.
   > - **C# LSP workspace (7.6):** run a `workspaceSymbol` query for `SrmDocument`. A registered
   >   plugin says nothing about whether a workspace loaded.
   > - **Visual Studio settings (Phase 5), the Markdown viewer (7.5) and the Defender exclusion
@@ -194,8 +194,9 @@ in 7.1).
 **Before installing anything, confirm the machine is x64.** Skyline's build chain is x64-only:
 the build scripts pass `address-model 64` with `toolset=msvc-14.3`, output lands in `bin\x64\`,
 and the vendor SDKs (Thermo, Bruker, Waters, Sciex, Agilent) ship as closed-source x64 binaries.
-Nightly testing requires x64 Visual Studio. On master (Boost.Build) that means VS 2022; on the
-.NET 10 port branch (PR #4619) VS 2026 alone is sufficient - see the VS 2026 note in Phase 2.
+Nightly testing requires x64 Visual Studio. Master (.NET 10 since 2026-10-08, PR #4619) builds
+with VS 2026 alone; the .NET Framework release branches (Boost.Build) need VS 2022 - see the
+VS 2026 note in Phase 2.
 
 ```powershell
 $env:PROCESSOR_ARCHITECTURE   # AMD64 = supported. ARM64 = read the note below.
@@ -765,18 +766,18 @@ The `--passive` flag shows progress without requiring interaction.
 If the targeting pack is not available in the VS installer, download the Developer Pack directly:
 - https://dotnet.microsoft.com/download/dotnet-framework/net472
 
-> **Note on VS 2026 (updated 2026-09-17):** The team is moving to VS 2026 with the .NET 10 port
-> (PR #4619). **On that branch VS 2026 alone is sufficient** - verified on a machine with VS 2022
-> uninstalled: `build.bat` compiles Hardklor.exe and MobilionShim.dll with the `v145` toolset
-> (both `.vcxproj` files fall back from `v143` to `v145` when VS 2022 is absent), and a Release
-> IDE build plus a test run succeeded. What VS 2026 needs for that branch: the **Desktop
+> **Note on VS 2026:** **master (.NET 10) builds with VS 2026 alone** - verified on a machine
+> with VS 2022 uninstalled: `build.bat` compiles Hardklor.exe and MobilionShim.dll with the
+> `v145` toolset (both `.vcxproj` files fall back from `v143` to `v145` when VS 2022 is absent),
+> and a Release IDE build plus a test run succeeded. What VS 2026 needs for master: the **Desktop
 > development with C++** workload (MSVC 14.5x), **.NET desktop development**, and the **.NET 10
-> SDK** (`dotnet --list-sdks` shows `10.0.x`; the VS .NET workload installs it).
+> SDK** (install it separately, as described above).
 >
-> **On master (Boost.Build) VS 2022 is still required**: the nightly and `b.bat` use
-> `toolset=msvc-14.3`, and earlier VS 2026 builds of the C++ tree showed vendor-DLL access
-> violations. `SKYLINE_BUILD_TOOLSET=msvc-14.5` selects VS 2026 there for experiments only.
-> A developer who works on both branches needs both VS versions installed side by side.
+> **The .NET Framework release branches (Boost.Build) still require VS 2022**: their nightly and
+> the Boost.Build `b.bat` in 4.2 use `toolset=msvc-14.3`, and earlier VS 2026 builds of the C++
+> tree showed vendor-DLL access violations. `SKYLINE_BUILD_TOOLSET=msvc-14.5` selects VS 2026
+> there for experiments only. A developer who works on both master and a release branch needs
+> both VS versions installed side by side.
 
 ### 2.2 Verify Installation
 
@@ -1030,11 +1031,15 @@ pip install "mcp<2" labkey Pillow
 
 ## Phase 4: Initial Build
 
-> **Master is .NET 10 since 2026-10-08 (PR #4619 merged).** On current master
-> `pwiz_tools\build-apps.bat` no longer exists, so the Boost.Build `b.bat` in 4.2 fails. Build
-> master with the `build.bat` scripts in **4.5**; 4.2-4.4 now apply only to older release
-> branches (e.g. `Skyline/skyline_26_1`). An existing machine's `b.bat`/`bs.bat` are gitignored
-> and nothing replaces them - check for `build-apps.bat` in them and swap in the 4.5 versions.
+There are two builds; pick by the branch the checkout is on:
+
+- **master (.NET 10 since 2026-10-08, PR #4619) and work branches off it:** 4.1, then **4.5**.
+- **.NET Framework release branches** (`Skyline/skyline_26_1`, `Skyline/skyline_26_1_1`): 4.1-4.4,
+  the Boost.Build build.
+
+> On master `pwiz_tools\build-apps.bat` no longer exists, so the Boost.Build `b.bat` in 4.2 fails
+> there. An existing machine's `b.bat`/`bs.bat` are gitignored and nothing replaces them - if they
+> call `build-apps.bat`, they are the release-branch kind; use the 4.5 commands on master.
 > Observed 2026-10-11 on SKYLINE-DEV6.
 
 > **Existing mode**: Check if build artifacts already exist (from your pwiz checkout):
@@ -1067,9 +1072,10 @@ Before creating the build scripts, **ask the user to review the vendor licenses*
 
 **Wait for explicit confirmation before proceeding.** The build scripts include `--i-agree-to-the-vendor-licenses` which indicates acceptance.
 
-### 4.2 Create Build Scripts
+### 4.2 Create Build Scripts (.NET Framework release branches)
 
-Once the user agrees to the licenses, create two batch files in the pwiz checkout root:
+Once the user agrees to the licenses, create two batch files in the root of the release-branch
+checkout:
 
 **b.bat** - General build script (single line):
 ```batch
@@ -1095,7 +1101,7 @@ call "%~dp0b.bat" pwiz_tools\Skyline//Skyline.exe
 > — i.e. x64. It is harmless on x64 hosts (where it is already the default), so it can be added
 > unconditionally. See the ARM64 note under "Check CPU Architecture".
 
-### 4.3 Run the Build
+### 4.3 Run the Build (.NET Framework release branches)
 
 **Important:** The build must run in a native Windows environment, not through Claude Code's bash shell.
 
@@ -1122,27 +1128,26 @@ Tell the user:
 4. The build downloads vendor SDKs on first run
 
 > **Note on the artifact name:** the standard build brands the output as
-> `Skyline-daily.exe` (not `Skyline.exe`). `Skyline-daily.exe` + `TestRunner.exe` in
-> `bin\x64\Release` is the expected successful result. The 4.4 check for `Skyline.exe`
-> may read as missing even on a good build — check for `Skyline-daily.exe` too.
+> `Skyline-daily.exe` (not `Skyline.exe`).
 
-### 4.4 Verify Build Artifacts
+### 4.4 Verify Build Artifacts (.NET Framework release branches)
 
 After the user reports the build completed, verify:
 ```powershell
-Test-Path "pwiz\pwiz_tools\Skyline\bin\x64\Release\Skyline.exe"
+Test-Path "pwiz\pwiz_tools\Skyline\bin\x64\Release\Skyline-daily.exe"
+Test-Path "pwiz\pwiz_tools\Skyline\bin\x64\Release\TestRunner.exe"
 ```
 
 If the build failed, check `pwiz\build64.log` for errors. Common issues:
-- Missing C++ tools: See Phase 2.3
+- Missing C++ tools: See Troubleshooting, "`cl.exe` Not Found"
 - NuGet errors: See Troubleshooting section
 
-### 4.5 Building the .NET 10 Port Branch
+### 4.5 Building master (.NET 10)
 
-**Everything above describes the master build, which is Boost.Build.** The .NET 10 port
-branch (`Skyline/work/20260612_net8_port`, and work branches taken from it) builds a
-completely different way, through the .NET SDK. The two share the `b.bat` / `bs.bat`
-*names* and nothing else, so do not carry instructions across.
+**4.2-4.4 describe the .NET Framework release-branch build, which is Boost.Build.** Master (and
+work branches taken from it) builds a completely different way, through the .NET SDK. The two
+share the per-developer `b.bat` / `bs.bat` *names* and nothing else, so do not carry
+instructions across.
 
 **Prerequisite:** the .NET 10 SDK. Check with `dotnet --list-sdks` and look for a `10.0.x`
 entry. **Visual Studio with the Desktop C++ workload is still required**, even though the managed
@@ -1151,26 +1156,27 @@ native `Hardklor.exe`, and `Mobilion.csproj` does the same for `MobilionShim.dll
 (`v143`) or VS 2026 (`v145`) works - both `.vcxproj` files fall back to `v145` when `v143` is not
 installed. The Boost.Build toolchain from Phase 2 is not used.
 
-`pwiz-sharp/` is **tracked on this branch** and arrives with the checkout - there is no
-second repository to clone. (On master the same directory is untracked, so a checkout
-switched from this branch back to master leaves it behind as an untracked leftover. That
-is cruft, not a missing dependency.)
+ProteoWizard itself is C# on master, in the same repository: its projects sit under `pwiz\`
+(`pwiz\data\...`, `pwiz\utility\...`), with `Pwiz.sln`, `build.bat` and `Directory.Build.props`
+at the checkout root. There is no second repository to clone. A checkout that was used for the
+.NET 10 port branch before it merged may still have an untracked `pwiz-sharp\` folder; that is
+leftover cruft, not a missing dependency.
 
 #### Agreeing to the vendor licenses once, per checkout
 
-This branch adds something master has no equivalent for, and it is worth doing first:
+Worth doing first, in the checkout root:
 
 ```cmd
-cd <checkout>\pwiz-sharp
+cd <checkout>
 .\i-agree-to-the-vendor-licenses.bat
 ```
 
-It writes `pwiz-sharp\Directory.Build.user.props` containing
-`<IAgreeToVendorLicenses>true</IAgreeToVendorLicenses>`, which
-`pwiz-sharp\Directory.Build.props` imports when present. That is equivalent to passing
-`-p:IAgreeToVendorLicenses=true` on every build, for this checkout, permanently. The
-generated file is gitignored; the script is in the repository. Re-running it is a no-op,
-and deleting the file opts back out.
+It writes `Directory.Build.user.props` containing
+`<IAgreeToVendorLicenses>true</IAgreeToVendorLicenses>`, which the root `Directory.Build.props`
+imports when present. That is equivalent to passing `-p:IAgreeToVendorLicenses=true` on every
+build, for this checkout, permanently. The generated file is gitignored (so a new worktree has
+none); the script is in the repository. Re-running it is a no-op, and deleting the file opts
+back out.
 
 **The reason to bother: it is the only way to get the real vendor readers in an IDE
 build.** Visual Studio and Rider have nowhere to put a command-line `-p:` flag, so without
@@ -1178,20 +1184,9 @@ this file they build the vendor projects in no-vendor-support mode - which fails
 runtime when opening Thermo, Bruker, Waters, Agilent or Sciex data, rather than at build
 time. `build.bat --i-agree-to-the-vendor-licenses` covers command-line builds only.
 
-Run it once per checkout, and note it lives in `pwiz-sharp\`, not the checkout root.
-
-> **On current master the script is in the checkout ROOT and there is no `pwiz-sharp\` folder.**
-> Observed 2026-11-20 on a fresh clone of master: `i-agree-to-the-vendor-licenses.bat`,
-> `build.bat` and `Directory.Build.props` sit at `<checkout>\`, and the script writes
-> `<checkout>\Directory.Build.user.props`. Look before you `cd`:
->
-> ```powershell
-> Get-ChildItem <checkout> -Filter i-agree-to-the-vendor-licenses.bat -Recurse -Depth 1
-> ```
->
-> Run it as `.\i-agree-to-the-vendor-licenses.bat`, with the leading `.\`, for the reasons
-> given under 4.3. The `pwiz-sharp\` paths elsewhere in this section predate that move.
-There is no Linux equivalent; on Linux pass the property or set it in your own props file.
+Run it once per checkout, as `.\i-agree-to-the-vendor-licenses.bat` with the leading `.\`, for
+the reasons given under 4.3. There is no Linux equivalent; on Linux pass the property or set it
+in your own props file.
 
 **The real entry point is in the repository:** `pwiz_tools\Skyline\build.bat`. It is
 thoroughly self-documenting - open it and read the header comment for the full flag list,
@@ -1208,11 +1203,14 @@ binaries and produces any requested distro zips, and skips only the test *run*. 
 SkylineTester's build step passes, because it runs the staged tests itself afterwards under its
 own duration budget.
 
-**The root `b.bat` / `bo.bat` / `bs.bat` are per-developer files.** They are gitignored, so
-each developer creates their own - a fresh checkout has none, and nothing in the repository
-will create them. On master they only save typing. On this branch they are also **the
-bootstrap that makes an IDE build work at all** (see "Iterating in Visual Studio" below), so
-create them before opening the solution. Three short files in the checkout root:
+**This command-line build is the bootstrap that makes an IDE build work at all** (see
+"Iterating in Visual Studio" below), so run it before opening the solution, in each
+configuration you intend to use (`build.bat Debug ...` for Debug).
+
+**Optional: per-developer shortcuts.** Some developers keep a root `b.bat` / `bo.bat` / `bs.bat`
+that wrap this command. They are gitignored, so each developer creates their own - a fresh
+checkout has none, and nothing in the repository creates them. They only save typing. One
+version, three short files in the checkout root:
 
 **b.bat**
 ```batch
@@ -1261,38 +1259,38 @@ the same agreement Phase 4.1 asks for. Pass a configuration through as an argume
 
 #### Iterating in Visual Studio
 
-**Build once from the command line, then iterate in the IDE.** This is the same rhythm master
-has always had, and the reason is the same: ProteoWizard is built by a separate build system,
-and Skyline consumes its output.
+**Build once from the command line, then iterate in the IDE.** ProteoWizard is built by a
+separate command-line build, and Skyline consumes its output - the same relationship the
+Boost.Build release branches have.
 
 ```cmd
-.\bs.bat            REM or .\bs.bat Debug - do this FIRST, once
+cd <checkout>\pwiz_tools\Skyline
+build.bat Release --i-agree-to-the-vendor-licenses --build-only   REM do this FIRST, once
 ```
 
 Then open `pwiz_tools\Skyline\Skyline.sln` and build normally. Incremental IDE builds of
-Skyline and its own projects work exactly as they do on master.
+Skyline and its own projects work as usual.
 
-> **Bootstrap the configuration you intend to build in the IDE.** Bare `.\bs.bat` builds
-> **Release**; `.\bs.bat Debug` builds Debug. They are separate output trees, so having run
-> one does nothing for the other - build Debug in the IDE with only a Release bootstrap
-> behind it and the pwiz-sharp Debug assemblies simply are not there. Run whichever you
-> iterate in, or both.
+> **Bootstrap the configuration you intend to build in the IDE.** `build.bat Release ...` and
+> `build.bat Debug ...` produce separate output trees, so having run one does nothing for the
+> other - build Debug in the IDE with only a Release bootstrap behind it and the ProteoWizard
+> Debug assemblies simply are not there. Run whichever you iterate in, or both.
 
-Verified end to end on 2026-09-02: `clean.bat`, then `.\bs.bat` (succeeded in 10.8s), then a
-Release x64 build in Visual Studio 2026 - succeeded in 25 seconds, from clean, with no
-pwiz-sharp projects in `Skyline.sln`.
+Verified end to end on 2026-09-02: `clean.bat`, then the command-line build (succeeded in
+10.8s), then a Release x64 build in Visual Studio 2026 - succeeded in 25 seconds, from clean,
+with no ProteoWizard projects other than ProteowizardWrapper in `Skyline.sln`.
 
-**Visual Studio does not rebuild pwiz-sharp, and is not supposed to.** On master, ProteoWizard
-is C++ built by Boost.Build and Skyline links the results; the IDE never rebuilds it. On this
-branch ProteoWizard is `pwiz-sharp`, C# built through the .NET SDK by `build.bat` - but the
-relationship is deliberately the same one. **Updating ProteoWizard for Skyline still requires
-an external build.** If you change anything under `pwiz-sharp\`, re-run `.\bs.bat`; an IDE
+**Visual Studio does not rebuild ProteoWizard, and is not supposed to.** ProteoWizard is C#,
+built through the .NET SDK by `build.bat`; Skyline consumes the results, as it consumes the
+Boost.Build output on the release branches. **Updating ProteoWizard for Skyline requires an
+external build.** If you change anything under `pwiz\`, re-run the command-line build; an IDE
 build will not pick it up.
 
-So on a working machine you will find `pwiz-sharp\**\bin\<config>\net10.0\*.dll` sitting at
-whatever date `bs.bat` last ran, while Skyline's own output is current. That is the design
-working, not stale binaries. It is also why `Skyline.sln` contains no pwiz-sharp projects:
-adding them would connect the two builds, which is a change in the model rather than a fix.
+So on a working machine you will find `pwiz\**\bin\x64\<config>\net10.0\*.dll` sitting at
+whatever date the command-line build last ran, while Skyline's own output is current. That is
+the design working, not stale binaries. It is also why `Skyline.sln` contains no ProteoWizard
+projects beyond ProteowizardWrapper: adding them would connect the two builds, which is a change
+in the model rather than a fix.
 
 **What the first command-line build does that the IDE cannot.** `build.bat` is not just a
 convenience wrapper:
@@ -1307,23 +1305,23 @@ convenience wrapper:
   has written `Directory.Build.user.props`, which covers IDE and command-line builds alike
 
 So the two things that genuinely require a command-line build before the IDE can build are the
-pwiz-sharp binaries (Visual Studio only calls `GetTargetPath` on project references outside the
+ProteoWizard binaries (Visual Studio only calls `GetTargetPath` on project references outside the
 solution; PR #4634 fixed which configuration it looks in, not whether the binaries exist) and
 `Hardklor.exe`. Whether to fold both into `Skyline.sln` instead, as Nick prototyped on 2026-09-01,
 is an open design question for Matt and Nick - not something to work around per machine.
 
 > **The top-level `b.bat`/`bs.bat`/`bo.bat` are optional.** They are gitignored per-developer
-> state that has to be hand-swapped whenever you move between master and the port branch, and a
-> stale master-style one (hard-coded `toolset=msvc-14.3`) fails outright on a VS 2026-only
-> machine. `pwiz_tools\Skyline\build.bat Release --build-only` is the same build with no file
-> to maintain.
+> state that has to be hand-swapped whenever a checkout moves between master and a .NET
+> Framework release branch, and a release-branch one (hard-coded `toolset=msvc-14.3`) fails
+> outright on a VS 2026-only machine. `pwiz_tools\Skyline\build.bat Release --build-only` is the
+> same build with no file to maintain.
 
 Skip it and the IDE has no restored packages, no Hardklor, and - unless you ran
 `i-agree-to-the-vendor-licenses.bat` - stub vendor readers.
 
-> **If an IDE build fails on a fresh checkout, the first question is whether `.\bs.bat` has
-> ever been run in it** - not whether project references or solution membership are wrong.
-> `ProteowizardWrapper.csproj` and `Skyline.csproj` reference the pwiz-sharp projects by
+> **If an IDE build fails on a fresh checkout, the first question is whether the command-line
+> build has ever been run in it** - not whether project references or solution membership are
+> wrong. `ProteowizardWrapper.csproj` and `Skyline.csproj` reference the ProteoWizard projects by
 > `<ProjectReference>` to their `.csproj` files, so the references resolve by path and do not
 > depend on anything being listed in `Skyline.sln`.
 
@@ -1391,7 +1389,9 @@ Verify the AI build scripts work correctly (from your project root):
 pwsh -File './ai/scripts/Skyline/Build-Skyline.ps1'
 ```
 
-This builds the entire Skyline solution using MSBuild (matching Visual Studio's Ctrl+Shift+B). The script auto-detects the `pwiz/` folder as a sibling to `ai/`.
+This builds Skyline and its test projects - with `dotnet build` on master, with Visual Studio's
+MSBuild on a .NET Framework release branch; the script picks the path from `Skyline.csproj`. It
+auto-detects the `pwiz/` folder as a sibling to `ai/`.
 
 ### 6.2 Run CodeInspection Test
 
@@ -1400,7 +1400,8 @@ Run the CodeInspection test to verify test execution works:
 pwsh -File './ai/scripts/Skyline/Run-Tests.ps1' -TestName CodeInspection
 ```
 
-This validates that ReSharper code inspection passes. Success means the environment is fully working.
+This is Skyline's own source-inspection test (forbidden patterns, localization rules), not
+ReSharper. Success means building, staging and running tests all work.
 
 ### 6.3 Summary Checklist
 
@@ -1413,10 +1414,10 @@ git config --global merge.renormalize  # Should be: true
 # Repository cloned (run from your project root)
 Test-Path pwiz\pwiz_tools\Skyline\Skyline.sln  # Should be: True
 
-# Build artifacts exist (from bs.bat in Phase 4) - master (.NET 10, since 2026-10-08)
+# Build artifacts exist (from the Phase 4 build) - master (.NET 10, since 2026-10-08)
 Test-Path pwiz\pwiz_tools\Skyline\bin\x64\Release\net10.0-windows\Skyline-daily.exe  # Should be: True
 
-# On an older Boost.Build release branch check these instead
+# On a .NET Framework (Boost.Build) release branch check these instead
 Test-Path pwiz\pwiz_tools\Skyline\bin\x64\Release\Skyline-daily.exe  # Should be: True
 Test-Path pwiz\pwiz_tools\Skyline\bin\x64\Release\TestRunner.exe  # Should be: True
 ```
@@ -2105,7 +2106,7 @@ Or from an **elevated** terminal:
 
 After it finishes, re-run the `VC\Tools\MSVC` check above — a `14.3x.xxxxx` (or `14.4x`) folder confirms `cl.exe` is present and `toolset=msvc-14.3` will resolve.
 
-> **Note on multiple VS versions:** `vswhere -latest` returns the highest version (VS 2026 = `...\18\Community`), which can mask a compiler-less VS 2022. Use `-all` to enumerate every install, and remember **master** nightly builds require VS 2022's `msvc-14.3` toolset specifically — having C++ tools only in VS 2026 is not enough there. (The .NET 10 port branch is the exception: VS 2026 alone builds it.)
+> **Note on multiple VS versions:** `vswhere -latest` returns the highest version (VS 2026 = `...\18\Community`), which can mask a compiler-less VS 2022. Use `-all` to enumerate every install, and remember the **.NET Framework release-branch** (Boost.Build) builds require VS 2022's `msvc-14.3` toolset specifically — having C++ tools only in VS 2026 is not enough there. (Master, .NET 10, builds with VS 2026 alone.)
 
 ### NuGet Package Errors (NU1101)
 
