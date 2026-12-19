@@ -131,9 +131,10 @@ records only what the code has to do.
 - [ ] Per-tool settings sheet for each external tool measured: version, edition and every
   option.
   - DIA-NN has a command-line flag that turns protein boosting off, described as critical
-    for classical entrapment studies (reported to the developer by a MacCoss lab member,
-    2026-12-15). The flag name is not recorded here yet; the sheet must record whether it
-    was set.
+    for classical entrapment studies: `--no-refine-q` ("do not use protein information when
+    calculating precursor q-values", DIA-NN README; refine-q added in 2.3.0). On the standard
+    SEA-AD library it changed nothing (2.6.1 and 2.7: identical counts); untested on the split
+    library. The sheet must record whether it was set.
 - [ ] The 82-file SEA-AD pair is the worked example of why the standard design fails with
   protein boosting on: the same search reads 0.08% on the standard library (41 hits, all on
   entrapment proteins a boost cannot reach) and 0.81% coverage-weighted on the split library
@@ -342,3 +343,60 @@ PR #5162 merged as a3a3da21c9 with the per-half and coverage-weighted estimators
 placement card: it no longer says the coverage-weighted estimate lies between the two halves or labels it
 the best estimate, since with the boost off it reads at or slightly under both (0.80% against 0.86% and
 0.80% on SEA-AD). Scope 3-7 remain.
+
+### 2026-12-18 - Radiant DIA as a third tool: recipe and a 3-file test
+
+Radiant DIA (Seer; [seerbio/radiant](https://github.com/seerbio/radiant), preprint bioRxiv
+2026.04.29.721743) scores each precursor with a per-file LDA and then a neural net, with no protein
+features. The cross-run FDR is done in the separate Fulcrum pipeline: blocking mix-max precursor
+q-values from the classifier score. Protein inference (Proffer) and quantification run after the
+q-values are set. Hypothesis, to confirm on 82 files: its precursor q-values carry no protein
+information, which makes it a no-boost reference from an outside group alongside Osprey and DIA-NN.
+Licence: Apache 2.0 with the Commons Clause and a grant-back. Benchmarking is fine; do not copy
+its code into Osprey.
+
+**3-file SEA-AD test (MACS2, 16 threads, TDP-43 chain running alongside, so no timing value).**
+Split-sized library (r = 1.00: 1,131,437 entrapment against 1,131,671 real peptides held):
+
+| | Precursors at 1% | Real | Entrapment | FDP |
+|---|---|---|---|---|
+| Per run, own q (mean of 3) | 56,744 | 56,538 | 205 | 0.73% |
+| 3 runs, Fulcrum global q | 69,901 | 69,418 | 483 | 1.38% |
+
+The 3-run global figure is not comparable with anything until the 82-file run.
+About 14 min and 32 GB peak RSS per file, then about 20 min of Fulcrum (63 min in all).
+Output: `D:\Users\brendanx\test\radiant\smoke3\` on MACS2.
+
+**Recipe for the 82-file run (planned on UW8, so the run time is meaningful on an otherwise idle machine).**
+Scripts in `ai/scripts/Osprey/Radiant/`.
+1. Linux, or WSL2 Ubuntu on Windows. Docker Desktop with Windows containers cannot run the image.
+   Install Docker's Linux engine:
+   `sudo apt-get install -y docker.io`. Then `sudo docker pull seerbio/radiant-fulcrum:latest`.
+   MACS2 tested `sha256:249f0e9b72b161ea6fd252c88bdfe4ea5d6aff55a7873f312bf0d2e9d6973589` (built
+   2026-10-29): Radiant 3.0.0 plus Fulcrum. `run_radiant.sh` logs the digest it used.
+   - Radiant's `.deb` targets Ubuntu 22.04 (libre2-9, libthrift-0.16), so it does not install on 24.04.
+     The image avoids that.
+   - Add the user to the `docker` group, or run the script with sudo.
+2. Library: `python convert_library.py <lib dir> <out dir>`, on the split-sized variant
+   (`lib\astral\target+decoy+entrapment-20260817-split-sized`; it needs `carafe_spectral_library.tsv`,
+   `osprey_library_db_pairing.tsv` and `osprey_library_db_peptides.fasta`).
+   - The converter drops library decoys, because Radiant makes its own mutated decoys and would also
+     count ours. This library marks decoys only by a `decoy_` accession prefix: the `Decoy` column is
+     0 on every row.
+   - It renames `ProteinID` to `ProteinId`, the name Radiant reads.
+   - The rest of the library is read as it is: `Tr_recalibrated`, `_PEP[UniMod:4]TIDE_`.
+   - Expect 45,182,636 fragment rows kept and 45,147,500 dropped (a 6 GB `library.tsv`), and the check
+     line `kept but not target/p_target 0`.
+3. Search: `bash run_radiant.sh <raw dir> <converted lib dir> <out dir> 0.05`.
+   - It searches every `.raw` in the folder with the image's own example config (all threads, no MBR).
+     Thermo `.raw` is read directly; no mzML is needed. The raw folder is mounted read-only.
+   - Fulcrum threshold 0.05 so the report holds enough rows for an FDP curve. It only filters the
+     output; the default 0.01 leaves nothing above 1%.
+   - Timing: START and EXIT stamps are in `<out>/run.log`. Per file, `results/radiant-results/*.log`
+     records "PSMing done in N mSec" and "Peak:Current RSS".
+   - Log machine load before and during the run (`Get-CpuByUser.ps1`, or `top -b -n1` in Linux).
+   - Estimated 6-8 h at 82 files on a full machine. That is extrapolated from the 3-file test, not
+     measured.
+4. Readout: `python read_radiant.py <out>/results <osprey lib dir>`. It reports experiment-wide
+   (global q, unique precursors) and per-run real, entrapment and combined FDP at
+   q 0.1%, 0.5%, 1%, 2% and 5%, labelled by sequence from the pairing manifest.
