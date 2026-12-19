@@ -534,3 +534,21 @@ in `Global.Precursor.Q.Value` (up to 1e-4 between identical inputs); results at 
 
 The standard design reads 0.27% for a report whose target half reads 0.96%: an under-read of 3.5 times.
 The halves separate nearly fivefold. Targets drop only 0.6% against the 5% run.
+
+**Protein-blind controls, same 82-file search, default threshold, precursor q 1%** (Fulcrum reruns
+`run82-fulcrum-random-fdr01`, `run82-fulcrum-perpeptide-fdr01`; `make_protein_fasta.py random` shuffles the
+split placement's accessions over peptides, seed 1, real group sizes):
+
+| Protein FASTA | Targets | Entrapment own / on target | Combined | Own half | Target half | Coverage-weighted |
+|---|---|---|---|---|---|---|
+| Real proteins, split placement | 83,360 | 42 / 201 | 0.58% | 0.20% | 0.96% | 0.72% |
+| Random groups | 80,417 | 298 / 323 | 1.53% | 1.47% | 1.60% | 1.53% |
+| Single-peptide proteins | 79,148 | 236 / 275 | 1.28% | 1.18% | 1.38% | 1.30% |
+
+- Random groups gain nothing: FDP 1.53% (against 1.64% with almost no protein cut), halves equal, and
+  3,500 fewer targets than the 5% run. The fall to 0.72% therefore comes from real protein evidence.
+- Single-peptide proteins lose 4,700 targets for a small FDP gain (1.64% to 1.30%).
+- The protein step is a filter: the same search and proteins give 83,884 targets at PG 5% and 83,360 at
+  PG 1%, and precursor q-values do not move. Its value shows at equal measured FDP: without it, reaching
+  0.96% needs reported q 0.5% (77,997 targets) against 83,360 with it, about 7%.
+- For scale, Osprey with `--protein-boost off` on these files: 86,223 at 0.80% (table above).
