@@ -5,8 +5,8 @@
 - **Branch**: `Skyline/work/20261219_no_console_in_model`
 - **Base**: `master`
 - **Module**: `skyline`
-- **Status**: In Progress - PR #5169 open (2026-12-19), waiting on TeamCity
-- **PR**: [#5169](https://github.com/ProteoWizard/pwiz/pull/5169)
+- **Status**: Completed
+- **PR**: [#5169](https://github.com/ProteoWizard/pwiz/pull/5169) (merged 2026-12-19)
 
 ## Objective
 
@@ -27,7 +27,7 @@ Follow-up to #5167, which enforced the UI half through namespaces.
       the rest.
 - [x] CodeInspection: a commented-out `Console` line in Skyline or SkylineCore must end with
       `// DEBUGGING` or `// TESTING`.
-- [ ] TeamCity green; merge.
+- [x] TeamCity green; merge.
 
 ## Progress Log
 
@@ -63,3 +63,14 @@ Verified, Release:
 - Test.dll 396/0 and TestData.dll 183/0, run on the live-call changes before the comment tags
   and deletions; `TestExportDiaList` passes.
 - `/code-review` not run.
+
+### 2026-12-19 - Merged
+
+PR #5169 merged as commit `b672ccfa43`. Shipped the live-call cleanup in four model files, the two
+CodeInspection rules (no `Console` output in `pwiz.Skyline.Model` namespaces; commented-out `Console`
+lines must end with `// DEBUGGING` or `// TESTING`) and the tagging or deletion of the leftover
+commented lines. Master (#5168) was merged into the branch first; CodeInspection passed on the
+combination locally and all 18 checks passed. The first TeamCity round failed only on
+`AaantivirusTestExclusion` on "MacCoss TeamCity Agent 2026-2", an agent antivirus problem that also
+fails master builds there (4318584, 4316687) - not fixed here; the agent needs its build folder
+excluded again. `/code-review` was not run on this PR. Nothing deferred.
