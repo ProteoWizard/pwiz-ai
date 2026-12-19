@@ -5,8 +5,8 @@
 - **Branch**: `Skyline/work/20261219_no_console_in_model`
 - **Base**: `master`
 - **Module**: `skyline`
-- **Status**: In Progress - PR pending
-- **PR**: (pending)
+- **Status**: In Progress - PR #5169 open (2026-12-19), waiting on TeamCity
+- **PR**: [#5169](https://github.com/ProteoWizard/pwiz/pull/5169)
 
 ## Objective
 

@@ -72,9 +72,18 @@ or null when there is none, as in SkylineCmd. Anything added there needs a state
 | `CodeInspection`: SkylineCore namespaces | A file under `SkylineCore/` declaring any namespace other than `pwiz.Skyline`, `pwiz.Skyline.Model.*` or `pwiz.Skyline.Properties`. |
 | `CodeInspection`: no `pwiz.Skyline.Util` | Any `namespace` or `using` of the namespace that was split in #5167. |
 
-The stream-output half of the rule is **not** enforced yet. `Console` calls remain in thirteen
-files under `SkylineCore/Model` (most are commented-out or debugging leftovers; a few are live,
-such as `AbstractDiaExporter` and `BiblioSpecLiteBuilder`). New model code must not add to them.
+The stream-output half is enforced by two more `CodeInspection` rules (#5169, open at the time of
+writing):
+
+| Guard | Catches |
+|-------|---------|
+| `CodeInspection`: no console output in the model | `Console.Write`, `WriteLine`, `Out`, `Error` and the like in a file declaring `namespace pwiz.Skyline.Model`. Waived on a line by `// Purposely using Console here`, used for the two test-log helpers (`MemoryDocumentContainer.LogToTestConsole`, `UtilInstall.LogToConsole`). |
+| `CodeInspection`: commented-out console output | A commented-out `Console` line in Skyline or SkylineCore that does not end with `// DEBUGGING` or `// TESTING`. Delete leftover debugging output, or tag it to say why it stays. |
+
+For a message with no caller to report it, use `Messages.WriteAsyncUserMessage`
+(`pwiz_tools/Shared/CommonUtil/SystemUtil/Messages.cs`): it reaches the Immediate Window in the GUI
+and the console in the CLI. Use it sparingly. `Messages.WriteAsyncDebugMessage` is for developer
+diagnostics that users should not normally see.
 
 ## Namespaces say which side a type is on
 
