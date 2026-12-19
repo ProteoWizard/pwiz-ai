@@ -1,0 +1,2 @@
+# bash runs these under Linux/WSL, where CRLF breaks them
+*.sh text eol=lf
