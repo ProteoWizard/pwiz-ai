@@ -12,6 +12,7 @@ This directory contains comprehensive, detailed documentation for LLM-assisted d
 - **[architecture-error-handling.md](architecture-error-handling.md)** - Error handling patterns (user-actionable vs programming defects)
 - **[architecture-files.md](architecture-files.md)** - File handle architecture (ConnectionPool, pooled streams, FileSaver)
 - **[architecture-reporting-layer.md](architecture-reporting-layer.md)** - Reporting/databinding layer (Pivoter, DataSchema, ViewInfo, BindingListSource, BoundDataGridView, Skyline entities)
+- **[architecture-skylinecore.md](architecture-skylinecore.md)** - The model/UI line: SkylineCore.dll under the GUI and SkylineCmd, what may go in the model, where new code goes
 
 ### Setup
 
