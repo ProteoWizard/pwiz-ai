@@ -26,7 +26,8 @@ NAME=radiant-$$
   echo "image $(docker image inspect $IMAGE --format '{{index .RepoDigests 0}}')"
   echo "host $(hostname) cpus $(nproc) mem $(free -g | awk '/Mem:/{print $2}') GB"
 } > "$LOG"
-files=$(cd "$RAW" && ls *.raw | sed 's|^|/raw/|' | tr '\n' ' ')
+# RADIANT_EXCLUDE: a grep -E pattern of raw file names to leave out (e.g. '-bad\.raw$').
+files=$(cd "$RAW" && ls *.raw | grep -Ev -- "${RADIANT_EXCLUDE:-^$}" | sed 's|^|/raw/|' | tr '\n' ' ')
 echo "files $(echo $files | wc -w)" >> "$LOG"
 
 MBFILE=$(mktemp); echo 0 > "$MBFILE"

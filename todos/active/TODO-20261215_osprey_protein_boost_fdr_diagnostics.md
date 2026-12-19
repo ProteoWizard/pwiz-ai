@@ -552,3 +552,40 @@ split placement's accessions over peptides, seed 1, real group sizes):
   PG 1%, and precursor q-values do not move. Its value shows at equal measured FDP: without it, reaching
   0.96% needs reported q 0.5% (77,997 targets) against 83,360 with it, about 7%.
 - For scale, Osprey with `--protein-boost off` on these files: 86,223 at 0.80% (table above).
+
+### 2026-12-19 - Radiant: summary for review, and next runs
+
+**Reading of the 82-file SEA-AD results above (discussed with Brendan, 2026-12-19):**
+
+- Radiant shows two separate things. (1) Its precursor q-values are optimistic with no protein evidence:
+  q 1% measures 1.3-1.6% under every protein-blind assignment and 1.50-2.02% on each file's own q-values.
+  (2) Its report applies a protein q cut that brings the list back to 0.72% coverage-weighted (0.96% target
+  half) while keeping the count (83,514 to 83,360).
+- The mechanism is removal only: no precursor q-value changes between protein assignments, and the count
+  only falls as the protein threshold tightens (83,884 at PG 5%, 83,360 at PG 1%). The gain appears at
+  equal measured FDP (about 7%, 83,360 against 77,997).
+- It is the reverse route from Osprey: Osprey accepts at an honest rate and the boost adds identifications
+  (86,223 to 97,351, rate unchanged); Radiant over-accepts and the protein cut removes. In an entrapment
+  study the two look alike: own-protein entrapment vanishes and the standard design under-reads (Radiant
+  0.27% against a target half of 0.96%).
+- Controls behave as a real protein effect predicts: random groups lose 3.7% of targets and keep the rate
+  (1.53%); single-peptide proteins lose 5.2% (1.30%).
+- Against the "Measuring Protein Boosting" deck (Readout 4, protein q): Radiant belongs with the designs
+  that rely on the protein cut, and more so, since its precursor error rate depends on it. Radiant false
+  peptides on real proteins: 361 before the cut, 201 after. Its false proteins and one-peptide real
+  proteins are not counted yet. The deck's columns are the reduced and matched libraries; this run used
+  split-sized, so the counts are not yet comparable.
+- Whether the optimistic precursor q-values are intended is not known. Untested candidates: the decoy
+  construction (two-residue mutation) and shuffled entrapment over-reading; a natural-entrapment library
+  would separate them.
+
+**Recipe corrections for anyone repeating this:** the Carafe TSV and FASTA give one protein per peptide,
+and Fulcrum takes proteins from the FASTA only. Search once with `run_radiant.sh`, then
+`make_protein_fasta.py <converted lib> <out.fasta> standard|split|random` and
+`run_fulcrum_only.sh <searched out dir> <fasta> <new out dir> 0.01` (6 min at 82 files). Read with
+`read_radiant_placement.py`, `compare_radiant_q.py`, `read_radiantdia_perfile.py`, `radiant_perf.py`.
+
+**TDP-43 (163 files) started 2026-12-19 on UW8:** `D:\test\osprey-runs\tdp43-plasma-ev\radiant\run163-split-sized`,
+raw from `U:\data\MacCoss\Osprey\tdp43-plasma-ev\raw` (the `-bad` file excluded with `RADIANT_EXCLUDE`),
+same converted split-sized library, `--fdr-thresh 0.05`. Planned after it: Fulcrum reruns at 0.01 with
+split, standard, random and single-peptide FASTAs.
