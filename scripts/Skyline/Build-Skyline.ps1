@@ -768,26 +768,12 @@ if (($RunInspection -or $QuickInspection) -and $Target -ne "Clean") {
         }
         $dotSettings = "Skyline.sln.DotSettings"
 
-        # The other half of the old refusal was "jb --no-build against Skyline.sln, which the net8
-        # path never builds". That one is real, and worse than it sounds: inspectcode reports the
-        # UNION of every TargetFramework a project declares, so it analyses the net472 leg too -
-        # and on this branch the net472 leg does not resolve, because the pwiz-sharp vendor
-        # projects (Thermo, Waters, Sciex, Agilent, Bruker, Shimadzu, UIMF, UNIFI, ...) are only
-        # built for net8. Measured without the pin below: 161,478 issues, of which 149,436 were
-        # CSharpErrors - "Cannot resolve symbol", "type is defined in an assembly that is not
-        # referenced" - i.e. 92% of the report was one broken leg, and the 4,585
-        # RedundantUsingDirective hits were the same cascade wearing a different hat (a using
-        # looks unused when the types behind it will not resolve).
-        #
-        # So pin the analysis to the framework this build path actually produced. That is the
-        # only leg this branch keeps green, and an unpinned run is not a baseline, it is noise.
-        $net8InspectionTfm = $SdkTfm
-        if ($isNet8) {
-            $inspectArgsTfm = "--properties=TargetFramework=$net8InspectionTfm"
-            Write-Host "Pinning inspection to TargetFramework=$net8InspectionTfm" -ForegroundColor Gray
-            Write-Host "  (inspectcode analyses every declared TFM; the net472 leg of this branch" -ForegroundColor Gray
-            Write-Host "   does not resolve, and swamps the report with unresolved-symbol errors.)" -ForegroundColor Gray
-        }
+        # No TargetFramework pin. The solution is net10 throughout now, and it mixes net10.0-windows
+        # projects with plain net10.0 ones (Test, TestData, the Shared libraries). Forcing one framework
+        # on all of them gives the others a framework they do not declare, so their NuGet packages do
+        # not resolve: measured 6,693 unresolved-symbol errors (Assert, TestMethod, Newtonsoft, MathNet)
+        # with the pin. tcinspect.ps1, which TeamCity runs, has no pin either.
+        $inspectArgsTfm = $null
         
         # Set up persistent cache directory for faster subsequent runs
         # Located in bin/ so it's automatically ignored by git and cleaned by clean.bat
@@ -847,6 +833,11 @@ if (($RunInspection -or $QuickInspection) -and $Target -ne "Clean") {
                 "--no-build",  # Solution already built by MSBuild above
                 "--caches-home=$cacheDir",  # Enable persistent caching
                 "--properties=Configuration=$Configuration",
+                # Same Platform as the build above: ReSharper resolves a project reference that leaves the
+                # solution through that project's output assembly, and without Platform it looks in
+                # bin\Release instead of bin\x64\Release, so every pwiz-sharp type goes unresolved
+                # (tcinspect.ps1 passes it for the same reason).
+                "--properties=Platform=$Platform",
                 "--verbosity=WARN"
             )
 
