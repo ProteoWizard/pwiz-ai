@@ -523,3 +523,14 @@ own proteins. Osprey on these files and peptides: 96,641 at q 1%, FDP 0.99%, TOD
 **Not determined:** why the precursor list reads 1.6-1.7%; the source of Fulcrum's run-to-run differences
 in `Global.Precursor.Q.Value` (up to 1e-4 between identical inputs); results at the default
 `--fdr-thresh 0.01` as an actual run rather than a filter on the 5% output.
+
+**At the tool's default `--fdr-thresh 0.01`** (actual Fulcrum reruns, `run82-fulcrum-split-fdr01`,
+`run82-fulcrum-standard-fdr01`; this is what a user gets, and it settles the item above):
+
+| Protein FASTA | Targets | Entrapment own / on target | Combined | Own half | Target half | Coverage-weighted |
+|---|---|---|---|---|---|---|
+| Standard placement | 83,349 | 51 / 63 | 0.27% | - | - | - |
+| Split placement | 83,360 | 42 / 201 | 0.58% | 0.20% | 0.96% | 0.72% |
+
+The standard design reads 0.27% for a report whose target half reads 0.96%: an under-read of 3.5 times.
+The halves separate nearly fivefold. Targets drop only 0.6% against the 5% run.
