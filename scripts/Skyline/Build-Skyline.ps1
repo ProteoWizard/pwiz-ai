@@ -761,16 +761,15 @@ if (($RunInspection -or $QuickInspection) -and $Target -ne "Clean") {
         }
         $dotSettings = "Skyline.sln.DotSettings"
 
-        # Match the properties of the build being inspected, as tcinspect.ps1 does for CI. The .NET
-        # build is x64 (bin\x64\<Config>\<tfm>); without Platform, inspectcode resolves project
-        # references in AnyCPU output folders the build never wrote. No TargetFramework: Skyline.sln
-        # mixes net10.0-windows, plain net10.0 (SkylineCore, Test, TestUtilCore) and multi-targeted
-        # projects (SkylineTool), and a single pinned TFM is wrong for most of them.
+        # No TargetFramework pin. The solution is net10 throughout now, and it mixes net10.0-windows
+        # projects with plain net10.0 ones (Test, TestData, the Shared libraries). Forcing one framework
+        # on all of them gives the others a framework they do not declare, so their NuGet packages do
+        # not resolve: measured 6,693 unresolved-symbol errors (Assert, TestMethod, Newtonsoft, MathNet)
+        # with the pin. tcinspect.ps1, which TeamCity runs, has no pin either.
         # -VendorLicenses reaches the build as a property, so it has to reach the inspection too, or
         # the vendor-gated reader code is evaluated as compiled out (Directory.Build.user.props, the
         # other way to agree, is read by both on its own).
         $inspectBuildArgs = @()
-        if ($isDotNet) { $inspectBuildArgs += "--properties=Platform=$Platform" }
         if ($VendorLicenses) { $inspectBuildArgs += '--properties=IAgreeToVendorLicenses=true' }
         
         # Set up persistent cache directory for faster subsequent runs
@@ -831,6 +830,11 @@ if (($RunInspection -or $QuickInspection) -and $Target -ne "Clean") {
                 "--no-build",  # Solution already built by MSBuild above
                 "--caches-home=$cacheDir",  # Enable persistent caching
                 "--properties=Configuration=$Configuration",
+                # Same Platform as the build above: ReSharper resolves a project reference that leaves the
+                # solution through that project's output assembly, and without Platform it looks in
+                # bin\Release instead of bin\x64\Release, so every pwiz-sharp type goes unresolved
+                # (tcinspect.ps1 passes it for the same reason).
+                "--properties=Platform=$Platform",
                 "--verbosity=WARN"
             )
 
