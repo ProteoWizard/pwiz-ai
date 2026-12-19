@@ -96,7 +96,7 @@ present.
 
 ## 4. Errors are instructions
 
-Text meant for the LLM is an `LlmInstruction` (`pwiz_tools/Skyline/Util/Extensions/Text.cs`) - not
+Text meant for the LLM is an `LlmInstruction` (`pwiz_tools/Skyline/SkylineCore/Model/Util/Extensions/Text.cs`) - not
 a `.resx` string (it is not shown to users) and not a bare exception message. Each error names what
 was wrong and the next step: where to get a valid value ("take one from a report's
 TransitionLocator column"), which tool to call. List every likely cause when there are several

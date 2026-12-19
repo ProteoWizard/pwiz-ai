@@ -4,9 +4,9 @@
 
 .DESCRIPTION
     For major releases, RESX files contain assembly references like:
-        pwiz.Skyline.Util.FormEx, Skyline-daily, Version=25.1.1.330, Culture=neutral, PublicKeyToken=null
+        pwiz.Skyline.UtilUI.FormEx, Skyline-daily, Version=25.1.1.330, Culture=neutral, PublicKeyToken=null
     These need to become:
-        pwiz.Skyline.Util.FormEx, Skyline, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
+        pwiz.Skyline.UtilUI.FormEx, Skyline, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
 
     This is Phase 1 of the release workflow (cherry-picked to both branches) to prevent
     sending "Skyline-daily" strings to translators.

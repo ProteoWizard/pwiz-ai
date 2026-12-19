@@ -4,9 +4,9 @@
 - **Branch**: `Skyline/work/20261218_skyline_util_namespace_split` (in `C:\proj\pwiz` on SKYLINE-DEV6)
 - **Base**: `master`
 - **Created**: 2026-12-18
-- **Status**: In Progress - PR #5167 open (2026-12-18), waiting on TeamCity; `/code-review` skipped by decision (mechanical rename)
+- **Status**: Completed
 - **Module**: `skyline`
-- **PR**: [#5167](https://github.com/ProteoWizard/pwiz/pull/5167)
+- **PR**: [#5167](https://github.com/ProteoWizard/pwiz/pull/5167) (merged 2026-12-19)
 - **Supersedes**: `TODO-ui_free_model_phase2.md` (removed 2026-12-18; its last copy is in pwiz-ai
   history before this file was added). This is its task T2, "Util split guardrails".
 - **Follows**: [#5078](https://github.com/ProteoWizard/pwiz/pull/5078)
@@ -68,28 +68,28 @@ These four are the only files in SkylineCore with a UI-style namespace.
 
 ## Tasks
 
-- [ ] Audit before renaming: persisted or reflected type names under `pwiz.Skyline.Util`
+- [x] Audit before renaming: persisted or reflected type names under `pwiz.Skyline.Util`
       (`user.config` and `Settings` types, XML serialization, saved reports and layouts,
       `Type.GetType`, tool and connector APIs, embedded resource names read by string).
       Anything persisted needs a reader for the old name.
-- [ ] Check the localization tooling (ResourcesOrganizer CSVs, `proteowizard-translation`
+- [x] Check the localization tooling (ResourcesOrganizer CSVs, `proteowizard-translation`
       skill) keys on `.resx` path or resource name before moving `UtilResources.resx` and
       `Extensions/ExtensionsResources.resx`, and before rewriting 529 form `.resx` files.
-- [ ] Move `SkylineCore/Util` to `SkylineCore/Model/Util`; namespaces
+- [x] Move `SkylineCore/Util` to `SkylineCore/Model/Util`; namespaces
       `pwiz.Skyline.Model.Util` and `pwiz.Skyline.Model.Util.Extensions`.
-- [ ] Move `Skyline/Util` to `Skyline/UtilUI`; namespace `pwiz.Skyline.UtilUI`.
-- [ ] Fix the 974 `using` sites: each file gets the one or two namespaces it actually needs,
+- [x] Move `Skyline/Util` to `Skyline/UtilUI`; namespace `pwiz.Skyline.UtilUI`.
+- [x] Fix the 974 `using` sites: each file gets the one or two namespaces it actually needs,
       in the order `ai/STYLEGUIDE.md` gives. Watch for partial qualification inside
       `pwiz.Skyline.Model.*`, where a bare `Util.X` now resolves to `Model.Util` first.
-- [ ] Rewrite the `.resx` and designer type references to `pwiz.Skyline.UtilUI`.
-- [ ] `Controls` out of SkylineCore: confirm no non-UI test needs the three Clustering files,
+- [x] Rewrite the `.resx` and designer type references to `pwiz.Skyline.UtilUI`.
+- [x] `Controls` out of SkylineCore: confirm no non-UI test needs the three Clustering files,
       then move them back to the Skyline project (or to `Model` if one does); move
       `GraphTypeSummary` under `Model` with a `pwiz.Skyline.Model` namespace.
-- [ ] Guardrail: the existing CodeInspection rule already forbids `pwiz.Skyline.*UI` in Model
+- [x] Guardrail: the existing CodeInspection rule already forbids `pwiz.Skyline.*UI` in Model
       code, which covers `UtilUI`. Add what it does not cover: no file under `SkylineCore/`
       declares a namespace outside `pwiz.Skyline`, `pwiz.Skyline.Model*` and
       `pwiz.Skyline.Properties`, and nothing declares `pwiz.Skyline.Util`.
-- [ ] Review while there: UI `Util` files that are model code held in the UI project by one
+- [x] Review while there: UI `Util` files that are model code held in the UI project by one
       UI dependency (`SettingsImporter`, `SharedSettingsMerger`, `HistogramHelper`,
       `PanoramaPublishUtil` are candidates). List them; move only the clear ones in this PR.
 - [ ] Docs that name the old folders or namespace: `ai/STYLEGUIDE.md`, `ai/docs/`, the
@@ -190,6 +190,31 @@ whose status on master is clean.
 
 Commit `a0e52ad42d`. CodeInspection, TestExportMethodDlg, TestSummaryGraphVisibility pass; the
 four unit-test assemblies were not re-run after this commit. PR #5167 opened with label `skyline`.
+
+### 2026-12-19 - Merged
+
+PR #5167 merged as commit `9a2461677c`. Shipped: `SkylineCore/Util` is `SkylineCore/Model/Util`
+(`pwiz.Skyline.Model.Util`), `Skyline/Util` is `Skyline/UtilUI` (`pwiz.Skyline.UtilUI`), SkylineCore
+has no `Controls` folder, two CodeInspection rules hold the line, and the ReSharper 2026.3 warnings
+are at zero. All 20 PR checks passed. Master had gained #5162, #5164, #5165 and #5166 since the
+branch last merged it; the combined tree was built and CodeInspection run locally before merging,
+not pushed.
+
+Left unchecked above, and why:
+- Docs: the old paths and namespace in `ai/docs` (five files) and `Replace-SkylineDailyResx.ps1`
+  were updated at merge. Not written: `ai/docs/architecture-skylinecore.md` and a short
+  "Model/Util or UtilUI?" rule. Line ranges in the `architecture-files.md` source table were
+  already out of date and were left as they were.
+- Full gates: TeamCity ran every configuration; the full local run of TestFunctional and
+  TestTutorial was never done, and `/code-review` was skipped by decision.
+
+Follow-ups, none filed as issues:
+- #5164 added `SkylineCoreTypesInUINamespacesLookahead()` to CodeInspectionTest for SkylineCore
+  types in UI-looking namespaces (`ClusterInput` in `pwiz.Skyline.Controls.Clustering`). This PR
+  moved those types, so the helper now matches nothing and its comment is out of date.
+- When the pinned ReSharper tool moves from 2025.3.3 to 2026.x, the `CharImplicitlyConvertedToNumeric`
+  comments beside `ConfusingCharAsIndex` in `SequenceUtil.cs` and `SSRCalc3.cs` can go.
+- `SharedSettingsMerger` has no UI dependency and stayed in `UtilUI` because only `Program.cs` uses it.
 
 ## Timing
 

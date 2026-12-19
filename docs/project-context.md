@@ -41,10 +41,10 @@ cross-implementation work. For the full product-prefix map (`LK`, `OR`,
 
 #### Choosing the right RunAsync
 **In Skyline code (`pwiz_tools/Skyline/`):**
-- **Use `ActionUtil.RunAsync()`** from `pwiz.Skyline.Util.Extensions`
+- **Use `ActionUtil.RunAsync()`** from `pwiz.Skyline.Model.Util.Extensions`
 - Provides proper localization/translation support for resource strings
 - Required for code that accesses RESX files during background operations
-- Add `using pwiz.Skyline.Util.Extensions;`
+- Add `using pwiz.Skyline.Model.Util.Extensions;`
 
 **In Common libraries (`pwiz_tools/Shared/`):**
 - **Use `CommonActionUtil.RunAsync()`** from `pwiz.Common.SystemUtil`

@@ -483,7 +483,7 @@ using (var fileSaver = new FileSaver(destinationPath))
 
 **Before implementing custom text manipulation functions, check if `TextUtil` already provides what you need.**
 
-`TextUtil` (from `pwiz.Skyline.Util.Extensions`) is a commonly used utility class for text operations throughout the Skyline codebase. Using existing utilities follows DRY principles and leverages well-tested code.
+`TextUtil` (from `pwiz.Skyline.Model.Util.Extensions`) is a commonly used utility class for text operations throughout the Skyline codebase. Using existing utilities follows DRY principles and leverages well-tested code.
 
 ### TextUtil for text manipulation
 
@@ -498,7 +498,7 @@ private static List<string> SplitIntoLines(string text)
 }
 
 // ✅ GOOD - Use existing TextUtil extension method
-using pwiz.Skyline.Util.Extensions;
+using pwiz.Skyline.Model.Util.Extensions;
 
 var lines = text.ReadLines().ToList();
 ```
@@ -555,9 +555,9 @@ string safeField = text.ToDsvField(separator);
 - ❌ Operations specific to a single use case with no reuse potential
 
 **Finding TextUtil:**
-- **Namespace**: `pwiz.Skyline.Util.Extensions`
-- **File**: `pwiz_tools/Skyline/Util/Extensions/Text.cs`
-- **Add using**: `using pwiz.Skyline.Util.Extensions;`
+- **Namespace**: `pwiz.Skyline.Model.Util.Extensions`
+- **File**: `pwiz_tools/Skyline/SkylineCore/Model/Util/Extensions/Text.cs`
+- **Add using**: `using pwiz.Skyline.Model.Util.Extensions;`
 
 ## Naming conventions (mirrors ReSharper rules)
 - Private instance fields: prefix with `_` and use `camelCase` (e.g., `_filePath`).

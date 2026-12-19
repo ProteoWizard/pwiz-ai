@@ -19,7 +19,7 @@ The key function `ExceptionUtil.IsProgrammingDefect()` makes this classification
 
 | File | Purpose |
 |------|---------|
-| `pwiz_tools/Skyline/Util/Util.cs:1665-1811` | `ExceptionUtil` class with classification logic |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/Util.cs` | `ExceptionUtil` class with classification logic |
 | `pwiz_tools/Shared/CommonUtil/SystemUtil/UserMessageException.cs` | Base class for user-friendly exceptions |
 | `pwiz_tools/Skyline/Alerts/MessageDlg.cs` | User-friendly error dialogs |
 | `pwiz_tools/Skyline/Alerts/ReportErrorDlg.cs` | Bug report dialog |

@@ -562,15 +562,15 @@ These are ideas for making file-lock debugging more tractable:
 
 | File | Lines | Content |
 |------|-------|---------|
-| `pwiz_tools/Skyline/Util/UtilIO.cs` | 47-184 | `IStreamManager` interface |
-| `pwiz_tools/Skyline/Util/UtilIO.cs` | 192-299 | `ConnectionPool` |
-| `pwiz_tools/Skyline/Util/UtilIO.cs` | 306-360 | `ConnectionId<TDisp>` abstract base |
-| `pwiz_tools/Skyline/Util/UtilIO.cs` | 367-405 | `IPooledStream` interface |
-| `pwiz_tools/Skyline/Util/UtilIO.cs` | 410-511 | `PooledFileStream` |
-| `pwiz_tools/Skyline/Util/UtilIO.cs` | 513-565 | `PooledSessionFactory` |
-| `pwiz_tools/Skyline/Util/UtilIO.cs` | 567-741 | `FileStreamManager` |
-| `pwiz_tools/Skyline/Util/UtilIO.cs` | 1132-1306 | `FileSaver` |
-| `pwiz_tools/Skyline/Util/PooledSqliteConnection.cs` | 28-100 | `PooledSqliteConnection` |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/UtilIO.cs` | 47-184 | `IStreamManager` interface |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/UtilIO.cs` | 192-299 | `ConnectionPool` |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/UtilIO.cs` | 306-360 | `ConnectionId<TDisp>` abstract base |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/UtilIO.cs` | 367-405 | `IPooledStream` interface |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/UtilIO.cs` | 410-511 | `PooledFileStream` |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/UtilIO.cs` | 513-565 | `PooledSessionFactory` |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/UtilIO.cs` | 567-741 | `FileStreamManager` |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/UtilIO.cs` | 1132-1306 | `FileSaver` |
+| `pwiz_tools/Skyline/SkylineCore/Model/Util/PooledSqliteConnection.cs` | 28-100 | `PooledSqliteConnection` |
 | `pwiz_tools/Skyline/Model/BackgroundLoader.cs` | 91-106 | `CloseRemovedStreams` |
 | `pwiz_tools/Skyline/Model/Results/ChromatogramCache.cs` | 1740-1746 | `CommitCache` |
 | `pwiz_tools/Skyline/Model/Results/Chromatogram.cs` | 156-161 | `ChromatogramManager.GetOpenStreams` |
