@@ -4,9 +4,9 @@
 - **Branch**: `Skyline/work/20261218_skyline_util_namespace_split` (in `C:\proj\pwiz` on SKYLINE-DEV6)
 - **Base**: `master`
 - **Created**: 2026-12-18
-- **Status**: In Progress - ready for PR (2026-12-18): master merged, builds, local tests pass; `/code-review` and the PR itself remain
+- **Status**: In Progress - PR #5167 open (2026-12-18), waiting on TeamCity; `/code-review` skipped by decision (mechanical rename)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5167](https://github.com/ProteoWizard/pwiz/pull/5167)
 - **Supersedes**: `TODO-ui_free_model_phase2.md` (removed 2026-12-18; its last copy is in pwiz-ai
   history before this file was added). This is its task T2, "Util split guardrails".
 - **Follows**: [#5078](https://github.com/ProteoWizard/pwiz/pull/5078)
@@ -167,6 +167,29 @@ Release build of the solution plus TestTutorial, TestPerf and SkylineTester succ
 - At merge: update `ai/docs` (`architecture-files.md`, `architecture-error-handling.md`,
   `project-context.md`, `style-guide.md`, `skyline-mcp-design-guide.md`) and
   `ai/scripts/Skyline/Replace-SkylineDailyResx.ps1`, which still name the old paths and namespace.
+
+### 2026-12-18 - ReSharper 2026.3 warnings to zero; PR #5167 opened
+
+Brendan saw 972 warnings from ReSharper > Inspect > Code Issues in Solution. Not the
+reorganization and not #5078: three inspections exist only in ReSharper 2026.3 (Visual Studio
+and the global `jb` here), not in the 2025.3.3 TeamCity pins in `.config/dotnet-tools.json`,
+whose status on master is clean.
+
+- `InvocationIsCultureSensitive` (776) and `DefaultStringComparerUsage` (81): set to HINT in
+  `Skyline.sln.DotSettings`; `Sync-DotSettings.ps1` copied the lines to the Pwiz, AutoQC,
+  SkylineBatch and SkylineMcp solution settings.
+- `ConfusingCharAsIndex` (104) is the 2026.3 name of `CharImplicitlyConvertedToNumeric`; the new
+  name was added beside the old in `SequenceUtil.cs` (Brendan) and `SSRCalc3.cs`. Keep both
+  until the pinned tool moves to 2026.x.
+- `ArdiaCredentialHelper` made static; `ExportMethodDlg` target type comparison given an
+  explicit `StringComparison.CurrentCultureIgnoreCase`; three more redundant usings removed.
+- The local inspection was unreliable because `Build-Skyline.ps1 -RunInspection` did not pass
+  Platform and pinned one TargetFramework on a solution mixing `net10.0` and `net10.0-windows`.
+  Fixed on pwiz-ai master (`70e78b8c`): 8,278 issues became 5 real ones, then zero.
+  Log: `ai/.tmp/sessions/20261210-stubdisk/utilsplit-inspect5.log`.
+
+Commit `a0e52ad42d`. CodeInspection, TestExportMethodDlg, TestSummaryGraphVisibility pass; the
+four unit-test assemblies were not re-run after this commit. PR #5167 opened with label `skyline`.
 
 ## Timing
 
