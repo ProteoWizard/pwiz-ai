@@ -400,3 +400,66 @@ Scripts in `ai/scripts/Osprey/Radiant/`.
 4. Readout: `python read_radiant.py <out>/results <osprey lib dir>`. It reports experiment-wide
    (global q, unique precursors) and per-run real, entrapment and combined FDP at
    q 0.1%, 0.5%, 1%, 2% and 5%, labelled by sequence from the pairing manifest.
+
+### 2026-12-18/19 - Radiant on UW8: setup, a library defect, and the 3-file protein test
+
+Night session on UW8; timeline in `ai/.tmp/night-session-budget-20261218.md`. Scripts in
+`ai/scripts/Osprey/Radiant/` (85a7cf41 and later).
+
+**Setup.** WSL2 Ubuntu 26.04, `docker.io` 29.1.3, image digest as MACS2's. WSL memory raised to 112 GB
+(`C:\Users\brendanx\.wslconfig`). `run_radiant.sh` mounted the library over the image's `/lib`, which
+failed at once here ("exec /usr/bin/sh: no such file or directory"); it now mounts at `/library`. It also
+writes `run.perf.log` in the format `perfviz.py` reads (container anonymous memory in both columns,
+`[DISK]` and `[FILES]` each minute, `[TASK]` Search / Fulcrum).
+
+**The library as converted has one protein per peptide.** Carafe's TSV names every peptide's protein
+with a `_pepNNNNN` infix, its FASTA has one entry per peptide, and the split placement is only in
+`assign.tsv` (the TSV keeps every entrapment peptide on its own `_p_target` protein). Fulcrum takes
+proteins from the FASTA by substring search and ignores the library's protein column (source read by a
+subagent, and confirmed by changing only the FASTA). So the 3-file test above and the 82-file run as
+launched group nothing: they measure the precursor list with no effective protein step.
+The fix needs no new search: `run_fulcrum_only.sh` re-runs Fulcrum on the finished `.radiantDIA` files
+(`[overrides.search] reuse_existing = true`) with a protein FASTA from `make_protein_fasta.py`
+(`standard`: entrapment on its own proteins; `split`: placed by `assign.tsv`).
+
+**3 files (SEA-AD 0001-0003, UW8), experiment-wide q 1%, same search, three protein groupings:**
+
+| FASTA | Targets | Entrapment own / on target | Combined | Own half | Target half | Coverage-weighted |
+|---|---|---|---|---|---|---|
+| Per peptide (as MACS2 ran) | 71,077 | 338 / 307 | 1.80% | 1.88% | 1.71% | 1.72% |
+| Proteins, standard placement | 70,206 | 74 / 70 | 0.41% | - | - | - |
+| Proteins, split placement | 70,268 | 51 / 175 | 0.64% | 0.29% | 0.99% | 0.78% |
+
+Reports: `D:\test\osprey-runs\sea-ad\radiant\smoke3`, `smoke3-fulcrum-standard`, `smoke3-fulcrum-split`
+(`results\fulcrum-results`). Read with `read_radiant_placement.py`. In the standard row the two
+entrapment counts are the `assign.tsv` labels of peptides that all sit on their own proteins there.
+
+- **Radiant's precursor q-values carry no protein information.** Between the three groupings
+  `ClassifierScore` is identical, `Q.Value` differs by at most 1e-15, and `Global.Precursor.Q.Value` by at
+  most 1.2e-4 (3 rows cross 1%); `compare_radiant_q.py`. The classifier's features (public source,
+  `DiscriminantScoretron.cpp`) hold nothing protein-level. Nothing is boosted.
+- **Its report is protein-filtered.** Fulcrum writes a precursor row only where the row's protein group
+  passes the PG q threshold in that run (`fulcrum/output/combined.py`). That removes entrapment on its
+  own proteins (338 to 51) far more than targets (71,077 to 70,268), so the standard placement under-reads
+  here too: 0.41% against 0.78-0.99% on the split placement. A filter can only remove, so unlike a boost
+  it adds no targets.
+- With no protein step the precursor list reads 1.8% at q 1% on 3 files. 82 files will say whether
+  that holds.
+- `Q.Value` is one PSM ranking pooled over all files in the run, not a per-run q (subagent source read).
+- Run with `--fdr-thresh 0.05`, so the PG filter here is 5%. At the default 1% (approximated by also
+  requiring `Global.PG.Q.Value <= 0.01`): split 69,281 targets, 13 / 140, target half 0.81%, weighted 0.59%;
+  standard 69,266 targets, 24 / 26, combined 0.14%.
+
+**DIA-NN 2.7.0 on the same 82 files and split peptides, same reader** (`U:\data\MacCoss\Osprey\sea-ad\
+diann-split-sized-82-raw-uw8\report.parquet`, Global.Q.Value 1%, unique precursors; ratios taken from the
+Radiant library's precursor table, r_own 0.500, r_on 0.500): 99,189 targets, 151 own / 240 on target,
+own half 0.61%, target half 0.96%, coverage-weighted 0.83%. Also requiring Global.PG.Q.Value 1%: 98,575
+targets, 25 / 167, own half 0.10%, target half 0.68%.
+
+**Per-file profile (`radiant_perf.py`)**: library read 147 s (read again for every file), raw read 24 s
+from local disk and about 120 s from the lab share, calibration 5 s, scoring 69 s, classifier 30 s; peak
+RSS 29.5 GB, back under 1 GB between files. The 82-file run reads raw from `U:\data\MacCoss\Osprey\sea-ad\raw`
+because D: has 437 GB free against 484 GB of raw.
+
+82-file run started 2026-12-18 22:50: `D:\test\osprey-runs\sea-ad\radiant\run82-split-sized`. The Fulcrum
+tests above ran alongside its files 3-9 or so, so those files' times are disturbed.

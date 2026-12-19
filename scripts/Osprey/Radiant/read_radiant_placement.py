@@ -12,8 +12,10 @@ r = entrapment/real, r_own, r_on (precursors):
 A search with no protein-aware step gives the same value for both halves; a protein-aware one raises the
 target half above the own half.
 
-usage: python read_radiant_placement.py <results dir (holds fulcrum-results)> <osprey library dir>
+usage: python read_radiant_placement.py <results dir (holds fulcrum-results), or a DIA-NN report.parquet>
+           <osprey library dir>
            <converted lib dir (holds precursors.parquet)> [q column, default Global.Precursor.Q.Value]
+A DIA-NN report made from the same peptides and placement reads the same way (its Global.Q.Value).
 """
 import os
 import sys
@@ -46,10 +48,15 @@ pep_protein = prot.drop_duplicates('StrippedPeptide').set_index('StrippedPeptide
 print(f'library precursors: real {n_real:,}, entrapment own {n_own:,}, on target {n_on:,}; '
       f'r {r:.4f}, r_own {r_own:.4f}, r_on {r_on:.4f}')
 
-t = pd.read_parquet(os.path.join(res, 'fulcrum-results'),
-                    columns=['Run', 'Modified.Sequence', 'Precursor.Charge', 'Decoy', 'Q.Value',
-                             'Global.Precursor.Q.Value', 'Global.PG.Q.Value'])
-t = t[~t.Decoy].copy()
+if os.path.isfile(res):  # a DIA-NN report.parquet: same columns, its global precursor q is Global.Q.Value
+    t = pd.read_parquet(res, columns=['Run', 'Modified.Sequence', 'Precursor.Charge', 'Q.Value',
+                                      'Global.Q.Value', 'Global.PG.Q.Value'])
+    t = t.rename(columns={'Global.Q.Value': 'Global.Precursor.Q.Value'})
+else:
+    t = pd.read_parquet(os.path.join(res, 'fulcrum-results'),
+                        columns=['Run', 'Modified.Sequence', 'Precursor.Charge', 'Decoy', 'Q.Value',
+                                 'Global.Precursor.Q.Value', 'Global.PG.Q.Value'])
+    t = t[~t.Decoy].copy()
 t['seq'] = t['Modified.Sequence'].str.replace(STRIP, '', regex=True)
 t['prec'] = t['Modified.Sequence'] + '/' + t['Precursor.Charge'].astype(str)
 t['real'] = t.seq.isin(real)
