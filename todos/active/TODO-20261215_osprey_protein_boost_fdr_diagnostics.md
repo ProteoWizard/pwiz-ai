@@ -463,3 +463,63 @@ because D: has 437 GB free against 484 GB of raw.
 
 82-file run started 2026-12-18 22:50: `D:\test\osprey-runs\sea-ad\radiant\run82-split-sized`. The Fulcrum
 tests above ran alongside its files 3-9 or so, so those files' times are disturbed.
+
+### 2026-12-19 - Radiant, 82 SEA-AD files on UW8: results
+
+Run `D:\test\osprey-runs\sea-ad\radiant\run82-split-sized` (exit 0; `run.log`, `run.perf.log`, `perfile.tsv`,
+`perfile-fdp.tsv`, plot `run82-perf.png`). Fulcrum reruns on the same `.radiantDIA` files with protein
+FASTAs: `run82-fulcrum-split`, `run82-fulcrum-standard` (exit 0, 6.3 min each, peak 20.5 GB). All at
+`--fdr-thresh 0.05`. Timeline `ai/.tmp/night-session-budget-20261218.md`.
+
+**Entrapment, experiment-wide q 1% (unique precursors, `read_radiant_placement.py`):**
+
+| Tool / protein grouping | Targets | Entrapment own / on target | Combined | Own half | Target half | Coverage-weighted |
+|---|---|---|---|---|---|---|
+| Radiant, per peptide (no protein step) | 83,514 | 330 / 361 | 1.64% | 1.57% | 1.72% | 1.64% |
+| Radiant, proteins, standard placement | 83,832 | 97 / 137 | 0.56% | - | - | - |
+| Radiant, proteins, split placement | 83,884 | 56 / 242 | 0.71% | 0.27% | 1.15% | 0.88% |
+| DIA-NN 2.7.0, split placement | 99,189 | 151 / 240 | 0.79% | 0.61% | 0.96% | 0.83% |
+
+(In the standard row the own / on-target counts are `assign.tsv` labels of peptides that all sit on their
+own proteins. Osprey on these files and peptides: 96,641 at q 1%, FDP 0.99%, TODO-20261030 other-machines.)
+
+- **No protein boost, at 82 files.** Between the three groupings `ClassifierScore` is identical on all
+  4.38 M shared rows, `Q.Value` differs by at most 2.2e-5 (7 rows cross 1%) and `Global.Precursor.Q.Value` by
+  at most 9.4e-5 (none cross); `compare_radiant_q.py`. The target count barely moves (83,514 to 83,884).
+- **The report is protein-filtered, and the filter is what the split placement detects.** Entrapment on its
+  own proteins falls 330 to 56; entrapment on target proteins 361 to 242. The halves separate fourfold
+  (0.27% vs 1.15%), as they do for DIA-NN (0.61% vs 0.96%). The standard placement reads 0.56% for a list
+  whose target half reads 1.15%: it under-reads by about half. Smaller than the DIA-NN standard-library
+  case (0.08%) because here only a filter acts, at PG q 5%.
+- **Radiant's precursor list is not controlled at 1% on this library.** With no protein step it reads
+  1.64% experiment-wide, and each file's own `PrecursorQValue` 1% reads 1.50-2.02% (median 1.73%, 82 of 82
+  files, halves equal: 17,191 own / 17,486 on target; `read_radiantdia_perfile.py`). Shuffled entrapment
+  over-reads, but Osprey (0.99%) and DIA-NN (0.83%) are read on the same peptides. The LDA score alone
+  gives 1.3-1.6% on 5 files, so the gap starts before the neural net. Cause not determined; decoys are made
+  by mutating the 2nd and penultimate residues.
+- **Fewer identifications:** 83.9k targets against DIA-NN 99.2k and Osprey 96.6k, at a higher FDP.
+- Also requiring Global.PG.Q.Value 1% (the tool's default threshold): split 82,420 targets, 11 / 184,
+  target half 0.89%, weighted 0.63%; standard 82,711 targets, 34 / 51, combined 0.21%.
+- Per-run pooled `Q.Value` 1% (a single ranking over all files, not a per-run q): split 3,910,579 pairs,
+  target half 0.56%.
+
+**Performance (UW8, 32 threads, raw read from the lab share, library on local disk):**
+
+| | Radiant + Fulcrum | Osprey (TODO-20261030) | DIA-NN 2.7.0 (same TODO) |
+|---|---|---|---|
+| Wall, 82 files | 8 h 31 m | 7 h 27 m | 9 h 49 m |
+| Per file | 6.1 min search | 5.45 min | 7.18 min |
+| Peak memory | 34.7 GB | - | - |
+
+- Search 8 h 20 m, Fulcrum 10.6 min (peak 22.4 GB). Results 3.5 GB (`.radiantDIA` 3.1 GB, report 0.4 GB).
+- Per file, median: library read 146 s, raw read 106 s, calibration 6 s, scoring 69 s, classifier 26 s;
+  355 s total. The library (6 GB TSV) is read again for every file: 3.4 h of the 8.2 h, 42%. Raw read
+  over the network is 2.45 h (24 s per file from local disk on the 3-file test, which would save about
+  1.9 h). Search work proper (calibrate, score, classify) is 2.3 h, 1.7 min per file.
+- Memory is a sawtooth: each file climbs to 22-35 GB (median peak 29.3 GB) and returns under 1 GB, no drift.
+- The Osprey and DIA-NN walls were taken with raw on local disk, so the comparison favours them by the
+  network read. Files 3-9 overlapped the 3-file Fulcrum tests (one library read took 272 s).
+
+**Not determined:** why the precursor list reads 1.6-1.7%; the source of Fulcrum's run-to-run differences
+in `Global.Precursor.Q.Value` (up to 1e-4 between identical inputs); results at the default
+`--fdr-thresh 0.01` as an actual run rather than a filter on the 5% output.
