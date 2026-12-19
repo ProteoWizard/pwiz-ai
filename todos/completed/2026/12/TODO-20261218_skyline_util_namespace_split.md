@@ -216,6 +216,13 @@ Follow-ups, none filed as issues:
   comments beside `ConfusingCharAsIndex` in `SequenceUtil.cs` and `SSRCalc3.cs` can go.
 - `SharedSettingsMerger` has no UI dependency and stayed in `UtilUI` because only `Program.cs` uses it.
 
+### 2026-12-19 - Follow-ups
+
+- PR [#5168](https://github.com/ProteoWizard/pwiz/pull/5168) merged as `1110af9f63`: removed the
+  `SkylineCoreTypesInUINamespacesLookahead()` exemption #5164 had added, which matched nothing after #5167.
+- `ai/docs/architecture-skylinecore.md` written, including the "Model/Util or UtilUI?" rule.
+- The no-stream-output half of the rule is `TODO-20261219_no_console_in_model.md` (PR #5169).
+
 ## Timing
 
 The PR touches about a thousand files and conflicts with every open Skyline PR. Announce it,
