@@ -589,3 +589,53 @@ and Fulcrum takes proteins from the FASTA only. Search once with `run_radiant.sh
 raw from `U:\data\MacCoss\Osprey\tdp43-plasma-ev\raw` (the `-bad` file excluded with `RADIANT_EXCLUDE`),
 same converted split-sized library, `--fdr-thresh 0.05`. Planned after it: Fulcrum reruns at 0.01 with
 split, standard, random and single-peptide FASTAs.
+
+### 2026-12-20 - Radiant, 163 TDP-43 files on UW8: results
+
+Search finished 2026-12-19 23:16 (exit 0, 163 `.radiantDIA`); the four Fulcrum-only reruns finished 23:43.
+Everything is under `D:/test/osprey-runs/tdp43-plasma-ev/radiant/`; each result folder has a
+`readout-placement.txt`, and the base run also has `readout-perf.txt`, `readout-perfviz.txt`,
+`readout-perfile-fdp.txt`, `perfile.tsv`, `perfile-fdp.tsv` and `run163-perf.png`.
+
+**Entrapment, experiment-wide precursor q 1%** (same split-sized library and placement as SEA-AD):
+
+| Protein assignment (Fulcrum threshold) | Targets | E own / on target | Combined | Own half | Target half | Weighted |
+|---|---|---|---|---|---|---|
+| split (0.01, the default) | 58,367 | 29 / 120 | 0.51% | 0.20% | 0.82% | 0.63% |
+| standard (0.01) | 58,354 | 44 / 45 | 0.30% | 0.30% | 0.31% | 0.30% |
+| random groups (0.01) | 55,427 | 235 / 240 | 1.70% | 1.68% | 1.72% | 1.69% |
+| one protein per peptide (0.01) | 56,607 | 170 / 173 | 1.20% | 1.19% | 1.22% | 1.19% |
+| split, base run (0.05) | 58,862 | 253 / 254 | 1.71% | 1.70% | 1.71% | 1.68% |
+| DIA-NN 2.7.0 split-matched, no PG cut | 67,774 | 143 / 199 | 1.00% | 0.84% | 1.17% | 1.03% |
+| DIA-NN 2.7.0 split-matched, PG q 1% | 67,259 | 16 / 109 | 0.37% | 0.09% | 0.65% | 0.46% |
+
+* Same pattern as SEA-AD: with real protein evidence the rate reads 0.63% weighted (target half 0.82%);
+  with random groups or one protein per peptide it is 1.2-1.7% and 3-5% of targets are lost. The standard
+  design reads 0.30%, about half the split reading.
+* q-values do not move with the grouping: `ClassifierScore` identical on all shared rows, `Q.Value` max
+  difference 1.0e-5, `Global.Precursor.Q.Value` max difference 8.4e-5, no row crosses 1%
+  (`readout-q-split-vs-random.txt`, `readout-q-split-vs-perpeptide.txt`). Only row membership changes.
+* Per file at Radiant's own q 1% (no protein step): FDP median 1.96%, range 1.56-6.04%, pooled 1.99%;
+  median 21,443 real precursors per file (6,037-55,788).
+* The DIA-NN split-matched report has no precursor outside the split-sized placement, so the two libraries
+  can be read with the same `assign.tsv`. DIA-NN reports 16% more targets than Radiant on this cohort.
+* The Fulcrum threshold is not a plain post-filter on one report. Filtering the 0.05 base report at
+  `Global.PG.Q.Value` <= 1% leaves 39,009 targets, while the 0.01 rerun reports 58,367: protein q-values are
+  computed from the precursors that pass the threshold, so they differ between the two runs
+  (`readout-pgq-check.txt`). Read a threshold from a run made at that threshold. On this cohort the 0.05
+  run gets no rate improvement from its protein step (1.71%), unlike SEA-AD (0.88% weighted).
+
+**Performance** (raw read from the lab share): wall 14 h 25 m; per file median 307 s (library 144, raw 90,
+calibrate 7, score 50, classify 13). Re-reading the library for every file is 6.55 h, 47% of the search;
+raw read 4.11 h. Peak RSS per file median 23.2 GB, max 29.7 GB, returning to 0.4 GB between files. Fulcrum
+8.9 min, peak 21.7 GB. Results 3.5 GB. Fulcrum-only reruns 6-8 min each.
+
+### 2026-12-19 - D:\test cleanup on UW8
+
+Deleted with the developer's confirmation (log `ai/.tmp/sessions/20261129-tdp43-uw8/clean-dtest.log`): all
+`.spectra.bin` caches for CHS, TDP-43 and SEA-AD; `sea-ad\runs` except `mdiag`; the Osprey transfer/GBDT
+runs and profiles in `sea-ad\runs-uw8`; the gated, ungated, r0.1-r0.5 and old gendecoy SEA-AD libraries;
+`ioarms`, `io-raw`, `io-cache`, `io-mzml`, `dotmemory`, `chs-seer\rawread`; and all of `aha-plasma-ev`
+(caches only, raw is on Panorama). D: went from 419 GB to 4,006 GB free. Kept: the Arabidopsis libraries,
+the `20260817` family, `target+decoy`, `target+decoy+entrapment`, raw and mzML, DIA-NN and Radiant runs.
+Runs on these cohorts now read raw or mzML, or rebuild caches.
