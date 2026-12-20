@@ -4,9 +4,9 @@
 - **Branch**: `Skyline/work/20261201_osprey_reconcile_width_floor`
 - **Base**: `master`
 - **Created**: 2026-12-01
-- **Status**: In Progress
+- **Status**: Completed
 - **Module**: `osprey`
-- **PR**: [#5099](https://github.com/ProteoWizard/pwiz/pull/5099)
+- **PR**: [#5099](https://github.com/ProteoWizard/pwiz/pull/5099) (merged 2026-12-20)
 
 ## Objective
 
@@ -65,7 +65,7 @@ Scripts and logs are on the developer's machine with the (unpublished) experimen
       Astral 15.6 -> 12.6% (MS2 only, window = Osprey calibrated |mean| + 3 SD)
 - [x] regression.ps1 on all four datasets: only the golden comparisons fail (pass-2 differences);
       resume, HPC chain, warm, FDRBench and fragment-release legs pass
-- [ ] Refresh goldens (`regression.ps1 -CreateGolden`)
+- [x] Refresh goldens (`regression.ps1 -CreateGolden`)
 - [x] PR [#5099](https://github.com/ProteoWizard/pwiz/pull/5099)
 - [ ] Rust companion PR in maccoss/osprey (parity rule)
 
@@ -73,3 +73,25 @@ Scripts and logs are on the developer's machine with the (unpublished) experimen
 
 - First run of the rerun: 22,467 widened peaks besides 1,154 re-picks and 4,738 imputations;
   rescored peaks per run go from ~5,900 to ~28,400.
+
+## Progress Log
+
+### 2026-12-20 - Merged
+
+PR #5099 merged as commit ff05119e42. Shipped: the consensus peak-width floor (`ReconcileAction.WidenPeak`,
+`widen_peak_actions` in reconciliation.json v5), with goldens refreshed. Before merge the branch was
+updated from master and three review points were settled:
+
+- A widened peak is rescored on its assigned range, as forced integration is, so its apex is the most
+  intense point of the reference XIC inside the widened boundaries and can move by up to one consensus
+  half-width. No apex pinning. Docs 10 and 11 and the `WidenPeak.ApexRt` comment were corrected.
+- The reconciliation file format version is now a term (`;reconfile=`) of the PerFileRescoring and
+  SecondPassFDR validity keys, so a run rescored under an older plan is redone on resume.
+- `Regression/BlibGolden.ps1` suppresses CS1701 in its `Add-Type` call. Without it the Perf/Regression
+  gate stopped at staging on TeamCity agents whose PowerShell runs on .NET 9 or later.
+
+Gates on the merged head 9923b3533c: 680 unit tests, local `regression-parallel.ps1 -Dataset All`
+49 PASS / 0 FAIL, TeamCity Perf/Regression build 4319195 green.
+
+Deferred: the Rust companion PR in maccoss/osprey (the width floor is C#-only, recorded in
+DIVERGENCES.md). Not done, optional: a Stage 7 log count of widened rows whose apex moved.
