@@ -29,6 +29,7 @@ and `TODO-20260923_osprey_demux.md` (the original engines, ZT Scan).
 - Settings that change output go in the demux descriptor, including whether fill-time ions were
   actually used. Fill time and analyzer come from the source spectrum (pwiz reads
   `MS_ion_injection_time` and the analyzer), so there is no `.acquisition.bin` sidecar.
+- Every filter that changes spectra records its step and settings in the mzML (see "mzML provenance" below).
 - Streaming with bounded memory. msconvert and Skyline hosts cannot take #4710's 21-42 GB per file.
 - Every session starts by syncing the ledger:
   `git log --first-parent <last-ledger-commit>..origin/Skyline/work/20260923_osprey_demux -- pwiz_tools/Osprey/Osprey.Demux pwiz_tools/Osprey/Osprey.Centroid pwiz_tools/Osprey/Osprey.DemuxTool`
@@ -67,6 +68,7 @@ reproduce every gate. Local scripts first; expand Osprey Perf/Regression where p
 | 5 | pwiz | ZT Scan scanning demux, kernel calibration in C# | ZT slice golden, ZT IDs vs DIA-NN on `.wiff` |
 | 6 | osprey | master's `--demux auto` / `--centroid centrix` through the new options | Osprey regression, Mike's search arms |
 | 7 | pwiz / skyline | msconvert and `MsDataFileImpl` defaults (incl. Poisson + makima on), Skyline import | Matt's call on msconvert defaults |
+| 8 | pwiz | mzML provenance and source files (details below); independent of 1-7, so it can go first | unit tests on the written mzML; `DemuxToolMzmlTest` is the model |
 
 Not ported (documented negative results on #4710): the elution fit (-11% on Stellar), and the
 overlap "msconvert engine" (superseded by master). The weighted centroid engine's measured value
@@ -78,9 +80,37 @@ Review of #4710 on 2026-11-02 (Osprey wiring, not ported; lessons are in the rul
 accepted; whole-run residency on a cache hit; the Centrix cache tag is a process-global static;
 MSX is not detected by the default engine.
 
+## mzML provenance (added 2026-12-20, from #4710 `f423e841a8`)
+
+Asked for by a Skyline developer through Mike: a program that writes an mzML records itself, its version and what it
+did to the data, and the file follows mzML convention. #4710 does this in DemuxTool (`MzmlProvenance`,
+`SpectrumSummary`, `PickedSummarySpectrumList`; `docs/23-demultiplexing.md`, "The mzML and its provenance").
+Most of that code exists because DemuxTool builds its filters directly. msconvert does not need it: master already
+writes the software entry, the command line and the SHA-1, and `SpectrumListFactory.Wrap` puts a filter's
+`DataProcessing` into the document. Port the behavior, not the classes.
+
+Gaps on master (read from the code at origin/master, 2026-12-20):
+
+- [ ] **Demux settings.** `SpectrumListDemux` records only `PRISM Demultiplexing`, with no settings. Record the scheme,
+      solve and options that change output. #4710 writes them as userParams (`acquisition scheme`, `solve`; for ZT Scan
+      also `output layout`, `quadrupole transmission`, `counts per ion`).
+- [ ] **Centroider settings.** `SpectrumList_PeakPicker` records only its mode. Centrix (step 2) should add the MS level
+      and the peak sigma used, which is measured from the run when not given.
+- [ ] **Joint solves (steps 4 and 5)** also centroid, so their method carries `peak picking` (MS:1000035) as well.
+- [ ] **Stale summary terms.** A demultiplexed spectrum keeps the acquired spectrum's TIC, base peak and observed m/z
+      range. Recompute them from the peaks written. Check what the C++ demultiplexer does first, for parity.
+- [ ] **`.wiff2` source files.** `Reader_Sciex` looks for `<name>.wiff2.scan`, but the spectra are in `<name>.wiff.scan`,
+      so that file is not listed and gets no SHA-1.
+- [ ] **mzML input.** `MSDataFile.FillInCommonMetadata` adds the input file with no file format or nativeID format term,
+      which a strict validator may flag.
+- [ ] **Schema validation.** No mzML `.xsd` is in the tree, so no output has been validated against it.
+
+Vendor-file tests of #4710's output (Astral `.raw`, ZT Scan `.wiff2`, Stellar profile `.raw`) are still to run:
+[transfer-2026-12-20.md](TODO-20260923_osprey_demux/transfer-2026-12-20.md).
+
 ## Ledger (#4710 commits)
 
-Last synced: `06901835ec` (2026-11-04; only master merges since `9b58026d77`, 2026-10-30).
+Last synced: `f423e841a8` (2026-12-20).
 
 | #4710 commits | What | Status |
 |---|---|---|
@@ -92,9 +122,15 @@ Last synced: `06901835ec` (2026-11-04; only master merges since `9b58026d77`, 20
 | `f3beac1fcd`, `2d8b20835e`, `618a65c96e` | ZT Scan joint memory/speed | pending (PR 5) |
 | `4b972cbaad` | real-data fixtures for every path | pending (Phase 0, subset tests) |
 | `bc76e155e9`, `d31553c8ff`, `2e26144263` | DemuxTool remultiplex, thinning, writer | tooling; port remultiplex as a test filter |
+| `057028daba`, `1e3bf0804a`, `645e0cc8ae`, `dff91a4b69` | Centrix MS2 sigma of three point spacings, with docs and tests | pending (PR 2) |
+| `f424415452`, `875203422a` | ZT Scan joint: MS1 survey crash fix, peak fitted at 1.3 times the measured width | pending (PR 5) |
+| `74db746e9d` | one scan number per demultiplexed spectrum | nothing to port: follows msconvert's ids |
+| `f423e841a8` | mzML provenance, summary terms | pending (PR 8, and the settings with PRs 2, 4, 5) |
 | `74df92bbba`, `bea8a1e2cb`, `cc6cb198ea`, `5ad993e159` | elution fit | not ported (negative) |
 
 ## Progress log
 
 - 2026-11-05: TODO created. Reviewed #4710 through 9b58026d77. Data inventory in
   osprey-large-datasets.md sections 6-9; Stellar and Astral containers need grants.
+- 2026-12-20: Added the mzML provenance work (#4710 `f423e841a8`) as step 8, with the gaps found on master, and synced
+  the ledger to it.
