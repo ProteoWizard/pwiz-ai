@@ -688,3 +688,42 @@ weighted own1, plain placed by absence; boost off's absence value is its plain v
   last two seeds narrowed the interval through n and t, not the spread.
 - Data `ai/.tmp/sessions/20261121-tdp43/tdp43-seeds.tsv` (`tdp43_seeds.py`, log `tdp43-seeds.log`); seed 1
   reproduces the earlier single-draw values. Deck slide absent-test now shows TDP-43 as a 3-seed mean.
+
+### 2026-12-20 - alphaDIA 2.8.0, 82 SEA-AD files on UW8: results
+
+Run as shipped (default config, CPU torch) on the split-sized library, raw files read from the lab share.
+Scripts: `ai/scripts/Osprey/AlphaDIA/` (`make_library.py`, `Run-AlphaDia.ps1`); readout
+`ai/scripts/Osprey/Radiant/read_radiant_placement.py`. Output: `D:\test\osprey-runs\sea-ad\alphadia\run82-split-sized`
+(`readout-placement.txt`, `readout-perfile-partial.txt`, `readout-union-partial.txt`, `run82-perf.png`).
+
+**What alphaDIA reports.** It has no experiment-wide precursor q-value. Each file gets its own precursor q
+(neural net, per file); the final report is every precursor-run pair at run q 1% on a protein group that passes
+protein q 1%.
+
+**Entrapment (weighted = coverage-weighted, as elsewhere here):**
+
+| Reading | Real targets | E own / shared | own half | shared half | weighted |
+|---|---|---|---|---|---|
+| Per file, run q 1%, before the protein filter (58 files, median) | 59,431 | 322 / 322 | 2.19% | 2.21% | 2.16% |
+| Final report, precursor-run pairs pooled | 4,322,344 | 1,009 / 10,586 | 0.09% | 0.98% | 0.67% |
+| Final report, unique precursors | 126,058 | 98 / 6,008 | 0.30% | 18.20% | 11.96% |
+| Final report, unique, best run q <= 0.001 | 96,478 | 37 / 435 | 0.15% | 1.80% | 1.22% |
+
+* Per file, run q 1% measures 1.8-2.8% in every file, own and shared halves equal: the per-file score carries
+  no protein information and is optimistic by about 2x (Radiant per file: 1.5-2.0%).
+* The protein filter removes nearly all entrapment on entrapment-only proteins (98 left) and leaves the
+  entrapment on real proteins, so the list of unique precursors in the report is about 12% false (weighted),
+  while a standard 1:1 library would read 0.30%: a 60-fold under-read on the shared half.
+* The pooled per-run reading (0.67%) is the per-run rate after the filter, not an experiment rate; the
+  accumulation over 82 files is what the unique-precursor row shows.
+* Before the protein filter (63 files), unique precursors seen at run q 1% in any run: 142,323 at 30%; in
+  10 or more runs: 75,718 at 0.75%; in 5 or more: 87,851 at 2.0%.
+
+**Performance (UW8, 32 threads, 128 GB):** 7h 39m total; library load 15.7 min (40-43 GB); search 7h 13m,
+4.4 min/file at the start rising to about 5.9; output step 10.9 min. Memory is O(files): the floor between
+files rises 8 -> 25 GB (about 200 MB/file), per-file peaks 38 -> 56 GB, and the output step peaks at 91.2 GB
+(the overall peak). Disk 4.7 GB. 258 reporting gaps over 30 s (max 228 s in library load). Straight-line
+projection: 163 files would not fit in 64 GB; 446 files would be at the 128 GB limit before the output step.
+
+Not done: protein-assignment reruns (standard, random, one protein per peptide) through `reuse_quant`;
+TDP-43; the cause of the memory growth.
