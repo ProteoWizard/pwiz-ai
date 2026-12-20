@@ -664,3 +664,27 @@ runs and profiles in `sea-ad\runs-uw8`; the gated, ungated, r0.1-r0.5 and old ge
 (caches only, raw is on Panorama). D: went from 419 GB to 4,006 GB free. Kept: the Arabidopsis libraries,
 the `20260817` family, `target+decoy`, `target+decoy+entrapment`, raw and mzML, DIA-NN and Radiant runs.
 Runs on these cohorts now read raw or mzML, or rebuild caches.
+
+### 2026-12-20 - Absence placement on TDP-43, seeds 1-3 (MACS2)
+
+Seed 3's five arms finished 2026-12-20 10:27 (about 23.6 h per seed); seed 4 started 10:28, expected about
+Monday 10:00, seed 5 about Tuesday 09:45. Shared-only r 0.2, 163 runs, FDP at q 1% (plain placed by size,
+weighted own1, plain placed by absence; boost off's absence value is its plain value):
+
+| Arm | Seed 1 | Seed 2 | Seed 3 | Mean, 95% CI (t, 2 df) |
+|---|---|---|---|---|
+| Best, by size | 1.52 | 1.21 | 1.18 | 1.31 +- 0.47 |
+| Best, weighted | 1.18 | 0.92 | 0.91 | 1.00 +- 0.38 |
+| Best, by absence | 1.07 | 0.96 | 1.01 | 1.01 +- 0.14 |
+| Bonus 6, by size | 0.88 | 0.97 | 1.04 | 0.96 +- 0.20 |
+| Bonus 6, weighted | 0.78 | 0.85 | 0.92 | 0.85 +- 0.18 |
+| Bonus 6, by absence | 0.94 | 0.89 | 0.88 | 0.90 +- 0.09 |
+| Off, by size | 0.94 | 0.94 | 0.89 | 0.93 +- 0.07 |
+| Off, weighted | 0.91 | 0.88 | 0.85 | 0.88 +- 0.07 |
+
+- Seed 1's best by size (1.52%) is high against seeds 2-3 (1.21, 1.18); the weighted and absence means agree
+  (1.00 against 1.01), where seed 1 alone read 1.18 against 1.07.
+- SEA-AD for comparison: the first three seeds gave per-arm SDs of 0.03-0.09 points, all five 0.03-0.08; the
+  last two seeds narrowed the interval through n and t, not the spread.
+- Data `ai/.tmp/sessions/20261121-tdp43/tdp43-seeds.tsv` (`tdp43_seeds.py`, log `tdp43-seeds.log`); seed 1
+  reproduces the earlier single-draw values. Deck slide absent-test now shows TDP-43 as a 3-seed mean.
