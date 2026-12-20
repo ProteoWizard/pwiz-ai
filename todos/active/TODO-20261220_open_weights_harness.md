@@ -55,11 +55,11 @@ just as good for Claude.
       peptide, refine by min peptides), each with ground truth taken from the live document.
 - [x] First measurements with qwen3.8:27b on an RTX 4090 (see Findings).
 
-### In Progress
-- [ ] Four-way comparison, 3 attempts x 9 tasks each: full list, core list (15 tools),
-      compact (core + help/call), compact + orientation. Record pass rates here.
+- [x] Four-way comparison, 3 attempts x 9 tasks each (see Findings).
 
 ### Remaining
+- [ ] Tasks the orientation text was not written alongside: more documents (small molecule,
+      DIA with full-scan data, an empty document), more task types, 5+ attempts each.
 - [ ] **Commit the harness** on this branch once the comparison is in (local only; ask before push).
 - [ ] **CPU-only measurement**: add `--cpu` (Ollama `num_gpu: 0`), run a 30B-A3B-class model on
       CPU, record time to first answer per condition. This is the airplane number.
@@ -109,6 +109,24 @@ just as good for Claude.
   (average tool: 234).
 - Compact mode works mechanically: the model lists topics, asks for a tool by name, and calls
   it through `skyline_call` with structured arguments.
+
+### Four-way comparison (2026-12-20, same setup, 3 attempts x 9 tasks)
+
+| Condition | Passed | Total time | Typical prompt | Failures |
+|---|---|---|---|---|
+| Full (67 tools) | 22/27 | ~11.3 min | 16-20k | refine 0/3 (UI verbs, no answer in 20 turns); largest-area 2x context overflow |
+| Core (15 tools) | 27/27 | ~11.0 min | 4-11k | - |
+| Compact (core + help/call) | 25/27 | ~9.7 min | 4-10k | one answer omitted "42"; one context overflow |
+| Compact + orientation | 26/27 | ~6.7 min | 4-10k | most-peptides miscounted once |
+
+- The full list is clearly worst. Core, compact and compact + orientation do not differ in pass
+  rate at this sample size; orientation cut total time 40% vs compact (refine: 6 turns / 26 s
+  vs 10 / 67 s; count questions answered in one turn from the orientation itself).
+- Caveat: the orientation's "results" suggestion names refinement, close to a hint for the
+  refine task. Needs tasks written independently of the orientation text.
+- Compact (15 core tools + help/call) reaches all 67 tools for 3,816 tokens of definitions
+  (measured) instead of 15,687.
+- Run folders: the comparison folder under the test data area's openweights-runs.
 
 ## Context for Next Session
 
