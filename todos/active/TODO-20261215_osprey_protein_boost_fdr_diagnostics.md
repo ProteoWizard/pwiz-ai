@@ -123,6 +123,31 @@ records only what the code has to do.
   - Reference: `boost_response_protq.py`.
 
 ### 6. Other tools
+- [ ] Put each tool below through the same regimen: one search on the split-sized library, then
+  the reading with real protein evidence (split, standard) and with it removed (random protein
+  assignment, one protein per peptide), plus a perfviz record of the run.
+  - Order per tool: the 82 SEA-AD files first (first visibility, and proof the tool runs), then
+    the 163 TDP-43 files (validation), then possibly the 446 CHS files as a third datapoint.
+  - Done: Osprey, DIA-NN 2.7.0, Radiant DIA 3.0.0 + Fulcrum (SEA-AD and TDP-43; recipe in
+    `ai/scripts/Osprey/Radiant/README.md`). Radiant on CHS is a candidate third datapoint, and a
+    Radiant rerun on UW25 is planned for a performance comparison on one machine.
+  - Candidates, none installed or tried yet, in suggested order. Licence, input formats and
+    protein handling are from memory and must be checked against each tool's current documentation
+    before a run:
+    1. alphaDIA (Mann lab, open source): library search on Thermo raw, neural-net scoring,
+       protein-group FDR.
+    2. EncyclopeDIA (Searle lab, open source): library search on mzML, Percolator, peptide then
+       protein FDR. SEA-AD mzML is already local.
+    3. FragPipe, MSFragger-DIA with DIA-NN quantification (free for academic use): a database
+       search, so entrapment enters through the FASTA; ProteinProphet protein step.
+    4. MaxDIA in MaxQuant (free): library search with its own protein-group FDR.
+    5. Spectronaut (Biognosys, commercial): the most used commercial tool; needs a licence.
+    6. CHIMERYS (MSAID, commercial) and PEAKS (commercial): only if a licence is available.
+    7. OpenSWATH with PyProphet (open source): explicit peptide and protein contexts, a useful
+       reference for a tool with a separate protein step and no boost.
+  - For each, record which of the two patterns it shows: protein information raising precursor
+    acceptance (Osprey, DIA-NN), or optimistic precursor q-values brought back by a protein q
+    filter (Radiant).
 - [ ] The estimators in 1, 2 and 5 need only a library, its pairing manifest and a tool's
   reported q.
   - Package them as a standalone reader, either a `--task` over a tool's report or a
