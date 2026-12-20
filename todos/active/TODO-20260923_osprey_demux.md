@@ -8,7 +8,7 @@
   M6 ZT Scan ([#4714](https://github.com/ProteoWizard/pwiz/issues/4714)): the per-channel demultiplexer is on
   the follow-on branch below, evaluated through `Osprey.DemuxTool`, not yet wired into `--demux`. M2-M5 not started.
 - **Now (2026-12-20)**: #4710 is a draft reference that will not be merged (Brendan, 2026-10-15); its features are ported
-  through `TODO-20261105_pwiz_demux_port.md`. Open task: vendor-file tests of DemuxTool's mzML, moving to another machine;
+  through `TODO-20261105_pwiz_demux_port.md`. Open task: make sure #4710 writes correctly formatted mzML (vendor-file tests, schema validation), on another machine;
   start from [transfer-2026-12-20.md](TODO-20260923_osprey_demux/transfer-2026-12-20.md).
 - **Follow-on branch (stale, do not use)**: `Skyline/work/20260926_osprey_ztscan_persweep` was folded into #4710's
   branch on another machine. Checked 2026-11-28: #4710's head (83f8e342da, master merged 2026-11-26) holds the
