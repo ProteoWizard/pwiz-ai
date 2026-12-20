@@ -68,6 +68,7 @@ its output with DIA-NN, and hold the Python prototypes the C# was built from.
 | `Run-DemuxSearchArms.ps1 -Impl <name> -Exe <Osprey.exe> [-Engine weighted\|msconvert] [-Seeds 42,1,2]` | Six-run Eclipse search with `--demux auto`, one arm per seed (`<Root>\<Impl>-s<seed>`), the demux cache shared per implementation. Seeds other than 42 need a measurement build with `OSPREY_DIAG_SEED` (a `SEED-KNOB` file beside the exe). Compare n >= 3 seeds at `-MaxTrainSize 1500000` (default); pwiz #4812. |
 | `Measure-DemuxCacheSpeed.ps1 -Arms 'name=exe[=engine],...' [-Reps 3]` | Wall time and peak working set of `--task SpectraCache --demux auto` on EV13, arms interleaved, fresh cache each run, into `<Root>\speed.tsv`. Idle machine only. |
 | `Run-TimingAB.ps1 -Old <tool> -New <tool>` | Two tool builds on the same short range, timed, outputs diffed (`Diff-Mzml.py`). |
+| `Test-DemuxToolMzml.ps1 -SourceRoot <checkout> -In <run> -Out <mzML> -ToolArgs:'<tool flags>' [-ZtScanKernel]` | The tool on one input, then PASS or FAIL on the mzML's provenance, ids, references and isolation windows. Slices only (`--filter`, `--cycles`): it loads the whole mzML. |
 
 ## Analysis
 

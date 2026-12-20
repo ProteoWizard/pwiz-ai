@@ -7,6 +7,9 @@
 - **Status**: In Progress. M0 and M1 (staggered DIA) in review by Brendan (#4710, requested 2026-09-25).
   M6 ZT Scan ([#4714](https://github.com/ProteoWizard/pwiz/issues/4714)): the per-channel demultiplexer is on
   the follow-on branch below, evaluated through `Osprey.DemuxTool`, not yet wired into `--demux`. M2-M5 not started.
+- **Now (2026-12-20)**: #4710 is a draft reference that will not be merged (Brendan, 2026-10-15); its features are ported
+  through `TODO-20261105_pwiz_demux_port.md`. Open task: vendor-file tests of DemuxTool's mzML, moving to another machine;
+  start from [transfer-2026-12-20.md](TODO-20260923_osprey_demux/transfer-2026-12-20.md).
 - **Follow-on branch (stale, do not use)**: `Skyline/work/20260926_osprey_ztscan_persweep` was folded into #4710's
   branch on another machine. Checked 2026-11-28: #4710's head (83f8e342da, master merged 2026-11-26) holds the
   per-channel demultiplexer (`IonCalibration.CountsPerIon`, `EventCentroider`, `WeightedDemultiplexer`,
@@ -618,6 +621,36 @@ staggered runs of `/MacCoss/maccoss/2024-06 Astral Normal vs Staggered` (mouse s
 - Demux timing on those runs (median minutes per run, unslowed runs): DemuxTool 4.8 / 4.7 / 5.8 / 8.8 for
   MD / ME / MF / MG, plain msconvert 3.8 / 3.5 / 4.2 / 7.5, msconvert's demultiplexer 48 / 46 / 54 / 94 (2 runs
   per experiment).
+
+## 2026-12-20: provenance in DemuxTool's mzML (pushed to #4710 as f423e841a8)
+
+**To continue, read [transfer-2026-12-20.md](TODO-20260923_osprey_demux/transfer-2026-12-20.md).**
+
+- **Asked for by a Skyline developer through Mike:** a tool that writes an mzML records itself, its version and
+  what it did. DemuxTool already wrote through pwiz (`MSDataFile.Write`) but recorded nothing of itself: `MzmlWriter`
+  writes only `msd.DataProcessings`, and wrappers built directly (not by `SpectrumListFactory.Wrap`) never reach it.
+- **Now written:** software entry (MS:1000799, build version), one processing method per step with its settings, the
+  command line, source file SHA-1; TIC, base peak, observed range and selected ion recomputed per spectrum. Peaks are
+  unchanged. Covered by `DemuxToolMzmlTest`; described in `docs/23-demultiplexing.md`.
+- **mzMLs written before this commit lack the provenance**, including the renumbered ones of 2026-12-08.
+- **SHA-1 reads the whole source file once.** Negligible locally, minutes or more over a slow share.
+- **`-VendorReader` build on GABLE exits 1** on MobilionShim (no v180 C++ toolset); DemuxTool, Thermo and Sciex build.
+- **Checked from .raw (vendor build):** two small Thermo files, vendor centroids and Centrix; and 1,300 scans of
+  `Ste-2024-12-02_HeLa_4mz_sDIA_400-900_20.raw` through `--remultiplex 2` then `--scheme staggered`. That file is
+  non-overlapping centroid data, which `--joint` rightly refuses. Not run: the joint solve straight from a .raw, .wiff2.
+- **To run on another machine (GABLE reads the NAS and Y: at about 1 MB/s):** `ai/scripts/Osprey/Demux/Test-DemuxToolMzml.ps1`,
+  after `Build-Osprey.ps1 -VendorReader` at f423e841a8 or later, with the inputs copied to a local disk; its examples
+  are these two runs. Both were started on GABLE and stopped unfinished, without a result.
+  - Staggered Astral `.raw`: `Z:\Astral-Staggered-vs-Norm\RawFiles\...ME-4mz-stag-DIA-400-900-10maxIT-spleen-Rep6_46.raw` (5.3 GB).
+  - ZT Scan `.wiff2`, joint: `Y:\ZenoTOF8600-TestData\250814_ZTScan_100spd_A_1_A1` (`.wiff2`, `.wiff`, `.timeseries.data`,
+    `.wiff.scan`; 8.3 GB).
+- **`.wiff2` checksum:** pwiz's SCIEX reader looks for `<name>.wiff2.scan`, so the `.wiff.scan` beside a `.wiff2` is not
+  listed as a source file and gets no SHA-1. In pwiz, not DemuxTool.
+- **Gates:** 712 Osprey tests and inspection locally; the PR's GitHub and TeamCity checks are green at f423e841a8.
+- **Not done:** validation against the mzML schema (no `.xsd` in the tree); the manual Perf/Regression gate. The branch
+  conflicts with master in seven files (listed in the transfer document).
+- **Worktree:** `C:\Dev\pwiz-osprey-demux` was created again on GABLE for this, without asking first. Remove it
+  once the vendor-file tests pass and Mike agrees (`git -C C:\Dev\pwiz worktree remove C:\Dev\pwiz-osprey-demux`).
 
 ## Objective
 
