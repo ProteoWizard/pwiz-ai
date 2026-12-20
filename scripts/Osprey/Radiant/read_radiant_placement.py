@@ -12,10 +12,14 @@ r = entrapment/real, r_own, r_on (precursors):
 A search with no protein-aware step gives the same value for both halves; a protein-aware one raises the
 target half above the own half.
 
-usage: python read_radiant_placement.py <results dir (holds fulcrum-results), or a DIA-NN report.parquet>
+usage: python read_radiant_placement.py <results dir (holds fulcrum-results), a DIA-NN report.parquet,
+               or an alphaDIA output dir (holds precursors.parquet)>
            <osprey library dir>
            <converted lib dir (holds precursors.parquet)> [q column, default Global.Precursor.Q.Value]
 A DIA-NN report made from the same peptides and placement reads the same way (its Global.Q.Value).
+alphaDIA reports no experiment-wide precursor q-value: its report is every precursor-run pair at run q and
+protein-group q within fdr.fdr. Here its "experiment-wide" q of a precursor is the lowest run q it has, so
+"q <= 0.01" is the set of unique precursors the report lists.
 """
 import os
 import sys
@@ -52,12 +56,23 @@ if os.path.isfile(res):  # a DIA-NN report.parquet: same columns, its global pre
     t = pd.read_parquet(res, columns=['Run', 'Modified.Sequence', 'Precursor.Charge', 'Q.Value',
                                       'Global.Q.Value', 'Global.PG.Q.Value'])
     t = t.rename(columns={'Global.Q.Value': 'Global.Precursor.Q.Value'})
+elif os.path.exists(os.path.join(res, 'precursors.parquet')):  # alphaDIA
+    t = pd.read_parquet(os.path.join(res, 'precursors.parquet'),
+                        columns=['raw.name', 'precursor.sequence', 'precursor.mods', 'precursor.mod_sites',
+                                 'precursor.charge', 'precursor.decoy', 'precursor.qval', 'pg.qval'])
+    t = t[t['precursor.decoy'] == 0]
+    t = pd.DataFrame({'Run': t['raw.name'],
+                      'Modified.Sequence': t['precursor.sequence'] + '|' + t['precursor.mods'] + '|' +
+                                           t['precursor.mod_sites'],
+                      'Precursor.Charge': t['precursor.charge'], 'Q.Value': t['precursor.qval'],
+                      'Global.PG.Q.Value': t['pg.qval']})
+    t['Global.Precursor.Q.Value'] = t.groupby(['Modified.Sequence', 'Precursor.Charge'])['Q.Value'].transform('min')
 else:
     t = pd.read_parquet(os.path.join(res, 'fulcrum-results'),
                         columns=['Run', 'Modified.Sequence', 'Precursor.Charge', 'Decoy', 'Q.Value',
                                  'Global.Precursor.Q.Value', 'Global.PG.Q.Value'])
     t = t[~t.Decoy].copy()
-t['seq'] = t['Modified.Sequence'].str.replace(STRIP, '', regex=True)
+t['seq'] = t['Modified.Sequence'].str.split('|').str[0].str.replace(STRIP, '', regex=True)
 t['prec'] = t['Modified.Sequence'] + '/' + t['Precursor.Charge'].astype(str)
 t['real'] = t.seq.isin(real)
 t['on'] = t.seq.map(on_target)
