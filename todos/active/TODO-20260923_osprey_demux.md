@@ -17,7 +17,10 @@
   library (+17 to +21% for demultiplexing; Bo's `.wiff` search with a predicted library: about 46k each).
   Demultiplexing costs 43-58 min per run and the search is 3.5x faster, so on wall clock it roughly breaks even:
   the gain is precursors, not speed. MARS calibration of the demux files halves DIA-NN's median MS2 mass error
-  (6.0-6.7 to 2.9-3.1 ppm) and still costs about 5% of the IDs; not recommended for ZenoTOF. One decision remains (ZT Scan
+  (6.0-6.7 to 2.9-3.1 ppm) and still costs about 5% of the IDs; not recommended for ZenoTOF. CarafeSharp +
+  Osprey (v26.1.1.354 from master 18a91e405) on the same demux mzML gives 50-51k precursors and 5,023 protein
+  groups at its best fragment tolerance, about 17% below DIA-NN in the same wall clock; its 10 ppm default
+  costs a further 8% and is too narrow for this instrument. One decision remains (ZT Scan
   spectrum ids) in [transfer-2026-12-20.md](TODO-20260923_osprey_demux/transfer-2026-12-20.md), "Results".
   The C# mzML/mzXML writer's index offset and checksum are fixed in
   [pwiz #5171](https://github.com/ProteoWizard/pwiz/pull/5171) (branch `Skyline/work/20261220_mzml_trailer`,
