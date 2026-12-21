@@ -792,3 +792,12 @@ arms standard / random / perpeptide) plus an output-only rerun (`Run-AlphaDia.ps
 standard 1:1 reading of the same search should be near the 0.30% own half while the split library reads
 18%. Arms are built under `D:\test\osprey-runs\sea-ad\alphadia\arm-<name>\quant`; the reruns wait for the
 single-process two-step run because each output step peaks near 91 GB.
+
+**alphaDIA with a post-hoc experiment-wide q (SEA-AD 82 runs, first search, no protein step):** each
+precursor takes its best `proba` over runs and q is decoys over targets down that list, from the per-file
+`psm.parquet` (which hold targets and decoys to run q 1%). The halves agree at every cut, so the scores
+are protein-blind, and q runs about 2.5 times optimistic: q 0.1% 72,407 at 0.23%; q 0.2% 78,092 at 0.45%;
+q 0.5% 87,215 at 1.24%; q 1% 93,799 at 2.45% (own 2.41%, shared 2.50%). At a measured FDP of 1% that is
+about 84,000 precursors, near Osprey with the boost off (86,250). alphaDIA is Apache-2.0 (MannLabs/alphadia
+and alphadia-search-rs), so its code can be read and changed; not pursued further for now.
+`run82-split-sized\readout-expq.txt`.
