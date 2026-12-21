@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261220_open_weights_harness`
 - **Base**: `master`
 - **Created**: 2026-12-20
-- **Status**: In Progress - harness built and measured; designing the Skyline AI Chat Window;
-  Method Edit tutorial baseline next
+- **Status**: In Progress - Skyline AI Chat Window designed (Avalonia external tool, no MCP);
+  Method Edit tutorial baseline measured, rerun with more turns under way
 - **GitHub Issue**: (none)
 - **Module**: `skyline` (Skyline AI tools)
 - **PR**: (none; branch pushed 2026-12-20 for testing on another computer)
@@ -27,20 +27,22 @@ graphs.
 
 - **The AI Connector and its MCP server stay exactly as they are**, Claude's full-featured path
   (all tools listed, explained at call time, per Brendan's 2026-12-08 decision).
-- **New, separate product: the Skyline AI Chat Window** (Nick: "it sounds like maybe the name").
-  Our own small chat client plus its own MCP server (called the "Bleeding Edge Skyline MCP
-  Server" while designing), whose only goal is to work well for underpowered models and to
-  handle which Skyline versions are on the computer. It talks to Skyline only over
-  `IJsonToolService`; everything model-facing may be redesigned.
-- **Our own client first.** For small models the client matters as much as the server: context
-  size, prompt order and caching, thinking, tool-result truncation, the system prompt. And the
-  tutorial loop below cannot be done by a third-party chat app. The server stays a normal MCP
-  server, so third-party clients still work.
-- **UI driving is the most important capability** (tutorials are UI walkthroughs).
-- **Remote Skylines: stdio over SSH**, not a network listener, for now. The client's server
-  command becomes `ssh host "<server exe>"`; SSH supplies authentication and encryption, and
-  the server stays beside Skyline so file paths mean the same thing to both. WSL can run the
-  Windows server exe directly (interop). HTTP transport only later, for URL-only clients.
+- **New, separate product: the Skyline AI Chat Window** (Nick: "it sounds like maybe the name"),
+  whose only goal is to work well for underpowered models.
+- **No MCP.** The chat window is an external tool that Skyline launches. It talks to that one
+  Skyline over `IJsonToolService` and to the model (Ollama's chat API) itself; the model only
+  ever sees the tool definitions the chat window sends. Because it knows exactly which Skyline it
+  serves: no instance selection, no connection-file discovery, no per-user server in
+  `.skyline-mcp`, and the tool list is what that Skyline supports (read from its
+  `SkylineTool.dll` or the connection). Third-party chat apps keep using the AI Connector.
+  (Earlier the same day: our own client plus a separate "Bleeding Edge Skyline MCP Server".)
+- **Avalonia, not WinForms**, so it runs on the Mac. Avalonia Skyline will run external tools,
+  and #5126 lets a tool declare the platforms it runs on.
+- **UI driving is the most important capability**; the target is pointing a model at a tutorial
+  and letting it get as far as it can.
+- **Remote**: the model may be on another computer (the chat window points at a remote Ollama,
+  e.g. a lab server); the chat window itself runs beside its Skyline. (Stdio over SSH was the plan
+  for driving a remote Skyline while there was an MCP server; not needed now.)
 - **Early Access** (checkbox, off by default, also for Skyline-daily users): preview-marked
   tools, full error details, diagnostic logging. For users of a bleeding-edge Skyline-daily,
   possibly a private installer or a TeamCity pull request build. Off by default so a default
@@ -50,12 +52,14 @@ graphs.
 - "Skyline ships the model-facing tool shape as data" (`GetCapabilities` / `Invoke` in
   `IJsonToolService`): with Skyline 27.1 and Skyline-daily both installed, one per-user server
   would get its list from whichever Skyline it reached first, and the newer Skyline would decide
-  what the release's users see. The shape belongs in the server.
-- Reshaping the AI Connector's server: replaced by the separate product.
+  what the release's users see.
+- Reshaping the AI Connector's server; then a separate MCP server with a startup "union" of the
+  Skylines on the computer (installed, running, recorded at launch). Both replaced by the
+  no-MCP chat window, which serves one Skyline.
 
 ## Design: Skyline AI Chat Window
 
-### Running a tutorial (the client)
+### Running a tutorial
 - Split the tutorial (markdown from `GetTutorial`, pinned to the Skyline version) into steps:
   sections and their numbered/bulleted instructions.
 - **One fresh conversation per step**: the step's text, a short "where we are" (Skyline's state,
@@ -66,51 +70,24 @@ graphs.
 - System prompt and tool definitions byte-identical in every conversation (Ollama prefix
   cache); per-step context after them.
 
-### Tools (the server)
-- **`skyline_look`**: the front window as compact text - title, any dialog in the way, controls
-  with label, type, value, enabled. Images only on request (1-2k tokens each; laptop models see
-  poorly).
-- **`skyline_act`**: action + target by visible text + value: click, set, choose, check, press a
-  key, menu path. **Every act returns the look that follows** ("clicked OK; Peptide Settings
-  closed; ..."), after waiting for Skyline to settle, so the model never polls.
+### Tools (what the model sees)
+- **`look`**: the front window as compact text - title, any dialog in the way, controls with
+  label, type, value, enabled; checked lists as checked/unchecked items, list contents, icons by
+  their tooltip text. Images only on request (1-2k tokens each; laptop models see poorly).
+- **`act`**: action + target by visible text + value: click, set, choose, check, press a key,
+  menu path. **Every act returns the look that follows**, after waiting for Skyline to settle
+  (including background work such as a library build), so the model never polls.
 - A few non-UI tools that return answers rather than raw material (status with orientation,
   counts/groupings, run a command), each result capped and saying how to get the rest.
-- Built on the existing connector verbs, which already address controls by visible text. The
-  UI-neutral test layer means the same verbs work in Avalonia Skyline.
-- Lessons from the AI Connector measurements that apply: no "Use the Read tool" or file paths
-  the model cannot read; cap every result (`run_command --help` was 112k characters); errors
-  without stack traces that name the valid values and the one cause Skyline knows; no menus of
-  near-duplicate tools (the full 67-tool list was clearly worst).
-
-### Skyline versions
-- At startup, list the **union** of what the Skylines on the computer support, fixed for the
-  session: Skylines recorded when they launched the new external tool (executable still
-  present), plus Skylines running at startup. Read each one's `IJsonToolService` methods from the
-  `SkylineTool.dll` beside its executable without loading it, as Nick's `ToolAvailability`
-  (#4772) did before #5118 removed it (restore from `a14be5f72c^`); tools declare the methods
-  they need. Never list a tool no Skyline on the computer supports: a release-only user must not
-  pay for Skyline-daily's extra tools.
-- A tool the connected Skyline lacks explains itself when called; `skyline_call` still reaches a
-  known but unlisted tool.
-- The newest server always wins; a launch from an older Skyline never replaces it.
-
-### Platforms
-- Console server, no WinForms; Native AOT on Windows, framework-dependent on macOS/Linux.
-- Connection files in a per-platform folder, and they record the pipe/socket's full path: on
-  macOS .NET pipes are Unix sockets under `$TMPDIR`, which can differ between a GUI app and an
-  SSH session.
-- The installing external tool is headless and reports in the Immediate Window, so it works in
-  WinForms and Avalonia Skyline.
-
-### To verify
-- Over SSH on Windows, the server runs in a non-interactive logon session: check that Skyline's
-  pipe permissions allow it.
-- Never write anything but MCP to stdout, never prompt, start fast.
+- Built on the existing `IJsonToolService` connector verbs, which already address controls by
+  visible text; the UI-neutral test layer means they work in Avalonia Skyline too.
+- Lessons from the AI Connector measurements: no file paths the model cannot read; cap every
+  result (`run_command --help` was 112k characters); errors without stack traces that name the
+  valid values and the one cause Skyline knows; few tools (the full 67-tool list was worst).
 
 ### Later
 - A path for Early Access users to send developers more information (e.g. submit a failing
   tool call), beyond full error details in the chat.
-- HTTP transport (off by default, token, localhost unless allowed).
 
 ## Task Checklist
 
@@ -129,21 +106,26 @@ graphs.
 - [x] Measurements with qwen3.8:27b on an RTX 4090, including the four-way comparison (Findings).
 - [x] Harness committed and pushed on this branch (no PR).
 
+- [x] Harness tutorial mode (uncommitted): task file names a tutorial markdown and a section per
+      task; `sequential` stops at the first failed section; per-task `files` (small text the
+      tutorial copies from Notepad, put in the prompt) and `maxTurns`; file-exists checks.
+      `Tasks/method-edit.json` (12 sections, counts from `MethodEditTutorialTest`) with
+      `Tasks/ui-tools.txt` (24 tools, 6,074 tokens).
+- [x] Method Edit baseline, 40 turns per section (Findings).
+
 ### In Progress
-- [ ] **Method Edit baseline**: a tutorial mode in the harness that feeds the Method Edit
-      tutorial one step per conversation through today's AI Connector tools; record how far
-      qwen3.8 gets and where it stalls, scored against the checkpoints in the Method Edit
-      tutorial test. The stalls decide what `skyline_look` / `skyline_act` must say.
+- [ ] Method Edit rerun with 80 turns per section, to see how far it gets past section 3.
 
 ### Remaining
-- [ ] Bleeding Edge Skyline MCP Server: new project; look/act; capped results; orientation;
-      version union at startup; stdio.
-- [ ] Skyline AI Chat Window client: the tutorial loop above, Ollama, a recommended model.
-- [ ] Installing external tool: headless, records the launching Skyline, Early Access checkbox.
-- [ ] Skyline facts the orientation needs (e.g. SRM vs full-scan in `DocumentStatus`).
+- [ ] Skyline AI Chat Window: Avalonia external tool (platforms declared per #5126); the
+      harness's chat loop with a direct `SkylineJsonToolClient` instead of the MCP host; look/act;
+      the tutorial loop; Ollama URL setting; a recommended model; Early Access checkbox.
+- [ ] Confirm in the Avalonia Skyline branch how external tools are launched there and that they
+      get the connection to that Skyline.
+- [ ] Skyline facts the tools need: checked state of checked-list items, list box contents, icon
+      tooltips, background-work completion; SRM vs full-scan in `DocumentStatus`.
 - [ ] **CPU-only measurement**: a 30B-A3B-class model on CPU, time per tutorial step. The
       airplane number.
-- [ ] Verify SSH (Windows logon session, macOS `$TMPDIR`) and WSL interop.
 - [ ] Airplane package: Ollama Modelfile (base model, `num_ctx`, system prompt distilled from
       transcripts). Fine-tuning only if knowledge failures remain; check model-output terms and
       base-model license first.
@@ -167,6 +149,25 @@ graphs.
 - `skyline_show_full_scan` costs 372 tokens in every session that never uses it (average 234).
 - Run folders: the comparison folder under the test data area's openweights-runs.
 
+### Method Edit tutorial baseline (today's 24 UI tools, 40 turns per section, 1 attempt)
+
+| Section | Turns | Calls | Errors | Max prompt | Time | Result |
+|---|---|---|---|---|---|---|
+| Getting Started | 28 | 30 | 9 | 18.9k | 66 s | Pass |
+| Creating a MS/MS Spectral Library | 35 | 35 | 3 | 11.6k | 51 s | Pass |
+| Creating a Background Proteome File | 40 | 49 | 4 | 17.6k | 124 s | Out of turns, state correct |
+
+- Every action needed was right, including four native file dialogs (full paths typed), the
+  Build Library wizard, save prompts and an information message. Turns were lost elsewhere:
+  - The UI-mode control is an icon in a toolbar; ~15 calls walking `perform_action get_children`
+    JSON paths never found "Proteomics interface".
+  - Values the tools cannot show: a checked list's value is the item, checked or not; the
+    background proteome's FASTA list read as empty. ~10 calls verifying.
+  - Polling `get_open_forms` during the library build.
+  - C# stack traces in errors; "This did not complete ... drive it with ..." replies invite
+    exploration.
+- Run folder: the tutorial folder under the test data area's openweights-runs.
+
 ## Context for Next Session
 
 - Skyline for the harness: a Release build of this branch with `EnableMcpAutoConnect` and
@@ -176,3 +177,6 @@ graphs.
   run output goes to the test data area too, one folder per run.
 - Ollama with `qwen3.8:27b` pulled. The harness starts the AI Connector's installed server by
   default (`--server` for another).
+- A tutorial run adds "Yeast (Atlas)" and the "Yeast" background proteome to Skyline's saved
+  lists (user.config); remove them (Edit List dialogs) before the next run, and use a fresh
+  extraction of the tutorial data.
