@@ -8,8 +8,20 @@
   M6 ZT Scan ([#4714](https://github.com/ProteoWizard/pwiz/issues/4714)): the per-channel demultiplexer is on
   the follow-on branch below, evaluated through `Osprey.DemuxTool`, not yet wired into `--demux`. M2-M5 not started.
 - **Now (2026-12-20)**: #4710 is a draft reference that will not be merged (Brendan, 2026-10-15); its features are ported
-  through `TODO-20261105_pwiz_demux_port.md`. Open task: make sure #4710 writes correctly formatted mzML (vendor-file tests, schema validation), on another machine;
-  start from [transfer-2026-12-20.md](TODO-20260923_osprey_demux/transfer-2026-12-20.md).
+  through `TODO-20261105_pwiz_demux_port.md`. mzML check done 2026-12-20 on PILLAR: the three vendor runs pass, every
+  output is schema-valid and has only semantic messages msconvert's own files also get. Mike decided to keep
+  msconvert's demux record (`data transformation` + userParam) and to use the `.wiff` rather than the `.wiff2`. DIA-NN
+  2.6.1 on whole runs: demux beats no demux on ZT Scan (+24.9%) and Stellar (+13.4%). With a Carafe library
+  fine-tuned on the middle run instead of September's, the same three demux runs give 61,267 / 62,012 / 61,449
+  precursors against 51,101 / 52,896 / 50,557 for the same runs as acquired `.wiff` with their own fine-tuned
+  library (+17 to +21% for demultiplexing; Bo's `.wiff` search with a predicted library: about 46k each).
+  Demultiplexing costs 43-58 min per run and the search is 3.5x faster, so on wall clock it roughly breaks even:
+  the gain is precursors, not speed. MARS calibration of the demux files halves DIA-NN's median MS2 mass error
+  (6.0-6.7 to 2.9-3.1 ppm) and still costs about 5% of the IDs; not recommended for ZenoTOF. One decision remains (ZT Scan
+  spectrum ids) in [transfer-2026-12-20.md](TODO-20260923_osprey_demux/transfer-2026-12-20.md), "Results".
+  The C# mzML/mzXML writer's index offset and checksum are fixed in
+  [pwiz #5171](https://github.com/ProteoWizard/pwiz/pull/5171) (branch `Skyline/work/20261220_mzml_trailer`,
+  reviewer chambm); merge master into this branch once it lands.
 - **Follow-on branch (stale, do not use)**: `Skyline/work/20260926_osprey_ztscan_persweep` was folded into #4710's
   branch on another machine. Checked 2026-11-28: #4710's head (83f8e342da, master merged 2026-11-26) holds the
   per-channel demultiplexer (`IonCalibration.CountsPerIon`, `EventCentroider`, `WeightedDemultiplexer`,
@@ -651,6 +663,19 @@ staggered runs of `/MacCoss/maccoss/2024-06 Astral Normal vs Staggered` (mouse s
   conflicts with master in seven files (listed in the transfer document).
 - **Worktree:** `C:\Dev\pwiz-osprey-demux` was created again on GABLE for this, without asking first. Remove it
   once the vendor-file tests pass and Mike agrees (`git -C C:\Dev\pwiz worktree remove C:\Dev\pwiz-osprey-demux`).
+- **Done 2026-12-20 on PILLAR** (in `C:\Dev\pwiz-osprey-4710`, moved onto the branch at f423e841a8): the Astral,
+  ZT Scan and Stellar profile vendor runs pass all seven script checks. All seven outputs (three vendor, four slice
+  modes) are valid against the PSI mzML 1.1.2 schema. Every semantic message (pyopenms 3.6.0) is also on msconvert's
+  own file, C# and native: none is DemuxTool's alone. The `.wiff.scan` omission is confirmed, and is shared.
+  C# msconvert's `demultiplex` adds `scan_must` errors native lacks (a port regression). Mike: keep msconvert's
+  demux record (`MS:1000452` + userParam), accepting its two semantic messages. Open decisions and the full message
+  table: transfer document, "Results". No code changed.
+- **DIA-NN 2.6.1 read-back on whole runs, 2026-12-20** (transfer document, "DIA-NN read-back"): Astral ME Rep6_46,
+  f423e841a8 demux = 12-08 demux, 127,362 precursors each. ZT Scan A1: `.wiff` scanning mode 30,723, joint demux from
+  the `.wiff` 38,358 (+24.9%; DIA-NN 26 min against 90). Stellar HeLa TR01, library-free, `--no-ms1 --mass-acc-cal 900`:
+  DemuxTool Centrix without demux 34,883, joint demux 39,565 (+13.4%); msconvert's vendor-centroided mzML cannot be
+  calibrated by DIA-NN. Mike: use the `.wiff`, not the `.wiff2`, for now (the `.wiff2` reads the `.wiff.scan` but
+  pwiz does not list it).
 
 ## Objective
 
