@@ -809,3 +809,23 @@ q 0.5% 85,963 at 0.16% / 0.68%; q 1% 91,672 at 0.16% / 1.18%; q 2% 97,271 at 0.1
 behaves like Radiant's: it removes false matches on entrapment-only proteins (own half 2.4% -> 0.16% at
 q 1%) and halves the shared half (2.5% -> 1.2%), for a loss of about 2,100 real precursors. The standard
 reading under-reads by about 7 times instead of 60. Coverage-weighted: q 0.5% 0.52%, q 1% 0.84%, q 2% 1.41% with the protein filter; 1.22% and 2.40% at q 0.5% and 1% without it. The q 1% + protein row (91,672 at 0.84%) is the alphaDIA row on the performance deck's detection slides, marked as a re-estimate, and both readings are on the "alphadia-expq" slide of the boosting deck.
+
+### 2026-12-21 - alphaDIA two-step in one process (`general.mbr_step_enabled`), 82 SEA-AD files
+
+`D:\test\osprey-runs\sea-ad\alphadia\run82-split-sized-twostep` (step 1 output under `library\`;
+`readout-placement.txt` in both; `run82-twostep-perf.png`). 18:50 Dec 20 to 05:32 Dec 21 after one restart
+25 minutes in (native access violation on file 3 of the first search; two files reused).
+
+* **Detections match the standalone reconstruction of step 2.** Final report: 125,870 unique real
+  precursors, entrapment 122 / 6,013, own 0.37%, shared 18.2%, weighted 12.0% (standalone: 125,900, 97 /
+  5,965, 11.9%). Step 1 of this run: 125,962, 124 / 6,058, 12.1%. Log has "Taking the protein q-values
+  from the MBR library" and tolerances 5 / 10 ppm taken from step 1.
+* **Performance differs from the stitched standalone figures.** Total 10h 41m, peak 89.4 GB. Load 16:20;
+  search 7h 18m; output 10:54 (89 GB); step 2 search 2h 44m; step 2 output 11:18 (89 GB). In one process
+  step 2 starts from the roughly 30 GB the first search leaves held, so its per-file peaks are 56-60 GB
+  (34-38 GB standalone), it takes 36 minutes longer, and its output step peaks at 89 GB (67.5 GB
+  standalone). The stitched plot understated step 2 memory.
+* **Crashes:** three native access violations in about 250 file loads across both steps, each passing on
+  retry. Not specific to step 2.
+
+Running next: the standard / random / perpeptide output reruns, then alphaDIA two-step on TDP-43.
