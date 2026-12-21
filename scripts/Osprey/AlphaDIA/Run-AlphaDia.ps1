@@ -110,7 +110,8 @@ try {
     & $Python @exeArgs *>&1 | ForEach-Object {
         $line = "$_"
         $raw.WriteLine($line)
-        if (-not $searching -and $line -match 'Starting Search Workflows') { $searching = $true; & $emit '[TASK] Search:starting' }
+        # one Search and one Output marker per step, so a two-step run (general.mbr_step_enabled) shows both
+        if ($line -match 'Starting Search Workflows') { $searching = $true; & $emit '[TASK] Search:starting' }
         elseif ($line -match 'Processing search outputs') { & $emit '[TASK] Output:starting' }
         if ($line.Trim()) { & $emit $line }
     }
