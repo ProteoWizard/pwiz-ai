@@ -783,3 +783,12 @@ added to the Other tools section of the Measuring Protein Boosting deck, and (we
 memory) on the "other-tools" slide of the performance deck. A stitched two-step perf plot is
 `run82-split-sized-mbr\twostep-stitched-perf.png` (9h 56m, peak 91 GB). The single-process two-step run
 started 18:25 into `D:\test\osprey-runs\sea-ad\alphadia\run82-split-sized-twostep`.
+
+**Queued (alphaDIA protein arms, SEA-AD):** alphaDIA's search has no protein input; the proteins column of
+each `quant/<run>/psm.parquet` comes from the library and only the output step reads it. So an arm is a
+copy of the first search's quant folder with that column rewritten (`scripts/Osprey/AlphaDIA/make_protein_arm.py`,
+arms standard / random / perpeptide) plus an output-only rerun (`Run-AlphaDia.ps1 -ReuseQuantFrom`), about
+25 minutes each, no new search. The standard arm is the direct check of the blind-spot prediction: the
+standard 1:1 reading of the same search should be near the 0.30% own half while the split library reads
+18%. Arms are built under `D:\test\osprey-runs\sea-ad\alphadia\arm-<name>\quant`; the reruns wait for the
+single-process two-step run because each output step peaks near 91 GB.
