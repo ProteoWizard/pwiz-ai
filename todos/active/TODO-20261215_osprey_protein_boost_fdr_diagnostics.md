@@ -727,3 +727,49 @@ projection: 163 files would not fit in 64 GB; 446 files would be at the 128 GB l
 
 Not done: protein-assignment reruns (standard, random, one protein per peptide) through `reuse_quant`;
 TDP-43; the cause of the memory growth.
+
+### 2026-12-20 - alphaDIA two-step workflow (step 2 on 82 SEA-AD files): the experiment-level rate does not improve
+
+alphaDIA's intended multi-file workflow has two steps (`general.mbr_step_enabled`, off by default). Step 1
+("library") is the search reported above; its output step writes `speclib.mbr.hdf`, the precursors at 1%
+precursor and protein q with their decoys (264,821 precursors, 132,425 targets here). Step 2 ("mbr",
+`constants/multistep.yaml`) searches every raw file again against that library with
+`fdr.inference_strategy: library`, `search.target_num_candidates: 5` and the MS1/MS2 tolerances taken from
+step 1's `stat.tsv` (5 / 10 ppm), and takes protein q-values from the library. It plays the role of Osprey's
+reconciliation pass, but it is a full re-search of a reduced library, not a rescore, and precursor q stays
+per file. Step 2 was run standalone with those settings (not through the switch); the log confirms "Taking
+the protein q-values from the MBR library".
+
+Out dir `D:\test\osprey-runs\sea-ad\alphadia\run82-split-sized-mbr` (`readout-placement.txt`,
+`readout-perfile.txt`, `perfile.tsv`, `run82-mbr-perf.png`).
+
+| Reading at q 1% | Step 1 | Step 2 |
+|---|---|---|
+| Unique precursors | 126,058 | 125,900 |
+| Entrapment own / shared half | 98 / 6,008 | 97 / 5,965 |
+| Own-half FDP | 0.30% | 0.29% |
+| Shared-half FDP | 18.2% | 18.1% |
+| Weighted FDP | 12.0% | 11.9% |
+| Precursor-run pairs | 4,322,344 | 6,907,228 |
+| Pairs, weighted FDP | 0.67% | 3.66% |
+| Per file, median precursors | 59,431 (before protein filter) | 87,568 |
+| Per file, weighted FDP | 2.16% | 3.81% (range 3.3-4.4%, all 82 files over 1%) |
+
+* Step 2 reports nearly the whole step-1 library (125,900 + 6,062 entrapment of 132,425 targets), so the
+  experiment-level list is fixed by step 1's library filter; step 2 only fills precursors in across runs
+  (34 -> 55 runs per precursor on average).
+* The excess is all in the shared half: per file 5.5% shared against 0.16% own. Entrapment precursors that
+  share a protein with real peptides entered through the step-1 protein filter and are then found in most
+  runs by step 2. Shared-half entrapment pairs rose from 10,586 to 96,777.
+
+**Performance:** about 2h 18m wall in three process segments; 90 s/file; output step 8.2 min, peak 67.5 GB
+(search peaks 34-38 GB). Two-step total about 9h 55m. The floor between files again rises within a process
+(about 7 -> 10 GB over 72 files) and resets on restart.
+
+**Stability:** step 2 exited twice with a native access violation (-1073741819) right after loading a raw
+file, at "Converting DIA data for alphadia-search-rs" (file 73, then file 82; file 73 passed on the retry;
+memory under 13 GB). Resumed with `general.reuse_quant: true` and `general.fail_fast: false` (alphaDIA
+refuses to mix reused and new files with fail_fast on). Logs `search.part1.log`, `search.part2.log`.
+
+Not done: a single-process run with `mbr_step_enabled` for a continuous perf record; the protein-assignment
+reruns, which need step 1 repeated per arm because the library carries step 1's protein q-values.
