@@ -125,7 +125,13 @@ graphs.
 - [ ] Skyline facts the tools need: checked state of checked-list items, list box contents, icon
       tooltips, background-work completion; SRM vs full-scan in `DocumentStatus`.
 - [ ] **CPU-only measurement**: a 30B-A3B-class model on CPU, time per tutorial step. The
-      airplane number.
+      airplane number. First pass on Rat_plasma done (Findings, 2026-12-21); next: qwen3:30b-a3b
+      with `--no-think`, and gpt-oss:20b, both with `--max-seconds`.
+- [ ] Server: `skyline_set_selection` with a locator type it does not know (`Peptide:X`) leaks
+      KeyNotFoundException, and with `Molecule:X` / `Precursor:X` a NullReferenceException, both
+      with stack traces. Say what is wrong and show a valid locator.
+- [ ] Server: `run_command` answers an unknown option with "Unexpected argument" only; name the
+      nearest valid options (the model invented `--refine`, `--refine-cv-remove-below-cutoff`).
 - [ ] Airplane package: Ollama Modelfile (base model, `num_ctx`, system prompt distilled from
       transcripts). Fine-tuning only if knowledge failures remain; check model-output terms and
       base-model license first.
@@ -168,6 +174,40 @@ graphs.
     exploration.
 - Run folder: the tutorial folder under the test data area's openweights-runs.
 
+## Findings (2026-12-21, CPU only: 2 x Xeon Gold 6354, no GPU, Ollama 0.40.25)
+
+### Speed (one `/api/generate` request with a ~4k-token prompt, 128 tokens out)
+
+| Model | Threads | Prompt read | Generate |
+|---|---|---|---|
+| qwen3:30b-a3b | auto (72) | 56 tok/s | 5.5 tok/s |
+| qwen3:30b-a3b | 8 | 54 tok/s | 7.5 tok/s |
+| gpt-oss:20b | auto | 78 tok/s | 6.8 tok/s |
+| gpt-oss:20b | 8 | 54 tok/s | 8.7 tok/s |
+
+- Within the laptop range the objective assumes, despite 72 threads; 8 threads is as good for
+  prompt reading and faster for generation (harness `--num-thread 8`).
+- gpt-oss tokenizes the same text to 1.7x as many tokens as qwen3, giving back most of its
+  speed. qwen3 ignored `think: false` on `/api/generate`.
+
+### qwen3:30b-a3b on Rat_plasma (thinking on, 8 threads, 1 attempt x 9 tasks)
+
+| Condition | Passed | Time | Failed |
+|---|---|---|---|
+| Core (15 tools) | 4/9 | 5 h 05 min | libraries, precursor-mz, most-peptides, select-peptide, refine |
+| Compact + orientation | 5/8 (stopped in refine) | ~7 h | precursor-mz, largest-area, select-peptide |
+
+- Far below qwen3.8:27b on the 4090 (core 27/27); model and hardware both changed.
+- Thinking is the cost: tasks that go wrong spend 1,400-2,800 thinking tokens per turn
+  (~5 min each); refine alone (core) 37k output tokens, 2.3 h, failed. `--no-think` is the
+  next measurement.
+- Simple questions take 1-4 min; with orientation the counts are answered in one turn.
+- Tool errors: invented report names ("Report not found: Peptides / Peptide / PeptideResults /
+  Peptide List", ~28); `set_selection` exceptions (see Remaining); invented CLI options.
+- Run folder: `20261220-cpu-pass1` under the test data area's openweights-runs (the compact run
+  has transcripts but no summary.tsv: it was stopped, and the harness then wrote it only at the
+  end; now written after every task).
+
 ## Context for Next Session
 
 - Skyline for the harness: a Release build of this branch with `EnableMcpAutoConnect` and
@@ -177,6 +217,21 @@ graphs.
   run output goes to the test data area too, one folder per run.
 - Ollama with `qwen3.8:27b` pulled. The harness starts the AI Connector's installed server by
   default (`--server` for another).
+- Harness options added 2026-12-21: `--num-thread`, `--max-seconds` (no new turn after the
+  limit); `summary.tsv` rewritten after every task.
+- Setting up a fresh machine (found 2026-12-21):
+  - SkylineCmd in `bin\x64\Release\net10.0-windows` fails to load
+    `System.Configuration.ConfigurationManager` even after a full Release build; install the
+    connector with `Skyline-daily.exe --tool-add-zip=<zip> --tool-zip-conflict-resolution=overwrite
+    --log-file=<log>` instead.
+  - The installed connector's server is `<bin>\Tools\SkylineAiConnector\mcp-server\SkylineMcpServer.exe`;
+    pass it with `--server` (`%USERPROFILE%\.skyline-mcp\server` may be stale).
+  - Skyline-daily started with a `.sky` path exits (code 0) within 10 s. Start it plainly; a fresh
+    `user.config` shows "Select a Default User Interface" and the start page, and `run_command`
+    fails while the start page shows ("requires the main Skyline window"). Accept the dialog,
+    uncheck "Show start page at startup", open a blank document.
+  - The `Deny-DirectBuildTest` hook blocks `dotnet build` of the harness; the developer builds it
+    (`! dotnet build <csproj with forward slashes> -c Release`).
 - A tutorial run adds "Yeast (Atlas)" and the "Yeast" background proteome to Skyline's saved
   lists (user.config); remove them (Edit List dialogs) before the next run, and use a fresh
   extraction of the tutorial data.
