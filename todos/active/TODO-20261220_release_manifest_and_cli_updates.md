@@ -1,7 +1,7 @@
 # TODO-20261220_release_manifest_and_cli_updates.md
 
 ## Branch Information
-- **Branch**: one per PR. Both are LOCAL ONLY (not pushed, no PR) as of 2026-12-21:
+- **Branch**: one per PR. Both are LOCAL ONLY (not pushed, no PR) as of 2026-12-20:
   - PR 1: `Skyline/work/20261220_release_manifest`, in the worktree `C:\proj\pwiz-release`, stacked on #5111's
     branch `Skyline/work/20261207_skyline_signed_release` at `7efa634cf2`. After #5111 is squash-merged:
     `git merge origin/master` (never rebase), then open the PR against master. Do not delete #5111's remote
@@ -134,10 +134,19 @@ new platform is another file with a new `platform` value; each patch of a major 
 
 ## PR 3 - notice for SkylineCmd and Osprey
 
-- [ ] Per-user record `update-check.json` in `Environment.SpecialFolder.LocalApplicationData\<ProductName>\`
-      (`%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux), holding the latest VERSION seen (not a flag, so it
-      clears itself after an update) and when it was checked. Written by temporary file and rename; failures
-      ignored. First check whether Skyline already uses a folder of that name
+- [ ] Per-user record `update-check.json` holding the latest VERSION seen (not a flag, so it clears itself after
+      an update) and when it was checked. Written by temporary file and rename; failures ignored
+- [ ] WHERE (found 2026-12-20 night, changes what was told to Brendan on 2026-12-20; confirm with him):
+  - Skyline on .NET 10 does NOT keep `user.config` in a hashed folder under `%LOCALAPPDATA%`.
+    `PortableSettingsProvider` (`SkylineCore/Model/Util`) keeps it BESIDE THE EXECUTABLE when the user owns
+    the installation folder (a per-user install, a build), and otherwise in
+    `%LOCALAPPDATA%\Skyline\<folder name>[_checksum]`. So Skyline and SkylineCmd of one installation share one
+    `user.config`, which makes "SkylineCmd never saves settings" matter even more
+  - Proposed home for Skyline's record: `PortableSettingsProvider.GetDefaultConfigFolder()`, i.e. beside
+    `user.config` under the same ownership rule, one record per installation. The uninstaller's
+    `[UninstallDelete]` (Setup.iss) already removes `{app}\user.config` and needs one more line for the record
+  - Osprey already has a per-user folder, `%LOCALAPPDATA%\Osprey` (`OspreyTorchRuntimes.DefaultRuntimesDirectory`
+    puts the CUDA runtime under it); the record goes there. On Linux that is `~/.local/share/Osprey`
 - [ ] Each run: print one line on stderr at the end if the record names a newer version; if the record is over a
       day old, refresh it on a background thread (no `async`/`await`) that never holds the process open
 - [ ] Only an installed copy checks (the existing `Enabled` rule), so build trees, SkylineTester and TeamCity
@@ -159,7 +168,7 @@ new platform is another file with a new `platform` value; each patch of a major 
 
 Designed in the session that reworked #5111. Nothing implemented.
 
-### 2026-12-21 - PR 1 written and tested locally (night session)
+### 2026-12-20 - PR 1 and PR 2 written and tested locally (night session)
 
 Timeline: `ai/.tmp/night-session-budget-20261220.md`.
 
@@ -176,6 +185,15 @@ PR 2, one local commit on `Skyline/work/20261220_update_checker_commonutil` (`07
 and ReSharper inspection clean (0 errors, 0 warnings, `ai/.tmp/sessions/20261210-stubdisk/pr2-build.log`);
 `UpgradeBasicFunctionalTest`, `UpgradeCancelFunctionalTest`, `UpgradeErrorsFunctionalTest` and `CodeInspection`
 pass (`pr2-tests.log`). Osprey was not rebuilt (the change to CommonUtil is one new class and one new resource).
+
+Reviews: PR 1 by a review agent on the two commits after #5111's head, 4 findings, all fixed in `d2a8574473`
+(Withdraw deleted the manifest when it had no top-level version; a Withdraw whose deleting failed could not be
+rerun; a listed release with a non-numeric version was dropped silently; a missing `-WorkDir`). PR 2 by
+`/code-review medium`: 1 fixed in `5eabcc5db3` (`DownloadPublishedFile` refuses a name with a folder in it); 1
+PRE-EXISTING left for Brendan to decide: the installer is downloaded to a predictable name in `%TEMP%`,
+checked for the publisher's signature, and run from that path only after the main window closes, so a process
+of the same user could swap it in between. A fix belongs in `UpgradeManager` (hold the file open, or check
+again immediately before starting it), not in this move.
 
 Not tested: anything against skyline.ms (the upload key is not on SKYLINE-DEV6), so the WebDAV MOVE over a
 live file and the read of a published manifest over HTTP have still never run.
