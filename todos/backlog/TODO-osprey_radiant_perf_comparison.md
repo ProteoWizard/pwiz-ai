@@ -1,0 +1,117 @@
+# Close Osprey's first-pass time and disk gap to Radiant
+
+**Status**: Backlog. Written 2026-12-21 on BRENDANX-UW25 (Brendan), from the UW25 perfviz series
+(Osprey vs DIA-NN vs Radiant on SEA-AD and TDP-43; CHS 446 still running when this was written).
+**Module**: `osprey`
+**Related**:
+[TODO-20261125_osprey_diagnostics_after_per_run_models-scores_parquet_reduction.md](../active/TODO-20261125_osprey_diagnostics_after_per_run_models-scores_parquet_reduction.md)
+(shrinking the stub), [TODO-20261213_osprey_stub_one_run_q.md](../active/TODO-20261213_osprey_stub_one_run_q.md)
+(#5150, one run q-value in the stub), [TODO-20261214_osprey_memory_for_time.md](../active/TODO-20261214_osprey_memory_for_time.md),
+`ai/scripts/Osprey/Radiant/README.md` (how to run Radiant; licence note).
+**Deck**: https://claude.ai/artifact/6ZEbrv7rUyV9hqf9d2SaeE (private to Brendan; ask him to share it).
+
+## Why
+
+Performance work on Osprey has been measured against DIA-NN only. Radiant (Seer Radiant DIA 3.0.0 + Fulcrum,
+free and open source) is a second reference, and on per-file work it is well ahead of Osprey once its
+per-file library reload is discounted. On disk it writes about a quarter of what Osprey writes. For Osprey to
+be a comparable choice among DIA search tools, both gaps need closing, and Radiant should be in the
+comparison from now on.
+
+**Licence**: benchmarking Radiant and reading its logs and output files is fine. Do not copy Radiant code into
+Osprey. Everything below comes from logs and output files only.
+
+## Conditions
+
+BRENDANX-UW25: i9-14900 (32 logical), 64 GB RAM, raw files and output on local D:. Same split-sized library
+(6,175,389 precursors: 3,088,004 targets + 3,087,385 library decoys; Radiant gets the targets and makes its own
+decoys). Cold file cache before every run. Osprey master 53e33a020e (v26.1.1.350), 30 threads, sanctioned
+runners. Radiant in the vendor container under WSL2 (56 GB), 32 threads, Fulcrum threshold 0.01.
+
+## Whole-run results
+
+| | Osprey | DIA-NN 2.7.0 | Radiant |
+|---|---|---|---|
+| SEA-AD (82) wall | 7h 22m | 12h 45m | 7h 28m |
+| SEA-AD peak memory | 23.0 GB | 28.4 GB | 34.8 GB |
+| SEA-AD disk at peak | 13.5 GB | 7.2 GB | 3.1 GB |
+| TDP-43 (163) wall | 15h 42m | 19h 58m | 12h 57m |
+| TDP-43 peak memory | 23.2 GB | 29.3 GB | 30.0 GB |
+| TDP-43 disk at peak | 19.5 GB | 5.6 GB | 3.5 GB |
+
+Radiant has no second per-file pass. Osprey through first-pass FDR is 6h 13m (SEA-AD) and 13h 43m (TDP-43);
+rescoring plus second-pass FDR add 1h 09m and 1h 59m.
+
+Radiant launches one `RadiantDIA` process per raw file and re-reads the library each time (145 s per file:
+3h 18m of the SEA-AD run, 6h 32m of TDP-43). Its paper reports runtime on about 100 HPC nodes (Mike), which
+fits that design. Loading the library once, Radiant would finish SEA-AD in about 4h 10m and TDP-43 in about
+6h 25m.
+
+## Per-file breakdown, first pass (median seconds per file)
+
+| Stage | Osprey TDP-43 | Radiant TDP-43 | Osprey SEA-AD | Radiant SEA-AD |
+|---|---|---|---|---|
+| Library read | 0 (once, 51 s) | 144 | 0 (once) | 145 |
+| Raw file read | about 16 (waited) | 41 | about 14 (waited) | 45 |
+| Calibration | 14 | 9 | 8 | 8 |
+| Candidate scoring | 193 | 56 | 144 | 76 |
+| Per-file model | 71 | 6 | 92 | 12 |
+| Total | 300 | 273 | 262 | 312 |
+| Total without library read | 300 | about 123 | 262 | about 161 |
+
+## Findings
+
+1. **Candidate scoring is 1.9x to 3.4x slower in Osprey.** Both tools use 12 fragments per precursor and
+   similar retention-time windows (first TDP-43 file: Radiant +/-62 s, Osprey +/-69 s). Osprey's window threads
+   are 92% busy, so it is work per candidate, not idle time. The logs cannot separate native C++ from a cheaper
+   score.
+2. **Osprey's scoring time does not follow detections.** It is slower on TDP-43 (193 s) than SEA-AD (144 s)
+   although fewer candidates get a scored peak (median 3.55 million vs 4.45 million). Radiant goes the other
+   way (56 s vs 76 s). Unexplained; first guess is wider RT tolerance from TDP-43's weaker calibrations
+   (112 calibration retries in that run). Not checked.
+3. **The per-file model is 8x to 12x more expensive in Osprey, because of row count.** Radiant keeps only
+   candidates passing a loose 50% FDR cut on a simple score (median 87,000 rows TDP-43, 174,000 SEA-AD) and
+   trains a small neural net ensemble on them. Osprey trains gradient-boosted trees in two rounds with 3-fold
+   cross-validation (300,000 then 200,000 rows; 59 to 76 s of training) and scores every candidate with a peak.
+4. **The stub's row count is the disk difference.** A CHS `.scores.parquet` (`osprey.feature_columns: stub`,
+   no features written): 13 columns, 3,112,438 rows, 92 MB, about 30 bytes per row. Rows are every candidate
+   with a scored peak, about half the library, so the file scales with the library, not with detections.
+   Radiant's per-file `.radiantDIA` (parquet) is 46 columns but about 188,000 rows, 45 MB. At 30 bytes per row
+   a stub with that many rows would be about 6 MB.
+5. **Where the stub's bytes are**: `fragment_coelution_sum` + `score` 41.9 MB; `run_precursor_q` +
+   `run_peptide_q` + `protein_best` 33.6 MB; `apex_index` + `start_span` + `end_span` 17.1 MB; ids, charge,
+   decoy flag and the RT table 3.7 MB. Five double columns are 78% of the file.
+6. **`.model.json` is a second per-file cost**: about 4.7 MB per file (215 MB for the first 46 CHS files),
+   about 2.1 GB over 446 files.
+7. **Osprey is ahead on raw reading**: it reads the next file in the background, so scoring waits about 15 s
+   where Radiant spends 41 to 45 s.
+8. **Radiant frees everything between files** (0.4 GB floor, peaks of 16 to 35 GB per file), a consequence of
+   one process per file. Its Fulcrum step took 12m 26s / 22.4 GB at 82 files and 11m 18s / 21.5 GB at 163.
+
+## Questions for the next session
+
+- Can the stub hold only rows that could still matter downstream (a loose per-run cut, as Radiant does),
+  and what do FirstPassFDR, rescoring and the diagnostics need from the rows that would be dropped?
+- Would training and scoring the per-file model on a pre-filtered set cut the 71 to 92 s without moving
+  results? The entrapment oracle decides, not parity.
+- Why is coelution scoring slower on TDP-43 than SEA-AD (finding 2)? Profile one file of each.
+- What is the per-candidate cost in coelution scoring made of, now that features are 70 and not written?
+- This compares time and disk only. Detections at matched error (UW8's detections slides in the deck) are the
+  other half and must be read alongside any change here.
+
+## Evidence on disk (BRENDANX-UW25)
+
+- Series folder, plots and summaries: `D:\test\osprey-runs\perfviz-series-20261217\` (`<cohort>-<tool>.png`,
+  `.html`, `-summary.txt`; `chain*.log`; `<cohort>-radiant-perfile.tsv`).
+- Osprey: `D:\test\osprey-runs\sea-ad\runs\perfviz\seaad-raw-82files-libdecoy-r1.0-defaultuw25-split-sized-20261217_214521\run.log`,
+  `D:\test\osprey-runs\tdp43-plasma-ev\runs\perfviz\tdp43-163files-libdecoy-r1.0-defaultuw25-split-sized-20261218_175224\run.log`.
+- Radiant: `D:\test\osprey-runs\sea-ad\runs\perfviz\radiant-split-sized-82-uw25-20261220_061031\` and
+  `D:\test\osprey-runs\tdp43-plasma-ev\runs\perfviz\radiant-split-sized-163-uw25-20261220_133830\`
+  (`run.log`, `run.perf.log`, `results\radiant-results\*.raw.log` and `*.radiantDIA`).
+- DIA-NN: `diann-split-sized-82-uw25-20261218_050732` and `diann-split-sized-163-uw25-20261219_093414` under
+  the same `runs\perfviz` folders.
+- CHS (in progress 2026-12-21): `D:\test\osprey-runs\chs-seer\runs\perfviz\chs-446files-libdecoy-r1.0-defaultuw25-split-sized-20261221_023721\`
+  (intermediate files are removed when the run exits 0; the stub figures in finding 4 were read mid-run).
+- The per-file medians came from a session script, `ai\.tmp\sessions\20261217-perfviz-uw25\compare_perfile.py`
+  (not committed; it greps `[TIMING]` lines in Osprey's log and the stage stamps in Radiant's per-file logs).
+  Move it to `ai/scripts/Osprey/Radiant/` if the comparison is repeated.
