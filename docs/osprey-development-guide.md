@@ -1452,6 +1452,23 @@ Catches regressions during refactors months later.
 
 ## Performance patterns
 
+### Never guess "native code" as the cause of a performance gap
+
+When another tool (DIA-NN, Radiant, Rust osprey) is faster than Osprey, do NOT offer C++ or Rust versus
+C#/.NET, the JIT, or the garbage collector as a possible cause - not as a conclusion, and not as one of the
+candidates in a hedge ("the logs can't say how much is the native build and how much is a cheaper score").
+It is the modern form of believing hand-written assembly beats an optimizing C++ compiler: not true in
+general, and stated without a profile it reads as naive.
+
+The team's own history is the evidence. Osprey began in Rust on exactly this hope; by the end the C# side
+was handing the Rust code large performance fixes just to keep it close.
+
+Look for what work differs: how many candidates or rows are processed, what is done per candidate, what is
+written, what is repeated per file. If the cause is not known, say it is not known and name the measurement
+that would find it. A runtime explanation needs a profile that pins down the exact case for one algorithm,
+and even then the first question is whether that algorithm has a faster form inside the JIT and GC
+environment - it usually does. (Brendan, 2026-12-21.)
+
 ### Memory: read the band before you profile
 
 For any question of the form "does this scale to N files?", the first tool is

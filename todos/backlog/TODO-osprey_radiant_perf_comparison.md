@@ -63,8 +63,8 @@ fits that design. Loading the library once, Radiant would finish SEA-AD in about
 
 1. **Candidate scoring is 1.9x to 3.4x slower in Osprey.** Both tools use 12 fragments per precursor and
    similar retention-time windows (first TDP-43 file: Radiant +/-62 s, Osprey +/-69 s). Osprey's window threads
-   are 92% busy, so it is work per candidate, not idle time. The logs cannot separate native C++ from a cheaper
-   score.
+   are 92% busy, so it is work per candidate, not idle time. What that work consists of is not yet measured;
+   profile Osprey's coelution scoring on one file to find it.
 2. **Osprey's scoring time does not follow detections.** It is slower on TDP-43 (193 s) than SEA-AD (144 s)
    although fewer candidates get a scored peak (median 3.55 million vs 4.45 million). Radiant goes the other
    way (56 s vs 76 s). Unexplained; first guess is wider RT tolerance from TDP-43's weaker calibrations
