@@ -773,3 +773,13 @@ refuses to mix reused and new files with fail_fast on). Logs `search.part1.log`,
 
 Not done: a single-process run with `mbr_step_enabled` for a continuous perf record; the protein-assignment
 reruns, which need step 1 repeated per arm because the library carries step 1's protein q-values.
+
+**Halves, for the decks (SEA-AD 82 runs, q 1%; own / shared / weighted):** per file before the protein
+filter 2.19% / 2.21% / 2.16% (median of 58 files, 59,431 targets); first-search report per precursor-run
+pair 0.09% / 0.98% / 0.67%; first-search unique 0.30% / 18.2% / 12.0%; two-step unique 0.29% / 18.1% /
+11.9%; two-step per file 0.16% / 5.5% / 3.8%; first search at best run q 0.1%: 96,478 at 0.15% / 1.80% /
+1.22%. The halves agree before the protein filter and split after it. These are on the "alphadia" slide
+added to the Other tools section of the Measuring Protein Boosting deck, and (weighted only, with time and
+memory) on the "other-tools" slide of the performance deck. A stitched two-step perf plot is
+`run82-split-sized-mbr\twostep-stitched-perf.png` (9h 56m, peak 91 GB). The single-process two-step run
+started 18:25 into `D:\test\osprey-runs\sea-ad\alphadia\run82-split-sized-twostep`.
