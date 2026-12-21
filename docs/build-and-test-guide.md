@@ -11,13 +11,18 @@ Detailed reference for building, testing, and analyzing Skyline from LLM-assiste
 
 ## Prerequisites
 
-- Visual Studio 2022 Community/Professional installed (master); the .NET 10 port branch builds with VS 2026 alone - see new-machine-setup.md Phase 2
-- Initial full build completed with `bs.bat` (Boost.Build + native dependencies)
+There are two kinds of tree, and `Build-Skyline.ps1` / `Run-Tests.ps1` pick the path from
+`Skyline.csproj` on their own:
 
-> **On the .NET 10 port branch this is not how the build works.** There the tree builds
-> through the .NET SDK via `pwiz_tools\Skyline\build.bat`, `bs.bat` means something
-> different, and neither Boost.Build nor the C++ toolchain is involved. See
-> [new-machine-setup.md](new-machine-setup.md) section 4.5.
+| Branch | Skyline targets | Built by | Bootstrap once per checkout |
+|---|---|---|---|
+| `master` (.NET 10 since 2026-10-08, #4619) and work branches off it | `net10.0-windows` | .NET SDK (`dotnet build`) | `pwiz_tools\Skyline\build.bat Release --i-agree-to-the-vendor-licenses --build-only` (add a `Debug` run to build or test Debug) |
+| .NET Framework release branches (`Skyline/skyline_26_1`, `Skyline/skyline_26_1_1`) | .NET Framework 4.7.2 | Boost.Build, then VS MSBuild on `Skyline.sln` | the Boost.Build build in new-machine-setup.md 4.2-4.3 |
+
+- **master:** the .NET 10 SDK, and Visual Studio 2022 or 2026 with the Desktop C++ workload
+  (`build.bat` compiles the native Hardklor.exe and MobilionShim.dll). See
+  [new-machine-setup.md](new-machine-setup.md) 2.1 and 4.5.
+- **.NET Framework release branches:** Visual Studio 2022 (`toolset=msvc-14.3`).
 
 ## Script Location and Auto-Detection
 
@@ -64,56 +69,52 @@ pwsh -File './ai/scripts/Skyline/Build-Skyline.ps1' -SourceRoot './skyline_26_1'
 
 ## ⚠️ CRITICAL: Pick a Checkout Primed for the Branch You Are Working On
 
-While the .NET 10 port is underway, a machine holds two incompatible kinds of pwiz checkout:
+A checkout keeps the build output of every branch it has had checked out. Output from both kinds
+of tree in the table above can sit side by side in one checkout. The scripts choose the build path
+from `Skyline.csproj`, but they cannot tell stale output from current output.
 
-| Primed for | Builds | Root `b.bat` contains |
-|---|---|---|
-| `master`, release branches | Boost.Build: C++ ProteoWizard, Skyline on .NET Framework 4.7.2 | `pwiz_tools\build-apps.bat 64 ... toolset=msvc-14.x` |
-| `Skyline/work/20260612_net8_port` and branches off it | .NET SDK: pwiz-sharp, Skyline, Osprey and tools on .NET 10 | `pwiz_tools\%~1\build.bat --build-only ...` |
+**The branch that is checked out does not tell you what the checkout was built for.** Switching a
+checkout between master and a .NET Framework release branch leaves the other tree's output
+behind: Boost.Build output and a net472 `bin\x64\<Config>\` on one side, `bin\x64\<Config>\<tfm>\`
+and `bin\staging\` on the other. `Build-Skyline.ps1 -SourceRoot` will then compile Skyline and
+"succeed" on top of that state, and many tests pass, so nothing obviously breaks.
 
-**The branch that is checked out does not tell you which one a checkout is.** Switching a
-master-primed checkout to a port-based branch leaves its Boost.Build output and its
-master-style `b.bat` behind. `Build-Skyline.ps1 -SourceRoot` will then compile Skyline and
-"succeed" on top of that state, and many tests pass, so nothing obviously breaks. Check the
-root `b.bat` (`type <checkout>\b.bat`) before you build in a checkout. Both file sets are spelled
-out in ai/docs/new-machine-setup.md (Phase 4.2 for master, 4.5 for the port branch).
+**Use a checkout that was bootstrapped for the branch you are working on.** If none is free, ask
+the developer to set one up: `clean.bat -cpp` at the checkout root, then the bootstrap from the
+table above. Bootstrap the configuration you intend to use: a Release bootstrap does not cover a
+Debug build.
 
-**To work on a port-based branch, use a checkout already primed for the port branch.** If none is
-free, ask the developer to prime one. That means `clean.bat -cpp` at the checkout root, the three
-port-style `b.bat` / `bs.bat` / `bo.bat` from new-machine-setup.md 4.5 (they are gitignored, so
-nothing replaces them for you), and `.\bs.bat`. Bare `.\bs.bat` builds **Release** only; run
-`.\bs.bat Debug` too if you will build or test Debug.
+**Build in the same vendor mode as the bootstrap.** TeamCity builds with vendor readers. On master,
+`build.bat --i-agree-to-the-vendor-licenses` turns them on for that one command line, and
+`i-agree-to-the-vendor-licenses.bat` at the checkout root turns them on for every build of that
+checkout by writing `Directory.Build.user.props` (gitignored, so new worktrees have none). Without
+that file `Build-Skyline.ps1` builds **without** vendor support and prints "Vendor support DISABLED";
+over a vendor bootstrap that rebuilds the vendor reader projects in no-vendor mode, and Skyline
+fails with `MSB3030: Could not copy ... Clearcore2.*.dll / baf2sql_c.dll` errors. Run the
+agreement script once, or pass `-VendorLicenses` to `Build-Skyline.ps1`, and match the bootstrap's
+configuration with `-Configuration`.
 
-**Build in the same vendor mode as the bootstrap.** The port-style `b.bat` passes
-`--i-agree-to-the-vendor-licenses`, and TeamCity builds with vendor readers too. Unless the
-checkout has `pwiz-sharp\Directory.Build.user.props` (written by
-`pwiz-sharp\i-agree-to-the-vendor-licenses.bat`), `Build-Skyline.ps1` builds **without** vendor
-support (it prints "Vendor support DISABLED"). Then it rebuilds the pwiz-sharp tool outputs in
-no-vendor mode over the `bs.bat` vendor build, and Skyline fails with dozens of
-`MSB3030: Could not copy ... Clearcore2.*.dll / baf2sql_c.dll` errors. Pass `-VendorLicenses` to
-`Build-Skyline.ps1` in such a checkout, and match the bootstrap's configuration with
-`-Configuration`.
-
-**For a CI-equivalent inspection verdict on the port branch, run `tcinspect.ps1`, not
-`Build-Skyline.ps1 -RunInspection`.** TeamCity runs `pwiz_tools\Skyline\tcinspect.ps1` inside the
-Skyline Windows .NET build (#4685). That script builds `Skyline.csproj` with `Platform=x64` first, so
-ReSharper can resolve pwiz-sharp's out-of-solution assemblies. `Build-Skyline.ps1 -RunInspection`
-does not. On a correctly primed checkout it still reports hundreds of unresolved-symbol
-`CSharpErrors` (547 on 2026-10-03, mostly `CVID`/`Spectrum` in `MsDataFileImpl.cs`), while
-`tcinspect.ps1` on the same tree reports none:
+**For a CI-equivalent inspection verdict on a .NET checkout, run `tcinspect.ps1`.** TeamCity runs
+`pwiz_tools\Skyline\tcinspect.ps1` inside the Skyline Windows .NET build (#4685); the .NET Framework
+release branches do not have it. `Build-Skyline.ps1 -RunInspection` is an approximation for
+iteration (`-QuickInspection` for modified projects only). It passes the same `Platform=x64` and no
+`TargetFramework` pin, but uses the global `jb` rather than the version pinned in the tool manifest,
+inspects with `--no-build` over its own build rather than letting inspectcode build, and does not
+pre-build the projects outside Skyline.sln. On 2026-12-18 both reported a clean `master` (0 issues;
+`-RunInspection` in Debug, `tcinspect.ps1` in its default Release):
 
 ```powershell
 cd <checkout>\pwiz_tools\Skyline
 pwsh -File .\tcinspect.ps1 -ReportPath <somewhere outside the checkout>\inspectcode_report.xml
 ```
 
-It uses the pinned ReSharper version, exits 0 by design, and prints its verdict
+It exits 0 by design and prints its verdict
 ("success - No inspections at WARNING or above"). It does not post a GitHub status without
 TeamCity's token. A full run takes about 10 minutes, so launch it detached
 (ai/docs/long-running-jobs-guide.md).
 
-**Symptoms of a mis-primed checkout**, all seen on 2026-10-02 in a master-primed checkout
-switched to a port-based PR branch (PR #4763):
+**Symptoms of a checkout built for the other kind of tree**, all seen on 2026-10-02 in a
+Boost.Build-built checkout switched to a .NET 10 branch (PR #4763):
 
 * A full `-RunInspection` reports thousands of `CSharpErrors` (4504 unresolved symbols) on a
   tree that compiles.
@@ -124,8 +125,8 @@ switched to a port-based PR branch (PR #4763):
 **A broken build is not a place to establish confidence, even when you are sure you did not
 break it.** If the base itself is failing locally, stop and fix the environment, or ask the
 developer, before trusting any result from it. Do not explain the failures away and continue.
-The comparison that matters is with a working build of the same branch, such as the TeamCity
-results for the port branch. Your change has to fit into that build, not into whatever the
+The comparison that matters is with a working build of the same branch, such as its TeamCity
+results. Your change has to fit into that build, not into whatever the
 local checkout happens to produce.
 
 ## ⚠️ CRITICAL: Never Call MSBuild Directly
@@ -246,13 +247,20 @@ This means **you can call the script from anywhere** without manually changing d
 
 ## Running Tests
 
-> ⚠️ **Always build first.** Calling `Run-Tests.ps1` without a prior build simply reuses the last binaries in `bin\x64\Debug\`.
+> ⚠️ **Always build first.** Calling `Run-Tests.ps1` without a prior build simply reuses the last binaries.
 
-**Test output directory**: `bin\x64\Debug\`
+**Test run directory**: on master, `bin\staging\<Config>\` - `Run-Tests.ps1` stages every test
+project's per-project output (`<Project>\bin\x64\<Config>\<tfm>\`) into it before each run. On the
+.NET Framework release branches, `bin\x64\<Config>\`.
 
 ### Unit Tests (Test.dll - fast, no UI)
 ```powershell
 ai/scripts/Skyline/Run-Tests.ps1 -TestName Test.dll
+```
+
+### Unit Tests that need Windows UI code (TestUI.dll, master only - includes CodeInspection)
+```powershell
+ai/scripts/Skyline/Run-Tests.ps1 -TestName TestUI.dll
 ```
 
 ### Unit Tests with Data (TestData.dll)
@@ -650,41 +658,23 @@ $inspectCode = "$jetbrainsHome\commandline\inspectcode.exe"  # or specific versi
 
 ### Workflow: Code Change → Build → Test
 ```powershell
-# 1. Build affected project
-& $msbuild Skyline.sln /t:Skyline /p:Configuration=Debug /p:Platform=x64 /nologo /verbosity:minimal
+# 1. Build (exits non-zero on failure)
+pwsh -File './ai/scripts/Skyline/Build-Skyline.ps1' -SourceRoot <checkout>
 
-# 2. Check exit code
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Build failed with exit code $LASTEXITCODE"
-    exit $LASTEXITCODE
-}
-
-# 3. Run relevant tests
-cd bin\x64\Debug
-.\TestRunner.exe log=Test.log buildcheck=1 test=Test.dll
-
-# 4. Check test results
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Tests failed"
-    exit $LASTEXITCODE
-}
-
-Write-Host "Build and tests passed!"
+# 2. Run the relevant tests (exits non-zero on failure)
+pwsh -File './ai/scripts/Skyline/Run-Tests.ps1' -SourceRoot <checkout> -TestName <TestMethod>
 ```
 
 ### Workflow: Build → Inspect → Test
 ```powershell
-# 1. Clean build
-& $msbuild Skyline.sln /t:Rebuild /p:Configuration=Debug /p:Platform=x64 /nologo /verbosity:minimal
+# 1. Build, then the CodeInspection test
+pwsh -File './ai/scripts/Skyline/Build-Skyline.ps1' -SourceRoot <checkout> -RunTests -TestName CodeInspection
 
-# 2. Static analysis (if ReSharper CLI installed)
-if (Test-Path "$env:LOCALAPPDATA\JetBrains\commandline\inspectcode.exe") {
-    & "$env:LOCALAPPDATA\JetBrains\commandline\inspectcode.exe" Skyline.sln /profile=Skyline.sln.DotSettings /output=InspectCode.xml
-}
+# 2. ReSharper: tcinspect.ps1 for the CI verdict (see "For a CI-equivalent inspection verdict" above),
+#    or Build-Skyline.ps1 -QuickInspection while iterating
 
-# 3. Run tests
-cd bin\x64\Debug
-.\TestRunner.exe log=Test.log buildcheck=1 test=Test.dll
+# 3. The tests for the area you changed
+pwsh -File './ai/scripts/Skyline/Run-Tests.ps1' -SourceRoot <checkout> -TestName <TestMethod>
 ```
 
 ### Workflow: Interactive MCP Testing with a Running Skyline Instance
@@ -870,16 +860,19 @@ c:\path\to\...\Build-Skyline.ps1         # Absolute paths fail
 **Note**: The scripts automatically change to the correct project directory, so you don't need to `Set-Location` first.
 
 ### "MSBuild not found"
-Use `vswhere.exe` to locate MSBuild (installed with Visual Studio 2022). The Build scripts do this automatically.
+Only the .NET Framework release branches build with Visual Studio's MSBuild; the scripts locate it
+with `vswhere.exe`. On master the scripts use `dotnet` and need the .NET 10 SDK instead.
 
 ### "Cannot find TestRunner.exe"
-TestRunner.exe is in the output directory: `bin\x64\Debug\TestRunner.exe`
+On master it is in the staging directory, `bin\staging\<Config>\TestRunner.exe`, which
+`Run-Tests.ps1` fills before each run. On the .NET Framework release branches it is
+`bin\x64\<Config>\TestRunner.exe`.
 
 ### Build succeeds but warnings remain
 Skyline requires zero warnings - fix all warnings before committing
 
 ### Tests fail with "File not found"
-Ensure you're running TestRunner.exe from the output directory (`bin\x64\Debug`)
+Ensure you're running TestRunner.exe from the test run directory (see "Running Tests" above)
 
 ### Admin-installer test fails with "Could not load file or assembly" (TypeInitializationException)
 On a 4.7.2 release branch: a new shared DLL is missing from the WiX installer manifests,
