@@ -808,4 +808,4 @@ q 0.5% 85,963 at 0.16% / 0.68%; q 1% 91,672 at 0.16% / 1.18%; q 2% 97,271 at 0.1
 126,058 at 0.30% / 18.2% (the shipped report). With an experiment-wide q in front of it the protein filter
 behaves like Radiant's: it removes false matches on entrapment-only proteins (own half 2.4% -> 0.16% at
 q 1%) and halves the shared half (2.5% -> 1.2%), for a loss of about 2,100 real precursors. The standard
-reading under-reads by about 7 times instead of 60. Weighted estimates not computed for these rows.
+reading under-reads by about 7 times instead of 60. Coverage-weighted: q 0.5% 0.52%, q 1% 0.84%, q 2% 1.41% with the protein filter; 1.22% and 2.40% at q 0.5% and 1% without it. The q 1% + protein row (91,672 at 0.84%) is the alphaDIA row on the performance deck's detection slides, marked as a re-estimate, and both readings are on the "alphadia-expq" slide of the boosting deck.
