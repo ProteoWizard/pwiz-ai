@@ -119,20 +119,29 @@ a warning. A keep rule keeps the default-branch publish builds (they hold the si
 - [ ] Releases from before signing (the seeds, October/November) stay unsigned in the archive; note
       it on the download page or leave it
 
-## Phase 3 - Osprey signed releases (on click) - PR #5102
+## Phase 3 - Osprey signed releases (on click) - PR #5102 (merged)
 
 - [x] `pwiz_tools/Osprey/package.ps1 -Sign -SignKeyAlias -SignCertFile`: Osprey.exe in the stage and Inno's
       sign tool through Sign-WithKeyLocker (3 signatures); the PFX / `signtool /a` / OSPREYDEV_SIGN path is gone
       (OSPREYDEV_SIGN without -Sign fails)
 - [x] `pwiz_tools/Osprey/Installer/Test-OspreyInstaller.ps1`: per-user versioned install, files + EULAs,
       `Osprey.exe --version`, signatures, uninstall (also after a failed install)
-- [x] "Osprey - Publish signed release" (ProteoWizard_OspreyPublishSignedRelease), TCA1, manual: clean.bat,
-      package both ZIPs + Setup.exe signed with vendor readers, installer test, master builds tagged
-      `osprey-<version>-<commit>` and kept. Tested in the z testing slot as build 4292140 (green, signed,
-      verified); slot restored.
-- [x] Destination: TeamCity artifacts only (decided 2026-12-03); artifacts at
-      `mc-tca-01.s3.us-west-2.amazonaws.com/ProteoWizard/ProteoWizard_OspreyPublishSignedRelease/<build>/`
-- [ ] Merge #5102, then a master run (tagged)
+- [x] Superseded 2026-12-20 by two on-click configs (the single "Osprey - Publish signed release" config,
+      tested as build 4292140, was never merged):
+      - "Osprey - Build installers" (ProteoWizard_OspreyBuildInstallers): any branch, signing a checkbox
+        (off by default), installer test, `release-info.json`, artifacts 30 days, no tag
+      - "Osprey - Release" (ProteoWizard_OspreyRelease): given a build id, re-checks hashes and signatures,
+        uploads over WebDAV to `/home/software/Osprey/installers/@files/` on skyline.ms, tags
+        `Osprey-<version>` on GitHub, keeps the packages as its permanent artifacts. Runs the script from
+        master only (master-only VCS root, no personal builds); "Test release" checkbox publishes to the
+        `test` subfolder with no tag. Both secrets are password parameters of this config.
+      - `scripts/misc/Publish-InstallerRelease.ps1` is product-neutral, for Phase 4 to reuse
+- [x] Merged #5102 (18a91e405a, 2026-12-20)
+- [ ] First TeamCity runs: unsigned master build; test release of it; signed master build + test release;
+      dry run of a release; first real release. Not yet exercised anywhere: the password parameters, the
+      download from TeamCity, the signature checks on a signed build, the Git tag call
+- [ ] Restore the Osprey `install` wiki page before the first release (its two `TEST` lines point at the
+      `test` subfolder and unsigned 26.1.1.353); delete the test files in both `installers/@files/test` folders
 - [ ] Linux zip: Authenticode does not apply; leave unsigned (or a later GPG/sigstore signature)
 
 ## Phase 4 - Skyline signed releases (on click)
@@ -255,3 +264,16 @@ signing for the Skyline installer build are in PR #5107.
 * Phase 3 (Osprey) on Skyline/work/20261203_osprey_signed_release, PR #5102; signed run 4292140 green.
 * The per-commit Osprey build's artifacts are in S3 under `ProteoWizard_VersionedConfigs/...` (its Kotlin
   subproject), not `ProteoWizard/...`.
+
+### 2026-12-20 - Phase 3 merged as two configs
+* #5102 merged as 18a91e405a: build and release are separate clicks, so installers can be tried between
+  them and a branch build can be shared with a collaborator without a release.
+* Publishing is LabKey WebDAV with the API key of a deployment account that has Editor on the two
+  guest-readable `installers` child folders only (Osprey, Skyline/daily). No domain account or Samba
+  share is needed, so the request to GSIT was dropped.
+* Checked from a dev machine before merge: upload, rename from `.partial`, guest read-back and rerun
+  against skyline.ms; an unsigned 26.1.1.353 installed from the Osprey install page on a clean laptop.
+* Phase 4 (#5111) is to be reworked to the same two configs and script. Download folders: daily
+  `/home/software/Skyline/daily/installers/@files/`, major `/home/software/Skyline/@files/installers/`.
+  The next Skyline-daily is a bridge: InstallUrl moves to the daily folder and its installers also go to
+  the old `Skyline-daily-net10` folder by hand.
