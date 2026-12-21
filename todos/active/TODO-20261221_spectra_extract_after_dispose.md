@@ -6,7 +6,7 @@
 - **Created**: 2026-12-21
 - **Status**: In Progress
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5174](https://github.com/ProteoWizard/pwiz/pull/5174)
 - **Exception Fingerprint**: `f917939aeb156ca3`
 - **Exception ID**: 76388
 
@@ -29,9 +29,9 @@ rethrows because `_collectors == null`, which only Dispose sets, confirming the 
 ## Tasks
 
 - [x] Return early from `ExtractChromatograms()` when `_isDisposing`, inside `_disposeLock`
-- [ ] Build; CodeInspection; import/cancel-related tests
-- [ ] /code-review medium
-- [ ] Create PR with `Cherry pick to release` label
+- [x] Build; CodeInspection; tcinspect; TestRetentionTimeFilter
+- [x] /code-review medium (no findings)
+- [x] Create PR with `Cherry pick to release` label
 
 ## Progress Log
 
