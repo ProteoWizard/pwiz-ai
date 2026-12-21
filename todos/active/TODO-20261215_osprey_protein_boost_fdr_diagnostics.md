@@ -801,3 +801,11 @@ q 0.5% 87,215 at 1.24%; q 1% 93,799 at 2.45% (own 2.41%, shared 2.50%). At a mea
 about 84,000 precursors, near Osprey with the boost off (86,250). alphaDIA is Apache-2.0 (MannLabs/alphadia
 and alphadia-search-rs), so its code can be read and changed; not pursued further for now.
 `run82-split-sized\readout-expq.txt`.
+
+**The same post-hoc experiment q with alphaDIA's own protein filter** (keep only precursors in its final
+report, protein group q 1%; real precursors, own half / shared half): q 0.2% 77,686 at 0.17% / 0.41%;
+q 0.5% 85,963 at 0.16% / 0.68%; q 1% 91,672 at 0.16% / 1.18%; q 2% 97,271 at 0.15% / 2.03%; no q cut
+126,058 at 0.30% / 18.2% (the shipped report). With an experiment-wide q in front of it the protein filter
+behaves like Radiant's: it removes false matches on entrapment-only proteins (own half 2.4% -> 0.16% at
+q 1%) and halves the shared half (2.5% -> 1.2%), for a loss of about 2,100 real precursors. The standard
+reading under-reads by about 7 times instead of 60. Weighted estimates not computed for these rows.
