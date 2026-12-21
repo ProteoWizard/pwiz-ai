@@ -1,11 +1,15 @@
-# TODO-release_manifest_and_cli_updates.md
+# TODO-20261220_release_manifest_and_cli_updates.md
 
 ## Branch Information
-- **Branch**: (not created) one `Skyline/work/YYYYMMDD_*` branch per PR below
-- **Base**: `master`. PR 1 changes `scripts/misc/Publish-InstallerRelease.ps1`, which #5111 also changes: branch it
-  from master after #5111 merges, or stack it on `Skyline/work/20261207_skyline_signed_release`
+- **Branch**: one per PR. Both are LOCAL ONLY (not pushed, no PR) as of 2026-12-21:
+  - PR 1: `Skyline/work/20261220_release_manifest`, in the worktree `C:\proj\pwiz-release`, stacked on #5111's
+    branch `Skyline/work/20261207_skyline_signed_release` at `7efa634cf2`. After #5111 is squash-merged:
+    `git merge origin/master` (never rebase), then open the PR against master. Do not delete #5111's remote
+    branch while a PR is based on it
+  - PR 2: `Skyline/work/20261220_update_checker_commonutil`, in `C:\proj\pwiz`, from master `18a91e405a`
+- **Base**: `master`
 - **Created**: 2026-12-20
-- **Status**: Backlog
+- **Status**: In Progress
 - **Module**: `skyline` (PR 1 and the Skyline parts), `osprey` (the Osprey notice and `--update`)
 - **PR**: (pending)
 
@@ -90,24 +94,42 @@ new platform is another file with a new `platform` value; each patch of a major 
 
 ## PR 1 - the manifest and the pages (web page side)
 
-- [ ] `Publish-InstallerRelease.ps1` Release composes `<Product>.json`: reads the published manifest, adds the new
-      release at the top with each file's kind, platform, runtime, size and SHA-256, sets `version`, uploads it
-      last (temporary name, check, move). The build's own manifest stays what a hand-made release uses
-- [ ] `release-info.json` (Describe) records size, kind, platform and runtime per file
-- [ ] The Osprey release writes `Osprey.json` (it has no manifest today)
-- [ ] A mode to withdraw a release and to set `version` back, so the JSON is never edited by hand
-- [ ] Osprey install wiki page reads the manifest; with `?test` it reads the `test` folder. Remove the two `TEST`
-      lines and the test notice added 2026-12-20
-- [ ] Skyline's generated `DownloadPage.html` takes its links from the current entry's files
-- [ ] Check the caching headers skyline.ms sends for the JSON
+- [x] `Publish-InstallerRelease.ps1` Release composes `<Product>.json`: reads the published manifest, adds the new
+      release with each file's kind, platform, runtime, size and SHA-256, sets `version`, uploads it last
+      (temporary name, check, move). A rerun keeps the entry and its date. The build's own manifest stays what
+      a hand-made release uses (`8b8543870b`)
+- [x] Not needed: `release-info.json` is unchanged. The release measures size from the verified file and takes
+      kind, platform and runtime from the file name, in one place (`Get-ManifestFile`)
+- [x] The Osprey release writes `Osprey.json`
+- [x] `-Mode Withdraw -Version`: out of the manifest first, then the files deleted; the newest release still
+      listed becomes current; the last one deletes the manifest (`499f2446c7`). Going back to an earlier version
+      is a Release of that build with `-AllowOlder`, as before. NOT done: a TeamCity way to run Withdraw (the
+      upload key lives only there). Brendan to decide its shape: a checkbox on the Release configs or its own
+      config
+- [x] Skyline's generated `DownloadPage.html` takes its links, sizes and SHA-256 from the current entry's files,
+      and still works with a manifest holding only the version
+- [ ] Osprey install wiki page reads the manifest; with `?test` it reads the `test` folder. WRITTEN, NOT
+      PUBLISHED: `ai/.tmp/sessions/20261210-stubdisk/wiki-osprey-install-manifest.html`. Publish it once a test
+      release has written `Osprey.json` to the test folder (needs PR 1 merged; until then the live page keeps
+      its two hand-edited `TEST` lines)
+- [ ] Check the caching headers skyline.ms sends for the JSON (both pages already fetch with `no-store`)
+- [ ] `/code-review medium`, then the PR
+- [ ] On skyline.ms after merge: the Osprey files already in `installers/@files/test` (353, 354) are in no
+      manifest; delete them by hand or let the first test release list only its own
 
 ## PR 2 - move the update check to CommonUtil (no behavior change)
 
-- [ ] Move `UpdateChecker` (fetch, parse, compare, installer names and addresses, download, publisher check) to
-      `Shared/CommonUtil`, taking product name, install folder address and running version as arguments
-- [ ] `UpgradeManager`, the upgrade form and the browser-download step stay in the Skyline UI
-- [ ] Keep the substitution point `UpgradeTest` uses
-- [ ] Guard the Windows-only parts (registry test for an installed folder, Authenticode); Linux relies on SHA-256
+- [x] `pwiz.Common.SystemUtil.PublishedVersionChecker` in `Shared/CommonUtil` (`07a6224021`): product name,
+      install folder address and running version as arguments; manifest address, fetch, parse, compare, and
+      download of a published file to the temporary folder. Skyline's `UpdateChecker` derives from it
+- [x] `UpgradeManager`, the upgrade form, the installer names, the browser-download step and running the
+      installer stay in Skyline. `UpgradeTest`'s `TestUpdateChecker : UpdateChecker` is unchanged
+- [x] The unreadable-manifest message moved from `SkylineResources` to CommonUtil's `MessageResources` (it had no
+      ja/zh translation yet)
+- [ ] NOT moved, still in Skyline's `UtilUI`: `AuthenticodeSignature` (publisher check), `RegisteredInstallations`
+      (is this exe in an installed folder), `PrivateDotNetRuntime`. PR 3/4 need the first two in CommonUtil,
+      behind a Windows guard; Linux relies on SHA-256
+- [ ] `/code-review medium`, then the PR
 - [ ] `TODO-autoqc_inno_installer.md` plans to copy `UpdateChecker` into AutoQC: it can reference this instead
 
 ## PR 3 - notice for SkylineCmd and Osprey
@@ -136,3 +158,24 @@ new platform is another file with a new `platform` value; each patch of a major 
 ### 2026-12-20 - Design agreed
 
 Designed in the session that reworked #5111. Nothing implemented.
+
+### 2026-12-21 - PR 1 written and tested locally (night session)
+
+Timeline: `ai/.tmp/night-session-budget-20261220.md`.
+
+PR 1, two local commits on `Skyline/work/20261220_release_manifest` (`8b8543870b`, `499f2446c7`). Tested with
+folders on disk (`ai/.tmp/sessions/20261210-stubdisk/maniftest`): first release writes the manifest; rerun is
+"already current"; a second version lists two; an older one is refused and allowed with `-AllowOlder`; an
+unreadable published manifest is refused unless `-AllowOlder`; an old `{ "version" }` manifest is taken over;
+the real `Skyline-daily-test` 26.1.2.354 build output releases with sizes and `runtime: none` right; withdraw
+of current, non-current, last and unknown versions. Both pages rendered in headless Edge against those
+manifests (`pagetest-out`): Osprey page with `?test` (buttons, archive, tooltips), without a manifest ("Coming
+soon!"), Skyline page with the new manifest and with a version-only one.
+
+PR 2, one local commit on `Skyline/work/20261220_update_checker_commonutil` (`07a6224021`): full Skyline build
+and ReSharper inspection clean (0 errors, 0 warnings, `ai/.tmp/sessions/20261210-stubdisk/pr2-build.log`);
+`UpgradeBasicFunctionalTest`, `UpgradeCancelFunctionalTest`, `UpgradeErrorsFunctionalTest` and `CodeInspection`
+pass (`pr2-tests.log`). Osprey was not rebuilt (the change to CommonUtil is one new class and one new resource).
+
+Not tested: anything against skyline.ms (the upload key is not on SKYLINE-DEV6), so the WebDAV MOVE over a
+live file and the read of a published manifest over HTTP have still never run.
