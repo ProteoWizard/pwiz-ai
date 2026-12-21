@@ -829,3 +829,32 @@ reading under-reads by about 7 times instead of 60. Coverage-weighted: q 0.5% 0.
   retry. Not specific to step 2.
 
 Running next: the standard / random / perpeptide output reruns, then alphaDIA two-step on TDP-43.
+
+### 2026-12-21 - alphaDIA protein arms on SEA-AD (output-only reruns of the first search)
+
+`D:\test\osprey-runs\sea-ad\alphadia\run82-split-sized-standard`, `-random`, `-perpeptide`
+(`readout-placement.txt` as shipped, `readout-expq.txt` with the post-hoc experiment q). About 25 minutes
+each for standard and random, 67 minutes for perpeptide (52 in the output step).
+
+| Arm | As shipped: targets, FDP | Experiment q 1% + arm's protein q 1%: targets, own / shared / weighted |
+|---|---|---|
+| Real proteins (split assignment) | 126,058, own 0.30% / shared 18.2% | 91,672, 0.16% / 1.18% / 0.84% |
+| Standard (entrapment on own proteins) | 126,056, combined 1.10% | 91,729, combined 0.28% |
+| Random groups | 139,729, 31% | 92,495, 2.22% / 2.28% / 2.19% |
+| One protein per peptide | 97,124, 2.2% | 91,081, 1.67% / 1.84% / 1.75% |
+| No protein cut | - | 93,799, 2.41% / 2.50% / 2.40% (combined 2.45%) |
+
+* **Standard 1:1 reading.** It reads the shipped report at 1.10% (698 entrapment) where the split library
+  reads 18.2% shared half, 17 times lower; and the experiment-q row at 0.28% against 1.18%, 4.2 times lower
+  (Radiant: 3.5). The earlier expectation of about 0.30% for the shipped report, taken from the split
+  library's own half, was wrong: probably whole entrapment proteins pass the protein filter more often than
+  the half-size ones of the split library. Not checked further.
+* **Protein-blind arms.** With random groups or one protein per peptide the halves agree and stay at
+  1.7-2.3%, near the no-protein-cut level, so the gain to about 1% comes from real protein evidence. Targets
+  kept relative to one-peptide proteins: real +0.6%, random +1.6%.
+* The halves in the standard, random and perpeptide rows are labelled by the split assignment; for the
+  standard arm only the combined figure is meaningful.
+
+Chart on the "alphadia-chart" slide of the boosting deck (generator `alphadia_chart_gen.py` in the session
+folder). alphaDIA two-step on TDP-43 (163 files) started 07:36 into
+`D:\test\osprey-runs\tdp43-plasma-ev\alphadia\run163-split-sized-twostep`.
