@@ -252,7 +252,8 @@ The `pwiz-linux` cloud image (TeamCity profile `amazon-9`, image id `pwiz-linux`
 
 | AMI | Date | Notes |
 |---|---|---|
-| `ami-0c7eac4f08469a032` **v10** | 2026-12-17 | `Ubuntu 22.04 Java21/Docker/gcc/cmake/dotnet8-10 v10`. Fresh Canonical jammy 20261211 + [`Setup-LinuxAmiV10.sh`](../scripts/AWS/Setup-LinuxAmiV10.sh); adds cmake 3.22, .NET 8+10 SDKs, pwsh 7.6, TC agent 2026.3-268273; no auto-updates; 120 GB root |
+| `ami-0d80c1268d2fd8620` **v11** | 2026-12-18 | `Ubuntu 22.04 Java21/Docker/gcc/cmake/dotnet8-10 v11`. v10 rebuilt from fresh Canonical jammy 20261218, plus `net.ipv4.tcp_retries2 = 6` (see "Why v10 still dropped builds") |
+| `ami-0c7eac4f08469a032` v10 | 2026-12-17 | `Ubuntu 22.04 Java21/Docker/gcc/cmake/dotnet8-10 v10`. Fresh Canonical jammy 20261211 + [`Setup-LinuxAmiV10.sh`](../scripts/AWS/Setup-LinuxAmiV10.sh); adds cmake 3.22, .NET 8+10 SDKs, pwsh 7.6, TC agent 2026.3-268273; no auto-updates; 120 GB root |
 | `ami-0070d3b6582cdf6a8` v9 | 2026-07-31 | v8 (20.04) upgraded in place to 22.04 on `linux-ubuntu22-upgrade-test` |
 | `ami-0e8cc0a9a81d1a6ef` v8 | 2026-07-30 | Ubuntu 20.04 |
 
@@ -274,6 +275,33 @@ So the failure depended on timing: a build that landed in an agent's first ~35 m
 exposed to it. The rule that follows: **the image must be fully patched at capture time and must never
 change packages under a running agent.** To take security updates, rebuild the image (the
 script makes that a ~30-minute job); never re-enable unattended upgrades.
+
+### Why v10 still dropped builds - idle connections silently dropped by the server's front end
+
+v10 fixed the JDK problem (0 spawn-helper errors, 0 package changes after boot on its agents)
+but "Could not connect to build agent" continued at a lower rate. All 163 such cancellations
+between 2026-12-10 and 12-18 were on pwiz-linux agents; none on pwiz-windows agents in the
+same subnet and security group, or on LabKey's Linux agents.
+
+- **Signature (agent log of canceled build 4316465):** `Posting result for command: "runBuild"`
+  with no `Finished posting result` (normally ~30 ms later); the server cancels ~90 s after
+  start; the agent then re-registers and is told `My running build ... is obsolete`.
+- **Cause, measured from this subnet (2026-12-18):** a TLS connection to `teamcity.int.labkey.org`
+  (172.30.168.20, one hop over peering, PMTU 9001; responds HTTP/2 with `teamcity-node-id`)
+  still works after 200 s idle but gets **no response at all after 400 s idle** - the flow is
+  dropped silently, no RST. Consistent with an AWS NLB's 350 s TCP idle timeout. An agent
+  request on such a pooled connection retransmits for many minutes under Linux's default
+  `tcp_retries2 = 15`; the agent's own ~60 s read timeout fires after the server's ~90 s window.
+- **Mitigation in v11:** `net.ipv4.tcp_retries2 = 6` (`/etc/sysctl.d/90-pwiz-tcp-retries.conf`).
+  A request on a dead connection then fails in 26.7 s (measured on the image) and the agent's
+  retry on a fresh connection lands in time (it already retries: one log shows an error and a
+  successful re-post 3 s later). Trade-off: any connection silent for ~25 s is reset instead of
+  waited out.
+- **Real fix (server side, LabKey's infrastructure):** raise the load balancer's idle timeout
+  (NLB allows up to 6000 s) or make it reset idle flows instead of dropping them.
+- **Not the cause:** MTU (8972-byte DF pings pass), server load. The agents also show large
+  `bw_in_allowance_exceeded` counts (up to 223k packets) during heavy transfers - real packet
+  loss, but idle agents showed none and it does not explain the idle-connection stalls.
 
 ### Building the Linux image
 
@@ -346,6 +374,108 @@ v10 instance. History - with msparser 3.1 on master the build failed for two rea
    `libmsparser.a` built **without -fPIC** (~105k `R_X86_64_32/32S` relocations; no `.so`), so
    it cannot be linked into `libMascotShim.so` at all. It can be linked into an executable,
    which is what the C++-era build did.
+- AMI names reject `+` and `,`.
+- Smoke-test an image without registering an agent by pointing the agent at a server that
+  cannot exist, in user data:
+  ```yaml
+  #cloud-config
+  bootcmd:
+    - [sed, -i, 's#^serverUrl=.*#serverUrl=https://agent-disabled.invalid#', /home/teamcity/agent/conf/buildAgent.properties]
+  ```
+  then `systemctl disable --now teamcityagent` over SSM first thing. **Do not rely on
+  `systemctl mask --runtime`**: the runtime mask lives in `/run/systemd/system`, which the
+  unit file in `/etc/systemd/system` outranks, so the unit stays `enabled` and starts. That is
+  how two test boxes registered as unauthorized agents on 2026-12-17 (828377 and 828385).
+- This dev box's IP is not on `sg-0175b412cb58a33d6`'s allowlist (SSH times out). Move files
+  onto a test instance over SSM instead: base64 chunks appended by `AWS-RunShellScript`
+  (~90 KB per command, ~2 s each; a 6 MB file takes ~3 minutes).
+
+### Mascot (MascotShim) on Linux - not an image problem
+
+v10 has what MascotShim's cmake build needs (cmake >= 3.20, make, C++17 g++ 11 as `c++`;
+v9's `c++` was g++-4.9). msparser 3.2 needs `libcurl.so.4`; MascotShim ships its own stub of
+the 16 functions it imports (`curl_stub.c`), so no system libcurl4 is required.
+
+**Resolved on branch `Skyline/work/20261217_msparser32`** by moving to msparser 3.2 and
+linking its shared `libmsparser.so.1` (no SONAME: linked as `-l:libmsparser.so.1`, found via
+`$ORIGIN`, shipped next to `libMascotShim.so`). All 15 Mascot tests pass on Windows and on a
+v10 instance. History - with msparser 3.1 on master the build failed for two reasons:
+
+1. `MascotShim/CMakeLists.txt` never defines `__LINUX64__`, which `msparser_lim.hpp` needs
+   to typedef `INT64`/`UINT64` (`'INT64' does not name a type`). One line fixes it:
+   `target_compile_definitions(MascotShim PRIVATE __LINUX64__)` in the non-MSVC branch
+   (the old bjam build passed it as `cxxflags=-D__LINUX64__`).
+2. With that fixed, the link fails: the Linux msparser 3.1 distribution ships only a static
+   `libmsparser.a` built **without -fPIC** (~105k `R_X86_64_32/32S` relocations; no `.so`), so
+   it cannot be linked into `libMascotShim.so` at all. It can be linked into an executable,
+   which is what the C++-era build did.
+
+## Linux agent image (pwiz-linux)
+
+The `pwiz-linux` cloud image (TeamCity profile `amazon-9`, image id `pwiz-linux`, agent type
+831) serves Core Linux x86_64, Osprey Linux .NET and the Docker/Wine container builds.
+
+| AMI | Date | Notes |
+|---|---|---|
+| `ami-0c7eac4f08469a032` **v10** | 2026-12-17 | `Ubuntu 22.04 Java21/Docker/gcc/cmake/dotnet8-10 v10`. Fresh Canonical jammy 20261211 + [`Setup-LinuxAmiV10.sh`](../scripts/AWS/Setup-LinuxAmiV10.sh); adds cmake 3.22, .NET 8+10 SDKs, pwsh 7.6, TC agent 2026.3-268273; no auto-updates; 120 GB root |
+| `ami-0070d3b6582cdf6a8` v9 | 2026-07-31 | v8 (20.04) upgraded in place to 22.04 on `linux-ubuntu22-upgrade-test` |
+| `ami-0e8cc0a9a81d1a6ef` v8 | 2026-07-30 | Ubuntu 20.04 |
+
+### Why v9 dropped builds ("Could not connect to build agent")
+
+151 of 500 builds on pwiz-linux agents between 2026-11-01 and 2026-12-17 ended with
+"Could not connect to build agent". Diagnosed on a live agent (`i-030b42cf1a6aa1c53`):
+
+1. v9 was captured with `unattended-upgrades` enabled and a package set 5 months stale.
+2. About 20 minutes after boot, while the agent was already taking builds,
+   `apt-daily-upgrade` upgraded ~200 packages, including **openjdk-21** (the agent's own JVM),
+   systemd, dbus, libc6 and git.
+3. Once the JDK was replaced, the running agent JVM could not launch **any** process. The
+   agent log shows `Failed to exec spawn helper ... Spawn helper ran into JDK version mismatch
+   ... Restart JVM, especially after in-place JDK updates` for git, `/bin/sh`, `hostname`.
+   The agent then timed out talking to the server and every build sent to it failed.
+
+So the failure depended on timing: a build that landed in an agent's first ~35 minutes was
+exposed to it. The rule that follows: **the image must be fully patched at capture time and must never
+change packages under a running agent.** To take security updates, rebuild the image (the
+script makes that a ~30-minute job); never re-enable unattended upgrades.
+
+### Building the Linux image
+
+From a fresh Canonical image, not the previous AMI: the v9 lineage carried 20.04-era
+residue (gcc/g++ alternatives pointed at gcc-4.9 from xenial packages, a baked agent
+`authorizationToken`, a hostname and machine-id shared by every agent).
+
+```bash
+p=maccoss-chambm
+base=$(aws ec2 describe-images --profile $p --owners 099720109477 \
+  --filters 'Name=name,Values=ubuntu/images/hvm-ssd*/ubuntu-jammy-22.04-amd64-server-*' \
+  --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)
+aws ec2 run-instances --profile $p --image-id $base --instance-type m8i.2xlarge \
+  --key-name teamcity-chambm-maccoss --security-group-ids sg-0175b412cb58a33d6 \
+  --subnet-id subnet-0d6974ea88c0b50ec \
+  --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":120,"VolumeType":"gp3"}}]' \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=TeamCityLinuxAMI-vNbuild}]'
+# then over SSM (AWS-RunShellScript, as root):
+#   Setup-LinuxAmiV10.sh              provision + verify (exit code = failed checks)
+#   reboot; Setup-LinuxAmiV10.sh --verify
+#   Setup-LinuxAmiV10.sh --finalize   immediately before stop + create-image
+```
+
+- Canonical images run SSM out of the box (Default Host Management); no instance profile needed.
+- SSM returns only the first 24 KB of stdout, so apt noise hides the verification block.
+  Re-run with `--verify` to read it.
+- **Do not let the agent start on the build instance.** On boot it registers with the server
+  as an unauthorized agent and writes the server-assigned name/token into
+  `buildAgent.properties` (happened once during v10: agent 828377 `ip-10-211-8-26`). The
+  script keeps `teamcityagent.service` disabled; `--finalize` rewrites the properties file,
+  removes logs/work/system dirs and enables the unit as its last step, so stop the instance
+  right after it and never reboot it again before capture.
+- `--finalize` runs `cloud-init clean --machine-id` and deletes SSH host keys, so each
+  launched agent gets its own identity.
+- When inspecting an old image, attach a volume made from its snapshot. Detach it before
+  rebooting: both roots carry `LABEL=cloudimg-rootfs`.
+- From Git Bash, set `MSYS_NO_PATHCONV=1` for `attach-volume --device /dev/sdf`.
 
 ## Prior art: the AWS-UpdateWindowsAmi dead end
 

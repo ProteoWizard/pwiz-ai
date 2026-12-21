@@ -1,6 +1,6 @@
 #!/bin/bash
 # Setup-LinuxAmiV10.sh - provisions a FRESH Canonical Ubuntu 22.04 instance into the
-# pwiz-linux TeamCity cloud-agent image ("Ubuntu 22.04 Java21/Docker/gcc/cmake/dotnet8+10 v10").
+# pwiz-linux TeamCity cloud-agent image ("Ubuntu 22.04 Java21/Docker/gcc/cmake/dotnet8-10 v11").
 #
 # Run as root (SSM AWS-RunShellScript runs as root). Idempotent: safe to re-run.
 # Ends with a PASS/FAIL verification block; exit code is the number of failures.
@@ -13,6 +13,15 @@
 # TeamCity failed the build as "Could not connect to build agent" (151 of 500 pwiz-linux builds
 # since 2026-11-01). The cure is an image that is fully patched at capture time and never changes
 # packages underneath a running agent. Rebuild the image to take updates; do not re-enable them.
+#
+# Why v11 (2026-12-18): v10 still lost builds to "Could not connect to build agent", for a second
+# reason. Whatever fronts teamcity.int.labkey.org silently drops TCP flows idle for somewhere
+# between 200 and 400 s (no RST; measured from this subnet). When the agent posts its runBuild
+# confirmation on such a pooled connection, Linux's default tcp_retries2=15 keeps retransmitting
+# for many minutes, the agent's request stalls ~70 s, and the server cancels the build at ~90 s.
+# tcp_retries2=6 makes a dead connection fail in ~27 s (measured), so the agent's retry on a fresh
+# connection lands inside the server's window. The real fix is on the server side (raise the load
+# balancer idle timeout or have it reset idle flows); this is the agent-side mitigation.
 #
 # Usage (from a dev box):
 #   aws ssm send-command --document-name AWS-RunShellScript ... (see ai/docs/aws-ami-updates.md)
@@ -47,6 +56,16 @@ EOF
     # needrestart: never restart services on its own (a restart of the agent mid-build is a failure)
     mkdir -p /etc/needrestart/conf.d
     echo "\$nrconf{restart} = 'l';" > /etc/needrestart/conf.d/90-pwiz-no-autorestart.conf
+
+    # Fail dead TCP connections fast (~27 s instead of many minutes): see "Why v11" above.
+    cat > /etc/sysctl.d/90-pwiz-tcp-retries.conf <<'EOF'
+# The TeamCity server's front end silently drops idle TCP flows. With the default of 15, an agent
+# request on such a connection hangs past the server's ~90 s build-start window and the build is
+# canceled as "Could not connect to build agent". 6 fails the connection in ~27 s so the agent's
+# retry on a new connection succeeds in time.
+net.ipv4.tcp_retries2 = 6
+EOF
+    sysctl -p /etc/sysctl.d/90-pwiz-tcp-retries.conf
 
     # ---- 2. bring the base fully up to date (this is the ONLY time packages change) ----
     log "dist-upgrade"
@@ -200,6 +219,7 @@ verify() {
     check "no pending upgrades"                   "[ -z \"\$(apt list --upgradable 2>/dev/null | grep -v -e Listing -e openjdk-21)\" ]"
     check "openjdk-21 held"                       "apt-mark showhold | grep -q openjdk-21-jre-headless"
     check "needrestart list-only"                 "grep -q \"'l'\" /etc/needrestart/conf.d/90-pwiz-no-autorestart.conf"
+    check "tcp_retries2 = 6 (live and persisted)" "[ \$(sysctl -n net.ipv4.tcp_retries2) = 6 ] && grep -q 'tcp_retries2 = 6' /etc/sysctl.d/90-pwiz-tcp-retries.conf"
     check "snap refresh held"                     "snap refresh --time | grep -q '^hold: forever'"
     check "java 21 default"                       "java -version 2>&1 | grep -q 'version \"21'"
     check "g++ is C++17-capable (>=9)"            "[ \$(g++ -dumpversion | cut -d. -f1) -ge 9 ]"
