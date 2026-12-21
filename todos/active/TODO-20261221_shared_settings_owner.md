@@ -6,7 +6,7 @@
 - **Created**: 2026-12-21
 - **Status**: In Progress
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5175](https://github.com/ProteoWizard/pwiz/pull/5175)
 
 ## Why
 
