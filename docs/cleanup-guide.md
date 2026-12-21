@@ -59,6 +59,16 @@ master with their PRs merged.
    a directory after the unpushed-commit check; its entry in
    `mcp__status__get_project_status` disappears with it.
 
+5. **Delete the checkout's links first.** Checkouts link `ai` to the shared pwiz-ai clone
+   (`ai -> ../pwiz-ai`), and pwiz's `.gitignore` lists `ai/`, so the link never shows in
+   `git status`. On 2026-12-21 `git worktree remove` followed such a link and deleted the
+   contents of the shared `C:\dev\pwiz-ai` - unpushed commits, uncommitted edits and all of
+   `.tmp` - leaving every checkout's `ai` pointing at an empty folder. Before removing a
+   worktree or deleting a clone, list its links
+   (`Get-ChildItem -Force -Attributes ReparsePoint <path>`, or `ls -la <path> | grep -- '->'`)
+   and remove each link itself, which leaves its target alone: `cmd /c rmdir <path>\ai`
+   (`cmd //c` from Git Bash). Only then remove the checkout.
+
 The git stash is shared across worktrees of one clone; a stash entry another session made
 is not a reason to keep a worktree, but mention it before removing.
 
