@@ -60,7 +60,9 @@ just as good for Claude.
 ### Remaining
 - [ ] Tasks the orientation text was not written alongside: more documents (small molecule,
       DIA with full-scan data, an empty document), more task types, 5+ attempts each.
-- [ ] **Commit the harness** on this branch once the comparison is in (local only; ask before push).
+- [x] **Commit the harness** on this branch (pushed 2026-12-20 for testing on another computer; no PR).
+- [ ] Harness: deliver `--orient` as the first tool result instead of appending it to the system
+      prompt, and compare first-turn prompt time between the two placements on CPU.
 - [ ] **CPU-only measurement**: add `--cpu` (Ollama `num_gpu: 0`), run a 30B-A3B-class model on
       CPU, record time to first answer per condition. This is the airplane number.
 - [ ] **Server fixes** (each measured with the harness before/after):
@@ -77,17 +79,48 @@ just as good for Claude.
   - [ ] `skyline_get_cli_help` should say how to list its sections (`--help=sections`).
   - [ ] A way to count/group in reports (proteins with < N peptides): the model miscounted 125
         rows by eye.
-  - [ ] Rename or re-describe `skyline_perform_action` so its role as the general action entry
-        point is visible (Nick did not know it was offered).
-- [ ] **Design in Skyline** (needs Brendan's review before code):
-  - [ ] `IJsonToolService.GetCapabilities(topic)` - verb descriptors (name, description,
-        parameter schema) served by Skyline; `IJsonToolService.Invoke(name, argumentsJson)`.
-  - [ ] MCP server becomes a thin proxy: a fixed core set + `skyline_help` (-> GetCapabilities)
-        + `skyline_call` (-> Invoke). The list never changes, per the 2026-12-08 decision.
-        `PerformAction` stays until Invoke covers its control-level role, then becomes one verb.
+  - [ ] Re-describe `skyline_perform_action` as the last resort it was meant to be: for a control
+        with no reasonable label or in an unusual hierarchy, after the dedicated tools. Its
+        description now opens "The most general way to interact with a control", which reads
+        as "use this first". Keep it out of the core list.
+- [ ] **Reshape the MCP tool list** (no compatibility constraint: 27.1 has not shipped and
+      Skyline-daily may change between releases). Each measured with the harness:
+  - [ ] "List when the argument is omitted, detail when given": merge `get_cli_help_sections`
+        into `get_cli_help(section?)`, `get_report_doc_topics` into `get_report_doc_topic(topic?)`,
+        `get_settings_list_types` into `get_settings_list_names(listType?)`,
+        `get_available_tutorials` into `get_tutorial(name?)`.
+  - [ ] Remove duplicates: `get_document_path` (already in `get_document_status`),
+        `get_version` (into status / the instance list), `get_replicate` (mark the active one in
+        `get_replicate_names`).
+  - [ ] Merge each file/rows report pair: always return a bounded slice of rows, and also write
+        a file when `filePath` is given.
+  - [ ] Keep get/set pairs separate (read vs change approval) and the accept/cancel dismiss
+        tools (they avoid matching localized captions).
+- [ ] **Design in Skyline** (Brendan reviews before merge to master; until then we proceed on
+      our best guesses for the laptop scenario):
+  - [ ] **Two surfaces, two rules.** IJsonToolService is a compiled contract external tools call,
+        supported forever: narrow methods, one job each, no mutually exclusive parameter groups.
+        The MCP tool list is not compiled against by anything and may change in any release: it
+        is shaped for models (merges, optional arguments, topics, core list) by measurement.
+  - [ ] **Decision (Nick, 2026-12-20): Skyline ships the model-facing shape as data.**
+        `IJsonToolService.GetCapabilities(topic)` returns tool descriptors (name, description,
+        JSON schema, topic, core flag) and orientation text from a resource that can change in
+        any release without becoming part of the contract. `IJsonToolService.Invoke(name,
+        argumentsJson)` executes one. Only these two methods and the descriptor format are
+        forever, so keep the format small and generic. Chosen over the MCP server owning the
+        shape because knowledge of Skyline stays in Skyline, the shape always matches the
+        running Skyline version, and descriptions can be tuned with the harness without
+        rebuilding the server.
+  - [ ] MCP server becomes a thin proxy: tools from GetCapabilities' core set + `skyline_help`
+        (-> GetCapabilities) + `skyline_call` (-> Invoke). The list never changes within a
+        session, per the 2026-12-08 decision. A Skyline newer than the server describes its own
+        new methods, which removes `PerformAction`'s second role.
   - [ ] Orientation from Skyline: document type, targets/results state, acquisition method
         (SRM vs full scan), open dialog first; suggested topics stated as facts, never as
-        instructions; nothing hidden by state.
+        instructions; nothing hidden by state. Deliver it as the result of a call (choosing the
+        instance / first status), never in the system prompt, so the system prompt and tool
+        definitions stay byte-identical across sessions and stay in Ollama's prefix cache.
+        Later state changes ride on later tool results (append-only).
   - [ ] Results that describe the new state and what is now possible (design guide section 3).
 - [ ] **Airplane package**: Ollama Modelfile (base model, `num_ctx`, system prompt distilled
       from the transcripts); measure against the plain base model.
