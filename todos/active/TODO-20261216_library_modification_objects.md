@@ -70,24 +70,32 @@ Matching, most specific first:
 A~B and B~C but not A~C. It is a candidate-verification predicate and must never be a dictionary key or a
 hash input. Any design that makes these objects `Equals`/`GetHashCode` participants is subtly wrong.
 
-### BLOCKS STAGE 2: does an id outrank a name, or the reverse?
+### RESOLVED 2026-12-18 - rank candidates, do not answer yes or no
 
-Found by `/code-review xhigh` on stage 1 (2026-12-16). A Unimod id names a **composition, not a
-structure**, and 196 unimod.obo records are glycan compositions - `Hex(5)HexNAc(2)` is one id that Man5
-and a hybrid isomer both legitimately carry. The rule above consults ids first, so once stage 2 populates
-both fields, the isomers this work exists to separate will match each other.
+`/code-review xhigh` on stage 1 found that a Unimod id names a **composition, not a structure** (196
+unimod.obo records are glycan compositions, so Man5 and a hybrid isomer both carry `Hex(5)HexNAc(2)`).
+Consulting ids first therefore merged the very isomers this work exists to separate, while letting a name
+conflict override an agreeing id would have broken a library and Skyline merely spelling one modification
+differently. Both options were wrong because the question was posed as a pairwise boolean.
 
-The obvious fix collides with the requirement that motivated the work:
+Nick's answer reshapes it. Rank every candidate Skyline knows, take the highest, break ties with the
+existing residue-specificity and mass rules:
 
-| Rule | Isomers | Nick's rename case (library `Phospho` id 21 vs document `Phospho (ST)` id 21) |
-|---|---|---|
-| id decides | silently merged | works |
-| a name conflict overrides an agreeing id | separated | breaks |
+| Rank | Mass | Name | Unimod id |
+|---|---|---|---|
+| 1 `NameAndId` | agrees | agrees | agrees |
+| 2 `Id` | agrees | differs | agrees |
+| 3 `Name` | agrees | agrees | cannot be compared |
+| 4 `Mass` | agrees | differs | cannot be compared |
 
-The two are indistinguishable from the data alone, so this needs a convention, not a cleverer predicate:
-**what do real glycan producers write - do they stamp isomers with a shared Unimod id, or omit the id
-when they bother to name a structure?** Ask Nick before writing stage 2. Until then stage 1 ships with
-ids first, which is latent rather than wrong, because nothing yet populates more than one field.
+A mass that disagrees is no match, and so are two ids that disagree - which is why neither appears as a
+row. A name that disagrees only lowers the rank. The contested case dissolves: the isomer sharing an id
+is rank 2, still a match, simply beaten by the candidate at rank 1 whose name also agrees; and
+`Phospho` against `Phospho (ST)` matches at rank 2 when nothing better exists.
+
+Implemented in stage 1 as `ModificationMatchQuality` and `KeyModification.Match` returning a nullable
+rank. `LibKeyIndex` asks only whether the rank is non-null, since it returns a candidate set; the
+ranking is for `AbstractModificationMatcher` to choose among them in stage 3.
 
 **Lookup speed is largely already solved.** `LibKeyIndex` buckets by unmodified sequence, binary-searches
 on modification positions (`CompareModIndexes`), then compares values over a handful of candidates. Only
