@@ -134,7 +134,7 @@ new platform is another file with a new `platform` value; each patch of a major 
 
 ## PR 3 - notice for SkylineCmd and Osprey
 
-- [ ] Per-user record `update-check.json` holding the latest VERSION seen (not a flag, so it clears itself after
+- [x] (class only, nothing calls it yet) Per-user record `update-check.json` holding the latest VERSION seen (not a flag, so it clears itself after
       an update) and when it was checked. Written by temporary file and rename; failures ignored
 - [ ] WHERE (found 2026-12-20 night, changes what was told to Brendan on 2026-12-20; confirm with him):
   - Skyline on .NET 10 does NOT keep `user.config` in a hashed folder under `%LOCALAPPDATA%`.
@@ -197,3 +197,35 @@ again immediately before starting it), not in this move.
 
 Not tested: anything against skyline.ms (the upload key is not on SKYLINE-DEV6), so the WebDAV MOVE over a
 live file and the read of a published manifest over HTTP have still never run.
+
+### 2026-12-20 - PR 3 started locally: `UpdateNotice` (night session)
+
+Branch `Skyline/work/20261220_update_notice` in `C:\proj\pwiz`, stacked on PR 2's branch, commit `a19a77ba1a`,
+NOT pushed. `pwiz.Common.SystemUtil.UpdateNotice(PublishedVersionChecker, recordFolder)`:
+`GetNewerVersion()` reads only the record; `IsRefreshDue()`; `RefreshInBackground()` starts a background
+thread (`IsBackground`, so it never holds the process open) only when the record is missing, unreadable, from
+the future or older than `CheckInterval` (1 day); `Refresh()` for a check the user asked for. The record is
+written under a per-process temporary name and renamed over, because many processes of one user (a cluster)
+may write it at once. `TestUpdateNotice` (Skyline `Test`) covers each of those with `HttpClientTestHelper`.
+Build, the Upgrade functional tests, CodeInspection and ReSharper inspection (0 warnings) pass:
+`ai/.tmp/sessions/20261210-stubdisk/pr3-tests.log`, `pr3-inspect.log`.
+
+Nothing calls it yet. Wiring it into SkylineCmd and Osprey waits on Brendan for:
+1. Record location (the WHERE item above)
+2. Off switch names
+3. What "installed copy" means for Osprey, which has no `RegisteredInstallations` and no install address in
+   its settings: propose a constant install address in Osprey plus "the folder holds `unins000.exe`" on
+   Windows, and never checking on Linux unless asked with `--check-update`
+4. Where the notice goes in Osprey: stderr only, never the `--log-file`, so logs stay comparable
+
+Also found tonight:
+- skyline.ms answers HEAD with 401 for a file a guest can GET (WebDAV). PR 1's leftover-file check now reads
+  one byte with a Range header instead (`d778f111c5`); checked against the live site without credentials
+- The old folder serves `Skyline-daily.json` with `Cache-Control: no-store`. The WebDAV folders send an ETag and
+  Last-Modified and no Cache-Control, so a browser may reuse a copy; both pages already fetch with `no-store`.
+  The JSON itself in a WebDAV folder is still unchecked: none is published there yet
+- Both Inno scripts have `CloseApplications=yes`, `RestartApplications=no`: for `--update`, the installer
+  started by the command-line program will ask to close that program if it is still running, so the program
+  must start the installer and exit, as Skyline does
+- #5111: every check green except the Docker/Wine one, still pending at 23:28. Budget log:
+  `ai/.tmp/night-session-budget-20261220.md`
