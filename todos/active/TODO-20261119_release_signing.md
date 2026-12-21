@@ -289,3 +289,18 @@ the hand copy into `Skyline-daily-net10`. The release manifest work is in
 `TODO-20261220_release_manifest_and_cli_updates.md`; its branch has master merged in (3937696ee5, local).
 Download tracking on the wiki pages was repaired the same day (the 64-bit Unplugged page had its GA4 call
 commented out since 2025-05-28); new pages report `<Product>/<file name>` as `download_path`.
+
+### 2026-12-21 - First Skyline test release failed at the download page; #5172 merged
+
+"Skyline - Build installers" build 4319551 (7 minutes, `Skyline-daily-test` 26.1.2.355, unsigned) passed.
+"Skyline - Release" build 4319553 with Test release published the four packages to
+`daily/installers/@files/test`, then failed: skyline.ms answered 403 to the WebDAV MOVE with `Overwrite: T`
+that puts `Skyline-daily-test.html` in place (no live file existed; cause unknown, the answer's text was not
+kept). The manifest was not reached; a `Skyline-daily-test.html.partial` is left in the folder.
+PR #5172 merged as 59de2506b2 (with --admin, on Brendan's word, before the checks finished): a replaced file
+falls back to FileSaver's way (rename the live file to `.old`, rename the new one into place, put the old one
+back on failure), to a rename without overwrite when no live file is there, and to writing over the live
+file last; refusals are logged with the server's text. Tested only against a stand-in
+(`ai/.tmp/sessions/20261210-stubdisk/test-move-replacement.ps1`). Next: run Release again on 4319551 and read
+the log for the 403's reason. The release manifest branch needs `git merge origin/master` again (same region).
+Mock-up install page: `/home/software/Skyline-dev-private`, wiki page `install-daily-test` (`&build=<name>`).
