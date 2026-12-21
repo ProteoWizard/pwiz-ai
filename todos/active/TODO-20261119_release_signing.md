@@ -304,3 +304,19 @@ file last; refusals are logged with the server's text. Tested only against a sta
 (`ai/.tmp/sessions/20261210-stubdisk/test-move-replacement.ps1`). Next: run Release again on 4319551 and read
 the log for the 403's reason. The release manifest branch needs `git merge origin/master` again (same region).
 Mock-up install page: `/home/software/Skyline-dev-private`, wiki page `install-daily-test` (`&build=<name>`).
+
+### 2026-12-21 - Skyline test release works end to end (#5173)
+
+The rerun after #5172 (build 4319555) failed the same way, and its log gave the cause: skyline.ms answers 403
+to EVERY way of putting a `.html` file in a WebDAV folder (MOVE with and without overwrite, direct PUT),
+while `.html.partial` uploads. PR #5173 merged as fa230c8120 (--admin, on Brendan's word): a release to a
+WebDAV folder no longer uploads the generated `<Product>.html`. That page is Nick's dev test setup for a
+department web folder and has no role on skyline.ms (Brendan).
+"Skyline - Release" build 4320559, Test release of build 4319551: SUCCESS. Packages "already there", page
+skipped and its `.partial` removed, `Skyline-daily-test.json` replaced by the single rename with overwrite
+(so that works for `.json`; the FileSaver fallback of #5172 has still never run against skyline.ms), no Git
+tag, build tagged `test-Skyline-daily-test-26.1.2.355`. Log:
+`ai/.tmp/sessions/20261210-stubdisk/skyline-release-4320559.log`. The manifest is served with ETag and
+Last-Modified, no Cache-Control, as `application/octet-stream`. The mock-up page shows 26.1.2.355 (Brendan,
+from a phone). Next: install in Windows Sandbox; signed test build under another test name, test release,
+self-update between two signed builds; release candidate with a dry run; bridge release.
