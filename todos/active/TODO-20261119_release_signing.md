@@ -277,3 +277,15 @@ signing for the Skyline installer build are in PR #5107.
   `/home/software/Skyline/daily/installers/@files/`, major `/home/software/Skyline/@files/installers/`.
   The next Skyline-daily is a bridge: InstallUrl moves to the daily folder and its installers also go to
   the old `Skyline-daily-net10` folder by hand.
+
+### 2026-12-21 - #5111 merged (Skyline installer configs)
+
+PR #5111 merged as commit 82ed35022d. "Skyline - Build installers" and "Skyline - Release" are now on master,
+with `InstallUrl` naming the daily `installers` folder on skyline.ms; the Samba staging and go-live configs
+are gone. The TODO stays active: nothing has run on TeamCity yet. Next, in order: unsigned test build and
+test release to `daily/installers/@files/test`; signed test build (a different test name) and test release;
+self-update between two signed test builds; release candidate with a dry run; then the bridge release with
+the hand copy into `Skyline-daily-net10`. The release manifest work is in
+`TODO-20261220_release_manifest_and_cli_updates.md`; its branch has master merged in (3937696ee5, local).
+Download tracking on the wiki pages was repaired the same day (the 64-bit Unplugged page had its GA4 call
+commented out since 2025-05-28); new pages report `<Product>/<file name>` as `download_path`.
