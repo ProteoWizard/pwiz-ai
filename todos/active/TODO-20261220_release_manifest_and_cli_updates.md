@@ -251,3 +251,7 @@ Brendan: "Continue with that work until we have fully green PRs ready for me to 
   (`git merge origin/master` first)
 - A `/code-review` started from the worktree reviewed `C:\proj\pwiz` instead (the forked skill used the
   session's primary checkout); naming the branch and worktree in the arguments fixed it
+
+### 2026-12-22 - All checks green
+
+The "Skyline code inspection" check failed on every PR with 88 NU1902 warnings: NuGet now flags log4net 3.4.0 (GHSA-834f-w75c-wxm6). Fixed on master by #5185 (log4net 3.6.0 in all 16 projects, merged as 0a7c01642a). With master merged in, #5183 and #5184 pass every check. Waiting for Brendan to test and merge.

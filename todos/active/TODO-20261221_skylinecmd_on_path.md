@@ -99,3 +99,7 @@ Design agreed and evidence above gathered; branch created from master `15e180d0e
 ### 2026-12-21 - PR opened
 
 `/code-review medium` on ee0729a0d0: no important findings. Pushed and opened #5182 against master (Brendan approved).
+
+### 2026-12-22 - All checks green
+
+The "Skyline code inspection" check failed on every PR with 88 NU1902 warnings: NuGet now flags log4net 3.4.0 (GHSA-834f-w75c-wxm6). Fixed on master by #5185 (log4net 3.6.0 in all 16 projects, merged as 0a7c01642a). With master merged in, #5182 pass every check. Waiting for Brendan to test and merge.
