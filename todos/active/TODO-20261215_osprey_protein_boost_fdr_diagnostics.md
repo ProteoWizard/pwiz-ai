@@ -858,3 +858,29 @@ each for standard and random, 67 minutes for perpeptide (52 in the output step).
 Chart on the "alphadia-chart" slide of the boosting deck (generator `alphadia_chart_gen.py` in the session
 folder). alphaDIA two-step on TDP-43 (163 files) started 07:36 into
 `D:\test\osprey-runs\tdp43-plasma-ev\alphadia\run163-split-sized-twostep`.
+
+### 2026-12-21 - Absence placement on TDP-43, seed 4 (MACS2)
+
+Seed 4's five arms finished 2026-12-21 16:17; seed 5 started 16:17, expected about Tuesday 16:30. Seed 4's
+first three arms ran 4 h 58 m, 6 h 40 m and 8 h 1 m (seed 3: 4.6-4.8 h each) while another user's llama-server
+held about 7.7 cores and 26 GB on MACS2; after it stopped (about 06:00 Monday) the two absence arms ran 5 h 10 m
+and 4 h 57 m. FDP at q 1%, same columns as the seeds 1-3 entry:
+
+| Arm | Seed 1 | Seed 2 | Seed 3 | Seed 4 | Mean, 95% CI (t, 3 df) |
+|---|---|---|---|---|---|
+| Best, by size | 1.52 | 1.21 | 1.18 | 1.15 | 1.27 +- 0.28 |
+| Best, weighted | 1.18 | 0.92 | 0.91 | 0.90 | 0.97 +- 0.21 |
+| Best, by absence | 1.07 | 0.96 | 1.01 | 1.08 | 1.03 +- 0.09 |
+| Bonus 6, by size | 0.88 | 0.97 | 1.04 | 0.87 | 0.94 +- 0.13 |
+| Bonus 6, weighted | 0.78 | 0.85 | 0.92 | 0.78 | 0.83 +- 0.11 |
+| Bonus 6, by absence | 0.94 | 0.89 | 0.88 | 0.90 | 0.90 +- 0.05 |
+| Off, by size | 0.94 | 0.94 | 0.89 | 0.79 | 0.89 +- 0.12 |
+| Off, weighted | 0.91 | 0.88 | 0.85 | 0.77 | 0.85 +- 0.09 |
+
+* Seed 4 puts best by size at 1.15%, with seeds 2 and 3 (1.18-1.21); seed 1 (1.52%, n1128d build) remains the
+  one outlier. Best by absence stays within 0.12 across the four seeds.
+* Seed 4 boost off (0.79%, 81 hits) is the lowest off value so far; counting noise at that size is about +-0.09.
+* Weighted against absence (means): best 0.06 low, bonus 6 0.07 low, off 0.04 low.
+
+Absence-test slide updated (deck version 254). Data: tdp43-seeds.tsv from tdp43_seeds.py (SEEDS="1 2 3 4"),
+chart absent_chart_gen.py, all in ai/.tmp/sessions/20261121-tdp43.
