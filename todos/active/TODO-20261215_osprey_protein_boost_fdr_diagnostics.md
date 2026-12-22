@@ -884,3 +884,32 @@ and 4 h 57 m. FDP at q 1%, same columns as the seeds 1-3 entry:
 
 Absence-test slide updated (deck version 254). Data: tdp43-seeds.tsv from tdp43_seeds.py (SEEDS="1 2 3 4"),
 chart absent_chart_gen.py, all in ai/.tmp/sessions/20261121-tdp43.
+
+### 2026-12-21 - Proposed refinement: entrapment scaled against the absent-target pool (hypothesis)
+
+Exchangeability framing (no distributional assumptions): the combined estimate (E + E/r)/(T + E) assumes an
+entrapment peptide is as likely to be falsely reported as a random target, with r = n_entrapment / N_T. That holds
+exactly only if no target is present; a present target, when reported, is a true discovery, so the pool entrapment
+must be exchangeable with is the absent targets. N_T - D (D = real targets at q 1%) is an observable upper bound on
+that pool, so substituting it keeps the estimate conservative (strictly, N_T - D(1 - q) allows for the ~1% of D
+that is false). Two scales of the same assumption:
+
+* Whole library: D/N_T is 5-6% on TDP-43 and ~9% on SEA-AD, so N_T inflates FDP by about that share (~0.07 points
+  at 1%). Small and conservative; in a standard DIA search, where 10% or less of the library is detected, it is
+  usually safe to ignore.
+* Per protein: coverage d_P/n_P reaches ~0.9 on well-detected proteins. Under a protein boost, acceptance depends
+  on protein context, and size placement puts entrapment where few targets are absent, breaking exchangeability.
+  Absence placement restores it in the experiment; the weighted estimate ((n_P - d_P)/n_P per hit) does it in the
+  arithmetic, i.e. the same N_T - D substitution made per protein.
+
+Check (inline computation, not yet saved to a script): with both plain estimates scaled against N_T - D, weighted
+minus absence-placed FDP at q 1% becomes, SEA-AD / TDP-43: off 0.00 / 0.00, bonus 6 -0.03 / -0.03, best +0.07 /
+0.00 (before: -0.07 / -0.04, -0.10 / -0.07, 0.00 / -0.06). Boost off agrees per-protein vs whole-library (0.979 vs
+0.977 SEA-AD, 0.853 vs 0.851 TDP-43), as expected with no protein dependence. Corrected references: best placed by
+absence 0.89% SEA-AD, 0.98% TDP-43; best placed by size 1.12% and 1.20%. SEA-AD absence arms used the size run's D
+(only rounded absence values are stored). Hypothesis to test where the library is mostly detected (sample-specific
+libraries): there the whole-library term would no longer be small. Not yet on a slide; needs checking against the
+FDRBench paper's justification for N_T.
+
+Seed 1 best placed by size (1.52%, n1128d) rerun on master queued after seed 5 (Start-Tdp43Seed1BestRerun.ps1);
+master and n1128d produced byte-identical SEA-AD FDRBench output on 2026-12-15, so it is expected to reproduce.
