@@ -4,11 +4,10 @@
 - **Branch**: `Skyline/work/20261204_tool_min_skyline_version` (in `I:\git_i\sky_externaltoolversion`)
 - **Base**: `master` (last merged in 2026-12-09, `68c69774cd`)
 - **Created**: 2026-12-04 (this TODO written 2026-12-09, from the branch's commits)
-- **Status**: In Progress - pushed through `c64f2f1d17`, draft PR open
+- **Status**: Completed
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: [#5126](https://github.com/ProteoWizard/pwiz/pull/5126) (draft, opened 2026-12-09 before
-  `/code-review`, at Nick's request). Its screenshots are in `nickshulman/pr-assets`,
+- **PR**: [#5126](https://github.com/ProteoWizard/pwiz/pull/5126) (merged 2026-12-22). Its screenshots are in `nickshulman/pr-assets`,
   `pwiz/5126-tool-json-manifest/`.
 
 ## Objective
@@ -104,3 +103,13 @@ requests, so it can say that a tool needs a newer Skyline without downloading it
   `home/software/Skyline/tools`. It refuses an upload with the version a tool already has;
   replace the zip over WebDAV in the tool's `_tool_<Name>_<Version>/@files` folder instead.
   Helper script and all captures: `ai/.tmp/sessions/20261209-externaltool/`.
+
+## Progress Log
+
+### 2026-12-22 - Merged
+
+PR #5126 merged as commit `cd176d6295`. Skyline reads an optional `tool-inf/tool.json` with version
+ranges, platforms and localized text, the Tool Store dialog reads it from the zip on the server, and
+Skyline downloads the .NET runtime a tool needs when its own will not do. The unchecked items under
+Remaining were not done before the merge; nor were running the .NET 11 AI Connector in Skyline and
+`TestToolStoreZipRangeRead` against skyline.ms. No follow-up issues were filed for them.
