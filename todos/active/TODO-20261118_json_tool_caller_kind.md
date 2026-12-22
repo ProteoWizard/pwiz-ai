@@ -9,6 +9,13 @@
 - **Module**: `skyline`
 - **PR**: (not yet - branch pushed 2026-12-07)
 
+## Superseded in part by #4546 (2026-12-22)
+
+Nick decided against caller kinds and per-connection wait limits. #4546 took the multiple connections
+(`bd93be0262`) from this branch and removed the limits from the waits in Skyline for every caller instead. The
+connection options, the pooled connections and the Message/Instruction split here were not taken. What becomes of
+this branch and #5053 is for Nick and Brendan to decide.
+
 ## Objective
 
 `JsonToolServer` serves two callers through one pipe and one set of verbs and cannot tell them

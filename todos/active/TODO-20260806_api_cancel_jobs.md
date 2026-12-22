@@ -4,10 +4,41 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review prep - description and screenshots done, awaiting CI and ready-for-review
+- **Status**: In review - pushed `b4979317c8` 2026-12-22, awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
-- **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546) (draft)
+- **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
+
+## Current design (2026-12-22, supersedes the sections below where they differ)
+
+Decided by Nick:
+
+- **No caller kinds and no wait limits.** Skyline treats every caller the same. A call returns when its work is
+  done, a dialog needs an answer, or the caller disconnects. Only the MCP has a time limit (30 s `CallTimeout`), and
+  its timeout message lists the running jobs. This replaces the design tried in
+  TODO-20261118_json_tool_caller_kind.md; only its multiple connections were taken.
+- **One thread per connection, any number of connections**, replacing the thread per request. A disconnect
+  watchdog thread cancels the request token. `McpConnectorDisconnectTest` was removed: it proves nothing now.
+- **Graphs**: only reading or showing a particular graph waits, and only for that graph. The Full Scan graph counts
+  as loaded once it knows no spectrum is coming.
+- **`RunCommand("--in=...")`** waits until the document is loaded. A document whose chromatogram import failed is
+  loaded. A loader error ends the wait through `BackgroundLoader.ProgressUpdateEvent`, not only through the message
+  box: a caller could dismiss the box before the 30 ms poll saw it, and the command then never returned.
+- **`ILongWaitForm.IsBusy`** decides what accepting a form which stays open does: wait while it is busy, and return
+  `Completed = false` naming the form when it is waiting for the user. Implemented by the peptide search wizards
+  and `EncyclopeDiaSearchDlg`.
+- **`LongOperationRunner`** makes work which holds the main thread (grid paste, clear and fill down, remove peaks)
+  a job. Listing and cancelling jobs never needs that thread, so `GetOpenForms` simply waits for it.
+
+Cancelling a paste keeps the rows already pasted, as one undoable change. That is unchanged by this branch, although
+the comment on `BoundDataGridViewPasteHandler.ExecuteOperation` says a cancelled paste changes nothing.
+
+Not covered by a test of its own: the job list in the MCP timeout message, a slow graph not blocking reads of
+another, and Cancel during the document load wait. The half-second wait for a window to come to the front before it
+is captured is the one time limit left.
+
+`ai/docs/skyline-mcp-design-guide.md` sections 0 and 1 still describe two kinds of callers. Nick and Brendan need to
+agree before that guide, #5052 and #5053 are updated.
 
 ## Motivation
 
@@ -92,7 +123,7 @@ into each other's diagnostic log.
 
 ## Remaining
 
-- Wait for TeamCity on `4985ddaaa2`, then mark #4546 ready for review.
+- Wait for TeamCity on `b4979317c8`, then human review.
 
 ## Copilot review (2026-11-02, `4985ddaaa2`)
 
