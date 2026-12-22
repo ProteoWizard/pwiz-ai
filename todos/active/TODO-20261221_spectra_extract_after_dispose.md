@@ -13,7 +13,7 @@
 ## Objective
 
 Fix `ObjectDisposedException` in `SpectraChromDataProvider.Spectra.NextSpectrum()`
-(26.1.0.266, exception 76388). Cherry-pick to `Skyline/skyline_26_1`.
+(26.1.0.266, exception 76388). Master only; no cherry-pick to the release branch.
 
 ## Root cause
 
@@ -31,7 +31,7 @@ rethrows because `_collectors == null`, which only Dispose sets, confirming the 
 - [x] Return early from `ExtractChromatograms()` when `_isDisposing`, inside `_disposeLock`
 - [x] Build; CodeInspection; tcinspect; TestRetentionTimeFilter
 - [x] /code-review medium (no findings)
-- [x] Create PR with `Cherry pick to release` label
+- [x] Create PR (no cherry-pick)
 
 ## Progress Log
 
