@@ -913,3 +913,33 @@ FDRBench paper's justification for N_T.
 
 Seed 1 best placed by size (1.52%, n1128d) rerun on master queued after seed 5 (Start-Tdp43Seed1BestRerun.ps1);
 master and n1128d produced byte-identical SEA-AD FDRBench output on 2026-12-15, so it is expected to reproduce.
+### 2026-12-22 - alphaDIA two-step on TDP-43 (163 files, UW8)
+
+`D:/test/osprey-runs/tdp43-plasma-ev/alphadia/run163-split-sized-twostep` (`readout-placement.txt`,
+`library/readout-placement.txt`, `library/readout-expq.txt`, `run163-twostep-perf.png`). One process, no
+crash or restart, 07:36 Dec 21 to 10:57 Dec 22.
+
+**Performance.** 27h 21m, peak 118.7 GB private bytes on the 128 GB machine. Load 15m 53s, first search
+21h 03m, output 15m 27s (peak 115.4 GB), second search 5h 32m, output 15m 01s (peak 118.7 GB). Between-file
+level rose from about 10 to 50 GB in the first search (about 225 MB per file); search peaks 38 to 78 GB,
+then 78 to 87 GB in the second search. First-search files took 6 to 7 minutes for 17 hours, then 15 to 20
+minutes for the last 20 or so (log gaps to 315 s, 60 GB free on the machine, cause not determined). Disk 8.0 GB.
+
+**Detections (unique real precursors; own / shared / weighted).**
+
+| Reading | Targets | FDP |
+|---|---|---|
+| First search, as shipped | 94,514 | 12.6% / 31.1% / 24.3% |
+| Two-step, as shipped | 93,411 | 12.2% / 29.9% / 23.5% |
+| Post-hoc experiment q 1%, no protein filter | 70,722 | 15.5% / 15.5% / 15.1% |
+| Post-hoc experiment q 1% + protein q 1% | 67,893 | 7.9% / 10.4% / 9.4% |
+| Post-hoc experiment q 0.1% + protein q 1% | 51,171 | 2.0% / 2.0% / 1.9% |
+
+* Run-level pairs: first search 3,871,047 at 1.9% weighted; two-step 5,960,041 at 5.6%.
+* **The post-hoc experiment q that read 0.84% on SEA-AD does not hold here.** Best score per precursor over
+  163 runs against decoys reads 15% at q 1% with both halves equal, so this is not the protein blind spot:
+  entrapment precursors outscore decoys about 15 times more often than the decoy count predicts. Cause not
+  investigated (candidates: per-file classifier scores not comparable across runs, decoys kept only to run
+  q 1%, more runs to take a best score over). The own half also reads 12.6% in the shipped report.
+* Performance deck: time and memory entered (summary grid, memory-scaling card, plot slide). The TDP-43
+  detection row is left as not yet shown, pending a decision on presenting an unexplained reading.
