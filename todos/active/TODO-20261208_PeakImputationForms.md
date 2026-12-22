@@ -4,7 +4,7 @@
 - **Checkout**: `E:\Users\nicksh\git_e\sky_juan`
 - **Branch**: `Skyline/work/20261208_PeakImputationForms` (from `master` @ `3bcb1a1472`)
 - **Created**: 2026-12-08
-- **Status**: Committed and pushed (`1978ddfab4`); no PR yet. Waiting for Juan to say which old feature he wants
+- **Status**: Committed and pushed (`c489b568a3`); no PR yet. Preview 26.1.2.356 published 2026-12-22 for Juan
 - **PR**: (none yet)
 - **Module**: `skyline`
 
@@ -126,11 +126,125 @@ replaces the peak; with "impute missing peaks only" + a q-value cutoff, a q-valu
   (not pushed; recreate with `git show e124ed885:pwiz_tools/Skyline/EditUI/PeakImputationForm.cs`
   after fetching the fork).
 
+<!-- BEGIN uncommitted notes found 2026-12-22 -->
+> **Note added 2026-12-22:** everything from here to "End of the notes found uncommitted" was found as an
+> uncommitted edit to this file. The session on 2026-12-22 did not write it and has not rechecked it. It
+> appears to come from the 2026-12-10 session which made `c4eae0cd57`, `71dd207a9e` and preview 344. Where it
+> says "uncommitted" or "not pushed", that is out of date: both commits are now merged and pushed.
+
+## Session 2026-12-10: tried the forms on Juan's document
+
+Juan's document is private: keep its name, run names, peptides and numbers out of this TODO,
+commits and PRs. A PDF for Juan (screenshots, ideas, questions) is in Nick's local bug folder.
+
+### Fixed (local, uncommitted until Nick approves)
+- `ReplicatePeakImputation.GetStatus` called a peak "picked" when there was no picked peak. A replicate
+  whose best peak fails the Reintegrate q value cutoff has no ReintegratedPeak; with "impute missing"
+  Reintegrate gives it the imputed peak (`ReintegrateResultsHandler.GetBestPeak`), but the forms showed it as
+  Picked and counted it as an "unacceptable picked peak". Now: a current peak without a picked peak is
+  imputed (or user set). `UnacceptablePickedPeakCount` counts only replicates that have a picked peak, and
+  `PeakImputationResult.PickedPeakAcceptable` is `bool?`, null without a picked peak (side effect: the grid
+  shows it as True/False text instead of a checkbox).
+- Existing tests pass in Release: TestPeakImputation, TestPeakImputationImport, TestPeakImputationRescore,
+  TestPeakImputationWithBatches, TestDiaNnPeakImputation, TestAllColumnsHaveTooltips,
+  TestAllColumnCaptionsAreLocalized.
+
+### Found, not fixed (ideas sent to Juan as questions)
+- **Molecules with no peak passing the cutoff in any replicate**: the document keeps no ReintegratedPeak
+  for them, so `PeakBoundaryImputer.GetScoredPeaks` / `GetReplicatePeakImputations` fall back to
+  OriginalPeak (import-time scores on a different scale). The forms then show a different exemplary and
+  imputed peak than the one Reintegrate used (which came from `GetReintegratedPeaks`, the model's best peak
+  regardless of q value), and Automatic Imputation would move those peaks. Options: keep the model's best
+  peak (with its q value) in the document, or decide "picked" per document (model present) rather than per
+  molecule. Also an option to not impute molecules detected in fewer than N runs.
+- **Glycoforms are indistinguishable** in the Peptide column (unmodified sequence display); show the
+  modified sequence by default in both forms.
+- **Runs with a poor RT alignment** put the imputed peak outside the extracted chromatogram, so the
+  replicate ends up Missing. Ideas: flag poor alignments, skip those runs, or fall back to the predicted RT.
+- **AI connector grid ids (not a broken grid; usability, separate from this branch)**: grid verbs work with
+  an empty grid id. But `get_controls` lists a databound grid as Type `DataboundGridControl` / Name
+  `databoundGridControl`, and neither is accepted by `FindGrid` (`ToolsUI/UiElement.cs`), which matches only the
+  inner `BoundDataGridView`; its error always names 'set_grid_text' (it looks the grid up by that action) even
+  for get_grid_text / set_current_cell_address; and the MCP description "or null when the form has a single
+  grid" leads callers to send the string "null". All from #4313 (a840067e8d).
+
+### Session 2026-12-10 (later): Juan's answers, follow-up fixes
+Committed locally (not pushed): `c4eae0cd57` (imputed peaks shown as picked) and `71dd207a9e`:
+- A molecule whose best peak fails the q value cutoff in every replicate has no exemplary peak
+  (`PeakBoundaryImputer.GetReintegratedPeaks` skips peaks over the cutoff; `GetScoredPeaks` returns null when
+  `IsNotDetected`: q values present but no ReintegratedPeak). `ReintegrateResultsHandler.GetBestPeak` keeps the
+  import-time best peak for such a molecule when imputing missing peaks (Juan's request).
+- New `ImputationWarning` column on both forms: not detected, or N replicates where automatic imputation calls
+  for the imputed peak but there is no peak (`ReplicatePeakImputation.ImputedPeakNotIntegrated`).
+- Impute From This Replicate names the source replicate in the audit log
+  (`imputed_boundaries_from_replicate`, `imputed_boundaries_peptides_from_replicate`).
+- Tests passed (Release): TestPeakImputation*, TestDiaNnPeakImputation, TestAllColumnsHaveTooltips,
+  TestAllColumnCaptionsAreLocalized, TestAuditLogLocalization, CodeInspection. The Reintegrate change was not
+  exercised on Juan's data (his scoring model needs retraining) and has no test of its own.
+- Preview 26.1.2.344 (`71dd207a9e`) published to the FeaturePreviews folder, same recipe as 342.
+
+Cause of the poorly aligned runs (general, not dataset-specific): library alignment to an iRT calculator uses
+`BiblioSpecLiteLibrary.GetAllRetentionTimes`, which takes the EARLIEST identification time per target per run,
+then a non-robust least-squares line (`AlignmentTarget.PerformAlignment`, linear) over the standards. One early
+identification of a standard skews the whole run. Open decision for Nick: make this robust (median time per
+target, or outlier rejection in the linear fit) - it affects all library alignments, not just imputation.
+
+Open question to Juan: an option for Automatic Imputation to choose the best candidate peak inside the imputed
+boundaries before forcing them (he assumed it already did).
+
+> **End of the notes found uncommitted.**
+<!-- END uncommitted notes found 2026-12-22 -->
+
+## Session 2026-12-21 / 22: merged the two lines, translations, two fixes, preview 356
+
+### Merges (pushed)
+- Previews 343 (`ef0b83cbab`) and 344 (`71dd207a9e`) were built from different lines. `d9a1399419` merges them:
+  - from 343: one Peak Imputation window showing molecules or replicates (`PeakImputationReplicatesForm` is
+    gone), the saved Exemplary choice, and document format 26.12. This replaces "No document format change" and
+    the two-form description under Design.
+  - from 344: the Imputation Warning columns, the "not detected" change, and the replicate name in the audit log.
+    "Not detected" is not shown for a molecule which has an exemplary peak.
+- **Do not give Juan 344**: it uses format 26.11 and cannot open documents saved by 343 or later.
+- `e5307a2e6c` merges PR #5157 (Russian, German, French, Spanish) so that the previews are translated. #5157 is
+  an open draft based on `Skyline/work/20261116_language_independent_audit_logs`, so this branch now also has that
+  branch's audit log change and newer master commits. Merge later #5157 updates here too.
+- The 81 imputation strings #5157 does not have were translated as drafts in de / fr / es / ru, marked for review.
+  Most are still English in ja / zh-Hans.
+
+### Fixed (pushed)
+- `4da327213a`: opening a document without saved alignments recalculated every molecule's results once per library.
+  `DocumentRetentionTimes.Equivalent` now ignores libraries in which nothing could be aligned and the median
+  retention times. Also fixed the inverted null check in `AnyAlignments`.
+- `c489b568a3`: Automatic Imputation needed two clicks when all of a molecule's peaks were user set.
+  `ChangePeak` changes only the transitions while settings changes are deferred, so the exemplary peak was chosen
+  from out of date precursor results. The same fix covers a chosen exemplary peak which had been moved.
+  Reproduced and checked on real data; no permanent test covers it.
+
+### Checked
+- Release: TestPeakImputation, TestPeakImputationImport, TestPeakImputationRescore, TestPeakImputationWithBatches,
+  TestDiaNnPeakImputation and CodeInspection pass with both fixes. TestPeakImputation, TestPeakImputationImport and
+  TestKeyboardShortcutHelp passed in de, fr, es and ru after the merges, before `c489b568a3`.
+- Not run: the full test suite, tutorial tests, and a look at the window in the new languages (labels may be cut off).
+- The Perf and Tutorial tests fail on #5157 itself; cause not investigated.
+
+### Preview 26.1.2.356 (published 2026-12-22, built from `c489b568a3`, unsigned)
+- Same recipe as 342, but there are now 6 files to copy (a NoNetRuntime zip was added), .json last.
+  `Test-Installer.ps1` passed on the main installer.
+
+### Open
+- Decision for Nick: should Impute From This Replicate also set the exemplary peak, so that the other replicates
+  show Imputed instead of User set? Reintegrating could then replace those peaks.
+- The buttons say nothing when there is nothing to change.
+- Clicking Automatic Imputation again can change the document (probably adding undo and audit log entries)
+  although no peak changes.
+- Opening a document without saved alignments is still slow the first time; it is faster once saved.
+- The reply to Juan's latest questions has not been sent.
+
 ### Next steps
-1. Wait for Juan's screenshot / answer; then decide whether to add an exemplary score cutoff
-   (or other old-form features) to the new forms.
-2. Nick to test the 26.1.2.342 preview build.
-3. Post the support reply, revised to fit Juan's answer.
+1. Nick to decide the open question above, then reply to Juan with the link to preview 356.
+2. Review the draft translations and look at the window in the new languages.
+3. Decide how this branch reaches master, given that it contains #5157 and its base branch.
 4. `/code-review medium`, then open the PR (title `skyline: Added Peak Imputation forms ...`,
    label `skyline`, "Requested by Juan.").
 5. Follow-ups listed above (chromatogram context menu item, ja/zh-Hans translations).
+6. Still undecided from before: an exemplary score cutoff, or other features of the old form.
