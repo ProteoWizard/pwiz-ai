@@ -4,9 +4,9 @@
 - **Branch**: `Skyline/work/20261221_spectra_extract_after_dispose`
 - **Base**: `master`
 - **Created**: 2026-12-21
-- **Status**: In Progress
+- **Status**: Completed
 - **Module**: `skyline`
-- **PR**: [#5174](https://github.com/ProteoWizard/pwiz/pull/5174)
+- **PR**: [#5174](https://github.com/ProteoWizard/pwiz/pull/5174) (merged 2026-12-22)
 - **Exception Fingerprint**: `f917939aeb156ca3`
 - **Exception ID**: 76388
 
@@ -34,6 +34,13 @@ rethrows because `_collectors == null`, which only Dispose sets, confirming the 
 - [x] Create PR (no cherry-pick)
 
 ## Progress Log
+
+### 2026-12-22 - Merged
+
+PR #5174 merged as commit cf71a3a8fe. ExtractChromatograms() returns early when
+Dispose has already run. CI green (Skyline 1912 tests, Perf/Tutorial 118, both
+code inspections clean). Master only, by decision; no cherry-pick to skyline_26_1.
+Fix recorded against fingerprint f917939aeb156ca3. No reproducing test (see below).
 
 ### 2026-12-21 - Session Start
 
