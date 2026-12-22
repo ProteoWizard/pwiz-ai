@@ -229,3 +229,25 @@ Also found tonight:
   must start the installer and exit, as Skyline does
 - #5111: every check green except the Docker/Wine one, still pending at 23:28. Budget log:
   `ai/.tmp/night-session-budget-20261220.md`
+
+### 2026-12-21 - PR 1 and PR 2 opened
+
+Brendan: "Continue with that work until we have fully green PRs ready for me to test and then merge."
+
+- **PR 1 is #5184** (`Skyline/work/20261220_release_manifest`, worktree `C:\proj\pwiz-release`). Merged master
+  after #5172/#5173: `Publish-Replacement` now calls master's `Move-Replacement` (rename, then FileSaver-style
+  rename-away, then write-over), `Test-Target` accepts 416, master's skip of `<Product>.html` for a WebDAV
+  folder kept. `/code-review medium` afterwards: 4 findings, all verified and fixed in `ef294ec36e`:
+  Withdraw of a release a version-only manifest names as current (deleted files, left the manifest) now fails;
+  Withdraw of the only listed release needs `-AllowOlder` (it deletes the manifest, and releases published
+  before listing would not be gone back to); Release re-reads the manifest before replacing it and stops if it
+  changed during the upload; the Osprey release config gained `release.allowolder`. Logs:
+  `ai/.tmp/sessions/20261210-stubdisk/manifest-merge-test.log`, `manifest-merge-withdraw.log`,
+  `manifest-review-fix-test.log`
+- **PR 2 is #5183** (`Skyline/work/20261220_update_checker_commonutil`). Master merged in cleanly; the three
+  Upgrade tests and CodeInspection pass (`pr2-tests3.log`); a second `/code-review medium` found nothing
+- **PR 3** (`Skyline/work/20261220_update_notice`) stays local, stacked on PR 2: PR 2's branch merged in, build
+  and `TestUpdateNotice` + Upgrade tests + CodeInspection pass (`pr3-tests2.log`). Open it after #5183 merges
+  (`git merge origin/master` first)
+- A `/code-review` started from the worktree reviewed `C:\proj\pwiz` instead (the forked skill used the
+  session's primary checkout); naming the branch and worktree in the arguments fixed it
