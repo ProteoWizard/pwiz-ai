@@ -6,7 +6,7 @@
 - **Created**: 2026-12-21
 - **Status**: In Progress
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5182](https://github.com/ProteoWizard/pwiz/pull/5182)
 
 ## Objective
 
@@ -95,3 +95,7 @@ Design agreed and evidence above gathered; branch created from master `15e180d0e
   `installer-test.log`, `installer-test-nonet.log`. Osprey's `Setup.iss` compiles against a stand-in stage
   with the shared include; a real Osprey install was NOT run
 - Not tested: an all-users install, a signed build (12 signatures), the wizard page with the task shown
+
+### 2026-12-21 - PR opened
+
+`/code-review medium` on ee0729a0d0: no important findings. Pushed and opened #5182 against master (Brendan approved).
