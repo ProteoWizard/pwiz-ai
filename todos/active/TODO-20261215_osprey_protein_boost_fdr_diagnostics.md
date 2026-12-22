@@ -942,4 +942,34 @@ minutes for the last 20 or so (log gaps to 315 s, 60 GB free on the machine, cau
   investigated (candidates: per-file classifier scores not comparable across runs, decoys kept only to run
   q 1%, more runs to take a best score over). The own half also reads 12.6% in the shipped report.
 * Performance deck: time and memory entered (summary grid, memory-scaling card, plot slide). The TDP-43
-  detection row is left as not yet shown, pending a decision on presenting an unexplained reading.
+  detection row now shows 67,893 at 9.4% (post-hoc experiment q 1% + protein filter), marked as not
+  comparable, per the decision to use the best consistent numbers as they are.
+
+### 2026-12-22 - EncyclopeDIA 4.9.19 set up; one SEA-AD file; 82-file run started (UW8)
+
+Next tool after alphaDIA (MSFragger-DIA deferred: FASTA search, so it needs its own entrapment design, and
+a licence registration). Scripts: `ai/scripts/Osprey/EncyclopeDIA/` (`make_dlib.py`, `Run-EncyclopeDia.ps1`,
+`read_encyclopedia_placement.py`). Tools under `D:\test\osprey-runs\_tools\encyclopedia` (jar + portable
+Temurin JDK 21).
+
+* Setup findings: the jar targets Java 8; on Java 21 it needs
+  `-Dcom.sun.xml.bind.v2.bytecode.ClassTailor.noOptimize=true`. The library converter drops `(UniMod:4)`
+  peptides without a message and fails on `[UniMod:4]`; `[Carbamidomethyl (C)]` works. It drops every entry
+  it cannot place in the FASTA and derives proteins by substring match, so `make_dlib.py` converts against
+  the split protein FASTA and then rewrites `peptidetoprotein` from the library's own assignment. The search
+  keeps that table (checked in the output elib).
+* Library: `D:\test\osprey-runs\sea-ad\encyclopedia\lib-split-sized\library.dlib`, 3,089,390 entries,
+  2,263,108 peptides.
+* One file (`D:\test\osprey-runs\sea-ad\encyclopedia\smoke1`, defaults + `-frag HCD`): 2h 11m, of which
+  2h 00m is the first scoring pass (about 43 s per 3 m/z isolation window, ~167 windows); peak 43.9 GB
+  private bytes with `-Xmx100g`. CPU-bound (30.5 of 32 cores busy). `-rtWindowInMin 3` did not change the
+  per-window time. At this rate 82 files take about 7.5 days and 163 about 15.
+* The unit is the peptide: one precursor per modified peptide is reported. The elib stores only peptides
+  at q <= 0.01, so no higher threshold can be read.
+* One-file entrapment reading (`smoke1\readout-placement.txt`, peptide ratios): at peptide q 1%, 44,296
+  real peptides, own 12.6% / shared 12.8% / weighted 12.5%; q 0.1% reads 2.1%. With its protein q 1% as a
+  filter: 41,770 at own 2.9% / shared 6.1% / weighted 5.1%. Percolator saw 1.88 M targets and 1.18 M decoys
+  and warned that mix-max is not well behaved with unequal counts. This is one file's own q, not an
+  experiment-wide reading.
+* 82-file run started 2026-12-22 14:48 into `D:\test\osprey-runs\sea-ad\encyclopedia\run82-split-sized`
+  (resumable per file; `-ExportOnly` makes the experiment elib from whatever files are done).
