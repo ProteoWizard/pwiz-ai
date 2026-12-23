@@ -961,7 +961,7 @@ Temurin JDK 21).
 * Library: `D:\test\osprey-runs\sea-ad\encyclopedia\lib-split-sized\library.dlib`, 3,089,390 entries,
   2,263,108 peptides.
 * One file (`D:\test\osprey-runs\sea-ad\encyclopedia\smoke1`, defaults + `-frag HCD`): 2h 11m, of which
-  2h 00m is the first scoring pass (about 43 s per 3 m/z isolation window, ~167 windows); peak 43.9 GB
+  2h 00m is the first scoring pass (about 43 s per 3 m/z isolation window, ~167 windows); peak 42.8 GB
   private bytes with `-Xmx100g`. CPU-bound (30.5 of 32 cores busy). `-rtWindowInMin 3` did not change the
   per-window time. At this rate 82 files take about 7.5 days and 163 about 15.
 * The unit is the peptide: one precursor per modified peptide is reported. The elib stores only peptides
@@ -973,3 +973,32 @@ Temurin JDK 21).
   experiment-wide reading.
 * 82-file run started 2026-12-22 14:48 into `D:\test\osprey-runs\sea-ad\encyclopedia\run82-split-sized`
   (resumable per file; `-ExportOnly` makes the experiment elib from whatever files are done).
+
+### 2026-12-23 - EncyclopeDIA 4.9.19: local performance changes and the HCD decoy finding (UW8)
+
+Local clone `C:\proj\encyclopedia` (tag `encyclopedia-4.9.19`), built by compiling changed sources against the
+released jar; nothing pushed anywhere. Scripts and commit messages: `ai\.tmp\sessions\20261129-tdp43-uw8\enc-patch`.
+
+* **82-file run stopped** after 8 files on the released jar (about 2h 08m each; SSD made no difference; 30.5 of
+  32 cores busy, drives idle). Released jar profile: 72% of samples in XCorr, 15% in `MassTolerance.getIndicies`.
+* **Version.** 4.9.19 (Dec 2024) is the newest posted download; master is 6.12.15 with a new ScribeTwo engine and
+  needs registry credentials to build, so it was not tried.
+* **Bit-identical changes, branch `perf/xcorr-4.9.19`** (features and Percolator output byte-identical to the
+  released jar, file 005): XCorr on arrays 131.3 -> 28.8 min; merged fragment index per isolation window -> 25.6
+  min; moving median by block move (identical on the small slice; 25.5 min search on a second file). About 6 min
+  per file are fixed costs outside the scoring pass.
+* Found on the way: 1-13 of ~974 spectra per window have unsorted m/z in the converted `.dia`; the RT fit varies
+  between two runs of the same jar (PEP differs in the 6th digit); `-libexport` searches every mzML in the folder.
+* **RT window, branch `perf/rt-prepass`** (`-rtWindowInMin 3` plus a first pass on every 10th window): 17.7 min;
+  real peptides 44,296 -> 45,030 and weighted entrapment FDP 12.5% -> 9.1% at peptide q 1%
+  (`...\encyclopedia\full\patch3-rt3-stride10\readout-placement.txt`).
+* **Why the FDP is high: HCD decoys lose their b ions.** Entries are scored on b and y ions
+  (`FragmentationModel.getPrimaryIonObjects(HCD, .., forQuant=true)`), but `LibraryEntry.getEntryFromNewSequence`
+  moves only the y series for HCD; the decoy's b peaks stay at the target's masses and are dropped. Entrapment
+  passes the q 1% score threshold at 8x the decoy rate per candidate (2,996 entrapment v. 472 decoys); the
+  coin-flip of entrapment v. decoys on `numPeaksWithGoodCorrelation` runs 40% -> 98%, tracking the real targets,
+  while `xCorrLib` and the primary score hold near 50% (`...\encyclopedia\smoke1\fdp-coinflip.png`,
+  `fdp-hist-*.png`, `fdp-diag*.txt`). Also: 1.18M decoy rows v. 1.88M target rows, not scaled by Percolator (x1.6).
+  The search uses plain reversal; `PeptideUtils.getSmartDecoy` is not called on the library path.
+* **Fix, branch `fix/hcd-decoy-b-ions`** (move b and y): on the small library slice, peptide q 1% goes from
+  3,130 real / 129 entrapment (weighted 8.4%) to 3,069 / 20 (1.5%). Full-file confirmation running.
