@@ -324,3 +324,11 @@ Timeline in `ai/.tmp/night-session-budget-20261222.md`. Commits on `Skyline/work
   inspection (`night-osprey-tests5.log`)
 - #5186's pushed head is `f841f7911e`; `f7f58911cd` waits for Brendan's word to push
 - Timeline: `ai/.tmp/night-session-budget-20261222.md`
+
+### 2026-12-23 - #5184 merged
+
+PR [#5184](https://github.com/ProteoWizard/pwiz/pull/5184) merged as commit `114ff6dfdf`: the Release step composes
+the listing `<Product>.json`, Osprey releases publish `Osprey.json`, and `-Mode Withdraw` takes a release back.
+Still to do after it: a Skyline and an Osprey test release on TeamCity to see the listing manifest written, the
+Osprey install page switched to read it, and a TeamCity way to run Withdraw. This TODO stays active for #5186,
+now titled "Added automatic updates from the command line to SkylineCmd and Osprey" (pushed head `f7f58911cd`).
