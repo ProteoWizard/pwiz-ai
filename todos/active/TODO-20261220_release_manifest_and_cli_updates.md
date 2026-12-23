@@ -11,7 +11,7 @@
 - **Created**: 2026-12-20
 - **Status**: In Progress
 - **Module**: `skyline` (PR 1 and the Skyline parts), `osprey` (the Osprey notice and `--update`)
-- **PR**: (pending)
+- **PR**: #5184 (manifest), #5183 (merged), #5186 (notice and `--update`, both programs)
 
 ## Objective
 
@@ -132,35 +132,37 @@ new platform is another file with a new `platform` value; each patch of a major 
 - [ ] `/code-review medium`, then the PR
 - [ ] `TODO-autoqc_inno_installer.md` plans to copy `UpdateChecker` into AutoQC: it can reference this instead
 
-## PR 3 - notice for SkylineCmd and Osprey
+## PR 3 and PR 4 - notice, `--check-for-update`, `--update`, `--update-notice` (one PR: #5186)
 
-- [x] (class only, nothing calls it yet) Per-user record `update-check.json` holding the latest VERSION seen (not a flag, so it clears itself after
-      an update) and when it was checked. Written by temporary file and rename; failures ignored
-- [ ] WHERE (found 2026-12-20 night, changes what was told to Brendan on 2026-12-20; confirm with him):
-  - Skyline on .NET 10 does NOT keep `user.config` in a hashed folder under `%LOCALAPPDATA%`.
-    `PortableSettingsProvider` (`SkylineCore/Model/Util`) keeps it BESIDE THE EXECUTABLE when the user owns
-    the installation folder (a per-user install, a build), and otherwise in
-    `%LOCALAPPDATA%\Skyline\<folder name>[_checksum]`. So Skyline and SkylineCmd of one installation share one
-    `user.config`, which makes "SkylineCmd never saves settings" matter even more
-  - Proposed home for Skyline's record: `PortableSettingsProvider.GetDefaultConfigFolder()`, i.e. beside
-    `user.config` under the same ownership rule, one record per installation. The uninstaller's
-    `[UninstallDelete]` (Setup.iss) already removes `{app}\user.config` and needs one more line for the record
-  - Osprey already has a per-user folder, `%LOCALAPPDATA%\Osprey` (`OspreyTorchRuntimes.DefaultRuntimesDirectory`
-    puts the CUDA runtime under it); the record goes there. On Linux that is `~/.local/share/Osprey`
-- [ ] Each run: print one line on stderr at the end if the record names a newer version; if the record is over a
-      day old, refresh it on a background thread (no `async`/`await`) that never holds the process open
-- [ ] Only an installed copy checks (the existing `Enabled` rule), so build trees, SkylineTester and TeamCity
-      agents never check. No check when output is redirected or in an Osprey worker task; nothing in Osprey's log
-- [ ] Off switch: SkylineCmd reads `UpdateCheckAtStartup` (never saves); Osprey uses an environment variable
-- [ ] The uninstallers delete the record's folder
-- [ ] `--check-update`: report installed and published versions and exit
+Brendan, 2026-12-22: keep building on one branch until something is visible to test, so the notice and
+`--update` for both programs are one PR, #5186 (`Skyline/work/20261220_update_notice`).
 
-## PR 4 - `--update`
-
-- [ ] Windows: download the installer the manifest names, check SHA-256 and publisher, start it and exit
-- [ ] Linux (Osprey): download and unpack the ZIP beside the current folder and say where it is
-- [ ] Not tested yet: whether the Inno installer replaces files cleanly while the launching process is exiting
-- [ ] Update the Osprey install page, which says Osprey does not update itself
+- [x] Per-user record `<ProductName>.update-check.json`: `latest` (a version, so it stops applying once that
+      version runs), `checked` (when an answer was last had), `tried` (when one was last asked for), `notice: "off"`
+- [x] WHERE: Skyline beside `user.config` (`PortableSettingsProvider.GetConfigFolder`), removed by the
+      uninstaller; Osprey in `%LOCALAPPDATA%\Osprey` (`~/.local/share/Osprey` on Linux), left by the uninstaller
+      like the CUDA runtime beside it
+- [x] Notice after a run, on stderr, only when stderr is a terminal; background check when the answer is a day
+      old, or an hour after an attempt that got none; the notice waits up to 2 s for a check the same run
+      started, so even `--version` learns something
+- [x] SkylineCmd: only an installed copy (Uninstall registry). Osprey: only a released copy, which
+      `package.ps1` marks with assembly metadata `OspreyPackage=<rid>`; a build from source never shows it
+- [x] Off switch is an argument, `--update-notice=off|on`, kept in the record (not `UpdateCheckAtStartup`, not
+      an environment variable)
+- [x] `--check-for-update` (the name chosen over `--check-update`)
+- [x] `--update` on Windows: download with progress, SHA-256 against the manifest when it lists one, publisher,
+      silent installer in the installation's own mode
+- [x] `--update` refuses while another program runs from the installation (both Setup.iss files have
+      `CloseApplications=yes`, so the installer would end a running search), for a user who cannot replace an
+      all-users installation, and for a copy no installer installed
+- [x] Osprey version-specific installation: the newer version is installed beside it (`/INSTALLTYPE=versioned`,
+      and `/DIR` to a sibling folder when the folder is named for its version)
+- [x] Linux and zip copies (Osprey): told the address of the newer zip file. NOT done, by choice: download and
+      unpack the zip for them
+- [x] Tested on real installs (2026-12-22): the installer does replace the files of the program that started it
+- [ ] Update the Osprey install page on skyline.ms, which says Osprey does not update itself (after merge)
+- [ ] Signed trial: every trial so far used unsigned builds; the publisher check needs a signed TeamCity build
+      of each product (two, to upgrade from one to the other)
 
 ## Progress Log
 
@@ -262,3 +264,25 @@ PR #5183 merged as commit 3c6d7da96d: `PublishedVersionChecker` in CommonUtil, S
 derived from it, no change in what Skyline does. Branch deleted locally and on GitHub. This TODO stays active:
 PR 1 (#5184, the listing manifest) is open and green, and PR 3 (`Skyline/work/20261220_update_notice`) has
 master merged in and is being rebuilt and tested before its PR is opened.
+
+### 2026-12-22 - #5186 grew into the whole feature for both programs (night session)
+
+Timeline in `ai/.tmp/night-session-budget-20261222.md`. Commits on `Skyline/work/20261220_update_notice`:
+`391e0f9087` (`--update` for SkylineCmd, shared code to CommonUtil), `0071a5cb3f` (Osprey, safeguards).
+
+- **Shared (CommonUtil/SystemUtil)**: `CommandLineUpdate` (what is said and done), `UpdateNotice` (the record),
+  `PublishedVersionChecker` + `PublishedManifest` (reads `releases[].files[].sha256` of #5184's manifest and
+  still reads `{ "version" }` alone), `UninstallRegistry` and `AuthenticodeSignature` moved down from Skyline
+- **Osprey**: `Osprey/OspreyUpdate.cs`, `OspreyConfig.UpdateCommand`, three arguments in the Diagnostics & Info
+  group, `OSPREY_INSTALL_URL` (developer variable, for trying against a test folder), docs in
+  `docs/20-command-line.md` ("Newer versions")
+- **Found by trying it**: a check takes 0.17 s against a local server, but a run as short as `--version` ended
+  before it finished and the record's claim then blocked every later run for a day. Fixed with `tried` /
+  `RetryInterval` and the wait before the notice
+- **Real installs** (unsigned local builds, a local web server as the release folder; files in
+  `ai/.tmp/sessions/20261210-stubdisk/update-trial/`): for SkylineDailyTestCmd and Osprey, the notice appears at
+  a real console on the first run (`notice-skyline.txt`, `notice-osprey.txt`), `--update` downloads, runs the
+  installer silently and the installation is replaced in place (`http.log`), PATH is not touched, and
+  `--update` refuses while `7za.exe` runs from the Skyline folder
+- **Tests**: Skyline `TestUpdateNotice` + Upgrade tests + CodeInspection (`night-tests2.log`), Osprey 682 tests
+  + inspection with zero warnings (`night-osprey-tests2.log`, then `OspreyUpdateTest` in `night-osprey-tests3.log`)
