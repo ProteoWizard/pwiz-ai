@@ -4,9 +4,9 @@
 - **Branch**: `Skyline/work/20261221_skylinecmd_on_path` (in `C:\proj\pwiz`)
 - **Base**: `master`
 - **Created**: 2026-12-21
-- **Status**: In Progress
+- **Status**: Completed
 - **Module**: `skyline`
-- **PR**: [#5182](https://github.com/ProteoWizard/pwiz/pull/5182)
+- **PR**: [#5182](https://github.com/ProteoWizard/pwiz/pull/5182) (merged 2026-12-22)
 
 ## Objective
 
@@ -114,3 +114,12 @@ build on TeamCity, and the first test of the all-users install and the wizard's 
 
 Nick raised that not everyone should be able to produce an artifact signed by University of Washington.
 Today anyone who can run "Build installers" can tick Sign. Open: restrict who can run signed builds.
+
+### 2026-12-22 - Merged
+
+PR #5182 merged as commit 9d0988b962. Shipped: the product-named launcher in `<install>\cmd`, the optional
+installer PATH task, the launcher signed with the other executables (12 signatures), and the PATH code shared
+with the Osprey installer. Brendan also ran a built and signed Osprey installer with the shared code: good.
+Not done, left as open questions: SkylineRunner against an Inno install, a Start Menu "Skyline Command Prompt",
+whether SkylineCmd's own text should show the launcher's name, and Nick's point about restricting who can
+produce a signed build (pool for the signing agent, restricted subproject, protected branches).
