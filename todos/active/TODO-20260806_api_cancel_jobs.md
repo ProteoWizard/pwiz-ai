@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review - pushed `45aca88e02` 2026-12-22 (master merged since, `5dc987ae9a`), awaiting CI
+- **Status**: In review - pushed `1957c690ec` 2026-12-22, awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
 - **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
@@ -49,7 +49,7 @@ Three findings, all confirmed by reading the code and fixed:
   gone. `DialogWatcher.IsWaitingForUser` now covers every form. `DialogResult` counts only for a modal form: the
   Find Next button sets it on the modeless Find window, which does not close.
 - A job which a tool started while Skyline was waiting to exit was never cancelled. The wait now calls
-  `BackgroundJobs.CancelAll` on each pass. This has no test of its own.
+  `BackgroundJobs.CancelAll` on each pass. (Replaced after the second Copilot review, below.)
 - Run in Background still worked after Cancel, and closed the export dialog as if the export were going on.
 
 `TestJsonToolServer` failed once in the local run, with "Min length must contain an integer" from Peptide Settings
@@ -58,6 +58,34 @@ the test are the best guess. Look into it if it turns up on TeamCity or in the n
 
 `0b6bd20183` before it removed two unused `using` directives which failed the TeamCity code inspection. TeamCity
 passed on that commit.
+
+## Second Copilot review, and commands which only export (2026-12-22, `1957c690ec`)
+
+All three threads fixed and resolved:
+
+- **Jobs starting during exit**: `BackgroundJobs.BeginExit` cancels every job, and any new one as soon as it starts,
+  until `EndExit`. The wait ends when `HaveAllEnded`, which counts jobs that have not reported progress yet.
+- **Simultaneous `RunCommand`s**: the document was read on the connection's thread before the command reached the UI
+  thread, so the second of two commands overwrote the first one's change. The dialog check and the read now happen
+  together on the UI thread. The first version of the test failed with any code, because its proteins were too short
+  to have peptides after the 25 excluded N-terminal residues, and `--import-fasta` removes empty proteins.
+- **Row counting** after a report export stops when the job is cancelled.
+
+Nick's design for `RunCommand`: two commands which may change the document never run at the same time, but one which
+only reads acts on whatever document is current.
+
+- `CommandArgs.IsReadOnly` goes by the argument names, before anything is processed, since processing `--dir` or
+  `--culture` takes effect at once. Every argument has to be in `ReadOnlyArguments`; a new argument counts as changing
+  the document until it is added there. `--save`, `--in`, `--report-add`, `--tool-add` and `--batch-commands` are not in it.
+- Such a command runs as a job on its connection's thread and never sets the document. `CommandLine.IsDocumentShared`
+  makes it leave open the files which Skyline is reading.
+- It waits for chromatograms which Skyline is importing, because its own loaders would import them a second time.
+- `--culture` and `--save-compact-format` are process-wide. A command without them no longer resets them.
+
+Known limits: an export which runs during a command with `--culture` may use that culture. Other verbs which change the
+document (selecting settings list items, reordering, keystrokes) are not kept from running during a command, which can
+overwrite their change. Not covered by a test of its own: canceling a Panorama upload or method export, and an export
+during a chromatogram import.
 
 ## Motivation
 
@@ -142,7 +170,7 @@ into each other's diagnostic log.
 
 ## Remaining
 
-- Second Copilot review (Nick is requesting it), TeamCity on the current head, then human review.
+- TeamCity on the current head, then human review.
 
 ## Copilot review (2026-11-02, `4985ddaaa2`)
 
