@@ -103,3 +103,14 @@ Design agreed and evidence above gathered; branch created from master `15e180d0e
 ### 2026-12-22 - All checks green
 
 The "Skyline code inspection" check failed on every PR with 88 NU1902 warnings: NuGet now flags log4net 3.4.0 (GHSA-834f-w75c-wxm6). Fixed on master by #5185 (log4net 3.6.0 in all 16 projects, merged as 0a7c01642a). With master merged in, #5182 pass every check. Waiting for Brendan to test and merge.
+
+### 2026-12-22 - Signed build of the PR tested by Brendan
+
+Brendan ran "Skyline - Build installers" on `pull/5182` with Sign ticked and test name `signed`, and installed
+it in a Windows Sandbox: all-users install went to `C:\Program Files`, Digital Signatures present on the right
+files, the installer was treated as more trusted than the unsigned one, `SkylineDailySignedCmd --version`
+worked from a new command prompt, and the launcher was in `Skyline-daily-signed\cmd`. First signed Skyline
+build on TeamCity, and the first test of the all-users install and the wizard's PATH option.
+
+Nick raised that not everyone should be able to produce an artifact signed by University of Washington.
+Today anyone who can run "Build installers" can tick Sign. Open: restrict who can run signed builds.
