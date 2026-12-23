@@ -311,3 +311,16 @@ Timeline in `ai/.tmp/night-session-budget-20261222.md`. Commits on `Skyline/work
 - **Known small things, left**: two `--update` runs seconds apart share the installer's temp file name and the
   second says the file is in use; Osprey's notice spells its switch `--update-notice off` (Osprey's own
   convention; `=off` is accepted too) where SkylineCmd's says `--update-notice=off`
+
+### 2026-12-23 - Second review cycle, local commit `f7f58911cd` (not pushed)
+
+- `/code-review medium` over the fix commit: 3 findings, all real, all fixed in `f7f58911cd`:
+  a command about newer versions beside other arguments left the rest undone with exit 0 (now refused with
+  "Error: --update must be the only argument on the command line.", exit 1, in SkylineCmd and Osprey); a line
+  of a `--batch-commands` file could start the installer while later lines ran (refused there); a notice turned
+  off could come back on when its record could not be read at the end of a check (off now stays off)
+- Tests after it: TestUpdateNotice, the three Upgrade functional tests, CodeInspection, CommandLineUsageTest,
+  TestCommandLineHelpDocumentation (`ai/.tmp/sessions/20261210-stubdisk/night-tests6.log`); Osprey 682 tests and
+  inspection (`night-osprey-tests5.log`)
+- #5186's pushed head is `f841f7911e`; `f7f58911cd` waits for Brendan's word to push
+- Timeline: `ai/.tmp/night-session-budget-20261222.md`
