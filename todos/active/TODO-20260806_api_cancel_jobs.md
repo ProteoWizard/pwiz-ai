@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review - pushed `b4979317c8` 2026-12-22, awaiting CI
+- **Status**: In review - pushed `45aca88e02` 2026-12-22 (master merged since, `5dc987ae9a`), awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
 - **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
@@ -24,9 +24,9 @@ Decided by Nick:
 - **`RunCommand("--in=...")`** waits until the document is loaded. A document whose chromatogram import failed is
   loaded. A loader error ends the wait through `BackgroundLoader.ProgressUpdateEvent`, not only through the message
   box: a caller could dismiss the box before the 30 ms poll saw it, and the command then never returned.
-- **`ILongWaitForm.IsBusy`** decides what accepting a form which stays open does: wait while it is busy, and return
-  `Completed = false` naming the form when it is waiting for the user. Implemented by the peptide search wizards
-  and `EncyclopeDiaSearchDlg`.
+- **Accepting a form which stays open** returns `Completed = false` naming the form, once it is waiting for the user.
+  That goes for every Skyline form, such as the Find window. `ILongWaitForm.IsBusy` is how a form says it is still
+  working, which is waited for. Implemented by the peptide search wizards and `EncyclopeDiaSearchDlg`.
 - **`LongOperationRunner`** makes work which holds the main thread (grid paste, clear and fill down, remove peaks)
   a job. Listing and cancelling jobs never needs that thread, so `GetOpenForms` simply waits for it.
 
@@ -35,10 +35,29 @@ the comment on `BoundDataGridViewPasteHandler.ExecuteOperation` says a cancelled
 
 Not covered by a test of its own: the job list in the MCP timeout message, a slow graph not blocking reads of
 another, and Cancel during the document load wait. The half-second wait for a window to come to the front before it
-is captured is the one time limit left.
+is captured is the one time limit left. A native dialog which stays open when accepted (Open on a folder) is probably
+still waited for forever: it closes asynchronously, so there is no clean sign that it is staying.
 
 `ai/docs/skyline-mcp-design-guide.md` sections 0 and 1 still describe two kinds of callers. Nick and Brendan need to
 agree before that guide, #5052 and #5053 are updated.
+
+## Review with `/code-review medium` (2026-12-22, `45aca88e02`)
+
+Three findings, all confirmed by reading the code and fixed:
+
+- Accepting a form which stays open without being an `ILongWaitForm` waited forever, once the no-progress limit was
+  gone. `DialogWatcher.IsWaitingForUser` now covers every form. `DialogResult` counts only for a modal form: the
+  Find Next button sets it on the modeless Find window, which does not close.
+- A job which a tool started while Skyline was waiting to exit was never cancelled. The wait now calls
+  `BackgroundJobs.CancelAll` on each pass. This has no test of its own.
+- Run in Background still worked after Cancel, and closed the export dialog as if the export were going on.
+
+`TestJsonToolServer` failed once in the local run, with "Min length must contain an integer" from Peptide Settings
+in `TestPasteKeyStroke`. It then passed every repeat run. The cause is not known; keys typed on that computer during
+the test are the best guess. Look into it if it turns up on TeamCity or in the nightly tests.
+
+`0b6bd20183` before it removed two unused `using` directives which failed the TeamCity code inspection. TeamCity
+passed on that commit.
 
 ## Motivation
 
@@ -123,7 +142,7 @@ into each other's diagnostic log.
 
 ## Remaining
 
-- Wait for TeamCity on `b4979317c8`, then human review.
+- Second Copilot review (Nick is requesting it), TeamCity on the current head, then human review.
 
 ## Copilot review (2026-11-02, `4985ddaaa2`)
 
@@ -132,6 +151,9 @@ statuses (the exporter reports Complete before `saver.Commit()`, which took the
 job out of the list early); `RunJob` reports a failure through `job.Failed` when
 the request was abandoned; `RequiresJsonToolServiceMethod` on both job MCP tools;
 status-text double-click enabled, progress-bar wiring removed.
+
+That attribute is gone since: #5118 removed it from master on purpose. The MCP lists every tool, and answers for an
+older Skyline when a tool is called.
 
 ## Review and PR prep (2026-11-02)
 
