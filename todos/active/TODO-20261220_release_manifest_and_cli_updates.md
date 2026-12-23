@@ -286,3 +286,28 @@ Timeline in `ai/.tmp/night-session-budget-20261222.md`. Commits on `Skyline/work
   `--update` refuses while `7za.exe` runs from the Skyline folder
 - **Tests**: Skyline `TestUpdateNotice` + Upgrade tests + CodeInspection (`night-tests2.log`), Osprey 682 tests
   + inspection with zero warnings (`night-osprey-tests2.log`, then `OspreyUpdateTest` in `night-osprey-tests3.log`)
+
+### 2026-12-23 - Review fixes, real 356 to 357 upgrades, pushed (night session, continued)
+
+- **`/code-review high`** of the branch: 10 findings, each checked against the code. Fixed 8 in `f841f7911e`:
+  an update command is the whole SkylineCmd run (it used to carry on with the rest of the command line while
+  the installer replaced the program); the commands are refused inside Skyline (Immediate Window, tool server);
+  the notice is not repeated after a command's own answer; the installer is held open from its checks until it
+  runs; a version-specific Osprey passes its optional tasks on and is not installed or told of twice; turning the
+  notice off cannot be undone by a check under way. Dropped 2, with reasons: "no build writes the hashes" (they
+  come with #5184's manifest) and "Help > Check for Updates does not check the hash" (the UI update stays as it
+  is, by decision)
+- **Osprey depends on #5184**: `Osprey.json` does not exist yet
+  (`https://skyline.ms/_webdav/home/software/Osprey/installers/%40files/Osprey.json` is a 404 on 2026-12-23); the
+  Release step writes it only from #5184 on. Until a release is made with that script, a released Osprey's check
+  fails quietly and `--check-for-update` says it could not check
+- **Real upgrades between two builds** (356 built before midnight, 357 after, from a throwaway local branch;
+  manifests listing the installers' SHA-256): Skyline-daily-test and a standard Osprey are replaced in place; a
+  version-specific Osprey gets `Osprey 26.1.1.357` beside it with no optional tasks, PATH and Start Menu
+  untouched, and its second `--update` says the version is already installed. Linux zip in WSL: the notice gives
+  the newer zip's address (`update-trial/linux-trial.log`)
+- **Pushed** `f841f7911e` to #5186. Not done without Brendan: the PR's title and description (draft in
+  `ai/.tmp/sessions/20261210-stubdisk/pr-5186-body-night.md`), the Osprey install page, a signed trial
+- **Known small things, left**: two `--update` runs seconds apart share the installer's temp file name and the
+  second says the file is in use; Osprey's notice spells its switch `--update-notice off` (Osprey's own
+  convention; `=off` is accepted too) where SkylineCmd's says `--update-notice=off`
