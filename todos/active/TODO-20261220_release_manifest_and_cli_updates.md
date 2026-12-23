@@ -255,3 +255,10 @@ Brendan: "Continue with that work until we have fully green PRs ready for me to 
 ### 2026-12-22 - All checks green
 
 The "Skyline code inspection" check failed on every PR with 88 NU1902 warnings: NuGet now flags log4net 3.4.0 (GHSA-834f-w75c-wxm6). Fixed on master by #5185 (log4net 3.6.0 in all 16 projects, merged as 0a7c01642a). With master merged in, #5183 and #5184 pass every check. Waiting for Brendan to test and merge.
+
+### 2026-12-22 - PR 2 (#5183) merged
+
+PR #5183 merged as commit 3c6d7da96d: `PublishedVersionChecker` in CommonUtil, Skyline's `UpdateChecker`
+derived from it, no change in what Skyline does. Branch deleted locally and on GitHub. This TODO stays active:
+PR 1 (#5184, the listing manifest) is open and green, and PR 3 (`Skyline/work/20261220_update_notice`) has
+master merged in and is being rebuilt and tested before its PR is opened.
