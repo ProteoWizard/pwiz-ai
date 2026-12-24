@@ -267,7 +267,7 @@
 		$('#summary').html(summaryHtml(run, disk, current.name));
 
 		var s = run.samples;
-		var xs = ['x'], gaps = ['Time gap'], managed = ['Managed memory'], total = ['Private memory'];
+		var xs = ['x'], gaps = ['Time gap'], managed = ['Managed memory'], total = ['Private bytes'];
 		var byX = {};
 		for (var i = 0; i < s.length; i++) {
 			xs.push(s[i].x);
@@ -330,7 +330,7 @@
 
 		if (run.hasMemStamps) {
 			var cols = [ xs, managed, total ];
-			var xsMap = { 'Managed memory': 'x', 'Private memory': 'x' };
+			var xsMap = { 'Managed memory': 'x', 'Private bytes': 'x' };
 			var axes = {};
 			if (disk) {
 				cols.push(disk.xs, disk.gb);
@@ -340,7 +340,7 @@
 			memChart = c3.generate({
 				bindto: '#chart',
 				data: { xs: xsMap, columns: cols, axes: axes,
-				        colors: { 'Managed memory': '#ff7f0e', 'Private memory': '#2ca02c', 'Disk (GB)': '#d62728' } },
+				        colors: { 'Managed memory': '#ff7f0e', 'Private bytes': '#2ca02c', 'Disk (GB)': '#d62728' } },
 				point: { show: false },
 				padding: padding,
 				size: { height: Math.round(height * 0.72) },

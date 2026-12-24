@@ -274,7 +274,8 @@ def summarize(path, threshold, force, files=0, ignore=None):
     else:
         print('gaps >= %ds   : 0   OK' % threshold)
 
-    for label, key in (('managed', lambda s: s.managed), ('total', lambda s: s.total)):
+    first = 'managed' if FIRST_COLUMN == 'managed memory' else 'work set'
+    for label, key in ((first, lambda s: s.managed), ('total', lambda s: s.total)):
         vals = [key(s) for s in samples]
         tr = troughs(samples, key)
         drift = tr[-1] - tr[0]
@@ -400,6 +401,11 @@ def format_elapsed(sec):
     return '%d:%02d:%02d' % (sec // 3600, sec % 3600 // 60, sec % 60)
 
 
+# What the log's first memory column holds: 'managed memory' when the program stamps itself (--memstamp), or
+# 'working set' for a log sampled from outside the process (--working-set).
+FIRST_COLUMN = 'managed memory'
+
+
 def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_label='Disk (GB)',
          ignore=None):
     """Render the run as two panes sharing one time axis, so a PNG can be handed
@@ -456,8 +462,10 @@ def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_l
     fig, (ax, axg) = plt.subplots(2, 1, figsize=(16, 8.5), sharex=True,
                                   gridspec_kw={'height_ratios': [3, 1]})
     # Same colours as perfviz.html so the two are read the same way.
-    ax.plot(ts, total, color='#2ca02c', lw=0.8, label='Private memory (GB)')
-    ax.plot(ts, managed, color='#ff7f0e', lw=0.8, label='Managed memory (GB)')
+    # Private bytes drawn last, so a log whose two columns are the same (a tool with no managed heap, sampled
+    # from outside) shows the private-bytes line rather than one labelled managed memory.
+    ax.plot(ts, managed, color='#ff7f0e', lw=0.8, label='%s (GB)' % FIRST_COLUMN.capitalize())
+    ax.plot(ts, total, color='#2ca02c', lw=0.8, label='Private bytes (GB)')
     ax.set_ylabel('Memory (GB)')
     ax.set_ylim(bottom=0)
     ax.grid(True, alpha=0.25, lw=0.5)
@@ -658,6 +666,9 @@ def main():
                     help='disk-use samples to summarize and plot (single log only): a CSV '
                          'with a time column first and a dir_gb column, for a build without '
                          '--diskstamp. A log with [DISK] lines wins over it')
+    ap.add_argument('--working-set', action='store_true',
+                    help="the log's first memory column is the process working set, not managed memory "
+                         '(a log sampled from outside the process, such as the Spectronaut runner perf log)')
     ap.add_argument('--files', type=int, default=0,
                     help='file count, to report floor drift per file (the scaling number)')
     ap.add_argument('--force', action='store_true',
@@ -666,6 +677,9 @@ def main():
                     help='elapsed-matched compare interval in minutes (default 10); '
                          'only used when exactly two logs are given')
     a = ap.parse_args()
+    global FIRST_COLUMN
+    if a.working_set:
+        FIRST_COLUMN = 'working set'
     ignore = re.compile(a.gap_ignore) if a.gap_ignore else None
 
     rc = 0
