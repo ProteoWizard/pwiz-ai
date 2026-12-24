@@ -462,10 +462,11 @@ def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_l
     fig, (ax, axg) = plt.subplots(2, 1, figsize=(16, 8.5), sharex=True,
                                   gridspec_kw={'height_ratios': [3, 1]})
     # Same colours as perfviz.html so the two are read the same way.
-    # Private bytes drawn last, so a log whose two columns are the same (a tool with no managed heap, sampled
-    # from outside) shows the private-bytes line rather than one labelled managed memory.
-    ax.plot(ts, managed, color='#ff7f0e', lw=0.8, label='%s (GB)' % FIRST_COLUMN.capitalize())
+    # Private bytes first, as it lies above the other series. A log whose two columns are identical (a tool
+    # with no managed heap, sampled from outside with private bytes in both) plots private bytes alone.
     ax.plot(ts, total, color='#2ca02c', lw=0.8, label='Private bytes (GB)')
+    if any(abs(m - t) > 1e-9 for m, t in zip(managed, total)):
+        ax.plot(ts, managed, color='#ff7f0e', lw=0.8, label='%s (GB)' % FIRST_COLUMN.capitalize())
     ax.set_ylabel('Memory (GB)')
     ax.set_ylim(bottom=0)
     ax.grid(True, alpha=0.25, lw=0.5)
