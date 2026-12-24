@@ -11,7 +11,7 @@
 - **Created**: 2026-12-20
 - **Status**: In Progress
 - **Module**: `skyline` (PR 1 and the Skyline parts), `osprey` (the Osprey notice and `--update`)
-- **PR**: #5184 (manifest), #5183 (merged), #5186 (notice and `--update`, both programs)
+- **PR**: #5184 (manifest, merged), #5183 (merged), #5191 (releases by commit, merged 2026-12-24), #5186 (notice and `--update`, both programs)
 
 ## Objective
 
@@ -375,3 +375,19 @@ Checked: Osprey 682/682 and inspection clean (`ai/.tmp/sessions/20261210-stubdis
 Skyline TestUpdateNotice, UpgradeBasicFunctionalTest, UpgradeCancelFunctionalTest, CodeInspection,
 CommandLineUsageTest (`ai/.tmp/sessions/20261210-stubdisk/skyline-tests-commit-client.log`). Not yet
 checked with real installers; no /code-review run on this commit.
+
+### 2026-12-24 - Merged #5191 (release script by commit)
+
+PR #5191 merged as commit `a030342683`. It split the release script, the dev download page and the Osprey
+README paragraph out of #5186, because TeamCity runs the release script from master and the test releases
+that validate #5186 need it there. `/code-review medium` before opening found seven things; fixed in the
+script: one remaining release after a withdrawal written as an object instead of a list, the tag following
+the file names when any file takes the hashed name, a rerun after a failed manifest write keeping the names
+already uploaded, a release gone back to with `-AllowOlder` placed first among its version, and Withdraw
+finding leftovers under either name form with its guard restored. Local trial of thirteen steps against a
+folder on disk: `ai/.tmp/sessions/20261210-stubdisk/commit-key-trial5.log`. Not exercised before merge: the
+WebDAV path and the tag naming, which need a real release on TeamCity.
+
+Master then merged into #5186 (script from master, this branch's header and README text kept); the trial
+output is unchanged (`ai/.tmp/sessions/20261210-stubdisk/commit-key-trial6.log`). This TODO stays active
+until #5186 merges.
