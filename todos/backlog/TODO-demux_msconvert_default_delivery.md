@@ -17,6 +17,12 @@ the Webinar 27 runs with Mike's library and +3.8% on a second set, at equal or l
 unchanged replicate CV, and less time than today's default. Osprey's `--demux auto` already uses
 them (#4818). Everyone else running msconvert should get them too.
 
+**More evidence (Mike, 2026-12-23):** three Eclipse 12 Th staggered HCD runs, fine-tuned library: makima + Poisson 14,455
+precursors at 0.28% FDP against 13,907 at 0.32% for msconvert's defaults (+3.9%), and 1,511 against 1,421 proteins. One
+caution, on an Astral ME slice: isotope ratios off by more than 1.8x were 10.5% with both options on, 8.0% with the
+defaults. Three reCID runs: 11,407 against 11,115 (+2.6%). Two Astral ME runs: 125,120 against 125,752 (-0.5%), so no gain on
+Astral. See `TODO-20260923_osprey_demux.md`, 2026-12-23.
+
 ## Proposed defaults
 
 - `poissonWeights=true` (Poisson-weighted NNLS refit, `NnlsSolver.PoissonWeightFloor = 100`)

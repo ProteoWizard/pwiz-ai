@@ -53,7 +53,8 @@ reproduce every gate. Local scripts first; expand Osprey Perf/Regression where p
 - [ ] Runner scripts: one per set in `ai/scripts/Osprey/Demux` (msconvert path and Osprey path),
   reading `DEMUX_DATA_ROOT` / `DEMUX_RUN_ROOT`
 - [ ] Baseline: master's pwiz engine on Astral ME reps 1-3 vs Mike's `search-ME` (105,352 with
-  fill-time ions; never measured, planned in Mike's TODO line 629)
+  fill-time ions; never measured, planned in Mike's TODO line 629). Partly done 2026-12-23: Rep1 and Rep2 with
+  another library (125,120 precursors), so not comparable with 105,352
 - [ ] Subset tests: #4710's real-data slices (Osprey.Test/Data/Demux, Data/Centrix; 0.05-4.8 MB each)
   are the first candidates for `pwiz/analysis` tests; decide in-repo vs Panorama-hosted for pwiz.
 
@@ -134,3 +135,7 @@ Last synced: `f423e841a8` (2026-12-20).
   osprey-large-datasets.md sections 6-9; Stellar and Astral containers need grants.
 - 2026-12-20: Added the mzML provenance work (#4710 `f423e841a8`) as step 8, with the gaps found on master, and synced
   the ledger to it.
+- 2026-12-23: Mike's Eclipse and Astral comparison (`TODO-20260923_osprey_demux.md`, 2026-12-23) bears on step 1:
+  #4710's channel thresholds (`MinChannelIons`, 8 ions / 3 cells) left weak channels unsolved, and its block-wide channels
+  distorted isotope ratios. pwiz already solves every peak around its own m/z, so porting `MinChannelIons` looks
+  unnecessary. The code changes are uncommitted, so there is no ledger entry yet.

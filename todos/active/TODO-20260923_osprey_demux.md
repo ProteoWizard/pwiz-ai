@@ -7,6 +7,8 @@
 - **Status**: In Progress. M0 and M1 (staggered DIA) in review by Brendan (#4710, requested 2026-09-25).
   M6 ZT Scan ([#4714](https://github.com/ProteoWizard/pwiz/issues/4714)): the per-channel demultiplexer is on
   the follow-on branch below, evaluated through `Osprey.DemuxTool`, not yet wired into `--demux`. M2-M5 not started.
+- **Latest (2026-12-23)**: on Eclipse staggered data ProteoWizard's demultiplexer with makima + Poisson finds the most
+  precursors and is the likely default (Mike). #4710's solve was changed locally and not committed. See the 2026-12-23 section.
 - **Now (2026-12-20)**: #4710 is a draft reference that will not be merged (Brendan, 2026-10-15); its features are ported
   through `TODO-20261105_pwiz_demux_port.md`. mzML check done 2026-12-20 on PILLAR: the three vendor runs pass, every
   output is schema-valid and has only semantic messages msconvert's own files also get. Mike decided to keep
@@ -680,6 +682,57 @@ staggered runs of `/MacCoss/maccoss/2024-06 Astral Normal vs Staggered` (mouse s
   calibrated by DIA-NN. Mike: use the `.wiff`, not the `.wiff2`, for now (the `.wiff2` reads the `.wiff.scan` but
   pwiz does not list it).
 
+## 2026-12-23: low-abundance fragments on Orbitrap tribrids, isotope distortion, L1 (PILLAR, uncommitted)
+
+**Leaning (Mike, 2026-12-23): ProteoWizard's demultiplexer + makima + Poisson is likely the best default for staggered
+centroids.** The finished searches support that on Eclipse (+3.9% precursors on HCD, +2.6% on reCID over msconvert's defaults)
+but not on Astral, where all five arms are within 1.1% and msconvert's defaults are 0.5% ahead of it. No default changed,
+no code committed.
+
+- **Names.** makima and the Poisson refit came from #4710 (ported in #4827, options, off by default). "msconvert" here
+  is its real defaults (3-point spline, unweighted NNLS); "pwiz + makima + Poisson" is `OSPREY_DEMUX_ENGINE=pwiz`.
+- **Data.** Eclipse 12 Th staggered, 400-800 m/z, 3 HCD and 3 reCID runs, library fine-tuned on the middle run of each
+  (`D:\2026-0207-eclipse-method-testing`); Astral ME 4 Th staggered, Rep1 and Rep2, existing fine-tuned library.
+  Everything is under `D:\2026-0207-eclipse-method-testing\demux-comparison` (`scripts`, `search`, `astral`, `isotopes`).
+
+| Arm | HCD precursors / proteins / FDP | reCID | Astral ME, 2 runs (no entrapment) |
+|---|---|---|---|
+| msconvert, real defaults | 13,907 / 1,421 / 0.32% | 11,115 / 1,262 / 0.49% | 125,752 / 9,315 |
+| **pwiz + makima + Poisson** | **14,455 / 1,511 / 0.28%** | **11,407 / 1,239 / 0.46%** | 125,120 / 9,266 |
+| #4710 as pushed (f423e841a8) | 14,116 / 1,450 / 0.23% | 11,354 / 1,186 / 0.46% | - |
+| #4710, all channels solved, peak-centered | 14,314 / 1,455 / 0.21% | 11,289 / 1,172 / 0.37% | 124,590 / 9,390 |
+| the same + L1, z = 1 | 14,386 / 1,444 / 0.24% | 11,335 / 1,178 / 0.34% | 125,993 / 9,344 |
+| the same + L1, z = 2, refit | 14,310 / 1,451 / 0.25% | 11,203 / 1,218 / 0.36% | 125,498 / 9,326 |
+
+Experiment-level 1% FDR. A repeated search gives identical counts, so the spread from small changes in the spectra is
+not measured (no seeds run); treat differences near 1% as unresolved.
+
+- **Weak channels were never solved.** #4710 split channels under 8 ions or 3 cells evenly between the bins: 30% of the
+  channels (0.2% of the ions) on Eclipse, 2.2% of the ions on Astral. pwiz solves every peak.
+- **Isotope distortion.** Block-wide channel boundaries cut through an ion's m/z scatter, so part of the ion is hidden
+  from the solve. Gathering signal around each peak (`PeakGatherer`), as msconvert does, fixes it. What remains, in every
+  demultiplexer, is a near-isobaric ion in the neighboring window merging at centroiding; only a joint solve on the
+  profile could fix that (Mike: no joint solve on Orbitrap for now).
+- **Known-answer test** (2 Th Astral remultiplexed to staggered 4 Th, `scripts/truth_remux.py`), mean split error at
+  Astral / Orbitrap-like resolution: msconvert 0.255 / 0.160, pwiz + makima + Poisson 0.217 / 0.115, #4710 solving all
+  0.213 / 0.110, with L1 z = 1 0.203 / 0.107. L1 erases the weaker side of a fragment that is in both windows two to
+  three times as often (16% to 40% on Astral, 14% to 32% Orbitrap-like).
+- **Astral ME isotope ratios** off by more than 1.8x: msconvert 8.0%, #4710 solving all 9.8% (with L1 z = 1 9.2%),
+  pwiz + makima + Poisson 10.5%.
+- **Code, uncommitted in `C:\dev\pwiz-osprey-4710`:** every channel solved and `PeakCentered` on by default; `L1Z` /
+  `L1Refit` (off; `OSPREY_DEMUX_L1_Z`, `OSPREY_DEMUX_L1_REFIT`, DemuxTool `--l1-z`, `--l1-refit`); the per-sweep
+  per-channel ZT Scan solve removed, so ZT Scan always takes the joint solve (Stellar and ZT Scan goldens unchanged);
+  `docs/23-demultiplexing.md` updated. 710 of 711 tests pass and inspection is clean; the Astral golden is not reblessed.
+- **Bug in `--remultiplex`, fixed locally with a test:** the first member of each summed pair was weighted by the summed fill
+  time instead of its own, so its ions counted twice (`RemultiplexSpectrumList`). It affects only synthetic staggered runs.
+  The December Astral deck used a local fix that was never pushed.
+- **In progress:** the Astral normal vs staggered experiment (the deck's MD, ME, MF, MG) is being redone with the new solve:
+  `D:\2026-0207-eclipse-method-testing\demux-comparison\astral-redo` (`scripts\Run-Night.ps1`, log `series.log`). All Osprey
+  searches, the normal runs (MA, MB, MC) included, use master 0e0ea6f4e; December's MD files are searched with it as a control.
+- **Open:**
+  - [ ] Decide the staggered default (pwiz + makima + Poisson, or #4710's solve), and L1 on or off.
+  - [ ] Rebless the Astral golden, fill the `@@L1@@` placeholder in docs/23, then commit if Mike keeps the changes.
+
 ## Objective
 
 Demultiplex overlapping-window DIA inside Osprey. Read vendor raw files directly (pwiz-sharp),
@@ -1106,3 +1159,4 @@ Decisions (with Mike, 2026-09-25):
 - 2026-12-08: DemuxTool's staggered output gave both bins of a scan one scan number (DIA-NN read half the MS2);
   fixed in #4710 as 74db746 with msconvert's `originalScan=N demux=k scan=<index + 1>` ids. See the
   2026-12-08 section.
+- 2026-12-23: Eclipse HCD / reCID and Astral searches, isotope distortion, L1; per-sweep ZT Scan solve removed (uncommitted).
