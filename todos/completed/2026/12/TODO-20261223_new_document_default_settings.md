@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261223_new_document_default_settings`
 - **Base**: `master`
 - **Created**: 2026-12-23
-- **Status**: In review
+- **Status**: Completed
 - **GitHub Issue**: none
 - **Module**: `skyline`
-- **PR**: [#5188](https://github.com/ProteoWizard/pwiz/pull/5188)
+- **PR**: [#5188](https://github.com/ProteoWizard/pwiz/pull/5188) (merged 2026-12-23)
 
 ## Objective
 
@@ -36,7 +36,7 @@ hang was reproduced again with the old line put back.
 
 ## Remaining
 
-- [ ] TeamCity and human review
+- [x] TeamCity passed. Copilot had no open issues. No human review.
 - [ ] Japanese and Chinese help text checked by a reader of those languages
 - [ ] Release note: a `--new` script which relied on the user's current settings now produces a different document
 - [ ] The AI Connector ZIP was not rebuilt, because #4546 also changes it. The new description ships with the next
@@ -54,3 +54,9 @@ connector to call instead of `RunCommand --new`. That would be a separate change
 
 Full Debug build and the enabled command-line, connector and help tests pass, including CodeInspection. The new test
 fails with the old code: the first half on the settings, and the library half by hanging.
+
+### 2026-12-23 - Merged
+
+PR #5188 merged as commit 0e0ea6f4e9. `--new` starts from the default settings in `SkylineCmd` and `RunCommand`.
+The unchecked items above are follow-ups: checking the Japanese and Chinese help text, and the release note. #4546
+carries the same change and the rebuilt connector ZIP.
