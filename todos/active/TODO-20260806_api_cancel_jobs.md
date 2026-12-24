@@ -4,12 +4,12 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review - pushed `1957c690ec` 2026-12-22, awaiting CI
+- **Status**: In review - pushed `02c9acf46a` 2026-12-23, awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
 - **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
 
-## Current design (2026-12-22, supersedes the sections below where they differ)
+## Current design (2026-12-23, supersedes the sections below where they differ)
 
 Decided by Nick:
 
@@ -41,6 +41,40 @@ still waited for forever: it closes asynchronously, so there is no clean sign th
 `ai/docs/skyline-mcp-design-guide.md` sections 0 and 1 still describe two kinds of callers. Nick and Brendan need to
 agree before that guide, #5052 and #5053 are updated.
 
+## One command at a time, and subclasses of CommandLine (2026-12-23, `02c9acf46a`)
+
+Replaces the "commands which only export" design of `1957c690ec` below. Decided by Nick:
+
+- **One `RunCommand` at a time, always.** `CommandArgs.IsReadOnly`, `ReadOnlyCommandLine` and
+  `CommandLine.IsDocumentShared` are gone. An export command no longer runs beside another command or an open dialog.
+- **`CommandLine` is abstract**, with `ConsoleCommandLine` (SkylineCmd), `ImmediateWindowCommandLine` and
+  `ToolServiceCommandLine` (JSON tool service). They replace `IDocumentOperations`.
+- **Parsing and running are separate**: `ParseCommandArgs` returns the `CommandArgs` which `Run` takes.
+- **`--culture` belongs to its `CommandArgs`.** Only `ConsoleCommandLine` changes the culture of the process, and it
+  restores it.
+- **No document lock while a command runs.** Holding `GetDocumentChangeLock()` for the whole command deadlocks: the
+  loaders of a document which the command opened, and the thread which saves one, need it. Instead,
+  `ToolServiceCommandLine.UpdateWindow` throws "The document was modified in the middle of the operation" if the
+  command started from the window's document and that has changed. Commands which replaced the document do not check.
+- In a `--batch-commands` file, a line with `--in` after unsaved changes is allowed.
+
+Bugs fixed on the way, both also in master: a command which changed and saved the document applied its changes twice,
+and its audit log entry showed only the first argument. The entry now has the arguments of all the batch commands since
+the window was last updated, without the value of `--panorama-password`.
+
+Merged master with #5188, so `--new` uses `SrmSettingsList.GetDefault()` here too, in `ToolServiceCommandLine.NewDocument`.
+
+`TestFullScanProperties` failed now and then on one computer: `GraphChromatogram` ignores a click while a modifier key is
+down, and the test's simulated click sees the real keyboard. Logging showed Shift down when it failed. The code is the
+same in master. A test which clicks a chromatogram waits 12 minutes when that happens.
+
+Not covered by a test: the "modified in the middle" error, canceling a command which already changed the document,
+saving after an import, and exporting while the document is loading. A command which changes a document that is still
+loading can fail with the "modified in the middle" error; running it again works.
+
+The Perf and Tutorial tests on `1957c690ec` had 18 failures from one leaked `.skyd` stream after
+`TestMinimizeResultsPerformance`. #5172 had the same 18 the day before, so they are not from this branch.
+
 ## Review with `/code-review medium` (2026-12-22, `45aca88e02`)
 
 Three findings, all confirmed by reading the code and fixed:
@@ -60,6 +94,8 @@ the test are the best guess. Look into it if it turns up on TeamCity or in the n
 passed on that commit.
 
 ## Second Copilot review, and commands which only export (2026-12-22, `1957c690ec`)
+
+The `RunCommand` design in this section was replaced on 2026-12-23, see above.
 
 All three threads fixed and resolved:
 
