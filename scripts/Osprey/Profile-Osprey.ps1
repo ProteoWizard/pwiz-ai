@@ -233,7 +233,7 @@ if ($MemoryProfile) {
 
     # Cold, quiet start: same score-cache clean + diagnostic-env clear the
     # dotTrace path uses below.
-    $patterns = @("*.scores.parquet", "*.calibration.json", "*.spectra.bin",
+    $patterns = @("*.scores.parquet", "*.calibration.json", "*.spectra.bin", "*.demux-spectra.bin",
                   "*.fdr_scores.bin", "_profile_output*")
     foreach ($p in $patterns) {
         Get-ChildItem -Path $testDir -Filter $p -ErrorAction SilentlyContinue | Remove-Item -Force
@@ -380,7 +380,7 @@ if ([string]::IsNullOrEmpty($OutputPath)) {
 # (a resume, a worker phase), and these are exactly the artifacts that make it a resume.
 # Deleting them would not merely change the measurement, it would destroy the bed.
 if (-not $OspreyArgs) {
-    $patterns = @("*.scores.parquet", "*.calibration.json", "*.spectra.bin",
+    $patterns = @("*.scores.parquet", "*.calibration.json", "*.spectra.bin", "*.demux-spectra.bin",
                   "*.fdr_scores.bin", "_profile_output*")
     foreach ($p in $patterns) {
         Get-ChildItem -Path $testDir -Filter $p -ErrorAction SilentlyContinue |

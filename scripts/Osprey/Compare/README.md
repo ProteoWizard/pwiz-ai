@@ -140,7 +140,7 @@ than treat them as supported.
 
 ## Demultiplexed spectra (not cross-impl)
 
-`Compare-DemuxSpectra.py --reference <a.spectra.bin> --test <b.demux.spectra.bin>` pairs two sets
+`Compare-DemuxSpectra.py --reference <a.spectra.bin> --test <b.demux-spectra.bin>` pairs two sets
 of demultiplexed MS2 spectra by parent retention time and bin center and reports cosine
 similarity, total-intensity ratio and exclusive-peak intensity, overall, by bin and for the
 worst pairs. Its first use is spectrum-level G7.1 of the Osprey demux work: Osprey's

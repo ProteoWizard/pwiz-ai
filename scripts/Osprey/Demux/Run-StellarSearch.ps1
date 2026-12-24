@@ -9,7 +9,7 @@
     each acquired once centroided and once in profile), downloaded from Panorama
     MacCoss/Lauren/20261009_Stellar-Centroiding-for-Mike/RawFiles into <Root>\raw.
 
-    The arm is <Root>\<Arm>\search. The .spectra.bin and .demux.spectra.bin of a method and kind
+    The arm is <Root>\<Arm>\search. The .spectra.bin and .demux-spectra.bin of a method and kind
     are shared by every arm with the same -CacheKey (default: method, kind and demux mode), so a
     cache is built once and reused; give a new -CacheKey whenever the demultiplexer changes.
 

@@ -6,7 +6,7 @@
 
 .DESCRIPTION
     Each arm is <Root>\<Arm>\search. Arms of the same -Impl share <Root>\_cache\<Impl>, so the
-    demultiplexed .demux.spectra.bin is built once per implementation and reused by every seed.
+    demultiplexed .demux-spectra.bin is built once per implementation and reused by every seed.
     The seed is set through OSPREY_DIAG_SEED, which only a measurement build honours (the knob is
     never shipped, and Osprey does not log its seed). A shipped build would silently run seed 42 for
     every arm, so a seed other than 42 needs a SEED-KNOB file beside -Exe, written by whoever made

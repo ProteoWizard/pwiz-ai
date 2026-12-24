@@ -8,7 +8,8 @@
   M6 ZT Scan ([#4714](https://github.com/ProteoWizard/pwiz/issues/4714)): the per-channel demultiplexer is on
   the follow-on branch below, evaluated through `Osprey.DemuxTool`, not yet wired into `--demux`. M2-M5 not started.
 - **Latest (2026-12-23)**: on Eclipse staggered data ProteoWizard's demultiplexer with makima + Poisson finds the most
-  precursors and is the likely default (Mike). #4710's solve was changed locally and not committed. See the 2026-12-23 section.
+  precursors and is the likely default (Mike). #4710's changed solve was pushed 2026-12-24 (39486e1444), and a code review's
+  fixes after it (99e311183c). See the 2026-12-23 section.
 - **Now (2026-12-20)**: #4710 is a draft reference that will not be merged (Brendan, 2026-10-15); its features are ported
   through `TODO-20261105_pwiz_demux_port.md`. mzML check done 2026-12-20 on PILLAR: the three vendor runs pass, every
   output is schema-valid and has only semantic messages msconvert's own files also get. Mike decided to keep
@@ -730,6 +731,14 @@ not measured (no seeds run); treat differences near 1% as unresolved.
 - **In progress:** the Astral normal vs staggered experiment (the deck's MD, ME, MF, MG) is being redone with the new solve:
   `D:\2026-0207-eclipse-method-testing\demux-comparison\astral-redo` (`scripts\Run-Night.ps1`, log `series.log`). All Osprey
   searches, the normal runs (MA, MB, MC) included, use master 0e0ea6f4e; December's MD files are searched with it as a control.
+- **Code review of #4710, fixes pushed 2026-12-24 as 99e311183c.** 711 tests pass, inspection clean, no golden changed; the full
+  Stellar regression was not run, and the searches above predate these fixes. What changes for a user:
+  - The demultiplexed cache is `<stem>.demux-spectra.bin` (was `<stem>.demux.spectra.bin`, which an input named
+    `<stem>.demux` would take as its own plain cache). Old ones are not read and can be deleted; master still writes the old name.
+  - `--demux auto` refuses MSX runs, and runs whose fill times and source are both gone.
+  - A full-range MS2 scan in each cycle no longer makes an ordinary DIA run look staggered. Some diaPASEF schemes still may.
+  - Unit-resolution staggered runs match fragments within 0.4 Th (not tested by a search).
+  - `--centroid centrix` leaves Orbitrap and Astral spectra with the vendor's centroids.
 - **Open:**
   - [ ] Decide the staggered default in ProteoWizard's demultiplexer (makima + Poisson on or off).
 - **Known-answer run, searched (2026-12-24, DIA-NN 1% FDR; 148,158 as acquired):** #4710 131,111, with L1 z = 1 129,471, pwiz +
@@ -792,7 +801,7 @@ the approved plan are summarized below.
 raw/mzML -pass 1-> <stem>.spectra.bin (v4, unchanged)
                  + <stem>.acquisition.bin (per MS2: IT, all precursor sub-windows,
                                            per-precursor fill time or NaN, analyzer, profile flag)
-spectra.bin + acquisition.bin -pass 2-> <stem>.demux.spectra.bin
+spectra.bin + acquisition.bin -pass 2-> <stem>.demux-spectra.bin
                  (v4 body/index/footer reused; distinct magic + descriptor: demux version,
                   parameter hash, scheme kind, k, source-cache fingerprint)
 ```
@@ -1166,4 +1175,5 @@ Decisions (with Mike, 2026-09-25):
   fixed in #4710 as 74db746 with msconvert's `originalScan=N demux=k scan=<index + 1>` ids. See the
   2026-12-08 section.
 - 2026-12-23: Eclipse HCD / reCID and Astral searches, isotope distortion, L1; per-sweep ZT Scan solve removed.
-- 2026-12-24: pushed to #4710 as 39486e1444; known-answer and weak-signal searches.
+- 2026-12-24: pushed to #4710 as 39486e1444; known-answer and weak-signal searches. Code review fixes pushed as 99e311183c;
+  scripts updated for the `.demux-spectra.bin` cache name.

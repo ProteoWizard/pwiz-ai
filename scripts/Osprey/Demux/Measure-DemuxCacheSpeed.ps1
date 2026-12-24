@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-    Times Osprey --task SpectraCache --demux auto (vendor file to .demux.spectra.bin) for several
+    Times Osprey --task SpectraCache --demux auto (vendor file to .demux-spectra.bin) for several
     demultiplexer arms, interleaved, a fresh cache every repetition.
 
 .DESCRIPTION

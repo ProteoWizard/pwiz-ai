@@ -24,13 +24,13 @@ Per event: zigzag = sum |x_i - interp(x_{i-1}, x_{i+1}; t_i)| / sum x_i over the
 apex window. Lower is more self-consistent.
 
 Inputs are Osprey spectra caches (see Compare-DemuxSpectra.py): a plain
-.spectra.bin of an msconvert-demultiplexed mzML, or a .demux.spectra.bin.
+.spectra.bin of an msconvert-demultiplexed mzML, or a .demux-spectra.bin.
 
 Example:
     python Measure-StaggerConsistency.py \
         --reference msconvert=D:/.../msconvert/RUN.spectra.bin \
-        --input osprey=D:/.../osprey-default/RUN.demux.spectra.bin \
-        --input osprey-msconvert-like=D:/.../osprey-pwizlike/RUN.demux.spectra.bin
+        --input osprey=D:/.../osprey-default/RUN.demux-spectra.bin \
+        --input osprey-msconvert-like=D:/.../osprey-pwizlike/RUN.demux-spectra.bin
 """
 
 import argparse

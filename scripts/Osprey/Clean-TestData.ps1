@@ -76,6 +76,7 @@ if (-not $DiagOnly) {
         "*.scores.parquet",
         "*.calibration.json",
         "*.spectra.bin",
+        "*.demux-spectra.bin",
         "*.fdr_scores.bin",
         "*.mzML.spectra.bin"
     )

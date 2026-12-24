@@ -3,10 +3,11 @@
 Compare two sets of demultiplexed MS2 spectra, spectrum by spectrum.
 
 Each input is an Osprey spectra cache: a plain `.spectra.bin` (for example one
-Osprey built from an msconvert-demultiplexed mzML) or a `.demux.spectra.bin`
-(Osprey's own demultiplexing of the raw file). Unlike Compare-SpectraCache.ps1,
-which asks "byte identical?", this asks "how close?", because two
-demultiplexers are not expected to agree to the bit.
+Osprey built from an msconvert-demultiplexed mzML) or a `.demux-spectra.bin`
+(Osprey's own demultiplexing of the raw file; master and older #4710 builds name
+it `.demux.spectra.bin`). The file is recognized by its magic, not its name.
+Unlike Compare-SpectraCache.ps1, which asks "byte identical?", this asks "how
+close?", because two demultiplexers are not expected to agree to the bit.
 
 Pairing: an MS2 record is identified by its retention time (the parent scan's,
 which both tools copy) and its isolation-window center (the narrow bin). Within
@@ -29,7 +30,7 @@ footer (i64 ms1 offset, i64 index offset).
 Example:
     python Compare-DemuxSpectra.py \
         --reference D:/test/osprey-runs/eclipse-staggered/msconvert/Ecl_..._10.spectra.bin \
-        --test      D:/test/osprey-runs/eclipse-staggered/osprey/Ecl_..._10.demux.spectra.bin
+        --test      D:/test/osprey-runs/eclipse-staggered/osprey/Ecl_..._10.demux-spectra.bin
 
 Exit code 0 on a completed comparison (it reports, it does not judge), 2 on
 unusable input.

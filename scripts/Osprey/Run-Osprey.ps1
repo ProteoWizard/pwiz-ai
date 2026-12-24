@@ -276,7 +276,7 @@ try {
     # Clean caches if requested
     if ($Clean) {
         Write-Host "Cleaning cached files..." -ForegroundColor Cyan
-        $patterns = @("*.scores.parquet", "*.calibration.json", "*.spectra.bin",
+        $patterns = @("*.scores.parquet", "*.calibration.json", "*.spectra.bin", "*.demux-spectra.bin",
                       "*.fdr_scores.bin", "*.mzML.spectra.bin")
         foreach ($pattern in $patterns) {
             Get-ChildItem -Path $testDir -Filter $pattern -ErrorAction SilentlyContinue |
