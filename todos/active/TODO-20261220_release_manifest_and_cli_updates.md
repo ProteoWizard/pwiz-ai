@@ -354,3 +354,24 @@ Requested by Brendan: several releases in one day must each be listed, not treat
   gets the first release of that version. Making the clients read `commit` and the file name from the
   manifest touches the shared checker (Skyline UI too), the notice record and Osprey's per-version install.
 - At merge: correct `ai/docs/release-guide.md` ("release at most once from a given day's commits").
+
+### 2026-12-24 - Installed copies update to a later release of the same day
+
+Commit `73d5ea0813` on #5186. `PublishedVersionChecker` has `CurrentCommit`; `PublishedManifest.Current`
+is a `PublishedRelease` (version, commit, the commits of the other listed releases of that version, files).
+A release of the running version is newer only when the manifest lists the running copy's commit as one
+it replaced, so a developer build or a withdrawn release is left alone. Installer and zip names of the
+current release come from the manifest; the notice record keeps commit, earlier commits and files, so a
+later run names the right file without the network. The notice and the Skyline upgrade form show
+`<version>-<hash10>` when versions are equal. Osprey's version-specific installation replaces its own
+folder for a same-version release (and then checks for programs running from it).
+
+Compatibility: a manifest without commits and copies that read only `version` behave as before. A copy
+older than this commit updates to the first release of a version (plain names) and from there to the
+later one. Known gap: if the first release of a version is withdrawn while a later one stays, older
+copies ask for the plain name and get a 404.
+
+Checked: Osprey 682/682 and inspection clean (`ai/.tmp/sessions/20261210-stubdisk/osprey-build-commit-client.log`);
+Skyline TestUpdateNotice, UpgradeBasicFunctionalTest, UpgradeCancelFunctionalTest, CodeInspection,
+CommandLineUsageTest (`ai/.tmp/sessions/20261210-stubdisk/skyline-tests-commit-client.log`). Not yet
+checked with real installers; no /code-review run on this commit.
