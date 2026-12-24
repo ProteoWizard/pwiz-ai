@@ -682,7 +682,7 @@ staggered runs of `/MacCoss/maccoss/2024-06 Astral Normal vs Staggered` (mouse s
   calibrated by DIA-NN. Mike: use the `.wiff`, not the `.wiff2`, for now (the `.wiff2` reads the `.wiff.scan` but
   pwiz does not list it).
 
-## 2026-12-23: low-abundance fragments on Orbitrap tribrids, isotope distortion, L1 (PILLAR, uncommitted)
+## 2026-12-23: low-abundance fragments on Orbitrap tribrids, isotope distortion, L1 (PILLAR, pushed to #4710 as 39486e1444)
 
 **Leaning (Mike, 2026-12-23): ProteoWizard's demultiplexer + makima + Poisson is likely the best default for staggered
 centroids.** The finished searches support that on Eclipse (+3.9% precursors on HCD, +2.6% on reCID over msconvert's defaults)
@@ -719,19 +719,25 @@ not measured (no seeds run); treat differences near 1% as unresolved.
   three times as often (16% to 40% on Astral, 14% to 32% Orbitrap-like).
 - **Astral ME isotope ratios** off by more than 1.8x: msconvert 8.0%, #4710 solving all 9.8% (with L1 z = 1 9.2%),
   pwiz + makima + Poisson 10.5%.
-- **Code, uncommitted in `C:\dev\pwiz-osprey-4710`:** every channel solved and `PeakCentered` on by default; `L1Z` /
+- **Code, pushed 2026-12-24 as 39486e1444 (L1 off by default):** every channel solved and `PeakCentered` on by default; `L1Z` /
   `L1Refit` (off; `OSPREY_DEMUX_L1_Z`, `OSPREY_DEMUX_L1_REFIT`, DemuxTool `--l1-z`, `--l1-refit`); the per-sweep
   per-channel ZT Scan solve removed, so ZT Scan always takes the joint solve (Stellar and ZT Scan goldens unchanged);
-  `docs/23-demultiplexing.md` updated. 710 of 711 tests pass and inspection is clean; the Astral golden is not reblessed.
-- **Bug in `--remultiplex`, fixed locally with a test:** the first member of each summed pair was weighted by the summed fill
+  `docs/23-demultiplexing.md` updated. 711 tests pass, inspection is clean, the Astral golden is
+  regenerated (same windows and total intensity). #4710 stays a draft reference (Brendan, 2026-10-15); it conflicts with master in 7 files.
+- **Bug in `--remultiplex`, fixed in 39486e1444 with a test:** the first member of each summed pair was weighted by the summed fill
   time instead of its own, so its ions counted twice (`RemultiplexSpectrumList`). It affects only synthetic staggered runs.
   The December Astral deck used a local fix that was never pushed.
 - **In progress:** the Astral normal vs staggered experiment (the deck's MD, ME, MF, MG) is being redone with the new solve:
   `D:\2026-0207-eclipse-method-testing\demux-comparison\astral-redo` (`scripts\Run-Night.ps1`, log `series.log`). All Osprey
   searches, the normal runs (MA, MB, MC) included, use master 0e0ea6f4e; December's MD files are searched with it as a control.
 - **Open:**
-  - [ ] Decide the staggered default (pwiz + makima + Poisson, or #4710's solve), and L1 on or off.
-  - [ ] Rebless the Astral golden, fill the `@@L1@@` placeholder in docs/23, then commit if Mike keeps the changes.
+  - [ ] Decide the staggered default in ProteoWizard's demultiplexer (makima + Poisson on or off).
+- **Known-answer run, searched (2026-12-24, DIA-NN 1% FDR; 148,158 as acquired):** #4710 131,111, with L1 z = 1 129,471, pwiz +
+  makima + Poisson 131,725 with the same windows. pwiz also writes two edge windows every other cycle; with them DIA-NN gives
+  about 2.5% more from either engine (134,374 / 134,763; msconvert 134,264), part of it not in the acquired run. Compare equal layouts.
+- **Weak peaks carry the loss.** True split of peaks under 8 of the smallest signals only: 140,294; under 20: 144,691. The run
+  itself seldom says where they go (60% of isolated ones have nothing in the nearest offset windows); copying them into both bins
+  (130,605) or splitting by those windows (130,155) did not help. Untested next idea: let Osprey's scoring treat them as uncertain.
 
 ## Objective
 
@@ -1159,4 +1165,5 @@ Decisions (with Mike, 2026-09-25):
 - 2026-12-08: DemuxTool's staggered output gave both bins of a scan one scan number (DIA-NN read half the MS2);
   fixed in #4710 as 74db746 with msconvert's `originalScan=N demux=k scan=<index + 1>` ids. See the
   2026-12-08 section.
-- 2026-12-23: Eclipse HCD / reCID and Astral searches, isotope distortion, L1; per-sweep ZT Scan solve removed (uncommitted).
+- 2026-12-23: Eclipse HCD / reCID and Astral searches, isotope distortion, L1; per-sweep ZT Scan solve removed.
+- 2026-12-24: pushed to #4710 as 39486e1444; known-answer and weak-signal searches.
