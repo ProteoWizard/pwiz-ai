@@ -391,3 +391,24 @@ WebDAV path and the tag naming, which need a real release on TeamCity.
 Master then merged into #5186 (script from master, this branch's header and README text kept); the trial
 output is unchanged (`ai/.tmp/sessions/20261210-stubdisk/commit-key-trial6.log`). This TODO stays active
 until #5186 merges.
+
+### 2026-12-24 - What "Build installers" builds from (open question)
+
+Raised by Brendan while starting the #5186 test plan. As far as known (TeamCity defaults, the config settings
+were not inspected): the two "Build installers" configs build the latest commit of the chosen branch at the
+moment of the click, with no dependency on the test configs, and the release script checks hashes and
+signatures only. So nothing in the two clicks ensures the commit passed its tests. The Docker deploy differs:
+it publishes from the last successful container build (`ai/docs/release-guide.md`, "Before clicking Deploy").
+
+- To check on TeamCity: Edit configuration > Dependencies (snapshot and artifact) on each config, or the
+  Dependencies tab of a finished installer build. Expected empty; not confirmed.
+- Candidates for a real release: a snapshot dependency on the test config ("run only if successful"), or the
+  release script refusing a non-test release unless every GitHub check on the commit is green (a test release
+  would only warn). The script check covers the GitHub checks too. Not decided, not built.
+- Decision for the #5186 test plan: test builds are made from whatever was just pushed, without waiting for
+  the checks between pushes; the git hash is expected to change from build to build.
+
+Also on #5186: `ec8db5922f` removed an unused using in `Test/UpdateNoticeTest.cs` that failed the TeamCity
+Skyline code inspection (RedundantUsingDirective, the most common inspection failure). Idea to follow up
+separately: make the compiler report it (`IDE0005` with `EnforceCodeStyleInBuild`), or inspect only changed
+files before a push. Not measured.
