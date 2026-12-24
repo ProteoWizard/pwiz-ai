@@ -332,3 +332,25 @@ the listing `<Product>.json`, Osprey releases publish `Osprey.json`, and `-Mode 
 Still to do after it: a Skyline and an Osprey test release on TeamCity to see the listing manifest written, the
 Osprey install page switched to read it, and a TeamCity way to run Withdraw. This TODO stays active for #5186,
 now titled "Added automatic updates from the command line to SkylineCmd and Osprey" (pushed head `f7f58911cd`).
+
+### 2026-12-24 - Releases keyed by commit, staged pages list the archive
+
+Requested by Brendan: several releases in one day must each be listed, not treated as an overwrite.
+
+- `Publish-InstallerRelease.ps1` (pwiz `5559a2dac7`, on the #5186 branch): a release is its commit. The
+  first release of a version keeps the build's file names and the `<Product>-<version>` tag; a later one
+  of the same version is published as `<Product>-Setup-<version>-<hash10>.exe` (and tag
+  `<Product>-<version>-<hash10>`). The manifest gains a top-level `commit` for the current release.
+  Withdraw takes `-Commit`. The same commit built again (e.g. unsigned, then signed) is refused until
+  its earlier release is withdrawn. Local trial: `ai/.tmp/sessions/20261210-stubdisk/try-commit-key.ps1`,
+  log `commit-key-trial2.log` beside it.
+- The release config runs the script from master only, so this is testable on TeamCity only after #5186 merges.
+- Staged pages on skyline.ms now read the manifest and list every release (short hash shown when two
+  share a version): `install-daily-test` in `/home/software/Skyline-dev-private` (v3) and `install` in
+  `/home/software/Osprey` (v8). The Osprey page shows "Coming soon!" until a test release writes
+  `Osprey.json` to the test folder. Not yet viewed in a browser (extension was not connected).
+- NOT done, needs a decision: installed copies still compare versions only and build the installer name
+  from the version, so a second same-day release is not seen as an update, and an older copy updating
+  gets the first release of that version. Making the clients read `commit` and the file name from the
+  manifest touches the shared checker (Skyline UI too), the notice record and Osprey's per-version install.
+- At merge: correct `ai/docs/release-guide.md` ("release at most once from a given day's commits").
