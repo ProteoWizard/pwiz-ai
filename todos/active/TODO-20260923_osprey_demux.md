@@ -744,6 +744,31 @@ not measured (no seeds run); treat differences near 1% as unresolved.
 - **Known-answer run, searched (2026-12-24, DIA-NN 1% FDR; 148,158 as acquired):** #4710 131,111, with L1 z = 1 129,471, pwiz +
   makima + Poisson 131,725 with the same windows. pwiz also writes two edge windows every other cycle; with them DIA-NN gives
   about 2.5% more from either engine (134,374 / 134,763; msconvert 134,264), part of it not in the acquired run. Compare equal layouts.
+- **Why #4710 and pwiz differ on staggered data, searched with repeats (2026-12-24/25).** An experiment build of #4710 with its
+  solver switched step by step toward pwiz's; three searches per version at 9.8, 10 and 10.2 ppm solver tolerance to size the
+  chance spread. Precursors in the result library at 1% FDR, mean (SD) of the three:
+
+  | Version | HCD | reCID |
+  |---|---|---|
+  | #4710 as is | 14,364 (72) | 11,342 (74) |
+  | pwiz-like weighting inside #4710, with pwiz's intensity floor | 14,259 (100) | 11,347 (5) |
+  | the same, with #4710's ion scale | 14,336 (72) | 11,350 (27) |
+  | the same, three weighting passes | 14,320 (116) | 11,309 (12) |
+
+  - All within 0.8% of #4710, about the chance spread, so the 1% gaps between single searches in the table above are not evidence
+    of a better demultiplexer. The pwiz engine itself was searched once per set, not repeated.
+  - Protein groups: no consistent order on HCD; on reCID #4710 as is averages 1,193 against 1,227-1,263 for the others (three
+    searches each, not followed up).
+  - Repeated weighting is in #4710 but off by default. On the known-answer run three passes cut the split error (Astral 0.213 to
+    0.199, Orbitrap-like 0.110 to 0.098) but put more intensity in the wrong bin (17.3% to 18.6%, 1.5% to 2.8%).
+  - [ ] Astral ME: the same versions, not searched yet.
+- **Pushed 2026-12-25 as 26c276e406** (three commits): tests of DemuxTool, weak fragments and event centroids; repeated weighting,
+  off by default; review fixes. 721 tests pass, inspection clean, no golden changed. Not run: the full Stellar regression, Linux,
+  and a raw file mixing ion trap and Orbitrap MS2. The searches above predate the review fixes. What changes for a user:
+  - A full-range MS2 scan beside staggered windows passes through and the rest is still demultiplexed.
+  - The log warns when fill times or the analyzer are missing and the ion scale had to be assumed.
+  - `--centroid centrix` decides per spectrum: ion trap profiles are fitted, everything else keeps the vendor's centroids.
+  - Demultiplexed and Centrix caches from earlier builds are rebuilt (demux algorithm 6, Centrix 4).
 - **Weak peaks carry the loss.** True split of peaks under 8 of the smallest signals only: 140,294; under 20: 144,691. The run
   itself seldom says where they go (60% of isolated ones have nothing in the nearest offset windows); copying them into both bins
   (130,605) or splitting by those windows (130,155) did not help. Untested next idea: let Osprey's scoring treat them as uncertain.
@@ -1177,3 +1202,5 @@ Decisions (with Mike, 2026-09-25):
 - 2026-12-23: Eclipse HCD / reCID and Astral searches, isotope distortion, L1; per-sweep ZT Scan solve removed.
 - 2026-12-24: pushed to #4710 as 39486e1444; known-answer and weak-signal searches. Code review fixes pushed as 99e311183c;
   scripts updated for the `.demux-spectra.bin` cache name.
+- 2026-12-25: Eclipse repeat searches: #4710 and pwiz-like solving are equal within the chance spread; review fixes, tests and
+  repeated weighting (off) pushed to #4710 as 26c276e406.
