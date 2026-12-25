@@ -212,8 +212,11 @@ def phases(samples):
     planning plateau and Stage 6's per-file sawtooth are not the same population.
     Returns [] when the log carries no task markers, in which case the caller just
     omits the table."""
-    marks = [(i, m.group(1)) for i, s in enumerate(samples)
-             for m in [TASK_RE.search(s.msg)] if m and m.group(2) == 'starting']
+    if PHASE_SPEC:
+        marks = phase_marks(samples)
+    else:
+        marks = [(i, m.group(1)) for i, s in enumerate(samples)
+                 for m in [TASK_RE.search(s.msg)] if m and m.group(2) == 'starting']
     if not marks:
         return []
     out = []
@@ -222,6 +225,20 @@ def phases(samples):
         if end > i:
             out.append((name, i, end))
     return out
+
+
+def phase_marks(samples):
+    """Phase starts from --phase NAME=REGEX, for a log with no [TASK] markers (a tool sampled
+    from outside, such as Spectronaut). The phases are matched in the order given, each from
+    the previous phase's start on, so a line repeated later in the run (a per-file message)
+    does not move an earlier phase. A phase whose pattern never matches is left out."""
+    marks, start = [], 0
+    for name, rx in PHASE_SPEC:
+        i = next((k for k in range(start, len(samples)) if rx.search(samples[k].msg)), None)
+        if i is not None:
+            marks.append((i, name))
+            start = i
+    return marks
 
 
 def pct(vals, q):
@@ -312,7 +329,8 @@ def summarize(path, threshold, force, files=0, ignore=None):
 
     ph = phases(samples)
     if ph:
-        print('per phase     : managed p10 / p50 / peak, private peak   '
+        print('per phase     : %s p10 / p50 / peak, private peak   '
+              % ('managed' if FIRST_COLUMN == 'managed memory' else 'work set') +
               '(p10 approximates the floor GC cannot reclaim)')
         for name, i, j in ph:
             seg = samples[i:j + 1]
@@ -404,6 +422,10 @@ def format_elapsed(sec):
 # What the log's first memory column holds: 'managed memory' when the program stamps itself (--memstamp), or
 # 'working set' for a log sampled from outside the process (--working-set).
 FIRST_COLUMN = 'managed memory'
+# (name, compiled regex) from --phase; empty means phases come from [TASK] markers.
+PHASE_SPEC = []
+# --split-memory: plot the first memory column in its own panel, on its own scale.
+SPLIT_MEMORY = False
 
 
 def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_label='Disk (GB)',
@@ -459,14 +481,29 @@ def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_l
             for i in range(1, len(counted))]
     duration = (samples[-1].t - t0).total_seconds()
 
-    fig, (ax, axg) = plt.subplots(2, 1, figsize=(16, 8.5), sharex=True,
-                                  gridspec_kw={'height_ratios': [3, 1]})
+    distinct = any(abs(m - t) > 1e-9 for m, t in zip(managed, total))
+    split = SPLIT_MEMORY and distinct
+    if split:
+        fig, (ax, axm, axg) = plt.subplots(3, 1, figsize=(16, 11), sharex=True,
+                                           gridspec_kw={'height_ratios': [3, 2, 1]})
+    else:
+        fig, (ax, axg) = plt.subplots(2, 1, figsize=(16, 8.5), sharex=True,
+                                      gridspec_kw={'height_ratios': [3, 1]})
+        axm = None
     # Same colours as perfviz.html so the two are read the same way.
     # Private bytes first, as it lies above the other series. A log whose two columns are identical (a tool
     # with no managed heap, sampled from outside with private bytes in both) plots private bytes alone.
     ax.plot(ts, total, color='#2ca02c', lw=0.8, label='Private bytes (GB)')
-    if any(abs(m - t) > 1e-9 for m, t in zip(managed, total)):
-        ax.plot(ts, managed, color='#ff7f0e', lw=0.8, label='%s (GB)' % FIRST_COLUMN.capitalize())
+    first_label = '%s (GB)' % FIRST_COLUMN.capitalize()
+    if split:
+        # Its own panel and scale, so its shape is not flattened under private bytes.
+        axm.plot(ts, managed, color='#ff7f0e', lw=0.8, label=first_label)
+        axm.set_ylabel(first_label)
+        axm.set_ylim(bottom=0)
+        axm.grid(True, alpha=0.25, lw=0.5)
+        axm.legend(loc='upper left', fontsize=9)
+    elif distinct:
+        ax.plot(ts, managed, color='#ff7f0e', lw=0.8, label=first_label)
     ax.set_ylabel('Memory (GB)')
     ax.set_ylim(bottom=0)
     ax.grid(True, alpha=0.25, lw=0.5)
@@ -482,8 +519,10 @@ def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_l
         h, l = axd.get_legend_handles_labels()
         handles += h
         labels += l
-    # Below the [TASK] labels that run along the top of the pane.
-    ax.legend(handles, labels, loc='upper left', bbox_to_anchor=(0.005, 0.88), fontsize=9)
+    # Below the phase labels that run along the top of the pane, which take two rows when
+    # phases start close together.
+    ax.legend(handles, labels, loc='upper left', bbox_to_anchor=(0.005, 0.79 if phases(samples) else 0.88),
+              fontsize=9)
 
     axg.vlines(gapx, 0, gapy, color='#1f77b4', lw=0.8)
     axg.axhline(threshold, color='#d62728', lw=1, ls=':')
@@ -504,16 +543,22 @@ def plot(path, samples, out, threshold=30.0, disk=None, wall_clock=False, disk_l
         axg.set_xlabel('elapsed (h:mm:ss)')
 
     top = ax.get_ylim()[1]
+    prev, row = None, 0
     for name, i, j in phases(samples):
         start = samples[i].t
         # A stage runs to the next stage's start, or the end of the log.
         end = samples[j + 1].t if j + 1 < len(samples) else samples[j].t
-        for a in (ax, axg):
-            a.axvline(when(start), color='#999999', lw=0.8, ls='--')
+        for a in (ax, axm, axg):
+            if a is not None:
+                a.axvline(when(start), color='#999999', lw=0.8, ls='--')
         # A stage starting near the end is labelled to the left of its line, or the
         # label runs off the plot.
         near_end = (start - t0).total_seconds() > 0.85 * duration
-        ax.text(when(start), top * 0.98, '%s\n%s' % (name, format_elapsed((end - start).total_seconds())),
+        # A stage starting close after the previous one drops a row, so the labels do not overlap.
+        row = (row + 1) % 2 if prev is not None and (start - prev).total_seconds() < 0.1 * duration else 0
+        prev = start
+        ax.text(when(start), top * (0.98 - 0.09 * row),
+                '%s\n%s' % (name, format_elapsed((end - start).total_seconds())),
                 fontsize=9, va='top', color='#555555', ha='right' if near_end else 'left')
 
     title = '%s   -   total %s, peak %.1f GB, max gap %.0fs, %d samples' % (
@@ -677,10 +722,23 @@ def main():
     ap.add_argument('--every', type=int, default=10, metavar='MIN',
                     help='elapsed-matched compare interval in minutes (default 10); '
                          'only used when exactly two logs are given')
+    ap.add_argument('--phase', action='append', default=[], metavar='NAME=REGEX',
+                    help='a phase that starts at the first line matching REGEX, for a log with no '
+                         '[TASK] markers; repeat in run order (each is searched from the previous '
+                         "phase's start). Replaces the [TASK] phases")
+    ap.add_argument('--split-memory', action='store_true',
+                    help='plot the first memory column (managed memory or working set) in its own '
+                         'panel, so its shape is not flattened under private bytes')
     a = ap.parse_args()
-    global FIRST_COLUMN
+    global FIRST_COLUMN, PHASE_SPEC, SPLIT_MEMORY
     if a.working_set:
         FIRST_COLUMN = 'working set'
+    SPLIT_MEMORY = a.split_memory
+    for spec in a.phase:
+        name, sep, rx = spec.partition('=')
+        if not sep or not name or not rx:
+            ap.error('--phase needs NAME=REGEX, got %r' % spec)
+        PHASE_SPEC.append((name, re.compile(rx)))
     ignore = re.compile(a.gap_ignore) if a.gap_ignore else None
 
     rc = 0
