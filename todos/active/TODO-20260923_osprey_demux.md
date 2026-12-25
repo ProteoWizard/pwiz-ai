@@ -746,6 +746,9 @@ not measured (no seeds run); treat differences near 1% as unresolved.
     65% -> 68%. Known-answer run: median share of identified peptides' fragments sent to the right bin 0.93 -> 0.95.
   - Controls: the normal runs and December's MD files give December's Osprey counts exactly; PRISM v26.34.1 (December: v26.33.0)
     gives identical CVs on December's MA, MB, MC and MD reports.
+  - Skyline fragment patterns of 2,599 precursors (rep3) against the 2 Th run: closer than raw in 16.0%, further in 3.0%, the same as
+    December (15.9% / 3.0%). When adding a run to an existing document, keep its library beside it: without it SkylineCmd only warns
+    "Could not find the spectral library" and extracts the whole run instead of the retention-time window.
   - Not done: libraries tuned again on the new demultiplexing; clean timings of the new solve (it solves 3x the channels).
 - **Code review of #4710, fixes pushed 2026-12-24 as 99e311183c.** 711 tests pass, inspection clean, no golden changed; the full
   Stellar regression was not run, and the searches above predate these fixes. What changes for a user:
