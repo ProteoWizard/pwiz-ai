@@ -780,10 +780,23 @@ not measured (no seeds run); treat differences near 1% as unresolved.
     searches each, not followed up).
   - Repeated weighting is in #4710 but off by default. On the known-answer run three passes cut the split error (Astral 0.213 to
     0.199, Orbitrap-like 0.110 to 0.098) but put more intensity in the wrong bin (17.3% to 18.6%, 1.5% to 2.8%).
-  - [ ] Astral ME: the same versions, not searched yet.
+  - [x] Astral ME (Rep1 and Rep2, 4 Th staggered, searched 2026-12-25), same three tolerances, mean (SD); no entrapment in this library:
+
+    | Version | Precursors | Protein groups | Demultiplexing per run, 24 threads |
+    |---|---|---|---|
+    | #4710 as is | 125,107 (686) | 9,327 | 233-251 s (one at 545 s) |
+    | pwiz-like weighting inside #4710, with pwiz's intensity floor | 125,187 (411) | 9,301 | 86-95 s |
+    | #4710's ion scale, three weighting passes | 124,836 (216) | 9,325 | 143-194 s |
+
+  - Means within 0.3% of #4710, inside the chance spread. #4710 keeps its defaults: one weighting pass, no change to the solver.
+  - On the known-answer run #4710 as is had a slightly smaller split error than the pwiz-like version (Astral 0.213 against 0.217,
+    Orbitrap-like 0.110 against 0.115), but more intensity in the wrong bin on Astral (17.3% against 16.0%).
+  - The pwiz-like version demultiplexed Astral about 2.7 times faster for the same identifications. Not followed up: experiment build,
+    machine shared with other jobs. A possible speedup for #4710.
 - **Pushed 2026-12-25 as 26c276e406** (three commits): tests of DemuxTool, weak fragments and event centroids; repeated weighting,
-  off by default; review fixes. 721 tests pass, inspection clean, no golden changed. Not run: the full Stellar regression, Linux,
-  and a raw file mixing ion trap and Orbitrap MS2. The searches above predate the review fixes. What changes for a user:
+  off by default; review fixes. 721 tests pass, inspection clean, no golden changed. Not run: the full Stellar regression
+  and a raw file mixing ion trap and Orbitrap MS2. TeamCity: 832 tests passed on Linux and on Windows, but both builds are marked
+  failed with "failed to load build settings from VCS" (not a test failure; cause not looked into). The searches above predate the review fixes. What changes for a user:
   - A full-range MS2 scan beside staggered windows passes through and the rest is still demultiplexed.
   - The log warns when fill times or the analyzer are missing and the ion scale had to be assumed.
   - `--centroid centrix` decides per spectrum: ion trap profiles are fitted, everything else keeps the vendor's centroids.
