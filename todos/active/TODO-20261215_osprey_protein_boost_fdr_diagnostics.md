@@ -1002,3 +1002,50 @@ released jar; nothing pushed anywhere. Scripts and commit messages: `ai\.tmp\ses
   The search uses plain reversal; `PeptideUtils.getSmartDecoy` is not called on the library path.
 * **Fix, branch `fix/hcd-decoy-b-ions`** (move b and y): on the small library slice, peptide q 1% goes from
   3,130 real / 129 entrapment (weighted 8.4%) to 3,069 / 20 (1.5%). Full-file confirmation running.
+
+### 2026-12-23/24 - EncyclopeDIA: decoy fix on full files, 46-file run, and a build of master (UW8)
+
+Correction to the entry above: master does **not** need registry credentials. `jchronologer`, `JavaPot` and
+`MSRawJava` are public GitHub repositories (Apache-2.0); they are simply not on Maven Central.
+
+* **Full-file decoy fix (4.9.19 + five local changes, `-frag HCD`, generated decoys), file 005:** 28 min and
+  per-file FDP 1.4%, against 2h 11m and 12.5% for the released jar. The fifth change is a second decoy commit
+  that moves the fragment charge states that are scored.
+* **82-file run of that jar** (`D:\test\osprey-runs\sea-ad\encyclopedia\run82-decoyfix`), stopped by decision at
+  46 files with no failures; it is not the version anyone would run. Clean timing through file 41: 20h 16m,
+  30.6 min per file with conversion, about 42 h projected; peak 39.4 GB, floor about 2 GB with no drift
+  (`perfviz-41files.png`); 4.6 GB written per file.
+* **Per-run comparison over the same 46 files** (medians, each tool at run q 1%, FDP = 2E/(T+E);
+  `ai\.tmp\sessions\20261129-tdp43-uw8\enc-patch\perrun_compare.tsv`): EncyclopeDIA 40,877 real peptides at
+  1.48%; DIA-NN 2.7.0 74,893 peptides (82,595 precursors) at 0.33%; Osprey after reconciliation 61,268
+  precursors at 0.59%. EncyclopeDIA is 55% of DIA-NN in peptides (47-65% by file). Two slides were added to the
+  performance deck.
+* **Scope of the decoy defect.** It is specific to `-frag HCD` and to versions after 2.12.30. EncyclopeDIA's
+  default is CID (b and y), where decoys move both series. In 2.12.30 HCD scoring used y only, so its y-only
+  decoys were consistent. Skyline pins 2.12.30 with CID (`EncyclopeDiaHelpers.cs`), so the Skyline wizard is not
+  affected by this defect; its speed and calibration were not measured. The remaining CID gap is fragment
+  charge states only (decoys add +2 for precursor charge >2; scoring adds more), with no measured effect.
+* **Master (tag 26.12.15, reports 6.12.15) built from public sources.** Maven 3.9.11 and JDK 21 under
+  `D:\test\osprey-runs\_tools`; installed jchronologer 1.0.10, JavaPot 26.11.17 and MSRawJava core 26.12.15
+  (`-Dskip.build.natives=true`), then `mvn -DbuildJars=true -Dmaven.test.skip=true package`. Both decoy commits
+  cherry-pick cleanly onto master (worktree `C:\proj\encyclopedia-master`, local branch `fix/hcd-decoys-master`).
+  Nothing is pushed anywhere.
+* **Master on the small library slice, file 005** (generated decoys; entrapment FDP is the tool's own log
+  estimate; timings taken with other jobs running):
+
+  | Engine, setting | Peptides at 1% | Tool's peptide FDP estimate | Time |
+  |---|---|---|---|
+  | Classic, HCD | 3,400 | 2.29-4.49% | 27.9 min |
+  | Classic, CID | 3,112 | 0.26-0.51% | 18.1 min |
+  | EncyclopeDIA 2, HCD | 4,146 | 19.0-31.9% | 42.6 min |
+  | EncyclopeDIA 2, HCD, with the two decoy commits | 2,631 | 0.23-0.46% | 38.1 min |
+
+  EncyclopeDIA 2 falls back to generated (shuffled) decoys when the library carries no matched decoy spectra, so
+  the HCD defect applies there too. Its intended path is a library with predicted decoys
+  (`-convert -fastaToJChronologerLibrary -addDecoys true`, optional `-generateProteinEntrapments`).
+* **Direction.** Test current EncyclopeDIA the way it is meant to be run (predicted library and decoys), keeping
+  the decoy commits as an offer for the generated-decoy path. For Skyline 27.1 the question is whether modern
+  EncyclopeDIA merits the work of updating File > Search > EncyclopeDIA Search, or the entry is removed. The
+  note to the authors is on hold until the current state is understood.
+* Night session 2026-12-24 (log `ai\.tmp\night-session-budget-20261224.md`): first performance numbers for
+  master on a full file, and whether it needs changes to run under 30 minutes per file. Results follow.
