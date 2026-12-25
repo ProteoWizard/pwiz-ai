@@ -804,7 +804,14 @@ not measured (no seeds run); treat differences near 1% as unresolved.
   | msconvert 4.0.26357, defaults (one thread) | 911 s | 875 s |
   | msconvert 4.0.26357, no demultiplexing | 155 s | 130 s |
 
-  - #4710 is 2.5x faster than msconvert at its defaults and level with it at 24 threads, using about 2.3x the CPU time.
+  - #4710 at 26c276e406 was 2.5x faster than msconvert at its defaults and level with it at 24 threads, using about 2.3x the CPU time.
+  - **Sped up the same day (212f8455a8, a local commit, not pushed): 258 s and 260 s, 1,720 s and 1,728 s of CPU**; 26c276e406 run
+    between the two took 371 s and 4,670 s. Now 3.5x faster than msconvert at its defaults and 1.4x at 24 threads, on 0.8x the CPU time.
+    - Each peak is solved over only the bins its signal connects to: 4.6 bins and 5.5 windows on average, not a block of about 25 windows.
+    - Windows' signals are gathered only when reached; layout is parallel (68 s -> 18 s); channels are sorted with a radix sort.
+    - The solve stage went from 203 s to 64 s. What is left is mostly reading the raw file and writing 7 GB of mzML on one thread.
+    - Output: on a 10,101-scan slice, 71.5 M peaks, every intensity identical, m/z within 1e-9 ppm. Known-answer scores unchanged.
+      722 tests pass, inspection clean, no golden changed (ZT Scan and Stellar joint solves included).
   - The 10x of 2026-12-07 no longer holds: 24 threads of the earlier solve against one-thread msconvert 3.0.26309, on another machine.
 - **Pushed 2026-12-25 as 26c276e406** (three commits): tests of DemuxTool, weak fragments and event centroids; repeated weighting,
   off by default; review fixes. 721 tests pass, inspection clean, no golden changed. Not run: the full Stellar regression
