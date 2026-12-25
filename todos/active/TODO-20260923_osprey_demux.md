@@ -728,9 +728,25 @@ not measured (no seeds run); treat differences near 1% as unresolved.
 - **Bug in `--remultiplex`, fixed in 39486e1444 with a test:** the first member of each summed pair was weighted by the summed fill
   time instead of its own, so its ions counted twice (`RemultiplexSpectrumList`). It affects only synthetic staggered runs.
   The December Astral deck used a local fix that was never pushed.
-- **In progress:** the Astral normal vs staggered experiment (the deck's MD, ME, MF, MG) is being redone with the new solve:
-  `D:\2026-0207-eclipse-method-testing\demux-comparison\astral-redo` (`scripts\Run-Night.ps1`, log `series.log`). All Osprey
-  searches, the normal runs (MA, MB, MC) included, use master 0e0ea6f4e; December's MD files are searched with it as a control.
+- **Astral normal vs staggered experiment redone with the new solve, 2026-12-24/25** (the deck's MD, ME, MF, MG): same raw files,
+  libraries and settings as December, everything in `D:\2026-0207-eclipse-method-testing\demux-comparison\astral-redo`
+  (`deck_numbers.json`, `series.log`, `signal`). Osprey is master 0e0ea6f4e for all seven experiments.
+
+  | December -> now | MD (4 Th, 8 ms) | ME (4 Th, 10 ms) | MF (6 Th) | MG (8 Th) |
+  |---|---|---|---|---|
+  | DIA-NN precursors per run | 143,970 -> 143,492 | 140,863 -> 141,408 | 128,105 -> 127,629 | 117,159 -> 116,643 |
+  | Osprey precursors, 6 runs | 139,964 -> 139,958 | 137,618 -> 138,572 | 123,679 -> 124,029 | 112,416 -> 113,222 |
+  | Peptide median CV, DIA-NN | 25.9 -> 25.0 | 26.0 -> 25.4 | 25.4 -> 24.8 | 24.9 -> 24.2 |
+  | Peptide median CV, Osprey | 23.3 -> 22.7 | 23.4 -> 22.9 | 23.6 -> 23.0 | 24.9 -> 24.4 |
+  | Peptides under 20% CV, DIA-NN | 49,366 -> 51,959 | 48,152 -> 50,088 | 45,070 -> 46,831 | 42,661 -> 44,530 |
+
+  - Same identifications (within 0.7%), better precision. Staggered now matches normal 2 Th on shared peptides (MD 24.0% against
+    MA 23.8%, Osprey 21.5 / 21.7) and still trails normal 3 and 4 Th by 3.5-5.3 CV points.
+  - Rep3 signal: evenly split peaks 30% -> 20% (MD), 20% -> 10% (MG); ions kept in the right bin 82% -> 84%, below 3 ions per scan
+    65% -> 68%. Known-answer run: median share of identified peptides' fragments sent to the right bin 0.93 -> 0.95.
+  - Controls: the normal runs and December's MD files give December's Osprey counts exactly; PRISM v26.34.1 (December: v26.33.0)
+    gives identical CVs on December's MA, MB, MC and MD reports.
+  - Not done: libraries tuned again on the new demultiplexing; clean timings of the new solve (it solves 3x the channels).
 - **Code review of #4710, fixes pushed 2026-12-24 as 99e311183c.** 711 tests pass, inspection clean, no golden changed; the full
   Stellar regression was not run, and the searches above predate these fixes. What changes for a user:
   - The demultiplexed cache is `<stem>.demux-spectra.bin` (was `<stem>.demux.spectra.bin`, which an input named
