@@ -1139,3 +1139,31 @@ per target (`lib-chronologer\library.dlib`), 32 threads, `-Xmx100g`. Entrapment 
   change; the charge-state mismatch between predicted targets and decoys that puts a fresh library under the
   gate, and the quiet fallback. Nothing has been sent or pushed.
 * Not done: more than one file; the classic engine on master; memory of the reader change under a smaller heap.
+
+### 2026-12-25 - Coverage-bin readout on one file; to run for Radiant and alphaDIA (UW8)
+
+Where shared-half entrapment gets through, by the coverage of its host protein, in absolute units: entrapment
+accepted per 10,000 placed, at each list's reported 1%. Bins (0, 0-10%, 10-30%, 30%+) come from ONE independent
+reference, Osprey boost off at 82 runs (`seaad-82files-libdecoy-r1.0-defaultshared-r0.2-off-n1128d-auto`), so the same
+proteins sit in the same bin for every tool. Binning by a list's own detections is circular: a false target raises its
+own protein's coverage. Beside the bins, the own-only entrapment rate is what standard entrapment sees. Script:
+`ai/scripts/Osprey/SEA-AD/tools/coverage_bins.py` (`osprey:<run dir>` or `tsv:<file>` with a `peptide` column, one
+row per reported precursor at the cut, decoys removed). An earlier version divided each tool by its own no-boost rate,
+which hides a tool whose baseline is already over-optimistic; these are absolute.
+
+Osprey on SEA-AD A01_005 alone (1-file runs, n1128d snapshot, split-sized library, precursor q 1% pass 2; MACS2
+`D:\Users\brendanx\test\osprey-runs\sea-ad\runs\seaad-1files-libdecoy-r1.0-defaultsplit-sized-{off,bonus-w03,best}-n1128d-1file`):
+
+| Osprey, per 10k placed | own-only | coverage 0 | 0-10% | 10-30% | 30%+ | own half | shared half |
+|---|---|---|---|---|---|---|---|
+| boost off | 1.09 | 1.12 | 1.16 | 0.91 | 0.57 | 0.55% | 0.54% |
+| bonus 6 | 0.95 | 1.00 | 1.32 | 2.27 | 3.15 | 0.45% | 0.67% |
+| protein-best | 0.17 | 0.33 | 2.69 | 6.36 | 6.58 | 0.08% | 1.01% |
+
+Random-protein library, same file: 1.1-1.4 per 10k in every bin for all three, shared half 0.55-0.68%.
+
+**Next (UW8, needs a session there):** the same readout for Radiant and alphaDIA on A01_005, split-sized and
+random-protein. Either take the A01_005 rows of the 82-run results at each tool's per-run q 1% (alphaDIA's report
+keeps per-run q; Radiant's per-file q, read_radiant_placement.py), or a 1-file search of each, and write a `tsv:` list
+per arm. The hypothesis to test: tools whose precursor q is corrected by a protein q filter accept at the own-only
+rate on uncovered proteins and at the uncorrected precursor rate on covered ones, many times the own-only rate.
