@@ -793,6 +793,19 @@ not measured (no seeds run); treat differences near 1% as unresolved.
     Orbitrap-like 0.110 against 0.115), but more intensity in the wrong bin on Astral (17.3% against 16.0%).
   - The pwiz-like version demultiplexed Astral about 2.7 times faster for the same identifications. Not followed up: experiment build,
     machine shared with other jobs. A possible speedup for #4710.
+- **Whole-run Astral timing, 2026-12-25** (`scripts/Time-Astral.ps1`; ME Rep1, .raw to mzML, one at a time, nothing else of the
+  session's running, i9-14900K limited to 24 threads):
+
+  | Tool | Wall | CPU |
+  |---|---|---|
+  | #4710 at 26c276e406 (two runs) | 371 s, 369 s | 4,899 s, 4,805 s |
+  | #4710 at f423e841a8 (before every channel was solved) | 300 s | 2,417 s |
+  | msconvert 4.0.26357, solveThreads=24 | 368 s | 2,130 s |
+  | msconvert 4.0.26357, defaults (one thread) | 911 s | 875 s |
+  | msconvert 4.0.26357, no demultiplexing | 155 s | 130 s |
+
+  - #4710 is 2.5x faster than msconvert at its defaults and level with it at 24 threads, using about 2.3x the CPU time.
+  - The 10x of 2026-12-07 no longer holds: 24 threads of the earlier solve against one-thread msconvert 3.0.26309, on another machine.
 - **Pushed 2026-12-25 as 26c276e406** (three commits): tests of DemuxTool, weak fragments and event centroids; repeated weighting,
   off by default; review fixes. 721 tests pass, inspection clean, no golden changed. Not run: the full Stellar regression
   and a raw file mixing ion trap and Orbitrap MS2. TeamCity: 832 tests passed on Linux and on Windows, but both builds are marked
