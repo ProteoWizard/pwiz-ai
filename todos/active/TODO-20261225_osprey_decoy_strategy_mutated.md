@@ -3,7 +3,8 @@
 ## Branch Information
 - **Branch**: none (research runs; a code branch only if mutated decoys earn a place in `DecoyGenerator`)
 - **Base**: `master`
-- **Status**: Backlog - planned for UW8 after its TDP-43 Radiant protein-boost runs
+- **Status**: Active - building arm C's library; runs on MACS2 (idle; UW8 kept for its Radiant work)
+- **Created**: 2026-12-25
 - **Module**: `osprey`
 
 ## Why now
