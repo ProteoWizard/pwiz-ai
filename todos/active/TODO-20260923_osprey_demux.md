@@ -805,7 +805,7 @@ not measured (no seeds run); treat differences near 1% as unresolved.
   | msconvert 4.0.26357, no demultiplexing | 155 s | 130 s |
 
   - #4710 at 26c276e406 was 2.5x faster than msconvert at its defaults and level with it at 24 threads, using about 2.3x the CPU time.
-  - **Sped up the same day (212f8455a8, a local commit, not pushed): 258 s and 260 s, 1,720 s and 1,728 s of CPU**; 26c276e406 run
+  - **Sped up the same day (212f8455a8, reviewed and pushed 2026-12-25): 258 s and 260 s, 1,720 s and 1,728 s of CPU**; 26c276e406 run
     between the two took 371 s and 4,670 s. Now 3.5x faster than msconvert at its defaults and 1.4x at 24 threads, on 0.8x the CPU time.
     - Each peak is solved over only the bins its signal connects to: 4.6 bins and 5.5 windows on average, not a block of about 25 windows.
     - Windows' signals are gathered only when reached; layout is parallel (68 s -> 18 s); channels are sorted with a radix sort.
