@@ -1102,3 +1102,40 @@ under 30 minutes per file. Timeline: `ai\.tmp\night-session-budget-20261224.md`.
 * In flight (chain `enc-patch\night_chain1.sh`): the same library with the decoy commits; with the coverage gate
   lowered to 97% (experiment jar, local branch `exp/coverage-gate`) to exercise predicted decoys; and both at the
   default `-frag CID`. Counts to `full-master\predicted-fdp.txt`.
+
+### 2026-12-25 - EncyclopeDIA master on its own predicted library: decoys, `-frag`, and per-file time (UW8)
+
+File 005, EncyclopeDIA 2 from master (6.12.15), `.dia` input, Chronologer library with one entrapment protein
+per target (`lib-chronologer\library.dlib`), 32 threads, `-Xmx100g`. Entrapment counted by
+`enc-patch\elib_fdp_chron.py` at q <= 1%, FDP = 2E/(T+E); counts in `full-master\predicted-fdp.txt`. Timeline in
+`ai/.tmp/night-session-budget-20261224.md`.
+
+| Run folder under `full-master` | Jar / `-frag` / decoys used | Wall | Peak | Peptides real / entrap | FDP | Protein groups real / entrap | FDP |
+|---|---|---|---|---|---|---|---|
+| `e2-dia-predicted-unpatched` | master, HCD, generated (fallback) | 30.3 min | 62 GB | 117,958 / 117,725 | 99.9% | 18,833 / 18,925 | 100% |
+| `e2-dia-predicted-decoyfix-median` | decoy commits, HCD, generated (fallback) | 31.3 min | 44.5 GB | 37,723 / 385 | 2.02% | 2,822 / 10 | 0.71% |
+| `e2-dia-predicted-gate97` | gate at 97%, HCD, predicted | 34.8 min | 38.1 GB | 33,868 / 208 | 1.22% | 3,294 / 10 | 0.61% |
+| `e2-dia-predicted-unpatched-cid` | master, CID, generated (fallback) | 32.0 min | 42.6 GB | 38,244 / 428 | 2.21% | 2,843 / 26 | 1.81% |
+| `e2-dia-predicted-gate97-cid` | gate at 97%, CID, predicted | 34.7 min | 38.7 GB | 34,913 / 242 | 1.38% | 3,318 / 11 | 0.66% |
+
+* Unpatched master with `-frag HCD` and its own predicted library falls back to generated decoys (coverage
+  97.385% against a 97.5% gate) and those decoys are the HCD-defective ones: half of what it reports at 1% is
+  entrapment. The two decoy commits bring the same run to 2.0%.
+* The default `-frag CID` is not affected by the defect (2.2% with generated decoys), which fits the defect
+  being specific to the y-plus-b scoring that HCD selects.
+* Predicted decoys, when the engine is allowed to use them, are the best calibrated arm at the peptide level
+  (1.2% HCD, 1.4% CID) with about 10% fewer peptides and about 16% more protein groups than generated decoys.
+  The engine did not use them as built: no command-line override exists for the gate, and the fallback is
+  announced only by one log line.
+* Generated decoys, even with the fix, run near 2% peptide FDP at a reported 1% on this library; the tool's own
+  entrapment line says the same (1.01-2.00%, "anti-conservative").
+* Per-file time is 27-35 min from `.dia` input and no XCorr change is needed for that. Master no longer writes a
+  `.dia` from mzML; with mzML it is 63 min as built and 29.4 min with the 33-line MSRawJava reader change
+  (local branch `perf/mzml-stripes-by-offset`, commit `88b1943`, not pushed). Pinning the mzML in memory does not
+  help on UW8: the file is already cached and the cost is one whole-file XML parse per isolation window.
+* The profile of the predicted-decoy run matches the generated-decoy one: `MassTolerance.getIndices` 19.5%,
+  `fastMovingMedian` 12.6%, XCorr (`binOrderedPeaks`, `normalize`, `dotProduct`) about 16%.
+* What would go to the authors, once Brendan decides to write: the two HCD decoy commits; the mzML reader
+  change; the charge-state mismatch between predicted targets and decoys that puts a fresh library under the
+  gate, and the quiet fallback. Nothing has been sent or pushed.
+* Not done: more than one file; the classic engine on master; memory of the reader change under a smaller heap.
