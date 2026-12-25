@@ -1049,3 +1049,56 @@ Correction to the entry above: master does **not** need registry credentials. `j
   note to the authors is on hold until the current state is understood.
 * Night session 2026-12-24 (log `ai\.tmp\night-session-budget-20261224.md`): first performance numbers for
   master on a full file, and whether it needs changes to run under 30 minutes per file. Results follow.
+
+### 2026-12-24/25 - EncyclopeDIA master (6.12.15): first full-file performance, night session (UW8)
+
+Goal for the night: first performance numbers for modern EncyclopeDIA, and whether it needs changes to run
+under 30 minutes per file. Timeline: `ai\.tmp\night-session-budget-20261224.md`. Runs: SEA-AD file 005,
+`-encyclopediatwo`, 32 threads, `-Xmx100g`, under `D:\test\osprey-runs\sea-ad\encyclopedia\full-master\<tag>`
+(`search.log`, `profile.jfr`, `mem.log`, `timing.txt`). Nothing is pushed to any EncyclopeDIA or Searle lab repository.
+
+* **mzML input is re-read once per isolation window.** Master reads mzML in place (`MzmlFileReader` ->
+  MSRawJava `MzmlFile`); `MzmlToDIAConverter` is no longer in the reader list and `-convert -processDIA` on one
+  mzML writes nothing. `MzmlSpectrumReader.parseSpectraData` stream-parses the file from the start for every
+  `getStripes` call: about 5.5 s per 3 m/z window for a 4.1 GB file that is already in the file cache, on one
+  thread with the scoring threads parked (thread dumps `e2-mzml-killed-at-5min\ts*.txt`). 167 windows, two
+  passes, and again after the search. Pinning the file in memory (the DIA-NN prefetch sidecar) would not help
+  here: the file was already cached, and the time is XML parsing.
+* **Timings, existing split-sized library, generated decoys, `-frag HCD`, with the two decoy commits:**
+
+  | Input | Reader | Wall | Peak | Tag |
+  |---|---|---|---|---|
+  | mzML | as built | 63.0 min | 35 GB | `e2-mzml-shuffled-decoyfix-asbuilt-reader` |
+  | mzML | read by recorded offsets (local change) | 29.4 min | 61 GB | `e2-mzml-shuffled-allfixes` |
+  | `.dia` (written by 4.9.19) | n/a | 27.1 min | 34 GB | `e2-dia-shuffled-decoyfix` |
+  | `.dia` + moving-median commit | n/a | 25.9 min | - | `e2-dia-shuffled-decoyfix-median` |
+
+  Outputs are byte-identical within each input type (mzML v. mzML, `.dia` v. `.dia`) and deterministic run to
+  run. The 61 GB peak is with a 100 GB heap limit and was not tested under a smaller one.
+* **Local reader change:** MSRawJava branch `perf/mzml-stripes-by-offset` (88b1943, `C:\proj\searlelab\MSRawJava`),
+  33 lines: `getStripes`/`getPrecursors` decode the matching spectra from the offsets recorded at indexing, in
+  parallel, with the whole-file parse as the fallback. Small slice 38.1 -> 3.9 min, byte-identical.
+* **Result with generated decoys + decoy commits** (`e2-dia-shuffled-decoyfix`): 39,504 real peptides, 310
+  entrapment, FDP 1.56% by our manifest (`enc-patch\elib_fdp.py`); 4.9.19 + fixes on the same file gave 40,803
+  and 1.44%. The tool's own log estimate (0.40-0.80%) counts 160 entrapment peptides.
+* **Profile** (`jfr view hot-methods`, `e2-dia-shuffled-decoyfix\profile.jfr`): `MassTolerance.getIndices` 20%,
+  moving median 13.5% + QuickMedian 6%, XCorr about 15%, GC pauses 39 s. Of the four 4.9.19 speed commits only the
+  moving median applies to master (4% faster, local branch `perf/master-xcorr`); the merged fragment index does
+  not carry over because EncyclopeDIA 2 scores each entry against its own RT subset of scans.
+* **Chronologer library** (`-convert -fastaToJChronologerLibrary -addDecoys true -generateProteinEntrapments
+  true`, human FASTA): 10 h 33 m on CPU, 5.3 GB, 4,125,115 target precursors (real + entrapment, 1.283M unique
+  peptides each) and 4,124,658 predicted decoys (`...\encyclopedia\lib-chronologer\library.dlib`). The converter
+  downloaded CPU PyTorch 2.7.1 from publish.djl.ai by itself.
+* **As meant to be run, unpatched master with that library** (`e2-dia-predicted-unpatched`, `-frag HCD`): 29.6
+  min, peak 62 GB, **235,683 peptides at "1%", 117,725 of them entrapment** (tool's estimate 50-67%,
+  anti-conservative). The log shows why the intended path was not taken: `decoy strategy: SHUFFLED (unique
+  mapped-decoy coverage is below 97.5%; mapped=4017262/4125115, missing=106924, ambiguous=929,
+  coverage=97.385%)`. The fallback is a log line only.
+* **Why coverage falls short:** decoy charge states are selected for the decoy sequence on its own. 91,182 of the
+  106,924 unmapped (target, charge) keys have a decoy at another charge, and 105,470 decoy rows sit at a charge
+  their target does not have (e.g. target SQDEVKK at 2+, decoy SKVEDQK at 1+). In
+  `JChronologerLibraryPredictionClient` the FASTA path requests every charge for targets and decoys alike and
+  keeps what the charge model predicted for each sequence.
+* In flight (chain `enc-patch\night_chain1.sh`): the same library with the decoy commits; with the coverage gate
+  lowered to 97% (experiment jar, local branch `exp/coverage-gate`) to exercise predicted decoys; and both at the
+  default `-frag CID`. Counts to `full-master\predicted-fdp.txt`.
