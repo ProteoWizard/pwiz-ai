@@ -105,3 +105,30 @@ entrapment pairs (`p_target`/`p_decoy`) as well as real ones:
 - A decision is recorded: whether a `mutate` mode in `DecoyGenerator.cs` is worth a branch.
 - The answer goes to the deck's other-tools section: whether Radiant's optimism is explained by its
   decoys.
+
+## Progress Log
+
+### 2026-12-25 - Arm C library builder written and checked; arms queued on MACS2
+
+`ai/scripts/Osprey/Library/Build-MutatedDecoyVariant.py` builds `target+decoy+entrapment-20260817-mutated` from the
+canonical library (streamed, no Carafe). Checked against DIA-NN 1.7.12 `src/diann.cpp` (`AAs` / `MutateAAto` at
+line 1369, `generate_decoy` at 3590). Two points where the source differs from the plan above, followed as DIA-NN
+does it:
+- **The precursor m/z is not changed.** `decoy = target` and only fragment m/z move, so a DIA-NN decoy sits at its
+  target's precursor m/z (and RT), not at (dN + dC)/z away.
+- **Every b ion shifts by dN/z and every y ion by dC/z, b1 and y1 included.** So a DIA-NN decoy's fragments are not
+  the fragments of any one peptide: a long ion holding both mutated residues gets one shift. On a 400k-row library
+  slice, 155,346 decoy fragments match the mutated sequence's theoretical m/z (< 5 ppm) and all 41,642 others are
+  exactly the ions this rule predicts (script check, `ai/.tmp/sessions/20261121-tdp43/mutated-test`). Target
+  fragments all match theory.
+- The S/C/Y/H row resolves as S -> T and C, Y, H -> S; no residue maps to itself.
+- Mutated positions skip modified residues as DIA-NN does (only C[UniMod:4] occurs; fixed, so every modform of a
+  peptide gives the same decoy sequence, which the builder asserts).
+- The manifest is keyed by sequence, so a target-side peptide whose mutated sequence equals a target-side sequence
+  or another pair's decoy is dropped with its targets (no target left without a competitor). Counts go to
+  `PROVENANCE.txt`; the slice dropped 1.7% (poly-A-rich start of an alphabetical library).
+
+Runs (chain `ai/.tmp/sessions/20261121-tdp43/Start-DecoyArms.ps1`, log `chain-decoy-arms.log` beside it): SEA-AD 82
+files, `--protein-boost off`, master a030342683 snapshot `_bin/master-a030342683`, model diagnostics on (pass-1 FDP),
+scores parquet kept for the pair correlation. Run on MACS2 (idle) rather than UW8, which keeps its Radiant work; FDP
+does not depend on the machine.
