@@ -13,6 +13,8 @@
 #   python C:\proj\ai\scripts\perfviz.py <dir>\search.perf.log --gap-ignore "\[DISK\]|\[FILES\]|\[TASK\]" --files N --png x.png
 #
 # A rerun skips files whose per-file .elib exists, so a stopped run resumes.
+# EncyclopeDIA 2 (master): -SearchArgs '-encyclopediatwo','-p',<prealignment dlib>,'-frag','HCD'
+#   -ElibSuffix .encyclopedia2.txt.elib; its export from the command line needs a jar that accepts those arguments.
 #
 # Example:
 #   pwsh -File Run-EncyclopeDia.ps1 -MzmlDir D:\test\osprey-runs\sea-ad\mzml -ExpectedFiles 82 `
@@ -30,6 +32,7 @@ param(
     [Parameter(Mandatory)] [string]$OutDir,
     [string[]]$SearchArgs = @('-frag', 'HCD'),             # extra arguments for both the search and the export
     [switch]$ExportOnly,
+    [string]$ElibSuffix = '.elib',                         # per-file result after the input name; EncyclopeDIA 2: .encyclopedia2.txt.elib
     [string]$Java = 'D:\test\osprey-runs\_tools\encyclopedia\jdk-21.0.13.1+2\bin\java.exe',
     [string]$Jar = 'D:\test\osprey-runs\_tools\encyclopedia\encyclopedia-4.9.19-executable.jar',
     [string]$Xmx = '100g',
@@ -66,8 +69,8 @@ $raw = & $open (Join-Path $OutDir 'search.log')
 $perf = [IO.TextWriter]::Synchronized((& $open (Join-Path $OutDir 'search.perf.log')))
 $state = [hashtable]::Synchronized(@{ Mb = 0; Done = $false })
 $drive = [IO.Path]::GetPathRoot((Resolve-Path $OutDir).Path).TrimEnd('\')
-$sampler = Start-ThreadJob -ArgumentList $perf, $state, (Resolve-Path $OutDir).Path, $drive, $PID -ScriptBlock {
-    param($perf, $state, $dir, $drive, $parent)
+$sampler = Start-ThreadJob -ArgumentList $perf, $state, (Resolve-Path $OutDir).Path, $drive, $PID, $ElibSuffix -ScriptBlock {
+    param($perf, $state, $dir, $drive, $parent, $suffix)
     $files = -1; $next = [DateTime]::Now; $baseGb = $null
     # hard-linked .mzML inputs are not output: count everything else
     $dirGb = { $sum = 0L
@@ -98,7 +101,7 @@ $sampler = Start-ThreadJob -ArgumentList $perf, $state, (Resolve-Path $OutDir).P
             $mb = $state.Mb
             $free = [IO.DriveInfo]::new($drive).AvailableFreeSpace / 1GB
             $perf.WriteLine(("{0}`t{1}`t{1}`t[DISK] used: +{2:F2} GB since start, {3:F2} GB free on {4}" -f $stamp, $mb, ($gb - $baseGb), $free, $drive))
-            $n = @([IO.Directory]::EnumerateFiles((Join-Path $dir 'mzml'), '*.mzML.elib')).Count
+            $n = @([IO.Directory]::EnumerateFiles((Join-Path $dir 'mzml'), "*.mzML$suffix")).Count
             if ($n -ne $files) { $files = $n; $perf.WriteLine("$stamp`t$mb`t$mb`t[FILES] $n per-file elib written") }
         } catch { }
     }
@@ -115,10 +118,10 @@ try {
         foreach ($m in $mzmls) {
             $i++
             $in = Join-Path $work $m.Name
-            if (Test-Path "$in.elib") { & $emit "File $i/$($mzmls.Count) $($m.Name): per-file elib exists, skipped"; continue }
+            if (Test-Path "$in$ElibSuffix") { & $emit "File $i/$($mzmls.Count) $($m.Name): per-file elib exists, skipped"; continue }
             & $emit "File $i/$($mzmls.Count) $($m.Name): starting"
             $rc = & $run (@('-i', $in, '-l', $Library, '-f', $Fasta) + $SearchArgs)
-            if ($rc -ne 0 -or -not (Test-Path "$in.elib")) { if ($rc -eq 0) { $rc = 2 }; & $emit "File $i failed, exit $rc"; break }
+            if ($rc -ne 0 -or -not (Test-Path "$in$ElibSuffix")) { if ($rc -eq 0) { $rc = 2 }; & $emit "File $i failed, exit $rc"; break }
         }
     }
     if ($rc -eq 0) {
@@ -134,6 +137,6 @@ finally {
     $sampler | Remove-Job -Force
     $raw.Dispose(); $perf.Dispose()
 }
-$n = @(Get-ChildItem $work -Filter *.mzML.elib).Count
+$n = @(Get-ChildItem $work -Filter "*.mzML$ElibSuffix").Count
 Say "EXIT $rc; $n per-file elib under $work; experiment.elib $(Test-Path (Join-Path $OutDir 'experiment.elib'))"
 exit $rc

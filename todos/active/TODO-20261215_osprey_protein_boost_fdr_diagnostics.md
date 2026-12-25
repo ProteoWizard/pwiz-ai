@@ -1167,3 +1167,41 @@ random-protein. Either take the A01_005 rows of the 82-run results at each tool'
 keeps per-run q; Radiant's per-file q, read_radiant_placement.py), or a 1-file search of each, and write a `tsv:` list
 per arm. The hypothesis to test: tools whose precursor q is corrected by a protein q filter accept at the own-only
 rate on uncovered proteins and at the uncorrected precursor rate on covered ones, many times the own-only rate.
+
+### 2026-12-25 - EncyclopeDIA 2 (master): protein filter on one file, and the three 20-file runs (UW8)
+
+**One file, split-sized library** (file 005, decoy commits, `-frag HCD`; `full-master\halves-005.txt`, script
+`enc-patch\elib_halves.py`; peptides, library ratios own 0.500 and shared 0.500):
+
+| Peptides at peptide q <= 1% | Targets | Own | Shared | Own half | Shared half |
+|---|---|---|---|---|---|
+| No protein filter | 39,504 | 160 | 150 | 1.61% | 1.51% |
+| A protein of the peptide passes protein q <= 1% | 34,651 | 3 | 38 | 0.03% | 0.44% |
+
+* The halves agree before the filter and separate after it, as for Radiant and Spectronaut: no boost adds a
+  target, the protein cut removes entrapment where real proteins are absent. 41 hits on one file, so the size of
+  the gap waits for the 20-file runs.
+* The per-file search is protein-blind. Small slice, file 005, three libraries that differ only in
+  `peptidetoprotein` (split, random, one protein per peptide): every column of `.encyclopedia2.txt` and
+  `.features.txt` is identical except the protein-ID column (`ab-small\blind-test.out`).
+* The export takes proteins from the per-file results, not from the `-l` library: an export of the split search
+  with the random library reports the split proteins. So a grouping cannot be changed by a re-export alone;
+  each grouping gets its own search.
+* Master's command-line `-libexport` builds only classic `EncyclopediaJobData` jobs and looks for
+  `<file>.encyclopedia.txt`, so it finds no EncyclopeDIA 2 results ("Can't find any representative jobs");
+  only the GUI builds EncyclopeDIA 2 export jobs. Local experiment branch `exp/e2-cli-export` (9106f0af, not
+  pushed) adds them when `-encyclopediatwo -p <prealignment library>` is passed. Jar
+  `_tools\encyclopedia\encyclopedia-6.12.15-master-e2export-executable.jar` (decoy commits, moving median, mzML
+  reader change, this export change).
+
+**Three 20-file runs, first 20 SEA-AD files in name order**, started 2026-12-25 07:02, about 10 h each, in
+turn (`enc-patch\run20_e2.ps1`, `run20_chain.sh`; launcher `Run-EncyclopeDia.ps1 -ElibSuffix
+.encyclopedia2.txt.elib`):
+
+1. `run20-e2-split`: `lib-split-sized\library.dlib`, `radiant\fasta\proteins-split.fasta`.
+2. `run20-e2-single`: `lib-split-sized-single\library.dlib` (one protein per peptide, from the converted
+   library's `database.fasta`).
+3. `run20-e2-random`: `lib-split-sized-random\library.dlib` (grouping of `radiant\fasta\proteins-random.fasta`).
+
+The two grouping libraries are copies of the split library with `peptidetoprotein` replaced
+(`ai/scripts/Osprey/EncyclopeDIA/make_dlib_grouping.py`).
