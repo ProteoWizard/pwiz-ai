@@ -91,3 +91,34 @@ runtime-less Osprey from a test release.
 ### 2026-12-26 - Session Start
 
 Branch created from master at `c937bdef0c`. Nothing written yet.
+
+### 2026-12-26 - Item 1 written; Linux findings
+
+Item 1 written, not yet committed: `package.ps1 -NoNetRuntime`, `Setup.iss /DNoNetRuntime` (through
+`scripts/installer/common/DotNetDesktopRuntime.iss`, which now takes the shared framework name), the TeamCity
+"Osprey Build installers" step, `tcpackage.bat`, the release script's Withdraw names, and `OspreyUpdate`
+(`HasOwnRuntime`, `GetZipFileName`) with `CommandLineUpdate.GetDownloadUri` asking for the form the copy is.
+
+Linux investigation (read-only sub-session; code and existing outputs, nothing built):
+
+- SkylineCmd is already UI-free, plain `net10.0`, in-process from SkylineCore (#5078), and TeamCity builds
+  and tests it on Linux (`build.sh` runs Test and TestData). No C# change is needed for the basic program.
+  What is missing is packaging: nothing publishes SkylineCmd for Linux.
+- `Executables/Installer/build.ps1` is Windows-only throughout; a Linux stage comes from a separate
+  `dotnet publish` of `SkylineCmd.csproj`, best run on Linux (BlibBuild and BlibFilter build for the host;
+  vendor native libraries follow the build machine).
+- To settle by trial (WSL): whether BlibBuild/BlibFilter start in a self-contained package on a machine
+  without .NET; `Common.csproj:17` lists only Windows RIDs.
+- Limited on Linux, not blockers: instrument method export, saved passwords and tokens, the update notice
+  (`CommandLineUpdateNotice.FindInstalled` needs the Windows uninstall registry), Agilent/Sciex/Shimadzu
+  reading. Needs libicu and, for Waters, glibc 2.32.
+- Earlier record: `todos/completed/2026/11/TODO-20261124_skylinecore_split.md` lines 233-241, 307-310, 354-355.
+
+DEFECT FOUND, verified in `pwiz_tools/Osprey/dist/Osprey-26.1.1.356-linux-x64.zip` (built on this Windows
+machine): the Linux zip carries the Windows vendor libraries (`timsdata.dll`, `baf2sql_c.dll`,
+`MassLynxRaw.dll` with MZ headers, `7za.exe`) and none of `libtimsdata.so`, `libbaf2sql_c.so`,
+`libMassLynxRaw.so`; no file has Unix permissions. The TeamCity "Osprey Build installers" config builds both
+platforms on Windows the same way, so the released Linux zips are probably the same (not inspected). Likely
+cause, not confirmed: `package.ps1` does not pass `-p:PwizTargetIsWindows=false`, which
+`scripts/installer/build-linux.sh:25-28` documents. Thermo reading is managed and unaffected.
+
