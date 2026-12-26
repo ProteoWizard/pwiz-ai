@@ -95,11 +95,13 @@ into the library root. Every machine in a cross-machine comparison must use it. 
 Carafe rebuild of the same FASTA, built for the decoy-similarity-gate investigation) even though
 its precursor count is within 0.02% of the canonical one - pass it by `-LibraryDir` only on purpose.
 
-**Its prediction basis is HeLa, not SEA-AD.** The canonical library is our own gated rebuild from
-the 2026-08-01 Astral series (`TODO-20260801_decoy_similarity_gate.md`; build steps in
-`ai/docs/osprey-library-generation-guide.md`, "The 2026-08-01 Astral rebuild"). Its RT and MS2 models
-were fine-tuned on one regression-set run, `Ast-2024-12-05_HeLa_3mzDIA_6mIIT_400-900_55` (RT R² 0.9971,
-MS2 median cosine 0.9778). Re-predicting every precursor with a model fine-tuned on SEA-AD A01_005
+**Its prediction basis is HeLa, not SEA-AD.** The canonical library is our own rebuild of 2026-08-17,
+made after the Carafe fixes of that month (NoCut N-terminal methionine clip, maccoss/Carafe#10; predictor
+pinned to a commit, Carafe#13) and with the decoy similarity gate; the record is the 2026-08-18 entries of
+`todos/completed/2026/08/TODO-20260801_decoy_similarity_gate.md` and its `-library-comparison.html`
+(steps: `ai/docs/osprey-library-generation-guide.md`). Its RT and MS2 models were fine-tuned on one
+regression-set run, `Ast-2024-12-05_HeLa_3mzDIA_6mIIT_400-900_55` (RT R² 0.9978, MS2 median cosine
+0.9777); its predictions match Mike's delivered library at cosine 0.9987. Re-predicting every precursor with a model fine-tuned on SEA-AD A01_005
 (Osprey `--fasta --training-input`, then `--task PredictLibrary`) kept the entrapment calibration (0.85% vs
 0.83% FDP at q 1%) and added **5.1%** precursors at measured FDP 1% over 82 files (91,656 vs 87,235,
 protein boost off; arm E-rev in `TODO-20261225_osprey_decoy_strategy_mutated.md`). Counts from the
