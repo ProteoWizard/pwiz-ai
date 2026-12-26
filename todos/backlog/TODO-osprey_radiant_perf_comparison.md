@@ -1,7 +1,8 @@
 # Close Osprey's first-pass time and disk gap to Radiant
 
 **Status**: Backlog. Written 2026-12-21 on BRENDANX-UW25 (Brendan), from the UW25 perfviz series
-(Osprey vs DIA-NN vs Radiant on SEA-AD and TDP-43; CHS 446 still running when this was written).
+(Osprey vs DIA-NN vs Radiant on SEA-AD and TDP-43). CHS 446 figures added 2026-12-26 when the series finished;
+the series write-up is `D:\test\osprey-runs\perfviz-series-20261217\FINDINGS.md`.
 **Module**: `osprey`
 **Related**:
 [TODO-20261125_osprey_diagnostics_after_per_run_models-scores_parquet_reduction.md](../active/TODO-20261125_osprey_diagnostics_after_per_run_models-scores_parquet_reduction.md)
@@ -38,6 +39,16 @@ runners. Radiant in the vendor container under WSL2 (56 GB), 32 threads, Fulcrum
 | TDP-43 (163) wall | 15h 42m | 19h 58m | 12h 57m |
 | TDP-43 peak memory | 23.2 GB | 29.3 GB | 30.0 GB |
 | TDP-43 disk at peak | 19.5 GB | 5.6 GB | 3.5 GB |
+| CHS (446) wall | 40h 00m | 57h 32m | 31h 49m |
+| CHS peak memory | 23.0 GB | 64.4 GB | 25.0 GB |
+| CHS disk at peak | 48.1 GB | 14.7 GB | 7.3 GB |
+| CHS real precursors at q 1% | 79,126 | 81,263 | 69,257 |
+| CHS entrapment precursors (combined FDP) | 307 (0.77%) | 137 (0.34%) | 378 (1.09%) |
+
+The CHS FDP is the plain combined estimate (entrapment x 2 over all reported), not the coverage-weighted
+shared-half estimate. On CHS Osprey through first-pass FDR is 35h 10m; rescoring plus second-pass FDR add 4h 50m.
+Radiant's CHS search is 31h 28m (median 248 s per file, 143 s of it the library read: 17.8 h in total) and
+Fulcrum 21m 11s. DIA-NN's 64.4 GB is its final cross-run step, above the machine's 63.7 GB of RAM.
 
 Radiant has no second per-file pass. Osprey through first-pass FDR is 6h 13m (SEA-AD) and 13h 43m (TDP-43);
 rescoring plus second-pass FDR add 1h 09m and 1h 59m.
@@ -86,7 +97,8 @@ fits that design. Loading the library once, Radiant would finish SEA-AD in about
 7. **Osprey is ahead on raw reading**: it reads the next file in the background, so scoring waits about 15 s
    where Radiant spends 41 to 45 s.
 8. **Radiant frees everything between files** (0.4 GB floor, peaks of 16 to 35 GB per file), a consequence of
-   one process per file. Its Fulcrum step took 12m 26s / 22.4 GB at 82 files and 11m 18s / 21.5 GB at 163.
+   one process per file. Its Fulcrum step took 12m 26s / 22.4 GB at 82 files, 11m 18s / 21.5 GB at 163 and 21m 11s / 20.2 GB at 446, so neither
+   Radiant nor Osprey (23.0, 23.2, 23.0 GB) shows memory growth with file count; DIA-NN does.
 
 ## Questions for the next session
 
@@ -110,8 +122,9 @@ fits that design. Loading the library once, Radiant would finish SEA-AD in about
   (`run.log`, `run.perf.log`, `results\radiant-results\*.raw.log` and `*.radiantDIA`).
 - DIA-NN: `diann-split-sized-82-uw25-20261218_050732` and `diann-split-sized-163-uw25-20261219_093414` under
   the same `runs\perfviz` folders.
-- CHS (in progress 2026-12-21): `D:\test\osprey-runs\chs-seer\runs\perfviz\chs-446files-libdecoy-r1.0-defaultuw25-split-sized-20261221_023721\`
-  (intermediate files are removed when the run exits 0; the stub figures in finding 4 were read mid-run).
+- CHS: `D:\test\osprey-runs\chs-seer\runs\perfviz\chs-446files-libdecoy-r1.0-defaultuw25-split-sized-20261221_023721\`
+  (intermediate files were removed when the run exited 0; the stub figures in finding 4 were read mid-run),
+  `diann-split-sized-446-uw25-20261222_183720` and `radiant-split-sized-446-uw25-20261225_040911` beside it.
 - The per-file medians came from a session script, `ai\.tmp\sessions\20261217-perfviz-uw25\compare_perfile.py`
   (not committed; it greps `[TIMING]` lines in Osprey's log and the stage stamps in Radiant's per-file logs).
   Move it to `ai/scripts/Osprey/Radiant/` if the comparison is repeated.
