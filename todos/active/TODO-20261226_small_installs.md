@@ -8,7 +8,7 @@
 - **GitHub Issue**: [#5192](https://github.com/ProteoWizard/pwiz/issues/5192) and
   [#5193](https://github.com/ProteoWizard/pwiz/issues/5193), together on one branch (developer's decision)
 - **Module**: `skyline` (the label on both issues; much of the packaging work is under `pwiz_tools/Osprey`)
-- **PR**: (pending)
+- **PR**: [#5196](https://github.com/ProteoWizard/pwiz/pull/5196)
 
 ## Objective
 
