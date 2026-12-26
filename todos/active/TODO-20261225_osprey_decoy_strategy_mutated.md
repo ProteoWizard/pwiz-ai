@@ -3,7 +3,7 @@
 ## Branch Information
 - **Branch**: none (research runs; a code branch only if mutated decoys earn a place in `DecoyGenerator`)
 - **Base**: `master`
-- **Status**: Active - arms A-D read (swap decoys remove the tail deficit; a flat offset remains in copied arms); arm E (swap + predicted spectra) proposed
+- **Status**: Active - arms A-D and E-rev read (swap decoys remove the tail deficit; a flat offset remains in copied arms; predicted reversals in a new basis keep calibration, +5% detections); E-swap running
 - **Created**: 2026-12-25
 - **Module**: `osprey`
 
@@ -216,3 +216,25 @@ Reading against the arm D rule: the result splits the deficit into two parts.
 Decision for `DecoyGenerator.cs`: a `swap` mode is worth a branch as the best option without prediction (better
 than the current reversal on both calibration and yield), but it is still optimistic at q 1%, so predicted decoys
 stay the calibrated choice. Arm E decides whether a swap with predicted spectra beats predicted reversals.
+
+### 2026-12-26 - Arm E-rev read: a new prediction basis keeps A's calibration and adds 5% detections
+
+Arm E re-predicts every precursor in one basis so that only the decoy sequences differ between its two runs. The
+canonical library's fine-tuned Carafe models are not on MACS2, so a model was fine-tuned on SEA-AD A01_005 with
+Osprey's own chain (`--fasta --training-input`, PredictTrainingLibrary through TrainModel, 67 min on the CPU) and
+`--task PredictLibrary` predicted 9,263,526 precursors (51 min, CPU, 72 threads; 934 not predicted and left out).
+E-rev = canonical targets, entrapment and reversed decoys; E-swap = the same target side with arm D's swapped
+decoys. Scripts and logs: `ai/.tmp/sessions/20261121-tdp43/arm-e/` (`Start-ArmE-Tune.ps1`, `arm_e_precursors.py`,
+`arm_e_assemble.py`, `Start-ArmE-Runs.ps1`, `chain-arm-e.log`). E-rev ran 06:03-09:53 (3h50m); E-swap is running.
+
+| Arm (pass 2, 82 files) | FDP at q 0.5% | q 1% | q 2% | Precursors at q 1% | Precursors at FDP 1% |
+|---|---|---|---|---|---|
+| A Carafe-predicted, canonical models | 0.36% | 0.83% | 1.87% | 86,254 | 87,235 |
+| E-rev, Carafe-predicted, SEA-AD fine-tuned model | 0.38% | **0.85%** | 1.88% | 90,324 | **91,656** |
+
+- Calibration is unchanged by the basis: tail ratio top 1% 0.96, top 0.1% 0.83 (A 0.93 / 0.85); win fraction 0.50
+  in every bin, as in A (`decoyarm-diag-abcde.log`). Per file at run q 1%: median 0.80% (0.64-0.86%) against A 0.72%
+  (`decoyarm-perfile-abcde.log`; that script now reads all 9 kept files of the trimmed arms).
+- Detections are not: +5.1% at measured FDP 1% (91,656 vs 87,235). A model fine-tuned on a file of the same
+  dataset predicts SEA-AD better than the canonical library's models. Side finding for library generation, not for
+  decoys; it means E-swap is compared with E-rev, never with A or D.
