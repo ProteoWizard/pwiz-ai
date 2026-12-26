@@ -6,12 +6,12 @@
 - **Base**: stacked on `Skyline/work/20261130_skyline_algorithms` (no PR), which is stacked on
   PR #5078 `Skyline/work/20261124_skylinecore_split`
 - **Module**: `skyline`
-- **Push**: never pushed without Nick's say-so; 50 commits ahead of origin as of 2026-12-08
+- **Push**: only with Nick's say-so; everything committed is pushed as of 2026-12-26
 
 ## Objective
 Run the same tutorial tests against WinForms Skyline and Avalonia Skyline. Tests in
 `pwiz_tools/Skyline/TestPortable` derive from AbstractTutorialAppTest / AbstractSkylineAppTest and
-talk to the UI only through ISkylineApp / IUiWindow (SkylineCore/Ui). `SKYLINE_TEST_UI`
+talk to the UI only through ISkylineApp / IUiWindow (SkylineCore/Model/Ui). `SKYLINE_TEST_UI`
 (`winforms` | `avalonia` | `avalonia-headless`) or the runsettings files
 (TestSettings_WinForms / _Avalonia / _AvaloniaHeadless) pick the UI. Port each tutorial, building
 whatever SkylineAvalonia dialogs it needs, and make it pass in all three modes.
@@ -25,11 +25,9 @@ Portable tests passing in all three modes (winforms ~2.5-3 min for all, headless
 - [x] SmallMolecule, AbsoluteQuant, AuditLog, MethodEdit (partial), SmallMoleculeQuantification (2026-12-10)
 - [x] 2026-12-11 night: MethodRefine, OptimizeCE (CEOptimization), SmallMolMethodDevCEOpt, ExistingQuant,
   PeakPicking, HiResMetabolomics (perf), MS1Filtering (minus Minimize Results, AB SCIEX export)
-- [ ] Partial: iRT (pages 2-33; fails in WinForms at p.31, connector menu-mode bug), PRM/TargetedMSMS (low-res part)
-- [ ] Not started: DIA family (DIA, DIA-QE, DIA-TTOF, DIA-Umpire-TTOF, DIA-PASEF, PeakBoundaryImputation-DIA),
-  DDASearch, PRMOrbitrap (x2), LibraryExplorer, AcquisitionComparison, IMSFiltering, SmallMoleculeIMSLibraries,
-  ImportingAssayLibraries and ImportingIntegrationBoundaries (no WinForms test exists for either)
-- [ ] No screenshots/index.html for any tutorial ported on 2026-12-11
+- [x] 2026-12-26: iRT, PRM/TargetedMSMS, MethodEdit; see the 2026-12-26 entries for what each UI has passed
+- [ ] Not started: DIA-Umpire-TTOF, DIA-PASEF; PRMOrbitrap-PRBB has no test of its own
+- [ ] Most screenshots of nineteen tutorials (table in the 2026-12-26 day entry); their index.html pages are written
 
 ### Full GroupedStudies screenshots in Avalonia (Nick, 2026-12-08)
 Goal: every s-NN of the GroupedStudies tutorial from the portable test in Avalonia, saved to
@@ -51,6 +49,104 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - Multi-injection replicates in folders and optimization imports are not in the Avalonia Import Results yet
 
 ## Progress Log
+
+### 2026-12-26 day - WinForms fixes for the new portable tests; pushed, continuing on another computer
+Test state (as of 10:20; the fixes are 6d594f870b):
+- Unit tests (606): all passed on 98eec97d77. Functional tests (134): all passed before 98eec97d77 on slightly older
+  code; on 98eec97d77 only the first 4 of the list ran, then the test process crashed. **Not rerun with the fixes**
+- Portable tutorials (29), avalonia-headless: all passed on 98eec97d77, in two runs. Not rerun with the fixes, which
+  touch only WinForms code and tests
+- Portable tutorials (29), winforms: 24 passed on 98eec97d77. Of the other five, DIA-QE, DIA-TTOF, PRM Orbitrap and iRT
+  (3 loops of 3) pass with the fixes; IMSFiltering: its last fix (the ion mobility one below) is not pushed yet, still being built and tested. **All 29 not rerun together with the fixes**
+- Windowed avalonia: PRM Orbitrap, IMSFiltering and the small molecule tutorials not run
+
+Fixed
+- WinForms Skyline bug, on master too: choosing <Add...> or <Edit Current...> in the Ion mobility library list measured
+  Use Results with the old window width, not the one typed (IonMobilityFilteringUserControl). In the IMSFiltering tutorial
+  one precursor came out 22.71, not 23.04. TestDriftTimePredictorTutorial misses it, as it calls AddIonMobilityLibrary.
+  Nick to decide whether master gets it as a fix of its own
+- A listed window keeps its form, so the Document Grid taking its report's name cannot lose it
+- A summary graph's menu waits for the pending graph update; the menu of a graph split into panes opens on a pane, not in
+  the gap between them (JsonUiService.PopulateGraphContextMenu, so the AI Connector gets this too)
+- WinFormsAppHost ignored TestFilesZipExtractHere
+
+Next, in order
+1. TestDriftTimePredictorTutorial (TestPerf) fails at DriftTimePredictorTutorialTest.cs:236, "selection dot is not visible"
+   after 360 s, on this branch without the ion mobility fix. No failure is recorded in the nightly tests, so **suspect this
+   branch**: ba0c14f8d8 and the #4546 merge both changed GraphChromatogram and GraphFullScan. Run it on master, then on
+   50feabcf54, to place it. The other TestPerf tests of full scans have not been run on this branch
+2. Run the 29 portable tests in winforms, the functional tests and the unit tests on the pushed fixes
+3. Screenshots, covers and a read through of the pages against them. Images present / wanted: AcquisitionComparison 2/28,
+   DDASearch 0/16, DIA-QE 1/32, DIA-TTOF 1/32, DIA 3/31, ExistingQuant 2/37, HiResMetabolomics 1/16, IMSFiltering 0/26,
+   MS1Filtering 3/44, MethodEdit 2/23, MethodRefine 2/21, OptimizeCE 1/7, PRM 4/32, PRMOrbitrap 0/41,
+   PeakBoundaryImputation-DIA 0/19, PeakPicking 0/26, SmallMoleculeIMSLibraries 0/20, SmallMoleculeMethodDevCEOpt 1/34,
+   iRT 1/29. DIA needs the 6 GB DIA-20_2.zip. The DDASearch page says 5,219 proteins: check it against a run
+
+Gotchas
+- iRT in WinForms can fail "&Add... has no menu open": Windows closes the menu (AppFocusChange) when Skyline is not the
+  active program. Leave the computer alone during winforms runs. Probably also the cause of "Copy... has no menu open"
+- The computer used here is unreliable (six blue screens in 18 days, test processes dying in clrjit.dll, probably its
+  i9-14900K). Rerun a test whose process died; it is neither a pass nor a failure of the code
+- Portable tests in WinForms cannot find a control by its internal name. Use its label, or its type and place, as "TextBox[2]"
+
+### 2026-12-26 night - Ion mobility, small molecule IMS, PRM Orbitrap and DIA/SWATH tutorials; pushed 2026-12-26
+- New portable tests: TestImsFilteringTutorialPortable, TestSmallMoleculeImsLibrariesTutorialPortable (without the
+  LipidCreator part), TestOrbiPrmTutorialPortable, TestDiaQeTutorialPortable, TestDiaTtofTutorialPortable
+- New in Avalonia
+  - Full-scan window: spectra and ion mobility heat maps, zoom, summed spectra, next and previous scan. Not there: the
+    circle on the chromatogram for the scan shown, peak annotations, the property sheet
+  - Ion Mobility tab and library editor, Import from Spectral Library
+  - Re-import and re-schedule: Manage Results > Re-import, Choose Scheduling Replicates, the Scheduling graph's Properties
+  - Build Library (files, score thresholds, Input file list). Not there: Koina, Carafe, iRT standards, Add Directory
+  - Import Peptide Search for DIA: iRT standards (Biognosys and others), isolation scheme list, decoys, automatic training.
+    Not there: an existing library, searches Skyline runs itself, CiRT options, a separate FASTA for targets
+  - Edit Isolation Scheme > Import..., Edit Exclusion, Volcano Plot Formatting with Create Match Expression
+  - Edit Peak Scoring Model draws its four histograms; a model trained after an import shows itself, as in WinForms
+  - Peptide lists pasted without proteins are looked up in the background proteome
+- Fixed: saving in Avalonia left the open document with a stale results cache, so a later re-import failed
+- Moved to SkylineCore so both UIs share it: FullScanSpectra, HeatMapData (CommonUtil), IonMobilityPrecursorLists,
+  ResultsImport, LibraryInputFiles, MatchExpressionBuilder, PointFormat, PeakScoreHistograms,
+  AutoTrainManager.ReintegrateWithModel
+- IUiWindow.ClickCell clicks a button or link in a dialog's grid (WinForms: the space bar on the current cell)
+- Gotcha: the Build-Skyline.ps1 target Solution does not compile Avalonia or the portable tests; TestPortable does
+- Later the same night: portable tests and pages for Existing Quant, Method Edit, Method Refine, HiRes Metabolomics,
+  Small Molecule Method Dev CE Opt, PRM (TargetedMSMS), MS1 Filtering, DIA, Acquisition Comparison, Peak Boundary
+  Imputation DIA and DDA Search. Which have passed, and in which UI, is in the 2026-12-26 day entry
+- New in Avalonia, later part
+  - Target tips, drag and drop in Targets, statement completion, protein pick list
+  - Library Match spectrum lists; chromatogram peak annotations, shading and synchronized zoom; retention time
+    alignment form; Minimize Results; Split Graph panes in Peak Areas
+  - Run Peptide Search for DDA (MS Amanda, MS-GF+, Comet, Tide). Not there: DIA search, MSFragger, presets
+- Fixed: the import window stayed open for good when every file failed to import
+- msconvert is now deployed with the Avalonia app: a peptide search runs it for files its engine cannot read
+- PRMOrbitrap-PRBB has no portable test of its own; its steps are largely those of PRMOrbitrap
+
+### 2026-12-25 night - Library Explorer tutorial; pushed 2026-12-26
+- Committed the 2026-12-16 work as c9d2166528: Importing Assay Libraries and Importing Integration Boundaries
+- Library Explorer: TestLibraryExplorerTutorialPortable passes in WinForms, Avalonia and headless, with the same counts
+  of labeled ions as the WinForms tutorial test; 23 screenshots, cover and page
+- New in Avalonia: Add Modifications, neutral losses in Edit Modification, Explore... in Peptide Settings, ion type and
+  charge buttons, peptides styled as in the Targets tree, modification masses in tips, background proteome upgrade
+- IUiWindow.GetGraphPanes now gives every ion label of a spectrum, not only those there is room to draw
+- TestCustomReportsTutorialPortable failed in WinForms after the #4546 merge: the Document Grid's title changes when its
+  report is ready, and the handle looked it up by title. The handle now follows its window
+- Not done: choosing between the light and heavy spectrum of a peptide in Library Match (the page selects the heavy
+  precursor instead); the explorer's ion mobility and small molecule tips
+- Gotchas: Run-Tests.ps1 runs share one TestResults folder, so do not run two at once natively. Rebuild TestTutorial and
+  TestPerf after a merge: stale ones overwrite shared DLLs in staging
+
+### 2026-12-25 - Merged algorithms branch and PR #4546 (multi-connection tool service); pushed
+- `e1ebf82c90` merged the algorithms branch, putting back SkylineCore files it had reverted that Avalonia uses
+  (layout, pasted text, peak bounds, iRT library changes, PCA data)
+- PR #4546 (`46c9836aef`): JsonRpcDispatcherBase (SkylineCore/Model/Tools) holds the transport, with thin
+  JsonRpcDispatcher (WinForms) and AvaloniaJsonRpcDispatcher. BackgroundJobs and JobProgressStatus moved from
+  UtilUI to SkylineCore/Model/Util; BackgroundJobs.GetProgressMonitor is each UI's hook. The Avalonia service is
+  one object per request; RunCommand is a job (one at a time) that outlives its client and can be canceled
+- SkylineCore/Ui -> Model/Ui and SkylineCore/Controls/Layout -> Model/Layout (CodeInspection allows only
+  pwiz.Skyline.Model.* there)
+- New portable test TestToolServiceConnections. Also checked live: three MCP servers and three AI Connector
+  sessions against one Avalonia Skyline during a long import; cancel from another client; client killed mid-command
+- AI Connector zip rebuilt as 26.1.2.359. When #4546 lands on master its zip will conflict again: rebuild it
 
 ### 2026-12-14 night - .sky.view window layouts shared with WinForms (log `ai/.tmp/night-session-budget-20261214.md`)
 - Nick: a .sky.view must mean the same windows in both UIs, so the code moved into core in #5078
