@@ -9,9 +9,9 @@
   - PR 2: `Skyline/work/20261220_update_checker_commonutil`, in `C:\proj\pwiz`, from master `18a91e405a`
 - **Base**: `master`
 - **Created**: 2026-12-20
-- **Status**: In Progress
+- **Status**: Completed
 - **Module**: `skyline` (PR 1 and the Skyline parts), `osprey` (the Osprey notice and `--update`)
-- **PR**: #5184 (manifest, merged), #5183 (merged), #5191 (releases by commit, merged 2026-12-24), #5186 (notice and `--update`, both programs)
+- **PR**: #5184 (manifest, merged), #5183 (merged), #5191 (releases by commit, merged 2026-12-24), [#5186](https://github.com/ProteoWizard/pwiz/pull/5186) (notice and `--update`, both programs, merged 2026-12-26)
 
 ## Objective
 
@@ -155,14 +155,15 @@ Brendan, 2026-12-22: keep building on one branch until something is visible to t
 - [x] `--update` refuses while another program runs from the installation (both Setup.iss files have
       `CloseApplications=yes`, so the installer would end a running search), for a user who cannot replace an
       all-users installation, and for a copy no installer installed
-- [x] Osprey version-specific installation: the newer version is installed beside it (`/INSTALLTYPE=versioned`,
-      and `/DIR` to a sibling folder when the folder is named for its version)
+- [x] Osprey version-specific installation: CHANGED 2026-12-26 (`e6ddaf34e0`). `--update` refuses and gives the
+      address of the newer installer; the notice gives that address in place of the command. It no longer
+      installs the newer version beside the older one
 - [x] Linux and zip copies (Osprey): told the address of the newer zip file. NOT done, by choice: download and
       unpack the zip for them
 - [x] Tested on real installs (2026-12-22): the installer does replace the files of the program that started it
 - [ ] Update the Osprey install page on skyline.ms, which says Osprey does not update itself (after merge)
-- [ ] Signed trial: every trial so far used unsigned builds; the publisher check needs a signed TeamCity build
-      of each product (two, to upgrade from one to the other)
+- [x] Signed trial: done by the developer 2026-12-25/26 with signed TeamCity test releases of both products,
+      each updated to the next several times
 
 ## Progress Log
 
@@ -452,3 +453,46 @@ touches the About image and website images).
 
 Still owed before merge: the PR description (license page, image rule, UAC, progress, manifest size, hash
 length), `/code-review` on the commits since `73d5ea0813`, PR checks on the current head.
+
+### 2026-12-26 - Last fixes from testing
+
+Five more commits on #5186, each built and tested before its push (logs in `ai/.tmp/sessions/20261210-stubdisk/`):
+
+- `377cd02902` Osprey's update progress lines carry the size downloaded. `ProgressReporter.Report(long, string)`
+  takes an optional detail. A detail is generally not wanted (the class exists to replace "N of M" status
+  lines); a caller must state its reason in a comment. Here: consistency with SkylineCmd
+  (`osprey-build-progress-detail.log`, `skyline-build-progress-detail.log`).
+- `698b0b3846` a copy no installer installed is told "Updates are available only for an installed copy. This
+  copy was not installed by an installer." (`osprey-build-not-installed.log`, `skyline-build-not-installed.log`).
+- `e6ddaf34e0` a version-specific Osprey installation is refused by `--update` and told the address of the
+  newer installer. Removed: the sibling folder, `InstallerArguments`, `UninstallRegistry.Entry.SelectedTasks`.
+  Reason (developer): less to test, same precedent as a zip copy, and the installer's choices are made again.
+- `dbb79203d7` the Osprey installer removes every other Osprey installation of the same scope from the PATH
+  before adding its own (`Setup.iss`, `RemoveOtherInstallsFromPath`). Known limits: uninstalling the newer
+  one does not put the older one back; a per-user install cannot displace an all-users one on the machine PATH
+  (`osprey-build-version-specific2.log`, `skyline-build-version-specific2.log`).
+- `d163c04563` Osprey's version line is 26.1.2 (`OSPREY_BRANCH = 2`), matching Skyline-daily. Unchanged on
+  purpose: `regression.ps1` pins `26.1.1.0` for its goldens; CarafeSharp's placeholder
+  (`osprey-build-version-line.log`).
+
+The developer completed the manual test plan (laptop and Windows Sandbox, signed TeamCity test releases).
+
+### 2026-12-26 - Merged
+
+PR #5186 merged as commit `c937bdef0c`, all 19 checks green on `d163c04563`. With #5184, #5183 and #5191 it
+completes this TODO: TeamCity publishes releases with a manifest (already on master before #5186), and
+installed copies of Skyline, SkylineCmd and Osprey now find, check and install them.
+
+Not done, carried forward:
+
+- `pwiz_tools/Osprey/docs/20-command-line.md` line 361 still describes a version-specific installation as
+  updated beside the older one. Found at merge; needs a small follow-up PR.
+- `/code-review` was not run on the commits after `73d5ea0813` (developer chose to merge on tests,
+  inspection and hands-on testing).
+- Osprey install page on skyline.ms still says Osprey does not update itself.
+- `ai/docs/release-guide.md` (about line 230) says release at most once from a given day's commits.
+- "Build installers" builds the newest commit, not the newest passing one (2026-12-24 entry).
+- Small known items: two `--update` runs seconds apart share an installer temp file name; a withdrawn first
+  release of a version gives older copies a 404; `PublishedFile.ToJson` has no callers.
+- Issues: #5192 (small installs), #5193 (Skyline installs Osprey from the skyline.ms release), #5194 (icon marker).
+- Unchecked boxes under PR 1 and PR 2 above are as they were left when those PRs merged.
