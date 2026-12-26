@@ -1235,3 +1235,39 @@ Per file, 20 files (`halves-perfile.txt`), median (range):
 - No experiment-level numbers exist for the other tools on these 20 files (their runs were 82 files).
 
 `run20-e2-single` started 17:23; `run20-e2-random` follows it.
+
+### 2026-12-26 - EncyclopeDIA 2 (master): 20-file single-protein run (UW8)
+
+`D:\test\osprey-runs\sea-ad\encyclopedia\run20-e2-single`, same 20 files and jar as the split run,
+library `lib-split-sized-single` (one protein per peptide). Exit 0, 10 h 18 min (17:23 25 Dec to 03:41 26 Dec).
+
+| Experiment-wide, 20 runs (`halves-experiment.txt`) | Targets | Own half | Shared half |
+|---|---|---|---|
+| peptide q 1% | 37,734 | 1.52% (144) | 1.24% (118) |
+| + protein q 1% | 37,729 | 1.52% (144) | 1.24% (118) |
+
+| Per file, median of 20 (`halves-perfile.txt`) | Targets | Own half | Shared half |
+|---|---|---|---|
+| peptide q 1% | 40,516 | 1.65% (1.45 to 1.85) | 1.56% (1.36 to 1.82) |
+| + protein q 1% | 40,515 | 1.65% (1.45 to 1.85) | 1.56% (1.36 to 1.82) |
+
+- Peptide-level results are identical to the split run, per file and experiment-wide: the search is
+  protein-blind, and the grouping acts only through the protein q filter at export.
+- With one protein per peptide the protein filter removes 5 peptides experiment-wide and 1 per file.
+- With the split grouping the filter removes 648 peptides experiment-wide (about 11% per file) and
+  moves the shared half from 1.24% to 0.67%, the own half from 1.52% to 0.27%.
+- Own-half to shared-half ratio after the protein filter: 2.5x experiment-wide (25 and 62 peptides);
+  about 26x per file, on a median of 2 own-half peptides, so the per-file ratio is imprecise.
+- Reading: the protein q filter is what brings a slightly high peptide-level FDP under 1%, and an
+  own-protein-only entrapment would understate FDP after it. Same shape as Radiant and alphaDIA,
+  and in part Spectronaut.
+- Performance (`perf.png`, read): search 9 h 30 min, export 48 min, per-file plateau 31 to 35 GB with
+  no accumulation, peak 84 GB in export, 68 GB disk.
+- Coverage-weighted shared-half FDP not computed for EncyclopeDIA.
+
+Performance deck (artifact 2cfde039): added two EncyclopeDIA 2 slides under Other tools (experiment-wide
+table and perfviz plot, 20 files); the 4.9.19 slides follow them as the posted-release comparison.
+
+Queued behind `run20-e2-random` (`enc-patch\osprey_diann20_after_random.sh`): Osprey
+(`runs\seaad-20files-libdecoy-r1.0-default-enc20`) then DIA-NN 2.7.0 from mzML
+(`runs-uw8\diann-split-sized-20-uw8`) on the same 20 files, for experiment-wide rows beside EncyclopeDIA.
