@@ -192,3 +192,24 @@ Open:
   `ai/.tmp/sessions/20261210-stubdisk/release-guide-osprey-pin.patch`, to apply when the PR merges.
 - Still untried: both TeamCity dependencies; a real Osprey download from skyline.ms; the small Osprey
   installer without .NET; `/code-review` before the PR.
+
+### 2026-12-26 - Code review before the PR
+
+`/code-review medium` on the branch returned seven findings; fixes in `e52c4bb084`:
+
+- Fixed: the Osprey settings page (`OspreyProperties.Run`) started Osprey without `PrepareToStart`.
+- Fixed: a package an earlier Skyline downloaded (`Osprey-<version>-win-x64`, registered `AutoInstalled`)
+  was taken for the user's own Osprey and never replaced; it is now replaced and its folder removed.
+- Fixed: `Install` removed the same-version folder before unpacking; it now unpacks aside and moves the
+  package into place whole, putting the old one back when the move fails.
+- Fixed: the look for a newer Osprey repeated in a session when offline or declined.
+- Fixed: a zip the manifest lists no SHA-256 for was unpacked unchecked; it is now refused.
+- Moved the `includedFrameworks` check in `package-linux.sh` after the last publish (the finding itself was
+  refuted by the trial zip; rerun logged in `ai/.tmp/sessions/20261210-stubdisk/skycmd-linux-package5.log`).
+- Dropped: Linux package stamped "(automated build)" for a release candidate (already open above).
+
+`TestOspreySearch` (now with an earlier-download folder), `TestOspreySearchTuning`, `CodeInspection` pass and
+the ReSharper inspection has 0 warnings (`ai/.tmp/sessions/20261210-stubdisk/skyline-review-fixes.log`).
+
+Manual test plan for the developer: artifact "Manual test plan for small installs"
+(https://claude.ai/artifact/RvZrYLdyvwiQsaVikTUYNR).
