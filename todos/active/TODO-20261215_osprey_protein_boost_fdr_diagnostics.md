@@ -1289,3 +1289,29 @@ Six decoy constructions on SEA-AD, 82 files, protein boost off, one Osprey build
 Radiant's per-file optimism (1.96% median at q 1%) is reproduced by Osprey with Radiant's mutated decoys (1.99%), so
 it comes from its decoys, not its scoring. Copying the target's spectrum and RT adds about 0.5 points at q 1%; the
 sequence edit decides the extreme tail. E-rev and E-swap compare with each other only (different prediction basis).
+### 2026-12-26 - EncyclopeDIA 2 (master): 20-file random-protein run (UW8)
+
+`D:\test\osprey-runs\sea-ad\encyclopedia\run20-e2-random`, same 20 files and jar, library
+`lib-split-sized-random` (random protein assignment). Exit 0, 10 h 12 min (03:41 to 13:53 26 Dec).
+
+| peptide q 1% + protein q 1% | Split | Single | Random | No protein filter (all three) |
+|---|---|---|---|---|
+| Experiment-wide targets | 37,086 | 37,729 | 37,688 | 37,734 |
+| Experiment-wide own / shared half | 0.27% / 0.67% | 1.52% / 1.24% | 1.52% / 1.23% | 1.52% / 1.24% |
+| Per file, median targets | 36,168 | 40,515 | 38,120 | 40,516 |
+| Per file, own / shared half | 0.02% / 0.53% | 1.65% / 1.56% | 1.54% / 1.44% | 1.65% / 1.56% |
+
+- Random assignment does not behave like single protein. Per file the protein filter removes 5.9% of
+  peptides (40,516 to 38,120) with random groups, against 1 peptide with single-protein groups.
+- That loss buys no calibration: entrapment falls roughly in step with targets (own 172 to 156,
+  shared 162 to 138 per file), so the estimate stays near 1.5%, above the 1% threshold.
+- Experiment-wide the random filter removes 46 peptides (0.1%); the per-file effect is the larger one.
+  Why the two scopes differ was not examined.
+- Expectation being tested: random assignment should remove the association between detections and
+  protein membership, as single protein does. That held for Osprey and DIA-NN. It does not hold here
+  (6% detection loss per file), and did not for Spectronaut (detections gained, q values far off);
+  the effect was weak in Radiant and alphaDIA.
+- Performance (`perf.png`, read): search 9 h 24 min, export 48 min, plateau 31 to 36 GB, peak 85 GB
+  in export, 66 GB disk. All three groupings ran in 10 h 12 min to 10 h 20 min.
+
+Osprey on the same 20 files started 13:54; DIA-NN follows it.
