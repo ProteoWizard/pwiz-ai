@@ -3,7 +3,7 @@
 ## Branch Information
 - **Branch**: `Skyline/work/20261226_osprey_swap_decoys` (checkout `D:\Users\brendanx\proj\pwiz-decoy`)
 - **Base**: `master`
-- **Status**: In progress - code written in both; unit tests, regression re-record and the 82-file check to come
+- **Status**: In progress - committed locally (7c487d13f2, not pushed); unit tests and inspection pass; 82-file SEA-AD gendecoy run in flight; regression re-record to come
 - **Created**: 2026-12-26
 - **Module**: `osprey`
 - **PR**: (none yet)
@@ -43,7 +43,7 @@ spectra.
 
 ## Plan
 
-- [ ] Unit tests (Osprey, CarafeSharp) updated: reversal tests pass `DecoyMethod.Reverse`; new swap tests
+- [x] Unit tests (Osprey, CarafeSharp) updated: reversal tests pass `DecoyMethod.Reverse`; new swap tests
 - [ ] Osprey regression re-recorded for the generated-decoy legs (Stellar, Astral, StellarGenDecoyEntrap)
 - [ ] CarafeSharp regression / parity runs
 - [ ] SEA-AD 82 files, generated decoys, shipped defaults otherwise: expect near arm D (1.36%)
@@ -54,3 +54,17 @@ spectra.
 ### 2026-12-26 - Started
 
 Branch created from master 4ea14b4124. Osprey and CarafeSharp changes written; build and tests running.
+
+### 2026-12-26 - Unit tests pass; 82-file run started
+
+- Osprey: the full suite failed only the 6 tests that pinned the reversal or the old default; they now ask for
+  `DecoyMethod.Reverse` (or expect `Swap`). New `DecoyConstructionTest.SwapDecoyExchangesTheSecondAndPenultimateResidues`.
+  The decoy-related classes pass 82/82; Release build and inspection clean.
+- CarafeSharp: 114/114 and inspection clean. The Carafe comparisons (`TestFixtureBuildsMatchCarafe`,
+  `EntrapmentFastaParityTest`) pass `-reverse_decoys`; the help page was regenerated for it. New `TestSwapDecoys`.
+- The similarity gate shapes the fallbacks: an inward swap ((2, n-2) or (1, n-3)) keeps 6 of the 2(n-1) b/y ions,
+  over the 0.4 limit below nine residues, so short peptides whose first swap fails go straight to the reversal.
+- SEA-AD 82 files, generated decoys, boost off, exe `_bin\swapdecoy-7c487d13f2` (recipe of arm B; master moved only
+  by update checks since the arms' exe): `Start-SwapGenRun.ps1`, `chain-swapgen.log` in
+  `ai/.tmp/sessions/20261121-tdp43/`. Decoy constructions: 3,049,492 swapped (98.75%), 32,347 reversed, 6,165
+  cycled, 0 excluded. Expected near arm D (1.36% at q 1%).
