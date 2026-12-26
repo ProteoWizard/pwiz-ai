@@ -122,3 +122,39 @@ platforms on Windows the same way, so the released Linux zips are probably the s
 cause, not confirmed: `package.ps1` does not pass `-p:PwizTargetIsWindows=false`, which
 `scripts/installer/build-linux.sh:25-28` documents. Thermo reading is managed and unaffected.
 
+
+### 2026-12-26 - Items 1 and 3 written; decisions
+
+Decisions (developer): the Linux packages come from the Linux TeamCity agents, whose builds already pass
+the tests that can pass there (BiblioSpec, Thermo and Bruker reading; Agilent accepted as not yet). Osprey
+copy policy in Skyline: **pin for a release, newest for a daily or developer build**; an Osprey installed
+separately is not used.
+
+Branch commits, local, not pushed:
+
+- `d17416f309` Osprey zip and installer without the .NET runtime. Trial at 26.1.2.360
+  (`D:\test\osprey-pkg\nonetruntime`): zip 172.1 MB vs 137 MB; installer 119.7 MB vs 95.2 MB. The
+  runtime-less `Osprey.exe --version` runs on this machine's .NET 10. 683/683 Osprey tests
+  (`ai/.tmp/sessions/20261210-stubdisk/osprey-build-nonetruntime.log`).
+- `e6e31c3669` Linux zip taken from the "Osprey Linux .NET" build of the same commit:
+  `package.ps1 -LinuxPackageDir` (checks the execute bit, refuses Windows vendor libraries, requires
+  `libtimsdata.so`) and a TeamCity artifact + snapshot dependency in `ProteoWizard_OspreyBuildInstallers.xml`.
+  The zip of Linux build 4325806 was verified correct. The dependency itself is untried on TeamCity.
+
+Item 3, written, not yet committed:
+
+- `SkylineCore/Model/Lib/OspreyPackage.cs` (new): finds `Osprey-NoNetRuntime-<version>-win-x64.zip` in
+  `Osprey.json` on skyline.ms (`PublishedVersionChecker`; `OSPREY_INSTALL_URL` moves it to a test folder),
+  checks SHA-256, unpacks in the Tools folder, registers, removes older packages. "Installed" compares the
+  commit in the executable's version resource, so a second release of a day is told apart.
+- `PublishedManifest.Releases` / `FindRelease(version)` for the pinned release.
+- `OspreyInstaller.EnsureInstalled`: a registered Osprey outside the Tools folder is left alone; a daily
+  looks for a newer release once a session, offers it, and goes on with what it has when declined or offline.
+- `OspreyHelpers.RunOsprey` calls `ToolDotNetRuntimes.PrepareToStart`. `OSPREY_VERSION` is now 26.1.2.360,
+  a placeholder until a release with the runtime-less zip exists; tests keep the TeamCity per-commit build.
+- `TestOspreySearch` passes (`ai/.tmp/sessions/20261210-stubdisk/skyline-build-item3.log`); its install
+  gate now uses a release folder of its own, so it runs without a network.
+
+Not checked yet: a real download from skyline.ms (needs a release with the new zip in the Osprey `test`
+folder); the small installer on a machine without .NET; the Skyline and ProteoWizard installers after the
+shared `.iss` change; the TeamCity dependency.
