@@ -51,13 +51,13 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 ## Progress Log
 
 ### 2026-12-26 day - WinForms fixes for the new portable tests; pushed, continuing on another computer
-Test state (as of 10:20; the fixes are 6d594f870b):
+Test state (as of 10:25; the fixes are 6d594f870b and ebae75e342):
 - Unit tests (606): all passed on 98eec97d77. Functional tests (134): all passed before 98eec97d77 on slightly older
   code; on 98eec97d77 only the first 4 of the list ran, then the test process crashed. **Not rerun with the fixes**
 - Portable tutorials (29), avalonia-headless: all passed on 98eec97d77, in two runs. Not rerun with the fixes, which
   touch only WinForms code and tests
 - Portable tutorials (29), winforms: 24 passed on 98eec97d77. Of the other five, DIA-QE, DIA-TTOF, PRM Orbitrap and iRT
-  (3 loops of 3) pass with the fixes; IMSFiltering: its last fix (the ion mobility one below) is not pushed yet, still being built and tested. **All 29 not rerun together with the fixes**
+  (3 loops of 3) pass with the fixes; IMSFiltering passes too, with the ion mobility fix below. **All 29 not rerun together with the fixes**
 - Windowed avalonia: PRM Orbitrap, IMSFiltering and the small molecule tutorials not run
 
 Fixed
