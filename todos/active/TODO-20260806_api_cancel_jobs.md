@@ -4,10 +4,29 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review - pushed `02c9acf46a` 2026-12-23, awaiting CI
+- **Status**: In review - pushed `46c9836aef` 2026-12-25, awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
 - **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
+
+## Changes since `02c9acf46a` (2026-12-25, supersedes the sections below where they differ)
+
+- **`CommandLine` is one class again**, used by SkylineCmd and the Immediate Window, with the init properties
+  `OwnsProcess` and `ShowUsageIfNothingDone`. Its defaults are what people think of as "the command line". Only
+  `ToolServiceCommandLine` is a subclass. `ConsoleCommandLine` and `ImmediateWindowCommandLine` are gone.
+- **`JsonRpcDispatcher`** has the pipe, the connections and the JSON-RPC format. It creates a `JsonToolServer` for each
+  request, which has the cancellation token of that request.
+- **`IUpdatesAsynchronously.IsComplete`** is how a form or graph pane says it has no more work to do. One which failed
+  is complete. The heat map, PCA plot, group comparison and report grids used to never become complete after a failure.
+- **Nothing listens for errors of the background loaders.** Nick decided that was too complicated. The error's message
+  box ends the call, and the user can cancel the command.
+- A command fails if the user changed the document after the command got it. What a loader changed does not count.
+- `Receiver.IsWaiting` was merged into `IsProcessing`.
+- A `RunCommand` which did nothing says so.
+- The third Copilot review was addressed in `bd002715d8`, and a code inspection warning from it in `46c9836aef`.
+
+What errors look like, and the names of MCP tools in Skyline's messages, are a separate branch:
+TODO-20261225_json_tool_error_messages.md. Whichever merges second has conflicts.
 
 ## Current design (2026-12-23, supersedes the sections below where they differ)
 
