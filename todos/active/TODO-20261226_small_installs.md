@@ -26,55 +26,59 @@ prediction models) downloaded the first time they are needed. Osprey has no smal
 Predecessor: `todos/completed/2026/12/TODO-20261220_release_manifest_and_cli_updates.md` (release manifest,
 release script, `PublishedVersionChecker`, `CommandLineUpdate`).
 
-## Order of work
+## Scope (developer, 2026-12-26, after a design discussion)
 
-1. Measure (#5192 first item): numbers before targets.
-2. The runtime-less Osprey `win-x64` zip and installer (shared by both issues).
-3. #5193: Skyline takes that zip from `Osprey.json`, verifies it, runs it on its own runtime.
-4. #5192: on-demand parts, largest first (Torch, then vendor readers), then the rest.
+The final design is narrower than the two issues suggest. Three things, likely one PR:
 
-Per the PR granularity rule, keep building on this branch until something is visible to test: the first such
-point is step 3 (Skyline installs a runtime-less Osprey from a test release).
+1. An Osprey package without .NET, as Skyline has (`NoNetRuntime`).
+2. A Skyline Linux download: SkylineCmd without the UI.
+3. Skyline always downloads #1 from skyline.ms and runs it on the same .NET as Skyline.
+
+Decided against, with the reason:
+
+- **Osprey inside Skyline's install**: not yet. Skyline has many uses other than DIA proteomics, Osprey must
+  prove itself first, and people may prefer another DIA tool. Once a user has chosen Osprey, bringing Torch
+  and the models along in its download is not a concern.
+- **Torch and models on demand**: follows from the above; not needed now.
+- **Vendor readers on demand**: all vendors together are about 12 MB compressed of a 180 MB zip.
+- **Osprey loading Skyline's ProteoWizard and vendor DLLs**: only safe when both are built from one commit;
+  a separately released Osprey has no compatibility guarantee. Share .NET only.
+
+Measured (local `pwiz_tools/Osprey/dist/Osprey-26.1.1.356-win-x64.zip`, 180 MB compressed): Torch 80 MB,
+models 26 MB, vendor readers about 12 MB, everything else (.NET runtime, Osprey, ProteoWizard, other
+libraries) about 58 MB.
+
+Per the PR granularity rule, keep building until something is visible to test: Skyline installing a
+runtime-less Osprey from a test release.
 
 ## Tasks
 
-### Measurement
-- [ ] Per product, what the published packages contain by compressed size (Osprey installer, win-x64 zip,
-      linux-x64 zip; Skyline installer and zip, standard and NoNetRuntime)
+### 1. Osprey without .NET
+- [ ] `pwiz_tools/Osprey/package.ps1`: a framework-dependent `win-x64` publish, zipped as
+      `Osprey-NoNetRuntime-<version>-win-x64.zip` and, with `-Setup`, `Osprey-NoNetRuntime-Setup-<version>.exe`.
+      The release script's name pattern and `"runtime": "none"` already cover both names
+- [ ] `Installer/Setup.iss` `/DNoNetRuntime`: refuse to install without the .NET 10 runtime (Osprey needs
+      `Microsoft.NETCore.App`, not the Desktop runtime `DotNetDesktopRuntime.iss` checks for)
+- [ ] `tcpackage.bat` builds them; `Publish-InstallerRelease.ps1` Withdraw candidates name the new zip
+- [ ] `OspreyUpdate`: a runtime-less copy sets `PublishedVersionChecker.NoNetRuntime`, so `--update` stays
+      small and a zip copy is given the runtime-less zip (`CommandLineUpdate.GetDownloadUri` passes `false` today)
+- [ ] Osprey install page on skyline.ms offers the small files
 
-### Runtime-less Osprey (both issues)
-- [ ] `pwiz_tools/Osprey/package.ps1`: a framework-dependent `win-x64` zip (`Osprey-NoNetRuntime-<version>.zip`)
-      and installer (`Osprey-NoNetRuntime-Setup-<version>.exe`) beside the self-contained files
-- [ ] Listed in `Osprey.json` with `"runtime": "none"` (the manifest and release script already describe this)
-- [ ] TeamCity "Osprey Build installers" publishes them as artifacts
-- [ ] `--update` of a small install stays small; install page offers the small Osprey files
+### 2. Skyline Linux download
+- [ ] Establish what SkylineCmd needs to build and run on linux-x64 without the UI (investigation first)
+- [ ] Package, manifest entry, install page
 
-### #5193 Skyline installs Osprey
-- [ ] Download: read `Osprey.json` from skyline.ms with `PublishedVersionChecker`, take the runtime-less zip,
-      verify its SHA-256; a Skyline release pins an Osprey version rather than a TeamCity build id
-- [ ] A way to follow test releases (the `test` subfolder), equivalent to `OSPREY_INSTALL_URL`
-- [ ] Run: `ToolDotNetRuntimes.PrepareToStart` in `OspreyHelpers.RunOsprey`
-- [ ] Update policy: when Skyline replaces the copy in its Tools folder; whether an installed Osprey is used
-      in place of a private copy (DECISION NEEDED from the developer)
-- [ ] Download size stated from the manifest, not a constant
+### 3. Skyline downloads Osprey
+- [ ] `OspreyInstaller` / `OspreyHelpers`: read `Osprey.json` from skyline.ms with `PublishedVersionChecker`,
+      take the runtime-less zip, verify its SHA-256; no TeamCity download
+- [ ] A way to follow test releases (the `test` subfolder)
+- [ ] `ToolDotNetRuntimes.PrepareToStart` in `OspreyHelpers.RunOsprey`
+- [ ] Update policy (to confirm): a release Skyline pins an Osprey version; a daily takes the newest
+      release when Osprey Search opens and replaces an older copy; an installed Osprey is not used
+- [ ] Download size stated from the manifest
 - [ ] Tests: `OspreySearchTest` and `OspreyPackageTestUtil` follow the new source; a test detects when it has
       nothing to test
 - [ ] Rewrite the "Pin the Osprey package" step of `ai/docs/release-guide.md`
-
-### #5192 On-demand parts
-- [ ] Osprey: Torch downloaded the first time a library is predicted or tuned (pattern: `install-cuda-runtime`)
-- [ ] Both: vendor readers downloaded per vendor on first use. Read what the latest ProteoWizard does (Matt)
-      and reuse it rather than building a second mechanism
-- [ ] Decide what else is optional (Osprey prediction models; Skyline candidates from the measurement)
-- [ ] Full installers and ZIPs stay complete and need no network
-- [ ] No network: a clear message naming what is needed and where to get it, and a way to fetch everything
-      ahead of time for a computer that will be offline
-
-### Questions to settle (from #5192)
-- [ ] Where on-demand parts are downloaded from, how versioned and verified (manifest has size and SHA-256)
-- [ ] Where they are stored: per-user install, all-users install (no write access without elevation), ZIP copy
-- [ ] Licensing of vendor reader redistribution by separate download, per vendor
-- [ ] One small tier, or keep the no-.NET-only form as a middle tier
 
 ### Carried from #5186
 - [ ] `pwiz_tools/Osprey/docs/20-command-line.md` line 361 still says a version-specific installation is
