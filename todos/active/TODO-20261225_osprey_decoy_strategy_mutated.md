@@ -3,7 +3,7 @@
 ## Branch Information
 - **Branch**: none (research runs; a code branch only if mutated decoys earn a place in `DecoyGenerator`)
 - **Base**: `master`
-- **Status**: Active - building arm C's library; runs on MACS2 (idle; UW8 kept for its Radiant work)
+- **Status**: Active - arms A-C read (mutated decoys optimistic, as hypothesised); arm D (swap decoys) running on MACS2
 - **Created**: 2026-12-25
 - **Module**: `osprey`
 
@@ -132,3 +132,52 @@ Runs (chain `ai/.tmp/sessions/20261121-tdp43/Start-DecoyArms.ps1`, log `chain-de
 files, `--protein-boost off`, master a030342683 snapshot `_bin/master-a030342683`, model diagnostics on (pass-1 FDP),
 scores parquet kept for the pair correlation. Run on MACS2 (idle) rather than UW8, which keeps its Radiant work; FDP
 does not depend on the machine.
+
+### 2026-12-25 - Arms A-C read: mutated decoys are the most optimistic and rank worst
+
+All three arms finished (A 08:34, B 12:40, C 16:46, exit 0). Run folders
+`D:\Users\brendanx\test\osprey-runs\sea-ad\runs\seaad-82files-{libdecoy,gendecoy}-r1.0-defaultdecoyarm-{carafe,generated,mutated}-off-a030342683`.
+Combined FDP 2E/(T+E) (r = 1) on `fdrbench.pass{1,2}.tsv` at Osprey's experiment-level q, pass 2 (pass 1 within 0.01%):
+
+| Arm | q 0.5% | q 1% | q 2% | precursors at q 1% | precursors at FDP 1% |
+|---|---|---|---|---|---|
+| A Carafe-predicted | 0.36% | **0.83%** | 1.87% | 86,254 | **87,235** |
+| B Osprey generated | 1.34% | **2.34%** | 4.23% | 93,621 | 84,947 |
+| C mutated (DIA-NN 1.7.12) | 2.23% | **3.57%** | 5.90% | 95,358 | 79,521 |
+
+- The hypothesis holds: the most target-like construction is the most optimistic, and here (unlike July) the copied
+  constructions also rank worse - C keeps 8.8% fewer than A at measured FDP 1%, B 2.6% fewer. GBDT with ~70
+  features did not close B's July gap (2.12% then, 2.34% now).
+- **Per file the mutated arm matches Radiant.** At each file's own pass-1 q 1% (9 files, every 10th):
+  A 0.72% median (0.60-0.90%), B 1.83% (1.71-1.94%), C **1.99% (1.65-6.67%)**; Radiant reads 1.96% median
+  (1.56-6.04%) per file on the same cohort (`TODO-20261215_osprey_protein_boost_fdr_diagnostics.md`). So Osprey with
+  Radiant's decoy construction reproduces Radiant's calibration almost exactly: Radiant's optimism is explained by
+  its decoys, not its scoring. The experiment-level 3.57% is larger because a best-of-82-runs score sits deeper in
+  the tail, where the decoy deficit grows (below).
+- DIA-NN 2.7 on the same entrapment design reads 0.6-0.75% at its q 1% on 1-3 files
+  (`TODO-20261030_osprey_scoring_library.md`), so DIA-NN 2.7 is not using this construction as built here.
+
+Mechanism (one file, A01_005, pass-1 features and scores; scripts and logs in `ai/.tmp/sessions/20261121-tdp43/`,
+`decoyarm_*.py` / `decoyarm-*.log`):
+- **Nothing in the bulk gives the decoys away.** Feature by feature, entrapment peptides vs the decoys of entrapment
+  peptides: AUC 0.47-0.54 on all 70 features and the score in every arm (`decoyarm-feature-auc.tsv`). An adversarial
+  GBDT on all features reaches AUC 0.538 / 0.558 / 0.559 (A / B / C), and 0.537 / 0.536 / 0.529 on library and
+  context features alone (`decoyarm-adversary.log`): the copied arms carry only ~0.02-0.03 AUC of data-feature
+  signature beyond what A has.
+- **The deficit is in the tail and grows with depth.** Entrapment / decoys-of-entrapment above the decoy score
+  quantile (`out.1st-pass.model-diagnostics.json`, all 82 files): top 1% A 0.93, B 1.58, C 1.80; top 0.1% A 0.85,
+  B 1.87, C 2.69. The model-diagnostics win fraction (decoy beats its own entrapment partner) is 0.50 in every
+  score bin for A, and falls to 0.30 (B) and 0.08-0.13 (C) at the top.
+- **Not an anagram artefact of the shuffled entrapment.** Splitting by whether the entrapment's parent target (same
+  `peptide_pair_index`) is detected in the file: 94% of entrapment has an undetected parent, and the excess is there
+  (top 0.1%: A 0.98, B 1.73, C 1.62; `decoyarm-parent.log`). Parent-detected, same-apex pairs are under 1% and
+  do not carry it.
+- Working hypothesis (not yet tested): chance high scores come largely from candidates whose fragment ladder
+  partly coincides with a real co-eluting peptide. A decoy whose every b and y ion is shifted (C) almost never
+  does; a reversed sequence with its own predicted spectrum (A) does as often as entrapment does.
+
+Arm D queued (`Start-DecoyArmSwap.ps1`, same log): `Build-MutatedDecoyVariant.py --swap`, which exchanges the 2nd
+and penultimate residues instead of mutating them (composition and precursor m/z kept; only the ions holding one
+of the two move; mutation fallback when the residues are equal), RT and intensities still copied. If it reads near
+A, sequence construction (ion-ladder overlap) is the lever and copying is not; if near B, copying is. Swap shifts
+checked against recomputed fragment masses on 173,825 rows, 0 mismatches.

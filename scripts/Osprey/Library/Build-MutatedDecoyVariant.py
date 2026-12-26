@@ -29,7 +29,11 @@ Dropped, with counts in PROVENANCE.txt:
   - a peptide whose only mutable residue at a side is modified (DIA-NN's last fallback mutates it anyway).
 A dropped peptide loses its target precursors as well as its decoy, so no target is left without a competitor.
 
-usage: python Build-MutatedDecoyVariant.py <source library dir> <output dir>
+usage: python Build-MutatedDecoyVariant.py <source library dir> <output dir> [--swap]
+
+--swap builds a composition-preserving variant instead: the 2nd and penultimate residues are exchanged rather
+than mutated, so the precursor m/z is exact and only the b and y ions that hold one of the two residues move.
+Equal residues, or a swapped sequence already taken, fall back to the mutation above.
 """
 import collections
 import datetime
@@ -108,6 +112,34 @@ def mutate(modseq):
     return f'_{nterm}{body}{cterm}_', ''.join(new), dN, dC
 
 
+def swap(modseq):
+    """Composition-preserving decoy: exchange the residues at the two positions DIA-NN 1.7.12 mutates, which keeps
+    the precursor m/z exact. Returns
+    (decoy modified sequence, decoy stripped sequence, n, c, d) with d = mass(residue at c) - mass(residue at n),
+    or None when the two residues are the same (the caller falls back to mutation) or a chosen
+    residue is modified."""
+    aas, mods, nterm, cterm = parse(modseq)
+    pc = positions(mods)
+    if pc is None:
+        return None
+    n, c = pc
+    if n >= c or aas[n] == aas[c] or MONO[aas[n]] == MONO[aas[c]]:
+        return None
+    new = list(aas)
+    new[n], new[c] = aas[c], aas[n]
+    body = ''.join(a + x for a, x in zip(new, mods))
+    return f'_{nterm}{body}{cterm}_', ''.join(new), n, c, MONO[aas[c]] - MONO[aas[n]]
+
+
+def swap_shift(ion_type, k, length, n, c, d):
+    """Mass shift of fragment ion b_k or y_k under a swap of positions n < c by d: b_k holds residues 0..k-1 and
+    moves when it holds n but not c; y_k holds residues length-k..length-1 and moves (by -d) when it holds c but
+    not n."""
+    if ion_type == 'b':
+        return d if n < k <= c else 0.0
+    return -d if length - c <= k < length - n else 0.0
+
+
 def sha256(path):
     h = hashlib.sha256()
     with open(path, 'rb') as f:
@@ -116,8 +148,14 @@ def sha256(path):
     return h.hexdigest()
 
 
+SWAP = False
+
+
 def main():
-    src, out = sys.argv[1:3]
+    global SWAP
+    args = [a for a in sys.argv[1:] if a != '--swap']
+    SWAP = len(args) != len(sys.argv) - 1
+    src, out = args[:2]
     os.makedirs(out, exist_ok=True)
     prov = os.path.join(out, 'PROVENANCE.txt')
     if os.path.exists(prov):
@@ -152,9 +190,9 @@ def main():
         lh = f.readline()
         o.write(lh)
         h = lh.rstrip('\n').split('\t')
-        iMod, iStr, iCh, iProt, iFmz, iType, iFch = (h.index(x) for x in (
+        iMod, iStr, iCh, iProt, iFmz, iType, iFch, iFnum = (h.index(x) for x in (
             'ModifiedPeptide', 'StrippedPeptide', 'PrecursorCharge', 'ProteinID', 'FragmentMz', 'FragmentType',
-            'FragmentCharge'))
+            'FragmentCharge', 'FragmentNumber'))
         block, key = [], None
 
         def flush():
@@ -173,12 +211,19 @@ def main():
                 raise SystemExit(f'target-side library sequence {seq} is not in the manifest')
             if seq in dropped:
                 return
-            mu = mutate(a0[iMod])
-            if mu is None:
-                dropped.add(seq)
-                why['modified residue at a mutated position'] += 1
-                return
-            dmod, dseq, dN, dC = mu
+            sw = swap(a0[iMod]) if SWAP else None
+            if sw is not None and (sw[1] in side or sw[1] in owner) and decoy_of.get(seq) != sw[1]:
+                sw = None          # swapped sequence taken: fall back to mutation
+            if sw is not None:
+                dmod, dseq, sn, sc, sd = sw
+                dN = dC = None
+            else:
+                mu = mutate(a0[iMod])
+                if mu is None:
+                    dropped.add(seq)
+                    why['modified residue at a mutated position'] += 1
+                    return
+                dmod, dseq, dN, dC = mu
             prev = decoy_of.get(seq)
             if prev is not None and prev != dseq:
                 raise SystemExit(f'{seq}: modforms give different decoys ({prev}, {dseq})')
@@ -193,6 +238,8 @@ def main():
                     return
                 decoy_of[seq] = dseq
                 owner[dseq] = seq
+                if SWAP:
+                    why['swapped' if dN is None else 'mutated (swap not possible)'] += 1
             for a in block:
                 o.write('\t'.join(a) + '\n')
             n_tblocks += 1
@@ -200,7 +247,10 @@ def main():
                 d = list(a)
                 d[iMod], d[iStr], d[iProt] = dmod, dseq, 'decoy_' + a[iProt]
                 z = max(int(a[iFch]), 1)
-                shift = dC if a[iType] == 'y' else dN
+                if dN is None:
+                    shift = swap_shift(a[iType], int(a[iFnum]), len(seq), sn, sc, sd)
+                else:
+                    shift = dC if a[iType] == 'y' else dN
                 d[iFmz] = f'{float(a[iFmz]) + shift / z:.5f}'
                 o.write('\t'.join(d) + '\n')
             n_dblocks += 1
@@ -272,8 +322,14 @@ def main():
         for name in (LIB, PAIR, FASTA):
             p = os.path.join(src, name)
             o.write(f'source {name}: {os.path.getsize(p)} bytes\n')
-        o.write('construction: DIA-NN 1.7.12 generate_decoy mutation of the 2nd and penultimate residue; RT, '
-                'precursor m/z and fragment intensities copied from the target; b ions + dN/z, y ions + dC/z\n')
+        if SWAP:
+            o.write('construction: --swap: the '
+                    '2nd and penultimate residues exchanged, composition and precursor m/z kept, only the b/y ions '
+                    'holding one of the two moved; DIA-NN 1.7.12 mutation where the two residues are equal or the '
+                    'swapped sequence is taken; RT, precursor m/z and fragment intensities copied from the target\n')
+        else:
+            o.write('construction: DIA-NN 1.7.12 generate_decoy mutation of the 2nd and penultimate residue; RT, '
+                    'precursor m/z and fragment intensities copied from the target; b ions + dN/z, y ions + dC/z\n')
         o.write(f'target-side precursors kept: {n_tblocks}\n')
         o.write(f'mutated decoy precursors written: {n_dblocks}\n')
         o.write(f'Carafe decoy precursors removed: {n_skipped_decoy_blocks}\n')
