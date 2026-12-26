@@ -3,7 +3,7 @@
 ## Branch Information
 - **Branch**: none (research runs; a code branch only if mutated decoys earn a place in `DecoyGenerator`)
 - **Base**: `master`
-- **Status**: Active - arms A-D and E-rev read (swap decoys remove the tail deficit; a flat offset remains in copied arms; predicted reversals in a new basis keep calibration, +5% detections); E-swap running
+- **Status**: Completed - copying the target's spectrum and RT adds a flat optimism; the sequence edit decides the tail; predicted swaps equal predicted reversals; a `swap` mode in `DecoyGenerator` is the recommended follow-up, no `mutate` mode
 - **Created**: 2026-12-25
 - **Module**: `osprey`
 
@@ -238,3 +238,48 @@ decoys. Scripts and logs: `ai/.tmp/sessions/20261121-tdp43/arm-e/` (`Start-ArmE-
 - Detections are not: +5.1% at measured FDP 1% (91,656 vs 87,235). A model fine-tuned on a file of the same
   dataset predicts SEA-AD better than the canonical library's models. Side finding for library generation, not for
   decoys; it means E-swap is compared with E-rev, never with A or D.
+
+### 2026-12-26 - Arm E-swap read, and the decision: copying spectra causes the offset; predicted swaps equal predicted reversals
+
+E-swap (arm D's swapped decoy sequences, predicted by the same SEA-AD-tuned model as E-rev) ran 09:53-14:18 (exit 0,
+4h25m). Run folders `D:\Users\brendanx\test\osprey-runs\sea-ad\runs\seaad-82files-libdecoy-r1.0-defaultdecoyarm-armErev-off-a030342683`
+and `...-armEswap-off-a030342683`. Readouts in `ai/.tmp/sessions/20261121-tdp43/` (`arm-fdp-abcdef.log`,
+`decoyarm-diag-abcdef.log`, `decoyarm-perfile-abcdef.log`; pass 1 within 0.01% of pass 2):
+
+| Arm (pass 2, 82 files) | FDP at q 0.5% | q 1% | q 2% | Precursors at q 1% | Precursors at FDP 1% |
+|---|---|---|---|---|---|
+| D swapped, copied RT and intensities | 0.69% | 1.36% | 2.80% | 89,858 | 86,848 |
+| E-rev, predicted reversed decoys | 0.38% | 0.85% | 1.88% | 90,324 | 91,656 |
+| E-swap, predicted swapped decoys | 0.40% | **0.86%** | 1.96% | 91,211 | **92,021** |
+
+- **The flat offset in the copied arms is the copying.** The same swapped sequences go from 1.36% (D) to 0.86%
+  (E-swap) at q 1% when their spectra and RT are predicted instead of copied from the target; the win fraction goes
+  from 0.45-0.47 to 0.49-0.51 in every bin with more than 1,000 pairs. E-rev vs A showed the prediction basis does
+  not move calibration, so the change is the copying, not the basis. This confirms the hypothesis in the arm D entry.
+- **Predicted swaps and predicted reversals are equivalent.** E-swap vs E-rev: +0.4% precursors at measured FDP 1%
+  (92,021 vs 91,656), FDP at q 1% 0.86% vs 0.85%, per file at run q 1% median 0.82% (0.66-0.92%) vs 0.80%
+  (0.64-0.86%). Tail ratio entrapment / decoys-of-entrapment: top 1% 0.97 vs 0.96, top 0.1% 0.94 vs 0.83; both are
+  conservative at the extreme tail, as A is. The top two score bins (under 400 pairs) rise to 0.55-0.67 in all three
+  predicted arms (A, E-rev, E-swap) alike.
+- Putting the arms together, decoy calibration has two independent parts: the **sequence edit** decides the extreme
+  tail (mutation collapses it, reversal with copied spectra weakens it, a swap keeps it), and **copying the target's
+  spectrum and RT** adds a flat optimism of about 0.5 points at q 1% whatever the edit.
+
+Decision:
+- **Predicted decoys stay the calibrated choice.** Reversal or swap makes no material difference once predicted;
+  no change to how Carafe or CarafeSharp builds library decoys is warranted.
+- **`DecoyGenerator.cs`: a `swap` mode is worth a branch** as the replacement for reversal when the library has no
+  decoys. Against the current reversal (arm B) it cuts FDP at q 1% from 2.34% to 1.36% and gives 2.2% more precursors
+  at measured FDP 1%. It remains optimistic (about 1.4% at q 1%) because the spectra are copied; that residual needs
+  prediction, which generated decoys by definition lack. Not started here; it needs its own issue and a branch with
+  the regression legs (`StellarGenDecoyEntrap` is the leg that guards `DecoyGenerator` against true FDP).
+- **No `mutate` mode.** Mutated decoys (arm C) are the worst on every measure: 3.57% at q 1% and 9.2% fewer
+  precursors than A at measured FDP 1%.
+- **For the deck's other-tools section:** Radiant's precursor optimism is explained by its decoy construction
+  (Osprey with Radiant's mutated decoys reads 1.99% median per file against Radiant's 1.96%, arms A-C entry), and the
+  mechanism is the mutation's shift of every b and y ion plus copied spectra.
+- Side finding moved to its own TODO: the SEA-AD-tuned model adds about 5% detections at unchanged calibration
+  (`TODO-20261226_osprey_cohort_tuned_library.md`).
+
+Intermediates of E-rev and E-swap trimmed to every 10th file's `scores.parquet` (as arms A-D), keeping the blib,
+fdrbench tables, calibration json and the experiment-level outputs; D: back to 1.3 TB free.

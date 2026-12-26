@@ -3,7 +3,7 @@
 ## Branch Information
 - **Branch**: none (research runs on MACS2; a code or docs change only if the recipe changes)
 - **Base**: `master`
-- **Status**: Active - planned; waits for the decoy study (`TODO-20261225_osprey_decoy_strategy_mutated.md`) to complete
+- **Status**: Active - planned; the decoy study (`todos/completed/2026/12/TODO-20261225_osprey_decoy_strategy_mutated.md`) completed 2026-12-26, so this is next
 - **Created**: 2026-12-26
 - **Module**: `osprey`
 

@@ -1271,3 +1271,21 @@ table and perfviz plot, 20 files); the 4.9.19 slides follow them as the posted-r
 Queued behind `run20-e2-random` (`enc-patch\osprey_diann20_after_random.sh`): Osprey
 (`runs\seaad-20files-libdecoy-r1.0-default-enc20`) then DIA-NN 2.7.0 from mzML
 (`runs-uw8\diann-split-sized-20-uw8`) on the same 20 files, for experiment-wide rows beside EncyclopeDIA.
+
+### 2026-12-26 - Decoy construction arms (completed in their own TODO)
+
+Six decoy constructions on SEA-AD, 82 files, protein boost off, one Osprey build (`a030342683`); full record in
+`todos/completed/2026/12/TODO-20261225_osprey_decoy_strategy_mutated.md`. Pass 2, combined FDP 2E/(T+E):
+
+| Arm | FDP at q 1% | Precursors at FDP 1% |
+|---|---|---|
+| A Carafe-predicted reversed (canonical) | 0.83% | 87,235 |
+| B Osprey-generated reversed (copied spectra) | 2.34% | 84,947 |
+| C mutated, DIA-NN/Radiant style (copied spectra) | 3.57% | 79,521 |
+| D swapped 2nd/penultimate (copied spectra) | 1.36% | 86,848 |
+| E-rev predicted reversed, SEA-AD-tuned model | 0.85% | 91,656 |
+| E-swap predicted swapped, SEA-AD-tuned model | 0.86% | 92,021 |
+
+Radiant's per-file optimism (1.96% median at q 1%) is reproduced by Osprey with Radiant's mutated decoys (1.99%), so
+it comes from its decoys, not its scoring. Copying the target's spectrum and RT adds about 0.5 points at q 1%; the
+sequence edit decides the extreme tail. E-rev and E-swap compare with each other only (different prediction basis).
