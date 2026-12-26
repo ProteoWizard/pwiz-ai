@@ -1205,3 +1205,33 @@ turn (`enc-patch\run20_e2.ps1`, `run20_chain.sh`; launcher `Run-EncyclopeDia.ps1
 
 The two grouping libraries are copies of the split library with `peptidetoprotein` replaced
 (`ai/scripts/Osprey/EncyclopeDIA/make_dlib_grouping.py`).
+
+### 2026-12-25 - EncyclopeDIA 2 (master): 20-file split entrapment run (UW8)
+
+`D:\test\osprey-runs\sea-ad\encyclopedia\run20-e2-split` finished: exit 0, 20 per-file libraries and
+`experiment.elib`, 10 h 20 min (07:02 to 17:22). Counts by
+`ai/.tmp/sessions/20261129-tdp43-uw8/enc-patch/elib_halves.py` and `halves_summary.py`.
+
+Experiment level (`halves-experiment.txt`; the global pass identified 37,996 peptides at 1%):
+
+| Filter | Targets | Own | Shared | Own half | Shared half |
+|---|---|---|---|---|---|
+| peptide q 1% | 37,734 | 144 | 118 | 1.52% | 1.24% |
+| + protein q 1% (5,206 groups) | 37,086 | 25 | 62 | 0.27% | 0.67% |
+
+Per file, 20 files (`halves-perfile.txt`), median (range):
+
+| Filter | Targets | Own half | Shared half |
+|---|---|---|---|
+| peptide q 1% | 40,516 | 1.65% (1.45 to 1.85) | 1.56% (1.36 to 1.82) |
+| + protein q 1% (median 3,190 groups) | 36,168 | 0.02% (0.00 to 0.07) | 0.53% (0.29 to 0.69) |
+
+- The halves agree before the protein filter and separate after it, as for Radiant and Spectronaut.
+- Peptide-level FDP before the protein filter is above 1% per file and experiment-wide.
+- The experiment-wide pass finds fewer peptides (37,996) than most single files (32,102 to 48,069);
+  cause not examined.
+- Performance (`perf.png`, read): search 9 h 33 min, 26 to 30 min per file after the first (35.5 min),
+  peak about 62 GB, per-file plateau flat near 32 GB; export 47 min with the run peak of 81 GB.
+- No experiment-level numbers exist for the other tools on these 20 files (their runs were 82 files).
+
+`run20-e2-single` started 17:23; `run20-e2-random` follows it.
