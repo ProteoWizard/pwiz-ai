@@ -412,3 +412,43 @@ Also on #5186: `ec8db5922f` removed an unused using in `Test/UpdateNoticeTest.cs
 Skyline code inspection (RedundantUsingDirective, the most common inspection failure). Idea to follow up
 separately: make the compiler report it (`IDE0005` with `EnforceCodeStyleInBuild`), or inspect only changed
 files before a push. Not measured.
+
+### 2026-12-26 - Hands-on testing of #5186 and the fixes it produced
+
+The developer tested each test release on a laptop and in a Windows Sandbox (Build installers from the pushed
+head, then update from the installed copy). The copy doing the update is the one whose code runs, so each
+update-flow fix needed two releases to observe. Commits on the branch since #5191 merged:
+
+- `b4d7215b14` the "must be the only argument" error lists the other arguments it saw.
+- `1b0308830e` `--check-for-update` renamed `--check-for-updates` (the wording of Visual Studio, ReSharper
+  and the Skyline menu).
+- `db65518764` Osprey `--help` follows the console width.
+- `cb56df1c2e` license page removed from the Skyline installer (the web pages carry the license; it had shown
+  only for an all-users install).
+- `61fcc43f5b` release image only when `Install.Type == release` (developer-stamped test builds had shown it).
+- `287e7f136f` updating an all-users install asks Windows for administrator rights instead of refusing.
+- `510727035a` Osprey download size Skyline states: 150 -> 180 MB.
+- `badd9b77c3` download progress: skyline.ms WebDAV sends chunked with no Content-Length, so the size comes
+  from the manifest (`PublishedFile.Size`, `PublishedManifest.GetSize`).
+- `11de52ff81` the download reports through each program's own progress class (`CommandProgressMonitor` in
+  SkylineCmd, `ProgressReporter` in Osprey) via `CommandLineUpdate.BeginDownloadProgress`. A private monitor
+  with its own intervals was rejected in review: use the infrastructure in place.
+- `fcb07442d1` `build/PwizVersion.targets` uses `git rev-parse --short=10` (TeamCity had shown 7, Osprey 10).
+- `8adbdfaa85` `CommandProgressMonitor` keeps its starting status, so the first written line has its percent.
+  Affects every SkylineCmd command; 21 Console* tests plus the update tests pass
+  (`ai/.tmp/sessions/20261210-stubdisk/skyline-build-first-percent.log`), inspection 0/0
+  (`skyline-inspect-first-percent.log` beside it).
+- `2513a10df8`, `0cd01a2a51` empty commits to publish a release to update to.
+
+Confirmed by the developer: About image; update from an elevated prompt; progress lines with percent
+(`82% - Downloaded 45.0 MB of 54.4 MB`); Osprey and Skyline `--version`; archive tables on the staged pages.
+Not yet reported: the UAC prompt from a normal prompt for an all-users install, Osprey's download progress
+output, the 10-character hash from a TeamCity build.
+
+Issues filed from the testing: #5192 (small installs with on-demand downloads), #5193 (Skyline installs
+Osprey from the skyline.ms release without its own .NET runtime), #5194 (the Skyline-daily icon marker sits
+under the Windows shortcut arrow on a desktop shortcut; other overlays use that corner too; a change also
+touches the About image and website images).
+
+Still owed before merge: the PR description (license page, image rule, UAC, progress, manifest size, hash
+length), `/code-review` on the commits since `73d5ea0813`, PR checks on the current head.
