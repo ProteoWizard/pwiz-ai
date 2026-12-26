@@ -3,7 +3,7 @@
 ## Branch Information
 - **Branch**: none (research runs; a code branch only if mutated decoys earn a place in `DecoyGenerator`)
 - **Base**: `master`
-- **Status**: Active - arms A-C read (mutated decoys optimistic, as hypothesised); arm D (swap decoys) running on MACS2
+- **Status**: Active - arms A-D read (swap decoys remove the tail deficit; a flat offset remains in copied arms); arm E (swap + predicted spectra) proposed
 - **Created**: 2026-12-25
 - **Module**: `osprey`
 
@@ -181,3 +181,38 @@ and penultimate residues instead of mutating them (composition and precursor m/z
 of the two move; mutation fallback when the residues are equal), RT and intensities still copied. If it reads near
 A, sequence construction (ion-ladder overlap) is the lever and copying is not; if near B, copying is. Swap shifts
 checked against recomputed fragment masses on 173,825 rows, 0 mismatches.
+
+### 2026-12-25 - Arm D read: swapping the 2nd and penultimate residues removes most of the tail deficit
+
+Arm D finished 23:41 (exit 0, 3 h 59 min). Run folder
+`D:\Users\brendanx\test\osprey-runs\sea-ad\runs\seaad-82files-libdecoy-r1.0-defaultdecoyarm-swap-off-a030342683`.
+Library build: 2,072,783 target-side peptides swapped, 189,633 mutated where a swap was not possible, 692 dropped
+(`PROVENANCE.txt` in `target+decoy+entrapment-20260817-swap`). Same readout as A-C (pass 2; pass 1 within 0.01%,
+`ai/.tmp/sessions/20261121-tdp43/arm-fdp-abcd.log`):
+
+| Arm | q 0.5% | q 1% | q 2% | precursors at q 1% | precursors at FDP 1% |
+|---|---|---|---|---|---|
+| A Carafe-predicted | 0.36% | **0.83%** | 1.87% | 86,254 | **87,235** |
+| B Osprey generated (reversed) | 1.34% | 2.34% | 4.23% | 93,621 | 84,947 |
+| C mutated | 2.23% | 3.57% | 5.90% | 95,358 | 79,521 |
+| D swapped | 0.69% | **1.36%** | 2.80% | 89,858 | **86,848** |
+
+- Per file at run q 1% (9 files, `decoyarm-perfile-abcd.log`): D median 1.11% (1.04-1.26%), against A 0.72%,
+  B 1.83%, C 1.99%. The bad-file outliers of C (6.67%) are gone.
+- At measured FDP 1% D keeps 0.4% fewer precursors than A, and 2.2% more than B and 9.2% more than C.
+- Tail ratio entrapment / decoys-of-entrapment (`decoyarm-diag-abcd.log`, all 82 files): D top 1% 1.26, top 0.1%
+  1.32 (A 0.93 / 0.85, B 1.58 / 1.87, C 1.80 / 2.69). The deficit no longer grows with depth.
+- Win fraction (decoy beats its own entrapment partner) by score bin: D 0.45-0.47 flat, with no collapse at the
+  top (C fell to 0.08, B to 0.30). A is 0.50 throughout.
+
+Reading against the arm D rule: the result splits the deficit into two parts.
+- **The tail collapse is sequence construction.** Same copied RT and intensities as C, a different sequence edit,
+  and the top-score collapse disappears. Supports the ion-ladder hypothesis: a swap leaves the b and y ions outside
+  the two positions in place, so the decoy coincides with co-eluting signal about as often as entrapment does.
+- **A flat bulk offset remains in every copied arm** (win fraction 0.44-0.47 in B, C and D vs 0.50 in A,
+  experiment-level 1.36% vs 0.83% at q 1%). Hypothesis, not yet tested: it comes from copying the target's RT and
+  intensities, which A does not do. The test is an arm E: swapped sequences with Carafe-predicted spectra and RT.
+
+Decision for `DecoyGenerator.cs`: a `swap` mode is worth a branch as the best option without prediction (better
+than the current reversal on both calibration and yield), but it is still optimistic at q 1%, so predicted decoys
+stay the calibrated choice. Arm E decides whether a swap with predicted spectra beats predicted reversals.
