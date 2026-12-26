@@ -1,0 +1,56 @@
+# Osprey and CarafeSharp: generate decoys by swapping the 2nd and penultimate residues
+
+## Branch Information
+- **Branch**: `Skyline/work/20261226_osprey_swap_decoys` (checkout `D:\Users\brendanx\proj\pwiz-decoy`)
+- **Base**: `master`
+- **Status**: In progress - code written in both; unit tests, regression re-record and the 82-file check to come
+- **Created**: 2026-12-26
+- **Module**: `osprey`
+- **PR**: (none yet)
+
+## Why
+
+The decoy construction study (`todos/completed/2026/12/TODO-20261225_osprey_decoy_strategy_mutated.md`, SEA-AD,
+82 files, protein boost off) measured six constructions against entrapment:
+
+| Arm | FDP at q 1% | Precursors at measured FDP 1% |
+|---|---|---|
+| B Osprey-generated reversal, copied spectra (current `DecoyGenerator`) | 2.34% | 84,947 |
+| D swap of 2nd and penultimate residues, copied spectra | 1.36% | 86,848 |
+| E-rev predicted reversal (current CarafeSharp library decoys) | 0.85% | 91,656 |
+| E-swap predicted swap | 0.86% | 92,021 |
+
+A swap beats reversal when spectra are copied (1 point less optimism, +2.2% detections) and matches it when spectra
+are predicted (+0.4%). One construction for both paths: Osprey's generated decoys and CarafeSharp's library decoys
+become the same sequences, so a gendecoy and a libdecoy search of one library differ only in copied vs predicted
+spectra.
+
+## Design
+
+- Swap the residues at the 2nd and penultimate positions (the positions DIA-NN 1.7.12 mutates; DIA-NN mutates
+  them, which measured worst, arm C). Composition and precursor m/z are kept; both termini stay in place.
+- If the two residues are the same (or I/L), or the swap fails the collision or similarity gate, try (2, n-2),
+  (1, n-3), (2, n-3), then the old reversal, then cycles 1..10. Modifications move with their residues. (Arm D fell
+  back to DIA-NN mutation for the 8% where its single swap was not possible and kept modified residues in place;
+  the full-scale run below checks the shipped construction itself.)
+- Osprey: `DecoyMethod.Swap`, new default (`OspreyConfig.DEFAULT_DECOY_METHOD`); `DecoyGenerator.Candidates` is the
+  one ordered candidate list for `Generate` and `GenerateAllWithCollisionDetection`; the log counts swapped,
+  reversed and cycled decoys.
+- CarafeSharp: `EntrapmentSequences.GenerateSwapDecoy`, default on (`EntrapmentFastaSettings.SwapDecoys`);
+  `-reverse_decoys` restores Carafe's reversal, used by the Carafe parity tests; the DecoyPairs method is `swap`.
+- Not changed: the Rust osprey and the Java Carafe fork. Cross-impl parity on generated-decoy datasets ends unless
+  they adopt the same construction.
+
+## Plan
+
+- [ ] Unit tests (Osprey, CarafeSharp) updated: reversal tests pass `DecoyMethod.Reverse`; new swap tests
+- [ ] Osprey regression re-recorded for the generated-decoy legs (Stellar, Astral, StellarGenDecoyEntrap)
+- [ ] CarafeSharp regression / parity runs
+- [ ] SEA-AD 82 files, generated decoys, shipped defaults otherwise: expect near arm D (1.36%)
+- [ ] Docs: `pwiz_tools/Osprey/docs` decoy section, CarafeSharp `05-carafe-comparison.md`
+
+## Progress Log
+
+### 2026-12-26 - Started
+
+Branch created from master 4ea14b4124. Osprey and CarafeSharp changes written; build and tests running.
