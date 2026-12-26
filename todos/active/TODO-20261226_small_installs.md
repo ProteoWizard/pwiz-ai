@@ -158,3 +158,37 @@ Item 3, written, not yet committed:
 Not checked yet: a real download from skyline.ms (needs a release with the new zip in the Osprey `test`
 folder); the small installer on a machine without .NET; the Skyline and ProteoWizard installers after the
 shared `.iss` change; the TeamCity dependency.
+
+### 2026-12-26 - Item 3 committed; item 2 written and tried under WSL
+
+Branch pushed, tip `540a34b47b`: `9c3bcb2706` (item 3; code inspection zero warnings,
+`ai/.tmp/sessions/20261210-stubdisk/skyline-inspect-item3b.log`), `c8681f02bb` (Osprey doc: a
+version-specific installation is not updated in place), `540a34b47b` (item 2).
+
+Item 2 as built:
+
+- `pwiz_tools/Skyline/Executables/Installer/package-linux.sh` publishes BlibBuild, BlibFilter and SkylineCmd
+  self-contained for linux-x64 into one folder, removes the other platforms' `runtimes`, and writes
+  `Skyline[-daily]-<version>-linux-x64.zip` with python3 (keeps the execute bits; the agents may lack `zip`).
+  The version is the one `SkylineCmd --version` prints.
+- Root `tcbuild.sh` (Core Linux x86_64, bt17) runs it after `build.sh` when the vendor licenses are given.
+- `Installer/build.ps1 -LinuxPackageDir` checks the zip (version, executable programs, no Windows files,
+  `libtimsdata.so`) and copies it under the build's product name; `Publish-InstallerRelease.ps1 -Mode Describe`
+  already lists a `-linux-x64.zip`. "Skyline - Build installers" gets it by artifact + snapshot dependency on bt17.
+- Found by trial (WSL worktree `~/dev/pwiz-small-installs`): `Common.csproj` listed only Windows runtime
+  identifiers (now only on a Windows build machine); BlibBuild/BlibFilter as references of SkylineCmd need an
+  installed .NET (hence their own publish); `SkylineCmd --help` threw when piped on Linux (width 0).
+- Trial result: 74.6 MB zip (`D:\test\skyline-pkg\linux-package`); SkylineCmd `--version`, `--help`, a new
+  document, BlibBuild and BlibFilter all start under `env -i` (no .NET).
+  Logs `ai/.tmp/sessions/20261210-stubdisk/skycmd-linux-package4.log`, `skyline-installer-linuxpkg.log`
+  (Windows installer build with `-LinuxPackageDir`, output in `D:\test\skyline-pkg\out`).
+
+Open:
+
+- "Build installers" of both products now waits for the Linux build of the commit.
+- The Linux package is stamped "(automated build)" even for a release candidate (`--official` is Windows only).
+- The install pages on skyline.ms do not yet offer the Linux Skyline zip or the small Osprey files.
+- `ai/docs/release-guide.md` "Pin the Osprey package": rewrite saved as
+  `ai/.tmp/sessions/20261210-stubdisk/release-guide-osprey-pin.patch`, to apply when the PR merges.
+- Still untried: both TeamCity dependencies; a real Osprey download from skyline.ms; the small Osprey
+  installer without .NET; `/code-review` before the PR.
