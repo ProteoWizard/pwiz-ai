@@ -71,7 +71,9 @@ for each one, copy the value to the new name and remove the old (then open a new
 ## What each cohort measures
 
 The three cohorts in active use are all human, all Orbitrap Astral DIA, all searched against
-the same SEA-AD Carafe library, and very different as samples. Sources: the Panorama folder
+the same human Carafe library (`target+decoy+entrapment-20260817`, named for the SEA-AD FASTA; its
+models were fine-tuned on the regression set's HeLa run, not on any of these cohorts - see the SEA-AD
+README), and very different as samples. Sources: the Panorama folder
 pages, wikis, plate layouts and metadata tables, read 2026-12-01. Only design-level facts are
 recorded here (this repository is public); donor and sample metadata stays on Panorama.
 

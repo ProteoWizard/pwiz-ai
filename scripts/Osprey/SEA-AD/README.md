@@ -95,6 +95,16 @@ into the library root. Every machine in a cross-machine comparison must use it. 
 Carafe rebuild of the same FASTA, built for the decoy-similarity-gate investigation) even though
 its precursor count is within 0.02% of the canonical one - pass it by `-LibraryDir` only on purpose.
 
+**Its prediction basis is HeLa, not SEA-AD.** The canonical library is our own gated rebuild from
+the 2026-08-01 Astral series (`TODO-20260801_decoy_similarity_gate.md`; build steps in
+`ai/docs/osprey-library-generation-guide.md`, "The 2026-08-01 Astral rebuild"). Its RT and MS2 models
+were fine-tuned on one regression-set run, `Ast-2024-12-05_HeLa_3mzDIA_6mIIT_400-900_55` (RT R² 0.9971,
+MS2 median cosine 0.9778). Re-predicting every precursor with a model fine-tuned on SEA-AD A01_005
+(Osprey `--fasta --training-input`, then `--task PredictLibrary`) kept the entrapment calibration (0.85% vs
+0.83% FDP at q 1%) and added **5.1%** precursors at measured FDP 1% over 82 files (91,656 vs 87,235,
+protein boost off; arm E-rev in `TODO-20261225_osprey_decoy_strategy_mutated.md`). Counts from the
+canonical library therefore understate what a cohort-tuned library gives, for every tool searched with it.
+
 `-LibraryBuild` applies to the derived variants too, with `New-SeaAdLibrary.ps1 -Build`'s
 naming, so `-Ratio 0.1` now resolves `target+decoy+entrapment-20260817-r0.1` and the gendecoy
 arm `target+entrapment-r1.0-20260817-gendecoy`. Build them from the canonical set:
