@@ -105,6 +105,11 @@ param(
     [string]$SourceRoot,
     [string]$Exe,
     [string[]]$LinkFrom = @(),
+    # Stage the link farm up to a boundary other than the one -Task implies; see the module.
+    # -LinkUpTo Features is the bed for an arm that changes only model settings (--protein-boost).
+    [ValidateSet('SpectraCache', 'PerFileScoring', 'FirstPassFDR', 'PerFileRescoring',
+                 'SecondPassFDR', 'ModelDiagnostics', 'Features')]
+    [string]$LinkUpTo,
     [switch]$Fresh,
     [switch]$Resume,
     [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
