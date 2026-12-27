@@ -464,3 +464,29 @@ scoring 15.7 h / 16.8 h for 446 files, then FirstPassFDR through SecondPassFDR 2
 
 Waiter: `ai\.tmp\sessions\20261121-tdp43\launch-chs-cohorttuned-best.ps1` (pid 47016). No same-exe HeLa control is
 scheduled for CHS; UW8's two-file TDP-43 control and UW25's SEA-AD control stand in for the exe question.
+
+### 2026-12-27 - SEA-AD tuned, boost off: complete (exit 0, 8h 55m); protein-best re-read started 08:47
+
+Run `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2` on UW25,
+12/26 23:49 to 12/27 08:45 PT. No error or exception lines in `run.log`. Experiment-level lines from the three
+boost-off logs (arm A and arm E-rev from `osprey-logs-macs2\sea-ad\...decoyarm-{carafe,armErev}-off-a030342683`):
+
+| Boost off, 82 files | HeLa-tuned (arm A) | A01_005-tuned (E-rev) | Pool-04-tuned (this run) | Pool vs HeLa |
+|---|---|---|---|---|
+| First-pass target precursors at experiment q 1% | 86,637 | 90,720 | 91,232 | +5.3% |
+| Spectra written to `out.blib` (second pass) | 86,615 | 90,708 | 91,224 | +5.3% |
+| Target peptides at experiment q 1% | 77,371 | 81,011 | 81,558 | +5.4% |
+| Protein groups at protein q 1% | 6,480 | 6,589 | 6,742 | +4.0% |
+
+- Against the deck's boost-off split-sized cell (86,223 targets at q 1%): 91,224 is +5.8%.
+- By sequence from the pairing manifest (`count_blib_real.py`): 90,801 real and 423 entrapment precursors,
+  combined FDP 0.93% (entrapment x 2 / all). This is not the deck's weighted estimator; arm A and E-rev were
+  0.83% and 0.85% on the canonical library. The halves, the weighted estimate and the intervals are for the
+  MACS2 readout with the deck's scripts.
+- Pool-tuned vs A01_005-tuned: +0.6% precursors, +0.7% peptides, +2.3% protein groups (153 groups).
+- Outputs for the readout: `U:\data\MacCoss\Osprey\cohort-tuned\sea-ad\seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`
+  (`run.log`, both FDRBench TSVs with pairing manifests, the model-diagnostics JSONs and HTML,
+  `out.2nd-pass.protein-entrapment.json`; UW25 scripts and chain logs under `uw25-scripts-logs`).
+- Protein-best re-read (`-LinkUpTo Features -LinkFrom` this run, wrapper pid 21864) started 08:47; its log shows
+  `protein boost best` and `Protein-best training column: on`. Estimate 12:30-13:30. The HeLa-tuned same-exe
+  control (started 07:04) continues beside it.
