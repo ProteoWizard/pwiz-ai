@@ -251,3 +251,23 @@ Next:
 - Confirm `createdump` is 755 in the next Linux zip.
 - Decide whether the 403 on `.exe` artifacts matters for how installers reach skyline.ms.
 - An install test of the NoNetRuntime Setup is still missing from the installers build.
+
+### 2026-12-27 - First test release with the small files
+
+- Core Linux x86_64 failed on `e52c4bb084`: on the agent the SkylineCmd publish wrote over the self-contained
+  BlibBuild files (the review finding the WSL trial had seemed to refute). `3144e1f7ad` publishes SkylineCmd
+  first; Core Linux passed on it, python3 and the closing stray-file check included.
+- The Linux `-dirty` was `pwiz_tools/Osprey/tcbuild.sh` stored as 644: TeamCity makes it executable to run it.
+  `92b84ce4ca` stores it as 755; master merged in the same push (`228e8dc0fb`).
+- Osprey - Build installers #19 (4326160, `228e8dc0fb`): artifacts unpacked in
+  `D:\test\osprey-installers\4326160`. All five hashes match `release-info.json`; both Setups signed and
+  timestamped; both Windows zips and the Linux zip (WSL, no .NET) print `Osprey v26.1.2.360 (228e8dc0fb)`;
+  the small zip has no runtime and asks for Microsoft.NETCore.App 10.0.0; `createdump` is 755.
+- Osprey - Release to the `test` folder: `Osprey.json` lists the five files with the same sizes and hashes,
+  the small ones with `"runtime": "none"` (copy in `ai/.tmp/sessions/20261210-stubdisk/osprey-manifest-test.json`).
+- The install wiki page (/home/software/Osprey `install`) took the small installer for its Install button
+  (first installer listed). Version 10 matches on the runtime marker, adds Small Installer / Small ZIP rows and
+  archive links, and replaces the "does not update itself" note. Developer confirmed the page.
+
+Still untried: the small Setup on a machine without .NET; Skyline downloading the small zip from the test
+folder (`OSPREY_INSTALL_URL`); Skyline - Build installers with the Linux SkylineCmd zip.
