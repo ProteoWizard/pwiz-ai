@@ -57,7 +57,7 @@ spectra.
 - [ ] SEA-AD 82 files, generated decoys, shipped defaults otherwise: expect near arm D (1.36%)
 - [x] Docs: `pwiz_tools/Osprey/docs/01-decoy-generation.md`, CarafeSharp `05-carafe-comparison.md`
 - [x] Java fork: swap decoys, local branch `swap-decoys` in `D:\Users\brendanx\proj\Carafe-mm` (not pushed)
-- [ ] Osprey `--decoy-method swap|reverse`
+- [x] Osprey `--decoy-method swap|reverse` (pwiz e8f5b24adb, local)
 
 ## Progress Log
 
@@ -91,3 +91,16 @@ Branch created from master 4ea14b4124. Osprey and CarafeSharp changes written; b
 - CarafeSharp: the fixture builds now compare swap decoys with the jar's (new SHA-256s); the package's stage-1
   builds and the 2.2.0 GUI signatures were written with reversed decoys and keep `-reverse_decoys`. A swap
   version of the package (v2, 1.5 GB upload) is not needed for coverage.
+
+### 2026-12-26 - --decoy-method added; suites pass
+
+- pwiz e8f5b24adb (local): `--decoy-method swap|reverse` sets `DecoyMethod` for `DecoyGenerator` and, with
+  `--fasta`, `EntrapmentFastaSettings.SwapDecoys` for the digest; refused with `--decoys-in-library`; other values
+  refused. `Shuffle` removed. Help pages regenerated; `docs/01-decoy-generation.md` rewritten for swap.
+- Osprey 685/685, CarafeSharp 114/114, inspection clean on both. The CarafeSharp reconciliation SHA-256 was
+  regenerated with the Java jar (identical to CarafeSharp's).
+- The `--fasta` subset tests (`SubsetPipelineTest.LibraryBuild`) reported 0 precursors at 1% with swap decoys and
+  118 with reverse. Cause: at 337 targets a run's q floor is 1/(targets above its first decoy); the first swapped
+  decoy ranks 100th (floor 0.0101), the first reversed one 103rd (0.0098), and even reverse passes nothing in run
+  21. No top-ranked swap decoy sits on its own target's apex. The tests check the command's mechanics, so they pass
+  `--decoy-method reverse`, with the reason in `LibraryBuildArgs`. Reproduction in `D:\Users\brendanx\test\swap-subset`.
