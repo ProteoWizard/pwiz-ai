@@ -364,3 +364,14 @@ needed: the protein-best column enters the first-pass per-file model, which is F
 validity key (`OspreyConfig.ProteinBest`), so a `-LinkFrom` re-read of each run's kept `.scores.parquet` with
 `-ProteinBoost best` retrains it and gives the default cell. That re-read is the headline comparison against the
 deck's `...-split-sized-best-...` cells.
+
+### 2026-12-27 - Both readouts per cohort: boost off to completion, then the protein-best re-read
+
+Each cohort's boost-off search runs to completion and is compared with the deck's boost-off cell; the protein-best
+(HRAM default) re-read follows immediately and is compared with the deck's best cell. Re-read:
+`-Task FirstPassFDR -LinkFrom <boost-off run> -ProteinBoost best`, same library, exe and threads. It is a true
+boost-best result, because the linked `*.1st-pass.model.json` fail the protein-best validity term and each per-file
+model is retrained with the column. The `(protein-best column Ns)` timing lines should show N above zero.
+CHS on MACS2 is chained: `ai\.tmp\sessions\20261121-tdp43\launch-chs-cohorttuned-best.ps1` (pid 28928) waits for
+`RUNNER_EXIT=0` from the boost-off run, writes `chs-cohorttuned-best-runner.log`, and outputs to
+`chs-seer\runs\chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2-best`. UW8 (TDP-43) and UW25 (SEA-AD) were sent the same recipe.
