@@ -64,80 +64,111 @@ spectra.
 - [x] Java fork: swap decoys, local branch `swap-decoys` in `D:\Users\brendanx\proj\Carafe-mm` (not pushed)
 - [x] Osprey `--decoy-method reverse|swap`
 
-## Test plan: swap vs reverse generated decoys on the three cohorts
+## Test plan: should swap replace reverse as the default?
 
-Written 2026-12-27. Runs after the cohort-tuned library experiment
+Written 2026-12-27, revised the same day. Runs after the cohort-tuned library experiment
 (`TODO-20261226_osprey_cohort_tuned_library.md`) has finished on each machine, boost off and protein-best both.
-This is the "more datasets" item above for the Astral cohorts; it is a plan, not yet a go-ahead for the runs.
+This is the "more datasets" item above; it is a plan, not yet a go-ahead for the runs.
 
-**Question**: with generated decoys (`-l` library without decoys, copied spectra), does `--decoy-method swap`
-close the gap to library decoys (predicted spectra) on TDP-43 and CHS as it did on SEA-AD, in calibration and in
-detections?
+**Decision this plan makes**: whether `--decoy-method swap` becomes the default for generated decoys (and
+`-swap_decoys` for CarafeSharp library decoys), decided on three Astral cohorts instead of SEA-AD alone.
 
-**Arms per cohort** (same machine assignments as the cohort-tuned experiment):
+**Two questions, both needed for a change of default**
+1. Calibration and detections: with generated decoys (copied spectra), does swap read closer to the reported q
+   than reverse, without losing precursors at a measured FDP of 1%, on all three cohorts?
+2. Independence from the entrapment construction: every measurement so far used shuffled entrapment, an anagram
+   of its own target. A swap decoy is also a composition-preserving permutation of its target, so its scores may
+   track shuffled entrapment more closely than a reversal does, and the measured FDP would then improve because
+   the decoys resemble the entrapment, not because the FDR estimate improved. Hypothesis, untested. Foreign-species
+   (Arabidopsis) entrapment is not a permutation of anything in the library, so a swap gain that holds against it
+   is a real gain; one that shrinks or vanishes is the construction match.
 
-| Arm | Decoys | Source |
-|---|---|---|
-| lib | library decoys, predicted spectra | the cohort-lib `...-split-boostoff` and `...-best` runs going now; no new run |
-| gen-reverse | generated, `--decoy-method reverse` (the default) | new search |
-| gen-swap | generated, `--decoy-method swap` | new search |
+**Arms per cohort**: two entrapment sources by three decoy sources.
 
-| Cohort | Machine | cohort-lib library | Comparator run (lib arm) |
+| Entrapment | lib (predicted decoys, Carafe default reversal) | gen-reverse | gen-swap |
+|---|---|---|---|
+| shuffle (the cohort-lib library) | the runs going now; no new run | new search | new search |
+| Arabidopsis (new library, same tuned model) | new search | new search | new search |
+
+Same machine assignments as the cohort-tuned experiment:
+
+| Cohort | Machine | cohort-lib library | Comparator run (shuffle, lib arm) |
 |---|---|---|---|
 | SEA-AD 82 | UW25 | `...-seaadtuned-split-sized-master` | `seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2` |
 | TDP-43 163 | UW8 | `...-tdp43tuned-split-sized-master` | `tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-boostoff`, `...-split-best` |
 | CHS 446 | MACS2 | `...-chstuned-split-sized-master` | `chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`, `...-best` |
 
-**Held equal with the lib arm**: the cohort-lib targets and entrapment (same RT and fragments, same split-sized
-assignment and pairing manifest), entrapment ratio 1.0, file set, thread and parallel-file settings, model
-diagnostics on, `-FdrBenchPass both`, `-KeepScoresParquet`. Only the decoys differ.
+**Held equal across arms**: the cohort-lib targets (same RT and fragments, same tuned model), entrapment ratio
+1.0, file set, thread and parallel-file settings, model diagnostics on, `-FdrBenchPass both`,
+`-KeepScoresParquet`. Within an entrapment row only the decoys differ; within a decoy column only the entrapment.
 
 **Setup**
-1. Exe: one snapshot of master after #5198 merges, built `-VendorReader` where a machine reads .raw directly
-   (UW8, UW25), under `_bin\swapdecoy-<sha>`; the same commit on all three machines. The lib arm ran on
-   `cohorttuned-0b33b24ae2`, so first check on two files per cohort that the new exe reproduces the lib arm's
-   per-file first-pass counts with library decoys (the check that cleared the exe question for TDP-43 on
-   2026-12-27). If it does not, re-run the lib arm on the new exe before comparing.
-2. Library: a gendecoy folder per cohort, `target+entrapment-r1.0-<build>-gendecoy`, derived from the cohort-lib
+1. Exe: one snapshot of master at or after 289621bb99 (the #5198 squash), built `-VendorReader` where a machine
+   reads .raw directly (UW8, UW25), under `_bin\swapdecoy-<sha>`; the same commit on all three machines. The lib
+   arm ran on `cohorttuned-0b33b24ae2`, so first check on two files per cohort that the new exe reproduces its
+   per-file first-pass counts. If it does not, re-run the shuffle lib arm on the new exe before comparing.
+2. Shuffle gendecoy library per cohort, `target+entrapment-r1.0-<build>-gendecoy`, derived from the cohort-lib
    TSV by dropping the decoy rows and keeping its pairing manifest and `assign.tsv`. No prediction and no GPU.
    Build check: target and entrapment precursor keys, m/z, RT and fragments identical to the cohort-lib TSV.
-3. Runner: `Run-SeaAd.ps1`, `Run-Tdp43.ps1` and `Run-Chs.ps1` have no decoy-method parameter. Add `-DecoyMethod
+3. Arabidopsis library per cohort: a Carafe build with the cohort's tuned model and `-entrapment_db <Arabidopsis
+   FASTA>` (co-located foreign peptides, absence filter and similarity gate; "Natural (foreign-species)
+   entrapment" in `ai/docs/osprey-library-generation-guide.md`), ratio 1.0, predicted decoys, plus its gendecoy
+   variant by the same row drop. Needs a GPU for prediction (UW8 built the CHS tuned library). Checks before
+   searching:
+   - Target rows (keys, m/z, RT, fragments) identical to the shuffle cohort-lib library, so the target side of
+     the two rows is the same.
+   - The split-sized protein assignment (shared and own halves for the protein-boost readout) applies to foreign
+     entrapment: `assign.tsv` and the pairing manifest cover every foreign peptide. Not yet confirmed; if the
+     split builder supports only shuffled entrapment, the Arabidopsis row reports combined FDP with boost off only.
+   - Co-location rate and the number dropped by the absence filter, against the guide's Stellar figures.
+4. Runner: `Run-SeaAd.ps1`, `Run-Tdp43.ps1` and `Run-Chs.ps1` have no decoy-method parameter. Add `-DecoyMethod
    reverse|swap` to the module and all three wrappers (it must reach the banner, the START line and the default
    out-dir name), and confirm it on the `-WhatIf` command line. `Run-Tdp43.ps1` dropped an undeclared `-LinkUpTo`
-   without an error on 2026-12-27, so an unconfirmed wrapper argument cannot be trusted.
+   without an error on 2026-12-27, so an unconfirmed wrapper argument cannot be trusted. The Arabidopsis library
+   must also reach the out-dir name.
 
-**Runs** (per cohort, each arm): `-DecoyMode gendecoy -DecoyMethod <reverse|swap> -ProteinBoost off`, then the
-protein-best re-read with `-LinkUpTo Features -LinkFrom <that run> -ProteinBoost best`. Generated decoys change
-Stages 1-4, so each arm is a full search; nothing links from the lib arm.
+**Runs** (each new arm): boost off, then the protein-best re-read with `-LinkUpTo Features -LinkFrom <that run>
+-ProteinBoost best`. A different decoy or entrapment set changes Stages 1-4, so each arm is a full search.
 
-| Cohort | One boost-off search (measured, lib arm) | Two arms, boost off + protein-best re-read each |
+| Cohort | One boost-off search (measured, lib arm) | Five new arms, boost off + protein-best re-read each |
 |---|---|---|
 | SEA-AD 82 | UW25 to report | UW25 to report |
-| TDP-43 163 | 10 h 21 min | about 30 h (2 x 10.3 h, plus 2 re-reads at about 5 h, estimated) |
-| CHS 446 | about 18 h expected | about 50 h, estimated |
+| TDP-43 163 | 10 h 21 min | about 75 h (5 x 10.3 h + 5 re-reads at about 5 h), estimated |
+| CHS 446 | about 18 h expected | about 125 h, estimated |
 
-Ask about pausing Windows Update before starting; D: needs about 270 GB per TDP-43 arm before trimming.
+Order on each machine: the Arabidopsis gen-reverse and gen-swap arms first (question 2 is the new one), then the
+Arabidopsis lib arm, then the shuffle gen arms. CHS is the long pole; if it has to be cut, cut its protein-best
+re-reads before any arm. Ask about pausing Windows Update before starting; D: needs about 270 GB per TDP-43 arm
+before trimming, so trim each finished arm before the next.
 
-**Readout** (per cohort and boost mode, three arms side by side; pass 2, experiment-wide):
+**Readout** (per cohort, entrapment and boost mode, the decoy arms side by side; pass 2, experiment-wide):
 - Calibration: combined, shared-half, own-half and weighted FDP at q 0.5%, 1% and 2%; counting-noise interval;
   tail ratio (entrapment targets over entrapment decoys above the decoy score quantile, top 1% and 0.1%).
 - Detections: targets at q 1%; precursors kept at shared-half (weighted under a boost) FDP 1%; proteins at q 1%.
+- The swap effect per entrapment: (gen-reverse FDP - gen-swap FDP) at q 1% under shuffle and under Arabidopsis,
+  with intervals. Question 2 is answered by whether that difference survives the change of entrapment.
 - Per file: first-pass targets at run q 1% (gen arms against lib, all files); per-run FDP medians on every
   10th file. Per-run q union is not experiment FDR; the experiment-wide rows are the ones to quote.
 - CHS: the same split by nanoparticle.
 
-**What would change the default**: swap reading closer to q than reverse at q 1% on all three cohorts, with no
-loss of precursors at a measured FDP of 1%, under both boost settings. SEA-AD on the HeLa-lib already showed
-1.38% against 2.34% with 2.5% more precursors (2026-12-26 entry); a cohort where swap is no better, or costs
-detections, keeps reverse the default and gets its own entry here.
+**What would change the default**: on all three cohorts and under both boost settings, gen-swap reads closer
+to q than gen-reverse at q 1% with no loss of precursors at a measured FDP of 1%, **against Arabidopsis
+entrapment as well as shuffled**. SEA-AD on the HeLa-lib already showed 1.38% against 2.34% with 2.5% more
+precursors under shuffled entrapment (2026-12-26 entry). Outcomes:
+- Swap better under both entrapments on all cohorts: propose swap as the default (a separate PR; regression
+  re-recorded; CarafeSharp `-swap_decoys` default decided alongside from the lib-arm results).
+- Swap better under shuffle only: the gain is the construction match; reverse stays, and the finding is written
+  up here because it also bears on shuffle-entrapment FDP measurements elsewhere.
+- Mixed across cohorts, or a detection loss: reverse stays; each such cohort gets its own entry.
 
-- [ ] Exe snapshot of master at or after 289621bb99 (the #5198 squash); two-file lib-decoy check per cohort
-- [ ] Gendecoy library folder per cohort, build checked
+- [ ] Exe snapshot of master at or after 289621bb99; two-file lib-decoy check per cohort
+- [ ] Shuffle gendecoy library per cohort, build checked
+- [ ] Arabidopsis library (predicted decoys and gendecoy variant) per cohort, built with the tuned model; checks above
 - [ ] `-DecoyMethod` in the module and three wrappers, confirmed in `-WhatIf`
-- [ ] TDP-43 (UW8): gen-reverse and gen-swap, boost off and protein-best
+- [ ] TDP-43 (UW8): five new arms, boost off and protein-best
 - [ ] SEA-AD (UW25): the same
 - [ ] CHS (MACS2): the same
-- [ ] Three-arm readout table per cohort; decision on the default
+- [ ] Readout table per cohort (two entrapments by three decoy arms); decision on the default
 
 ## Progress Log
 
