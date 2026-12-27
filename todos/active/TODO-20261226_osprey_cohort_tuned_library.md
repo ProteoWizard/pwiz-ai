@@ -330,3 +330,27 @@ boost off (the per-file model's protein-best column), not the newer build. Strik
 Matched readout at 108 of 446 files, boost off on both sides: **the CHS-tuned library passes 13% more targets per
 file than the HeLa library** (104 / 104 up, NP A +13.6%, NP B +11.3%), and is 4% below HeLa with boost best.
 The remaining confound is the exe (n1128d vs 0b33b24ae2); FDP and experiment-level counts wait for the end of the run.
+
+### 2026-12-27 - TDP-43 mid-run readout on UW8: tuned library +9.7% per file, exe confound removed
+
+At 113 of 163 files (06:25). Scripts and logs in `ai\.tmp\sessions\20261129-tdp43-uw8\tuned\`
+(`firstpass_compare.py`, `cal_compare.py`, `search-console.log`, `control2-console.log`).
+
+- **Per-file first pass, boost off on both sides** (`model passes N target(s) at run q 0.01`), against the deck's
+  `tdp43-163files-...-split-sized-off-n1128d-auto` (log on the share under `osprey-logs-macs2\tdp43\`): sum
+  2,388,240 -> 2,620,530 (**+9.7%**), 113 / 113 files up, per file +4.4% to +13.1%, median +9.5%. The tuning run
+  `D02-CATLAT-038` is +12.9%.
+- **Same-exe control**: files A01 and A02 scored with the HeLa-tuned `-split-sized-master` library on
+  `_bin\cohorttuned-0b33b24ae2`, boost off, give 21,312 and 19,189, identical to the n1128d deck run. The tuned
+  run gives 23,731 and 20,740. So the exe does not move the boost-off first pass on TDP-43, and the deck's
+  boost-off cells are valid comparators.
+- **Best single feature** (`spec_match_prob_max`) passes 8.3% more with the tuned library (104 / 104 files up,
+  measured against UW25's run; boost does not enter this count).
+- **Calibration points are lower with the tuned library**: final median 391 vs 431 (lower in 91 of 113 files);
+  first-attempt retries 65% vs 69%. No second-attempt failures. Not costing detections.
+- An earlier comparison against UW25's `tdp43-163files-...-uw25-split-sized-20261218_175224` showed -7.2%; that
+  run used `protein boost best`, so it is tuned boost off vs HeLa boost best, the same mismatch as the CHS entry
+  above. The linked boost re-reads on the tuned library give the matched comparison.
+- **Memory** (perfviz, `tdp43-search-perfviz.png`): PerFileScoring band level after the first 10 min, managed
+  10-15 GB, private peak 21.4 GB; the RISING text verdict is the start-up ramp.
+- Experiment-wide detections and FDP wait for the end of the run.
