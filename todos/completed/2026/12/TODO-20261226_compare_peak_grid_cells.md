@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261226_compare_peak_grid_cells` (in `C:\Dev\WebStuff`)
 - **Base**: `master` (`4ea14b4124`)
 - **Created**: 2026-12-26
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: none (found investigating BSPRATT-UW2's slow Performance Tests nights)
 - **Module**: `skyline`
-- **PR**: [#5197](https://github.com/ProteoWizard/pwiz/pull/5197)
+- **PR**: [#5197](https://github.com/ProteoWizard/pwiz/pull/5197) (merged 2026-12-26)
 
 ## Objective
 
@@ -68,7 +68,7 @@ All under `ai/.tmp/sessions/20261221-scdp/` on BSPRATT-UW4.
       identical (`griddump-old.txt` / `griddump-new.txt`). Developer also checked the grids live
       on screen (sorting, scrolling, links) and saw nothing wrong.
 - [x] PR (no reviewers)
-- [ ] Separate follow-up PR: TestRunner fails the test that grows the UI thread's keyboard tooltip
+- [ ] (Deferred) Separate follow-up PR: TestRunner fails the test that grows the UI thread's keyboard tooltip
       table past a threshold. A check, not a silent clear between tests: clearing would have hidden
       this bug (only the after-effect was visible) and would not protect users.
 
@@ -78,3 +78,10 @@ All under `ai/.tmp/sessions/20261221-scdp/` on BSPRATT-UW4.
 
 Investigation of BSPRATT-UW2's slow perf nights traced the after-TestPeakPerf slowdown to the WinForms
 keyboard tooltip table filled by ComparePeakPickingDlg's grids. Wrote the failing test, applied the fix.
+
+### 2026-12-26 - Merged
+
+PR #5197 merged as commit 0b33b24ae2. Shipped the single-reset fill for both Compare Peak Scoring
+Models grids, `SimpleGridViewDriver.DistinctRowObjectCount`, and the shared-row check in
+TestPeakBoundaryCompare. Deferred: the TestRunner check that fails a test growing the keyboard tooltip
+table (log-only first, threshold from an overnight run), to come as a separate PR.
