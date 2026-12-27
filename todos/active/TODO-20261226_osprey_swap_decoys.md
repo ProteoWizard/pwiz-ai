@@ -1,12 +1,13 @@
 # Osprey and CarafeSharp: swap decoys (2nd and penultimate residues) as an option
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261226_osprey_swap_decoys` (checkout `D:\Users\brendanx\proj\pwiz-decoy`)
+- **Branch**: `Skyline/work/20261226_osprey_swap_decoys` (deleted after the merge, local and remote)
 - **Base**: `master`
-- **Status**: In progress - swap is an OPTION (`--decoy-method swap`), reverse stays the default; local commits, not pushed; suites and full regression pass
+- **Status**: Merged 2026-12-27 as 289621bb99; kept active for the three-cohort test plan below. Swap is an
+  OPTION (`--decoy-method swap`); reverse stays the default
 - **Created**: 2026-12-26
 - **Module**: `osprey`
-- **PR**: [#5198](https://github.com/ProteoWizard/pwiz/pull/5198); Java fork [maccoss/Carafe#14](https://github.com/maccoss/Carafe/pull/14)
+- **PR**: [#5198](https://github.com/ProteoWizard/pwiz/pull/5198) (merged 2026-12-27); Java fork [maccoss/Carafe#14](https://github.com/maccoss/Carafe/pull/14)
 
 ## Why
 
@@ -130,7 +131,7 @@ loss of precursors at a measured FDP of 1%, under both boost settings. SEA-AD on
 1.38% against 2.34% with 2.5% more precursors (2026-12-26 entry); a cohort where swap is no better, or costs
 detections, keeps reverse the default and gets its own entry here.
 
-- [ ] Exe snapshot after #5198; two-file lib-decoy check per cohort
+- [ ] Exe snapshot of master at or after 289621bb99 (the #5198 squash); two-file lib-decoy check per cohort
 - [ ] Gendecoy library folder per cohort, build checked
 - [ ] `-DecoyMethod` in the module and three wrappers, confirmed in `-WhatIf`
 - [ ] TDP-43 (UW8): gen-reverse and gen-swap, boost off and protein-best
@@ -223,3 +224,11 @@ SEA-AD 82 files, generated decoys, protein boost off, exe 7c487d13f2 (15:33 to 2
 
 `regression-parallel.ps1 -Dataset All` on 8d3c263cff: 49 PASS / 0 FAIL / 0 SKIP in 1 h 14 min, nothing re-recorded
 (log `ai/.tmp/sessions/20261121-tdp43/optin-regression-all.log`). Ready for PR on approval.
+
+### 2026-12-27 - Merged; kept active for the cohort test plan
+
+PR #5198 merged as 289621bb99 after the Osprey Perf/Regression gate passed on 8d3c263cff (TeamCity build 4326197)
+and all 20 GitHub checks were green. Shipped: `--decoy-method reverse|swap` (default reverse) for Osprey-generated
+decoys and the `--fasta` digest, and CarafeSharp `-swap_decoys`. The work branch is deleted (local, in the
+`pwiz-decoy` worktree, now on master, and remote). This TODO stays in `active/` for the three-cohort test plan
+above, which starts after the cohort-tuned library experiment. maccoss/Carafe#14 (the Java fork option) is still open.
