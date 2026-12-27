@@ -109,7 +109,7 @@ first run). Check D: free space on UW8 and UW25 before staging; MACS2 keeps D: a
    `-split-sized-master` (only RT and fragments differ); the number not predicted (934 in arm E-rev) recorded.
    Copy the CHS library to MACS2 and compare SHA-256 after the copy.
 5. Search once per cohort with the sanctioned runner (`Run-SeaAd.ps1`, `Run-Tdp43.ps1`, `Run-Chs.ps1`, `-WhatIf`
-   first), libdecoy r1.0, shipped defaults (protein boost off), `--model-diagnostics`, `-KeepScoresParquet`.
+   first), libdecoy r1.0, protein boost off (NOTE: the shipped HRAM default is `best`; `ResolutionDefaults.LEGACY` is the only off default, so the boost-best cells come from the `-LinkFrom` re-reads of the kept scores, which retrain the first-pass per-file model with the protein-best column), `--model-diagnostics`, `-KeepScoresParquet`.
    One exe for all three: pwiz master 0b33b24ae2, snapshot `_bin\cohorttuned-0b33b24ae2` built on each machine.
    Arm-E scripts for UW8/UW25: `\\gs-ddn2\maccoss-vol1\home\brendanx\data\MacCoss\Osprey\arm-e-scripts` (MACS2 paths
    hardcoded; repoint before use).
@@ -354,3 +354,13 @@ At 113 of 163 files (06:25). Scripts and logs in `ai\.tmp\sessions\20261129-tdp4
 - **Memory** (perfviz, `tdp43-search-perfviz.png`): PerFileScoring band level after the first 10 min, managed
   10-15 GB, private peak 21.4 GB; the RISING text verdict is the start-up ramp.
 - Experiment-wide detections and FDP wait for the end of the run.
+
+### 2026-12-27 - All three searches run boost off; the HRAM default is protein-best
+
+The plan said "shipped defaults (protein boost off)"; that is wrong for HRAM data. At 0b33b24ae2,
+`ResolutionDefaults.HRAM` and `UNIT_RESOLUTION` default to `ProteinBoost.best`; only `LEGACY` is off. All three
+cohort searches (SEA-AD on UW25, TDP-43 on UW8, CHS on MACS2) were started with `-ProteinBoost off`. No restart is
+needed: the protein-best column enters the first-pass per-file model, which is FDR-side and keyed in the FDR
+validity key (`OspreyConfig.ProteinBest`), so a `-LinkFrom` re-read of each run's kept `.scores.parquet` with
+`-ProteinBoost best` retrains it and gives the default cell. That re-read is the headline comparison against the
+deck's `...-split-sized-best-...` cells.
