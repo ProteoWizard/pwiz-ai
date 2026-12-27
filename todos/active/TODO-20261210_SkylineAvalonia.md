@@ -6,7 +6,7 @@
 - **Base**: stacked on `Skyline/work/20261130_skyline_algorithms` (no PR), which is stacked on
   PR #5078 `Skyline/work/20261124_skylinecore_split`
 - **Module**: `skyline`
-- **Push**: only with Nick's say-so; everything committed is pushed as of 2026-12-26
+- **Push**: only with Nick's say-so; pushed through f21f06df39; the commits after it are local
 
 ## Objective
 Run the same tutorial tests against WinForms Skyline and Avalonia Skyline. Tests in
@@ -27,7 +27,7 @@ Portable tests passing in all three modes (winforms ~2.5-3 min for all, headless
   PeakPicking, HiResMetabolomics (perf), MS1Filtering (minus Minimize Results, AB SCIEX export)
 - [x] 2026-12-26: iRT, PRM/TargetedMSMS, MethodEdit; see the 2026-12-26 entries for what each UI has passed
 - [x] 2026-12-26: DIA-PASEF
-- [x] 2026-12-27: DIA-Umpire-TTOF (avalonia-headless only so far, ~18 min, runs the real search; not run with WinForms)
+- [x] 2026-12-27: DIA-Umpire-TTOF (~25 min, runs the real search; passes avalonia-headless and in WinForms, not run windowed)
 - PRMOrbitrap-PRBB has no test of its own
 - [ ] Most screenshots of nineteen tutorials (table in the 2026-12-26 day entry); their index.html pages are written
 
@@ -113,6 +113,16 @@ Nick: keep finishing the functionality; it is mostly a demo and need not be perf
     Peptide Search missing results files (f0a36d9666)
   - Measured peptides, Use Results and Show Graph in the retention time predictor editor (572346e688)
   - Add Directory in Build Library; "Store redundant iRT values" now saves the histories (94b9df18fc)
+  - iRT standard peptides added to the document, Choose Standards (0dc419fa49)
+  - AI Connector: a button's menu that Windows closes because Skyline is not the active program still counts as open. The
+    iRT tutorial failed twice in WinForms before this and passed 4 of 4 after (fbd8f78854)
+  - Property sheets in Full Scan and Library Explorer, redundant spectra and chromatograms in Library Explorer, transition count
+    and minimum detections in the CV graphs, targets at 1% FDR in the regression graphs, preset warning (53a13999e4)
+- Passed on 53a13999e4: all 31 portable tutorials (avalonia-headless; before the connector fix, which is WinForms only),
+  CodeInspection, 21 WinForms connector tests, TestFullScanProperties, TestFullScanGraph, TestMs1Tutorial, and the DIA-Umpire
+  and iRT portable tutorials in WinForms
+- Known gaps left: Run in Background, the timsTOF schedule graph, the volcano plot filter on the grid, adding raw files in
+  the Spectrum Grid
 - DIA-Umpire failed after 17 min with "Skyline's user interface is busy". The likely cause was the search log, which was laid out
   again for every line; it is now updated in batches, with the last 500 lines while the search runs, and the test passes
 - Fixed, older than this work: deleting a row of the iRT grid replaced the peptides below it with their rounded values; the iRT
@@ -168,8 +178,8 @@ Next, in order
    iRT 1/29. DIA needs the 6 GB DIA-20_2.zip. The DDASearch page says 5,219 proteins: check it against a run
 
 Gotchas
-- iRT in WinForms can fail "&Add... has no menu open": Windows closes the menu (AppFocusChange) when Skyline is not the
-  active program. Leave the computer alone during winforms runs. Probably also the cause of "Copy... has no menu open"
+- (Fixed in fbd8f78854) iRT in WinForms failed "&Add... has no menu open": Windows closes the menu (AppFocusChange) when
+  Skyline is not the active program. Probably also the cause of "Copy... has no menu open"
 - The computer used here is unreliable (six blue screens in 18 days, test processes dying in clrjit.dll, probably its
   i9-14900K). Rerun a test whose process died; it is neither a pass nor a failure of the code
 - Portable tests in WinForms cannot find a control by its internal name. Use its label, or its type and place, as "TextBox[2]"
