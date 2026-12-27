@@ -1,9 +1,9 @@
-# Osprey and CarafeSharp: generate decoys by swapping the 2nd and penultimate residues
+# Osprey and CarafeSharp: swap decoys (2nd and penultimate residues) as an option
 
 ## Branch Information
 - **Branch**: `Skyline/work/20261226_osprey_swap_decoys` (checkout `D:\Users\brendanx\proj\pwiz-decoy`)
 - **Base**: `master`
-- **Status**: In progress - committed locally (7c487d13f2, not pushed); unit tests and inspection pass; 82-file SEA-AD gendecoy run in flight; regression re-record to come
+- **Status**: In progress - swap is an OPTION (`--decoy-method swap`), reverse stays the default; local commits, not pushed; suites and regression check running
 - **Created**: 2026-12-26
 - **Module**: `osprey`
 - **PR**: (none yet)
@@ -33,17 +33,19 @@ spectra.
   (1, n-3), (2, n-3), then the old reversal, then cycles 1..10. Modifications move with their residues. (Arm D fell
   back to DIA-NN mutation for the 8% where its single swap was not possible and kept modified residues in place;
   the full-scale run below checks the shipped construction itself.)
-- Osprey: `DecoyMethod.Swap`, new default (`OspreyConfig.DEFAULT_DECOY_METHOD`); `DecoyGenerator.Candidates` is the
+- **Default stays reverse** (decided 2026-12-26): one 82-file dataset is not enough to change the default. This
+  PR adds swap as an option so it can merge while swap is tested on more datasets; nothing is re-recorded.
+- Osprey: `DecoyMethod.Swap`, opt-in (`OspreyConfig.DEFAULT_DECOY_METHOD` stays `Reverse`); `DecoyGenerator.Candidates` is the
   one ordered candidate list for `Generate` and `GenerateAllWithCollisionDetection`; the log counts swapped,
   reversed and cycled decoys.
-- CarafeSharp: `EntrapmentSequences.GenerateSwapDecoy`, default on (`EntrapmentFastaSettings.SwapDecoys`);
-  `-reverse_decoys` restores Carafe's reversal, used by the Carafe parity tests; the DecoyPairs method is `swap`.
-- Java Carafe fork (maccoss/Carafe): the same rule in `EntrapmentFastaGear.generateSwapDecoy`, default on;
-  `-reverse_decoys` restores the reversal. The fork's reversal (5c342955, 2026-06-28) was written to match Osprey's
+- CarafeSharp: `EntrapmentSequences.GenerateSwapDecoy`, off by default (`EntrapmentFastaSettings.SwapDecoys`),
+  `-swap_decoys` turns it on; the DecoyPairs method is `swap` (the reversal is checked first).
+- Java Carafe fork (maccoss/Carafe): the same rule in `EntrapmentFastaGear.generateSwapDecoy`, off by default,
+  `-swap_decoys`. The fork's reversal (5c342955, 2026-06-28) was written to match Osprey's
   `DecoyGenerator` of the time, so the swap keeps the two consistent.
-- Osprey `--decoy-method swap|reverse` (default swap) is the one user choice, for whichever path makes the decoys:
+- Osprey `--decoy-method reverse|swap` (default reverse) is the one user choice, for whichever path makes the decoys:
   `DecoyGenerator` for a `-l` library without decoys, the CarafeSharp digest for `--fasta`. Refused with
-  `--decoys-in-library`. CarafeSharp's `--reverse-decoys` is not hosted by Osprey. The unimplemented `Shuffle`
+  `--decoys-in-library`. CarafeSharp's `--swap-decoys` is not hosted by Osprey. The unimplemented `Shuffle`
   member is gone from `DecoyMethod`.
 - Rust osprey: not changed; cross-implementation comparisons with it have ended.
 - Entrapment is unchanged: a shuffle of the target, or foreign-species peptides with `--entrapment-fasta`.
@@ -52,12 +54,14 @@ spectra.
 ## Plan
 
 - [x] Unit tests (Osprey, CarafeSharp) updated: reversal tests pass `DecoyMethod.Reverse`; new swap tests
-- [ ] Osprey regression re-recorded for the generated-decoy legs (Stellar, Astral, StellarGenDecoyEntrap)
-- [ ] CarafeSharp regression / parity runs
+- [ ] Osprey regression unchanged with the reverse default (nothing to re-record)
+- [x] CarafeSharp vs Java fork: 33/33 comparison builds byte-identical, default and `-swap_decoys`
+- [ ] More datasets with `--decoy-method swap` before any default change (Astral, TDP-43, CHS, Stellar at scale)
+- [ ] Subset fixture tests: at 337 targets the q floor makes 1% pass/fail turn on a few ranks (see below)
 - [x] SEA-AD 82 files, generated decoys, shipped defaults otherwise: 1.38% at q 1% (arm D 1.36%, reverse 2.34%)
 - [x] Docs: `pwiz_tools/Osprey/docs/01-decoy-generation.md`, CarafeSharp `05-carafe-comparison.md`
 - [x] Java fork: swap decoys, local branch `swap-decoys` in `D:\Users\brendanx\proj\Carafe-mm` (not pushed)
-- [x] Osprey `--decoy-method swap|reverse` (pwiz e8f5b24adb, local)
+- [x] Osprey `--decoy-method reverse|swap`
 
 ## Progress Log
 
@@ -123,3 +127,19 @@ SEA-AD 82 files, generated decoys, protein boost off, exe 7c487d13f2 (15:33 to 2
 - Per-file medians (every 10th file): FDP 1.18% at run q 1% (range 1.01-1.37%); D 1.11%, B 1.83%.
 - Readouts: `arm-fdp-swapgen.log`, `decoyarm-diag-swapgen.log`, `decoyarm-perfile-swapgen.log` in
   `ai/.tmp/sessions/20261121-tdp43/`. Run folder trimmed to every 10th file's scores and features (180 to 20 GB).
+
+### 2026-12-26 - Swap made an option; reverse stays the default
+
+- Decision: one dataset is not enough to change the default. Swap stays in as `--decoy-method swap` (Osprey) and
+  `-swap_decoys` (CarafeSharp, Java fork); everything defaults to reverse, so the regression results do not change
+  and the `--fasta` subset tests run unpinned again.
+- CarafeSharp: the Carafe comparisons are back to the reversed references; four `-swap_decoys` fixture builds
+  (train, lib, lib-nogate, foreign) compare swap decoys with the fork's. All 33 builds byte-identical with the fork
+  (outputs in `D:/Users/brendanx/test/carafe-optin-parity`).
+- Code review (medium) findings: fixed the planner's label order (reversal before swap, in both implementations),
+  the `--fasta` mapping (`== DecoyMethod.Swap`), and two `DecoyGenerator` doc comments. Moot with the reverse
+  default: the SearchIdentity cache-key change. Dropped: the duplicated swap rule in Osprey and CarafeSharp (the
+  Osprey copy also maps modifications and fragments; the byte comparison covers CarafeSharp's), the repeated
+  target ladder per candidate (swap is opt-in), and ja/zh entries (new strings go in English only, as in other
+  Osprey PRs).
+- Java fork: bd35c1c (local) makes swap opt-in; mvn test 179 run, 0 failures.
