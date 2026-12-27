@@ -375,3 +375,13 @@ model is retrained with the column. The `(protein-best column Ns)` timing lines 
 CHS on MACS2 is chained: `ai\.tmp\sessions\20261121-tdp43\launch-chs-cohorttuned-best.ps1` (pid 28928) waits for
 `RUNNER_EXIT=0` from the boost-off run, writes `chs-cohorttuned-best-runner.log`, and outputs to
 `chs-seer\runs\chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2-best`. UW8 (TDP-43) and UW25 (SEA-AD) were sent the same recipe.
+
+### 2026-12-27 - Protein-best recipe corrected: `-LinkUpTo Features`, no `-Task`
+
+`-Task FirstPassFDR` (previous entry) runs only that task on the HPC route and gives no second-pass cell. The deck's
+best cells are second-pass results. Recipe now: no `-Task`, `-LinkUpTo Features -LinkFrom <boost-off run>
+-ProteinBoost best`. That links each run's `calibration.json` and `features.parquet` (written by
+`-KeepScoresParquet`), retrains every run's model with the protein-best column, and runs FirstPassFDR,
+PerFileRescoring and SecondPassFDR as an ordinary run (`OspreyDatasetRun.psm1`, `-LinkUpTo` notes). The CHS waiter
+was restarted with it (pid 47016). UW8 had already chained TDP-43 without `-Task` (all three FDR stages) and was
+sent the `-LinkUpTo Features` form; UW25 (SEA-AD) was sent the correction.
