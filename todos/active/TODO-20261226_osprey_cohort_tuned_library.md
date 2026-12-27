@@ -185,3 +185,24 @@ Work starts after the decoy study completes.
 - `-split-sized-master` holds the canonical TSV (a hard link); its protein assignment is in its own pairing
   manifest and `assign.tsv`. `repredict_variant.py` copies the manifest and FASTA only, so `assign.tsv` is copied
   by hand, and the build check compares the tuned `.blib`'s proteins with the master's.
+
+### 2026-12-26 - SEA-AD leg started on UW25
+
+- **Tuning run chosen: `Astral-SEA-AD_2-MTG-May2026_SEA-AD-pool-04_D08_057.raw`**, the 4th of the 7 pooled QC
+  injections and the middle of the acquisition (pools are at wells 009, 028, 032, 057, 067, 078, 098).
+- Exe: master `0b33b24ae2`, snapshot `D:\test\osprey-runs\_bin\cohorttuned-0b33b24ae2` on UW25
+  (`Osprey v26.1.2.360 (0b33b24ae2)`). RTX 4070 (12 GB, driver 617.24), CUDA runtime installed with
+  `--install-cuda-runtime`; D: 2,447 GB free. Tuning and prediction run with `--device gpu`, 30 threads, from .raw.
+- **`-split-sized-master` built on UW25 from the files already here.** UW25's `-split-sized` folder holds the
+  right inputs (TSV `8A49E261...`, pairing manifest `79F1B971...` and `assign.tsv` `2F2BF0ED...` equal the
+  `SHA256SUMS.tsv` of `lib-variants-20261129` on the share); only its `.tsv.blib` cache is the stale conversion
+  (1,544,873 `DecoyPairs` rows flagged entrapment, not 3,087,492). `-split-sized-master` here is hard links to those
+  four files with no `.blib`, so the current exe converts it; its entrapment count is checked before the search.
+- The UW25 perfviz series (SEA-AD, TDP-43, CHS; time and memory) searched the stale `.blib`, so its Osprey runs
+  read the in-target entrapment half as targets. Timing is unaffected; the performance deck's CHS Osprey detection
+  count (79,126 real) comes from that search and has not been re-read on a correct conversion.
+- Chain (pid 6564, started 23:07): `ai\.tmp\sessions\20261217-perfviz-uw25\arm-e\Start-SeaAdTuned.ps1`, log
+  `chain-seaad-tuned.log` beside it: precursors of the canonical TSV, tune (the arm-E task chain and digest options,
+  `targets.fasta` from the share), `--task PredictLibrary` to `D:\test\osprey-runs\sea-ad\cohort-tuned\pred.blib`,
+  then `repredict_variant.py` to `lib\target+decoy+entrapment-20260817-seaadtuned-split-sized-master` with
+  `assign.tsv` copied. It stops before the search, for the build check.
