@@ -297,3 +297,24 @@ Script `ai\.tmp\sessions\20261129-tdp43-uw8\tuned\Start-Chs-Library.ps1`, logs `
   kept scores. Out dir `chs-seer\runs\chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`.
 - **RT calibration on the same file is no worse** despite the extrapolated late end: `EXP25033_2025us0059aX13_A`
   pass 1 184 points (comparator 179), pass 2 378 (354); computed RT tolerance +/-0.56 min, under the 1 min floor.
+
+### 2026-12-27 - CHS at 104 of 446 files: the apparent gain over the deck is the newer build; per file the tuned library is 4% below HeLa
+
+Per-file first-pass count: `[COUNT] First-pass per-file model [...]: safeguard: model passes N target(s) at run q
+0.01`, on the 104 files done at 06:14 (script `ai\.tmp\sessions\20261121-tdp43\perfile_compare.py`).
+
+| Baseline (HeLa-tuned library) | Exe | Tuned / baseline, sum | Median per file | Files up | NP A (letter a) | NP B (letter b) |
+|---|---|---|---|---|---|---|
+| Deck cell, `chs-446files-...-split-sized-off-n1128d-auto` (MACS2) | n1128d | 1.130 | 1.120 | 104 / 104 | 1.136 | 1.113 |
+| UW25 perfviz `chs-446files-...-uw25-split-sized-20261221_023721` | master 53e33a020e | **0.961** | 0.940 | 9 / 104 | 0.976 | **0.923** |
+
+- The newer build alone moves the HeLa library from the deck cell up by 1.181x per file over all 446 files
+  (446 / 446 up), and the final blib from 67,810 to 79,433 spectra. The deck's CHS cells predate that.
+- The Osprey commits between 53e33a020e and 0b33b24ae2 are a reconciliation peak-width floor (#5099), diagnostics
+  and release plumbing, none of which touches first-pass per-file scoring, so the UW25 row is effectively the
+  same-exe control for this readout.
+- Against it the CHS-tuned library (trained on one NP A subject well) is 2.4% lower on NP A and 7.7% lower on NP B.
+  Hypothesis, untested: a model tuned on one nanoparticle's run fits the other worse.
+- Caveat: UW25's copy of `-split-sized` was reported stale for split-entrapment FDP estimates; per-file target counts
+  should not depend on that. FDP and the experiment-level counts wait for the end of the run (~19:30).
+- Logs of all MACS2 full-cohort runs copied to `U:\data\MacCoss\Osprey\osprey-logs-macs2\{tdp43,sea-ad,chs}\`.
