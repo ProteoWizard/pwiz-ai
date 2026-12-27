@@ -63,6 +63,10 @@ All under `ai/.tmp/sessions/20261221-scdp/` on BSPRATT-UW4.
 - [x] tcinspect (clean; run from the exact-case path `C:\Dev\WebStuff`, a mis-cased path gave WFO1000
       pre-build failures through reused MSBuild nodes)
 - [x] `/code-review medium` (no important findings)
+- [x] No UI change: TestPeakBoundaryCompare with a temporary dump of both grids (every formatted cell,
+      current cell, sort state, scroll, selection) at five stages, old vs new code: 3,110 lines,
+      identical (`griddump-old.txt` / `griddump-new.txt`). Developer also checked the grids live
+      on screen (sorting, scrolling, links) and saw nothing wrong.
 - [x] PR (no reviewers)
 - [ ] Separate follow-up PR: TestRunner fails the test that grows the UI thread's keyboard tooltip
       table past a threshold. A check, not a silent clear between tests: clearing would have hidden
