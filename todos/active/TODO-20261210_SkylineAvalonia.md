@@ -121,8 +121,22 @@ Nick: keep finishing the functionality; it is mostly a demo and need not be perf
 - Passed on 53a13999e4: all 31 portable tutorials (avalonia-headless; before the connector fix, which is WinForms only),
   CodeInspection, 21 WinForms connector tests, TestFullScanProperties, TestFullScanGraph, TestMs1Tutorial, and the DIA-Umpire
   and iRT portable tutorials in WinForms
-- Known gaps left: Run in Background, the timsTOF schedule graph, the volcano plot filter on the grid, adding raw files in
-  the Spectrum Grid
+- Added since, `9a2fa5f6de`: a report export can go on in the background, and the volcano plot filters its grid
+- Known gaps left: the timsTOF schedule graph and adding raw files in the Spectrum Grid
+- WinForms: all 31 portable tutorials have passed there tonight. iRT needed a fix of the AI Connector (`fbd8f78854`: a button's
+  menu when Skyline is not the active program); PeakBoundaryImputationDia needed its test to retry menu clicks that time out
+- Tutorial screenshots (`3fe23ffb95`, fixes in `50eb74d477`) taken for the pages that lacked them, and compared with Skyline's. That turned up, now fixed:
+  - Insert > Protein List did not fill in proteins from the background proteome
+  - Peak Areas and Retention Times Replicate Comparison were empty when a protein or molecule list was selected
+  - ticks over 1,000 lost their decimals; legends covered the full-scan graph or took all of a small graph's height; the
+    axis title of the peptide graphs lay over the names; panel images had no background
+  - a peptide without a measured time was drawn far below zero in the Score To Run regression
+- Seen, not fixed: labels of the tallest peaks are cut off at the top of small graphs
+- Not explained: the DDASearch tutorial ends with 3,359 proteins, where Skyline's picture s-14 has 3,362 (10,852 against 10,884
+  mapped in the FASTA file), with the same peptides, precursors and transitions. The 5,219 in the text of Skyline's page is out
+  of date; the Avalonia page now says 3,359
+- Screenshots not taken: DIA (needs the 6 GB download) and the two of the Tool Store (GroupedStudies s-67,
+  SmallMoleculeIMSLibraries s-20)
 - DIA-Umpire failed after 17 min with "Skyline's user interface is busy". The likely cause was the search log, which was laid out
   again for every line; it is now updated in batches, with the last 500 lines while the search runs, and the test passes
 - Fixed, older than this work: deleting a row of the iRT grid replaced the peptides below it with their rounded values; the iRT
