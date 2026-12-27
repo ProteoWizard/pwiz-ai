@@ -6,7 +6,7 @@
 - **Status**: In progress - swap is an OPTION (`--decoy-method swap`), reverse stays the default; local commits, not pushed; suites and full regression pass
 - **Created**: 2026-12-26
 - **Module**: `osprey`
-- **PR**: (none yet)
+- **PR**: [#5198](https://github.com/ProteoWizard/pwiz/pull/5198)
 
 ## Why
 
