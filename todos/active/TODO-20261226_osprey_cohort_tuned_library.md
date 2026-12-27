@@ -385,3 +385,24 @@ best cells are second-pass results. Recipe now: no `-Task`, `-LinkUpTo Features 
 PerFileRescoring and SecondPassFDR as an ordinary run (`OspreyDatasetRun.psm1`, `-LinkUpTo` notes). The CHS waiter
 was restarted with it (pid 47016). UW8 had already chained TDP-43 without `-Task` (all three FDR stages) and was
 sent the `-LinkUpTo Features` form; UW25 (SEA-AD) was sent the correction.
+
+### 2026-12-27 - TDP-43 schedule estimate on UW8 (written 07:10)
+
+Estimates from stage timings of earlier TDP-43 runs, not measurements of this run. Naming: **HeLa-lib** is the
+library trained on the HeLa regression data, **cohort-lib** the one trained on a run of the experiment.
+
+| Step | Basis | Estimated end (2026-12-27) |
+|---|---|---|
+| Boost off, PerFileScoring | 127 of 163 at 07:07, about 2.85 min/file with 2 files at once | 08:50 |
+| Boost off, FirstPassFDR + PerFileRescoring + SecondPassFDR | UW25's 30-thread TDP-43 run: 984 s + 6,341 s + 777 s, about 2 h 15 min | 11:15 |
+| Boost off readout (detections, FDP, beside the deck's HeLa-lib cell) | about 30 min | 11:45 |
+| Protein-best re-read, per-run model retrain from features (`-LinkUpTo Features`) | no TDP-43 timing; guessed 1.5 to 2.5 h from CHS's about 280 s per run | 12:45 to 13:45 |
+| Protein-best re-read, the three FDR stages | same 2 h 15 min | 15:00 to 16:30 |
+| Protein-best readout | about 30 min | 15:30 to 17:00 |
+
+- The re-read starts by itself when the boost-off runner logs exit 0 (`Start-Tdp43-BestReread.ps1`, waiter pid
+  71900, in `ai\.tmp\sessions\20261129-tdp43-uw8\tuned\`); out dir
+  `tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-best`.
+- May run longer than UW25's stages: this run reads .raw directly (no spectra caches), and rescoring reads all
+  163 files in each of the two runs.
+- Mid-run per-file first pass at 125 files, boost off both sides: cohort-lib +9.5% over HeLa-lib (125 / 125 up).
