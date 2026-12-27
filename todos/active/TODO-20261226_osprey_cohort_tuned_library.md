@@ -111,7 +111,7 @@ first run). Check D: free space on UW8 and UW25 before staging; MACS2 keeps D: a
 5. Search once per cohort with the sanctioned runner (`Run-SeaAd.ps1`, `Run-Tdp43.ps1`, `Run-Chs.ps1`, `-WhatIf`
    first), libdecoy r1.0, shipped defaults (protein boost off), `--model-diagnostics`, `-KeepScoresParquet`.
    One exe for all three: pwiz master 0b33b24ae2, snapshot `_bin\cohorttuned-0b33b24ae2` built on each machine.
-   Arm-E scripts for UW8/UW25: `\gs-ddn2\maccoss-vol1\homerendanx\data\MacCoss\Ospreyrm-e-scripts` (MACS2 paths
+   Arm-E scripts for UW8/UW25: `\\gs-ddn2\maccoss-vol1\home\brendanx\data\MacCoss\Osprey\arm-e-scripts` (MACS2 paths
    hardcoded; repoint before use).
 6. Fill the deck's boost rows from that one search, not new searches: repeat the FDR stages only, linked from it,
    with bonus 6 and protein-best (`-LinkFrom`; about 1 h each on SEA-AD, as for
