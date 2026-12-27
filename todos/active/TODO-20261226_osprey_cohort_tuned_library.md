@@ -206,3 +206,25 @@ Work starts after the decoy study completes.
   `targets.fasta` from the share), `--task PredictLibrary` to `D:\test\osprey-runs\sea-ad\cohort-tuned\pred.blib`,
   then `repredict_variant.py` to `lib\target+decoy+entrapment-20260817-seaadtuned-split-sized-master` with
   `assign.tsv` copied. It stops before the search, for the build check.
+
+### 2026-12-26 - SEA-AD on UW25: tuned and predicted on the GPU in 38 min, build checked, search running
+
+- Chain 23:07 to 23:45 (`ai\.tmp\sessions\20261217-perfviz-uw25\arm-e\chain-seaad-tuned.log`, `tune.log`,
+  `predict.log`, `repredict.log`): precursors 1 min; tune 21 min (PredictTrainingLibrary 10 min, the four search
+  tasks 8 min, TrainModel 168 s); `--task PredictLibrary` 6,178,120 precursors in 649 s; re-prediction 5 min. All on
+  the RTX 4070 (the log names the device).
+- Tuning on pool-04: RT 50,255 training rows, R2 0.9968 pretrained to **0.9986** tuned (n=839); MS2 19,762 training
+  rows, cosine 0.9509 to **0.9656**, PCC 0.9481 to 0.9634 (n=812). Model `D:\test\osprey-runs\sea-ad\cohort-tuned\tune\tune.model.zip`.
+- Build check (`build_check.py`, `build_check.log` beside the chain log) against `-split-sized-master`: 6,176,841 of
+  6,178,120 TSV precursors written, **1,279 not predicted** (627 targets, 652 decoys; 1,140 at charge 2), none added,
+  no Decoy or PrecursorMz difference. Fragments per precursor 10.26 (source 14.62). Predicted RT 0.87 to 26.78 min
+  (source 1.64 to 20.09), correlation 0.9915.
+- Osprey's read of the tuned library (search log): 6,166,591 precursors after merging duplicates; 3,083,017 decoys,
+  3,077,218 paired, 5,799 decoys and 6,356 targets without a partner; 532 entrapment peptides excluded for no target
+  pair. Converted `.blib`: 3,083,169 `DecoyPairs` rows flagged entrapment (1,541,631 targets + 1,541,538 decoys), so
+  the in-target half is read as entrapment. The same counts for `-split-sized-master` itself were not taken on UW25
+  (no `.blib` was built for it here).
+- **Search started 23:49** (pid 21944): `Run-SeaAd.ps1 -Tag cohorttuned-0b33b24ae2 -DecoyMode libdecoy -Ratio 1.0
+  -InputFormat raw -LibraryBuild 20260817-seaadtuned-split-sized-master -Threads 30 -FdrBenchPass both
+  -ProteinBoost off -KeepScoresParquet`, 82 .raw files, one file at a time, spectra caches rebuilt. Run folder
+  `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`.
