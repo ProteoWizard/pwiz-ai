@@ -1,13 +1,13 @@
 # ComparePeakPickingDlg grids gave every row its own cells, slowing all later garbage collection
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261226_compare_peak_grid_cells` (in `C:\Dev\webstuff`)
+- **Branch**: `Skyline/work/20261226_compare_peak_grid_cells` (in `C:\Dev\WebStuff`)
 - **Base**: `master` (`4ea14b4124`)
 - **Created**: 2026-12-26
 - **Status**: In Progress
 - **GitHub Issue**: none (found investigating BSPRATT-UW2's slow Performance Tests nights)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5197](https://github.com/ProteoWizard/pwiz/pull/5197)
 
 ## Objective
 
@@ -56,11 +56,17 @@ All under `ai/.tmp/sessions/20261221-scdp/` on BSPRATT-UW4.
 - [x] Failing test: `TestPeakBoundaryCompare` checks the grids' row objects after adding models
       (red: 344 row objects for 344 rows)
 - [x] Fix: use `Populate` (green)
-- [ ] Measure at scale: TestPeakPerf, TestPerfTicArea, TestAssayLibraryImport (before: 1388 / 104 / 57 s)
-- [ ] CodeInspection test + tcinspect
-- [ ] `/code-review medium`
-- [ ] PR (no reviewers)
-- [ ] Separate follow-up: TestRunner clears the UI thread's keyboard tooltip table between tests
+- [x] Measure at scale: TestPeakPerf, TestPerfTicArea, TestAssayLibraryImport in one process
+      (before: 1388 / 104 / 57 s; after: 339 / 54 / 31 s; cold 53-60 / 29-35 s;
+      managed memory after TestPeakPerf about 100 MB -> 20 MB; `profile/fixed-aftereffect.txt`)
+- [x] CodeInspection test
+- [x] tcinspect (clean; run from the exact-case path `C:\Dev\WebStuff`, a mis-cased path gave WFO1000
+      pre-build failures through reused MSBuild nodes)
+- [x] `/code-review medium` (no important findings)
+- [x] PR (no reviewers)
+- [ ] Separate follow-up PR: TestRunner fails the test that grows the UI thread's keyboard tooltip
+      table past a threshold. A check, not a silent clear between tests: clearing would have hidden
+      this bug (only the after-effect was visible) and would not protect users.
 
 ## Progress Log
 
