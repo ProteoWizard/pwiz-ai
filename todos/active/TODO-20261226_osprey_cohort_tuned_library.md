@@ -228,3 +228,31 @@ Work starts after the decoy study completes.
   -InputFormat raw -LibraryBuild 20260817-seaadtuned-split-sized-master -Threads 30 -FdrBenchPass both
   -ProteinBoost off -KeepScoresParquet`, 82 .raw files, one file at a time, spectra caches rebuilt. Run folder
   `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`.
+
+### 2026-12-27 - TDP-43 tuned split library built on UW8; 163-file search started
+
+All logs and scripts: `ai\.tmp\sessions\20261129-tdp43-uw8\tuned\` on UW8 (`Start-Tdp43-Tune.ps1`,
+`Start-Tdp43-Library.ps1`, `Start-Tdp43-Search.ps1`, `tune.log`, `predict.log`, `assemble.log`, `check_build.log`,
+`chain-tdp43-tune.log`). Outputs: `D:\test\osprey-runs\tdp43-plasma-ev\tuned\` (`tune\tune.model.zip`, `pred.blib`).
+
+- **`targets.fasta`** (from the MACS2 session): the canonical pairing manifest's rows with `peptide_type == target`
+  and `decoy == No`, one entry per peptide, 1,391,588 entries. The same file serves every cohort.
+- **The exe needs the vendor reader.** The first attempt stopped at the tuning search ("no reader for this
+  instrument vendor format"): the `.spectra.bin` caches are gone, so a raw file is read directly. Rebuilt
+  `0b33b24ae2` with `Build-Osprey.ps1 -VendorReader` and replaced the snapshot under the same tag. CHS tuning from
+  raw needs the same.
+- **Tuning** on `PLT1-D02-CATLAT-038`, GPU, 8 min from the search to the saved model: 30,769 training precursors
+  (RT 27,177 peptide forms, MS2 15,614 spectra); RT R2 0.9923 pretrained to 0.9978 fine-tuned; MS2 median cosine
+  0.9563 to 0.9687 (PCC 0.9526 to 0.9669). NCE 27 read from the file.
+- **Prediction** (`--task PredictLibrary`, GPU): 6,178,116 of 6,178,120 precursors in 11 min. The list is the
+  split-sized-master TSV's unique (stripped sequence, charge), `precursors.py`.
+- **Library** `target+decoy+entrapment-20260817-tdp43tuned-split-sized-master` (UW8, under `sea-ad\lib`), assembled
+  by `repredict_variant.py`; manifest, FASTA and `assign.tsv` from `-split-sized-master`.
+- **Build check** (`check_build.py`): 1,544,823 targets, 1,544,566 entrapment, 3,088,727 decoys; the 4 precursors
+  not predicted are 1 target and 3 decoys; no shared precursor differs in m/z, ProteinID or Decoy. RT correlation
+  with the HeLa-tuned prediction 0.9909, RT maximum 27.15 vs 20.09 min; fragments per precursor 14.19 vs 14.62.
+- **Search started 2026-12-27 01:00** on UW8: `Run-Tdp43.ps1 -Tag -tdp43tuned-split-boostoff -LibraryDir <the tuned
+  library> -Threads 32 -ParallelFiles 2 -FdrBenchPass both -ProteinBoost off -KeepScoresParquet`, exe
+  `_bin\cohorttuned-0b33b24ae2`, no spectra cache (raw read directly from the D: copy). Output
+  `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-boostoff`;
+  console `...\tuned\search-console.log`.
