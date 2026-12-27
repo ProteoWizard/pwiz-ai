@@ -318,3 +318,15 @@ Per-file first-pass count: `[COUNT] First-pass per-file model [...]: safeguard: 
 - Caveat: UW25's copy of `-split-sized` was reported stale for split-entrapment FDP estimates; per-file target counts
   should not depend on that. FDP and the experiment-level counts wait for the end of the run (~19:30).
 - Logs of all MACS2 full-cohort runs copied to `U:\data\MacCoss\Osprey\osprey-logs-macs2\{tdp43,sea-ad,chs}\`.
+
+### 2026-12-27 - Correction: the previous entry compared across protein-boost settings; the tuned gain stands
+
+The UW25 baseline ran `protein boost best` (the default of master 53e33a020e; its command line has no
+`--protein-boost`), not boost off. Its per-file counts are **identical on all 446 files** to the deck's
+`chs-446files-...-split-sized-best-n1128d-auto`, and both wrote 79,433 blib spectra. So there is no build effect
+between n1128d and 53e33a020e and no spread between UW25 and the earlier measurements; the 1.181x was boost best vs
+boost off (the per-file model's protein-best column), not the newer build. Strike the previous entry's conclusion.
+
+Matched readout at 108 of 446 files, boost off on both sides: **the CHS-tuned library passes 13% more targets per
+file than the HeLa library** (104 / 104 up, NP A +13.6%, NP B +11.3%), and is 4% below HeLa with boost best.
+The remaining confound is the exe (n1128d vs 0b33b24ae2); FDP and experiment-level counts wait for the end of the run.
