@@ -490,3 +490,38 @@ boost-off logs (arm A and arm E-rev from `osprey-logs-macs2\sea-ad\...decoyarm-{
 - Protein-best re-read (`-LinkUpTo Features -LinkFrom` this run, wrapper pid 21864) started 08:47; its log shows
   `protein boost best` and `Protein-best training column: on`. Estimate 12:30-13:30. The HeLa-tuned same-exe
   control (started 07:04) continues beside it.
+
+### 2026-12-27 - TDP-43 boost off complete on UW8: cohort-lib +7.2% targets at q 1%, shared half unchanged
+
+Run `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-boostoff`,
+exit 0 after 10 h 21 min (PerFileScoring 27,677 s, FirstPassFDR 994 s, PerFileRescoring 8,021 s, SecondPassFDR
+566 s). Reader `ai\.tmp\sessions\20261129-tdp43-uw8\tuned\read_fdp.py` over the experiment-wide `fdpViews` of the
+two model-diagnostics JSON files; MACS2's `ci_fdp.py` intervals are not run here.
+
+| Boost off, experiment-wide | HeLa-lib (deck, n1128d) | cohort-lib | Change |
+|---|---|---|---|
+| Target precursors at 1% experiment FDR (run.log "Across 163 files") | 58,273 | 62,461 | +7.2% |
+| Kept at shared-half FDP 1% | 57,938 | 62,610 | +8.1% |
+| Shared-half FDP at q 1% | 0.91% | 0.91% | none |
+| blib spectra | 58,206 | 62,432 | +7.3% |
+
+cohort-lib, pass 2 experiment-wide (pass 1 is within 20 targets and 0.01 points on every cell):
+
+| q | Targets | Entrapment | Combined | Shared half | Own half | Weighted |
+|---|---|---|---|---|---|---|
+| 0.5% | 58,220 | 123 | 0.42% | 0.39% | 0.45% | 0.40% |
+| 1% | 62,037 | 298 | 0.96% | 0.91% | 1.00% | 0.92% |
+| 2% | 66,619 | 666 | 1.98% | 1.92% | 2.04% | 1.92% |
+
+- Protein groups at q 1%: 4,667 target, 9 entrapment (combined FDP 0.39%). No HeLa-lib figure read here.
+- The gain is well above the plan's 2% threshold and the shared-half FDP did not move, and the two-file same-exe
+  control already matched the deck run, so no full same-exe HeLa-lib control is needed for boost off.
+- Per-file first pass over all 163 files is in `search-console.log`; the mid-run figure was +9.5% at 125 files.
+- **Outputs on the share**: `U:\data\MacCoss\Osprey\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-boostoff`
+  (FDRBench pass 1 and 2 TSVs, the pass-1 pairing file, both model-diagnostics JSON files, the protein-entrapment
+  JSON, the diagnostics HTML, `run.log`, `search-console.log`; 423 MB). Not read here: tail ratio, counting-noise
+  intervals, RT window on the first file.
+- **Protein-best re-read started 11:23** by the waiter, `-LinkUpTo Features`: 326 files linked, every run
+  retrains its model (first two: 96 s and 92 s wall, protein-best column 2.6 s and 3.4 s, so the column is in
+  use). First-pass per file 27,602 and 24,575 on A01 and A02. Estimated end about 16:15 (retrain about 2 h 10 min
+  at two files at once, then the 2 h 40 min the FDR stages took in the boost-off run).
