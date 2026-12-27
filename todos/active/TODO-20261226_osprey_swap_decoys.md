@@ -3,7 +3,7 @@
 ## Branch Information
 - **Branch**: `Skyline/work/20261226_osprey_swap_decoys` (checkout `D:\Users\brendanx\proj\pwiz-decoy`)
 - **Base**: `master`
-- **Status**: In progress - swap is an OPTION (`--decoy-method swap`), reverse stays the default; local commits, not pushed; suites and regression check running
+- **Status**: In progress - swap is an OPTION (`--decoy-method swap`), reverse stays the default; local commits, not pushed; suites and full regression pass
 - **Created**: 2026-12-26
 - **Module**: `osprey`
 - **PR**: (none yet)
@@ -54,7 +54,7 @@ spectra.
 ## Plan
 
 - [x] Unit tests (Osprey, CarafeSharp) updated: reversal tests pass `DecoyMethod.Reverse`; new swap tests
-- [ ] Osprey regression unchanged with the reverse default (nothing to re-record)
+- [x] Osprey regression unchanged with the reverse default (nothing to re-record)
 - [x] CarafeSharp vs Java fork: 33/33 comparison builds byte-identical, default and `-swap_decoys`
 - [ ] More datasets with `--decoy-method swap` before any default change (Astral, TDP-43, CHS, Stellar at scale)
 - [ ] Subset fixture tests: at 337 targets the q floor makes 1% pass/fail turn on a few ranks (see below)
@@ -143,3 +143,8 @@ SEA-AD 82 files, generated decoys, protein boost off, exe 7c487d13f2 (15:33 to 2
   target ladder per candidate (swap is opt-in), and ja/zh entries (new strings go in English only, as in other
   Osprey PRs).
 - Java fork: bd35c1c (local) makes swap opt-in; mvn test 179 run, 0 failures.
+
+### 2026-12-26 - Full regression passes unchanged
+
+`regression-parallel.ps1 -Dataset All` on 8d3c263cff: 49 PASS / 0 FAIL / 0 SKIP in 1 h 14 min, nothing re-recorded
+(log `ai/.tmp/sessions/20261121-tdp43/optin-regression-all.log`). Ready for PR on approval.
