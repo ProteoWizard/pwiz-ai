@@ -213,3 +213,41 @@ the ReSharper inspection has 0 warnings (`ai/.tmp/sessions/20261210-stubdisk/sky
 
 Manual test plan for the developer: artifact "Manual test plan for small installs"
 (https://claude.ai/artifact/RvZrYLdyvwiQsaVikTUYNR).
+
+### 2026-12-26 - Installer build 4325697 artifacts checked on UW8 (another session)
+
+Done from a different session and machine (UW8, worktree `C:\proj\pwiz-small-installs`); the main session
+needs `git pull` on the branch for `e590638cd7`.
+
+Build 4325697 (Osprey - Build installers #17, `pull/5196`, `3144e1f7ad`): success, six artifacts uploaded.
+Downloads in `D:\test\osprey-installers\4325697`.
+
+- The three zips match the SHA-256 values in `release-info.json`. `Osprey.exe --version` from both Windows
+  zips prints `Osprey v26.1.2.360 (3144e1f7ad)`; `Osprey.exe` is signed (University of Washington), `7za.exe`
+  is unsigned in both.
+- **The two Setup `.exe` artifacts return 403 from the load balancer (awselb) over guest access**, while the
+  zips and `release-info.json` download. Not worked around, so neither Setup was checked here beyond the
+  build log (signed; step 4 installed and ran the full Setup only, not the NoNetRuntime one).
+- Linux zip under WSL (Ubuntu 26.04, no dotnet installed): extracts with its modes, `./Osprey --version` and
+  `--help` exit 0 (901 help lines). No search was run.
+- **The Linux build stamps `-dirty`**: `Osprey v26.1.2.360 (3144e1f7ad-dirty)` against the clean Windows
+  string. The Linux build log (4325958) does not show whether a tracked file changed or `git status` failed.
+- `createdump` in the Linux zip is mode 744 (as the .NET runtime pack ships it).
+- `libhdf5_hl.so` needs `libhdf5.so.103` and `ldd` reports it not found, but the bundled `libhdf5.so` has
+  that SONAME, so it resolves once loaded. No change. HDF5 stays: mzMLb (read and write) and the mz5 reader
+  (kept for backward compatibility, developer's decision). No `hdf5_hl` API is called from C#.
+
+Commit `e590638cd7` (pushed):
+
+- `version.ps1`: added `Get-OspreyTreeChanges` (the modified tracked files, or a `git status failed` line);
+  `Get-OspreyInformationalVersion` takes the `-dirty` marker from it. `package.ps1` prints it as warnings.
+- `package.ps1`: `chmod 755` on a staged `createdump` when not on Windows.
+- Tried on Windows: modified tree, clean tree, a non-repository path, and `package.ps1 -Rid linux-x64`
+  (exit 0). The `chmod` line has not run anywhere yet; the Osprey build and tests were not run.
+
+Next:
+
+- Read the warnings in the next Linux build log, then remove the cause of `-dirty`.
+- Confirm `createdump` is 755 in the next Linux zip.
+- Decide whether the 403 on `.exe` artifacts matters for how installers reach skyline.ms.
+- An install test of the NoNetRuntime Setup is still missing from the installers build.
