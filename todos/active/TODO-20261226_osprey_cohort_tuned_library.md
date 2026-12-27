@@ -256,3 +256,28 @@ All logs and scripts: `ai\.tmp\sessions\20261129-tdp43-uw8\tuned\` on UW8 (`Star
   `_bin\cohorttuned-0b33b24ae2`, no spectra cache (raw read directly from the D: copy). Output
   `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-boostoff`;
   console `...\tuned\search-console.log`.
+
+### 2026-12-27 - CHS tuned split library built on UW8 and placed on the share for MACS2
+
+Requested by the MACS2 session (CHS raws are on UW8's D: from the DIA-NN run; MACS2 has only the caches).
+Script `ai\.tmp\sessions\20261129-tdp43-uw8\tuned\Start-Chs-Library.ps1`, logs `chain-chs.log`, `chs-tune.log`,
+`chs-predict.log`, `chs-assemble.log`, `chs-check_build.log` beside it. Ran while the TDP-43 search used the CPU.
+
+- **Tuning run chosen: `EXP25033_2025us0061aX12_A.raw`**, started 2025-03-13 03:56. The acquisition runs from
+  2025-03-08 22:37 to 2025-03-17 07:27 (time midpoint 03-13 03:02; the two letters alternate through plate 0061),
+  and X12 is the letter-a run nearest the midpoint. The MACS2 session checked the plate 0061 layout: X12 is an
+  XT NP A subject well, and letter a is NP A on that plate. Order of all 446 files:
+  `ai\.tmp\sessions\20261129-tdp43-uw8\chs-raw-acq-order.txt`.
+- **Tuning** (GPU; 26 min with the CPU shared): 28,911 training precursors (RT 26,177 peptide forms, MS2 11,747
+  spectra); RT R2 0.9838 pretrained to 0.9979; MS2 median cosine 0.9609 to 0.9704. NCE 25 read from the file
+  (TDP-43 27).
+- **Prediction**: 6,177,600 of 6,178,120 precursors in 15 min; **520 not predicted** (124 targets, 146 entrapment,
+  250 decoys; the first listed are 7 to 8 residue peptides such as ADPRNER, ADPRLVR). The log gives no reason;
+  TDP-43 lost 4 and arm E-rev 934. Not investigated.
+- **Build check**: no shared precursor differs in m/z, ProteinID or Decoy. RT correlation with the HeLa-tuned
+  prediction 0.9780; **RT maximum 37.19 min vs 20.09** (TDP-43 27.15) although the training run's rt_max is 23.87,
+  so the late end is extrapolated further than for the other cohorts. Worth a look at the first file's RT
+  calibration before reading counts. Fragments per precursor 13.77 vs 14.62.
+- **Library** `target+decoy+entrapment-20260817-chstuned-split-sized-master`: on UW8 under `sea-ad\lib`, and
+  copied with `SHA256SUMS.tsv` to `U:\data\MacCoss\Osprey\lib-variants-chstuned\` (model `tune.model.zip` beside
+  it). TSV SHA-256 `ee394f39...9144647`, 11,879,592,302 bytes.
