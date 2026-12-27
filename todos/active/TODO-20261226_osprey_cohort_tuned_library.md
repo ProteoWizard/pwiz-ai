@@ -406,3 +406,44 @@ library trained on the HeLa regression data, **cohort-lib** the one trained on a
 - May run longer than UW25's stages: this run reads .raw directly (no spectra caches), and rescoring reads all
   163 files in each of the two runs.
 - Mid-run per-file first pass at 125 files, boost off both sides: cohort-lib +9.5% over HeLa-lib (125 / 125 up).
+
+### 2026-12-27 - SEA-AD on UW25: schedule, and the boost-off per-file readout at 82 of 82 files
+
+**Schedule (PT, estimates written 07:10).** All on `_bin\cohorttuned-0b33b24ae2`, 30 threads, runs under
+`D:\test\osprey-runs\sea-ad\runs\` on UW25.
+
+| Run | Folder | State | Complete numbers |
+|---|---|---|---|
+| Tuned, boost off | `seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2` | started 12/26 23:49; scoring ended 06:17; rescoring file 30 of 82 at 07:04 | exit 08:15-08:35, readout ~08:30 |
+| Tuned, protein-best (`-LinkUpTo Features -LinkFrom` the run above) | `...-defaultcohorttuned-0b33b24ae2-best` | `-WhatIf` checked (164 files linked, "every run retrains its model"); starts when the boost-off run exits | ~4 h: 12:30-13:30 |
+| HeLa-tuned control, boost off (`-split-sized-master`, fresh conversion, same exe and arguments, scores kept) | `...-defaulthelacontrol-0b33b24ae2` | started 07:04, shares the machine with the two above | mid to late afternoon (7h 22m alone on this machine) |
+| HeLa-tuned control, protein-best re-read | not launched | would follow the control, ~4 h | evening, if wanted |
+
+The protein-best estimate is 82 per-file model retrains at about 1.5 min each, then first-pass FDR, rescoring
+(about 1 h) and the second pass. Launchers: `ai\.tmp\sessions\20261217-perfviz-uw25\arm-e\`
+(`Start-SeaAdTunedBest.ps1`, `Start-SeaAdHelaControl.ps1`).
+
+**Per-file first pass, boost off on both sides, all 82 files** (`model passes N target(s) at run q 0.01`;
+`compare_calibration.py` in the same folder), against MACS2's decoy-study runs on the share
+(`osprey-logs-macs2\sea-ad\seaad-82files-libdecoy-r1.0-defaultdecoyarm-{carafe,armErev}-off-a030342683`):
+
+| | HeLa-tuned (arm A) | A01_005-tuned (arm E-rev) | Pool-04-tuned (this run) |
+|---|---|---|---|
+| First-pass targets, sum over 82 files | 4,012,524 | 4,311,998 (+7.5%) | 4,285,749 (**+6.8%**, 82 / 82 up, +3.6% to +11.2%) |
+| RT fit residual SD, median (min) | 0.264 | 0.194 | 0.185 |
+| Widest local RT tolerance, median (min) | 1.79 | 1.26 | 1.12 |
+| Files with a first-attempt calibration retry | 10 | 14 | 19 |
+
+- Pool-04-tuned vs A01_005-tuned: median -0.6% per file (13 / 82 up). The choice of tuning run inside the cohort
+  moves the first pass by under 1%.
+- Not a strict control: the two MACS2 runs searched the canonical library from mzML on `a030342683`; this run the
+  split-sized library from .raw on `0b33b24ae2`. Same sequences and decoys; no scoring commit between the builds
+  (53e33a020e..0b33b24ae2 has only the reconciliation width floor #5099, in a030342683 too, and diagnostics #5162).
+  The control in the table above removes all three.
+- An earlier comparison against UW25's 12/17 perfviz run showed -5.0% per file; that run was `protein boost best`,
+  the same mismatch as the CHS and TDP-43 entries. Its RT calibration rows match arm A's.
+- UW25's stale `-split-sized` conversion flagged the own half only (772,520 target-side and 772,353 decoy-side
+  rows); the shared half read as targets. The deck's CHS Osprey count (79,126 real, 307 entrapment) was labelled
+  by sequence from the pairing manifest (`count_blib_real.py`), not from that flag, so it is not affected.
+- No boost-off split-sized HeLa run for SEA-AD is among the logs on the share (the 86,223-target comparator).
+- UW25 perfviz series logs (nine runs, all three tools): `U:\data\MacCoss\Osprey\perfviz-series-20261217-uw25`.
