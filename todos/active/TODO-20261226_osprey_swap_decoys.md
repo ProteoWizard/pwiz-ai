@@ -38,8 +38,16 @@ spectra.
   reversed and cycled decoys.
 - CarafeSharp: `EntrapmentSequences.GenerateSwapDecoy`, default on (`EntrapmentFastaSettings.SwapDecoys`);
   `-reverse_decoys` restores Carafe's reversal, used by the Carafe parity tests; the DecoyPairs method is `swap`.
-- Not changed: the Rust osprey and the Java Carafe fork. Cross-impl parity on generated-decoy datasets ends unless
-  they adopt the same construction.
+- Java Carafe fork (maccoss/Carafe): the same rule in `EntrapmentFastaGear.generateSwapDecoy`, default on;
+  `-reverse_decoys` restores the reversal. The fork's reversal (5c342955, 2026-06-28) was written to match Osprey's
+  `DecoyGenerator` of the time, so the swap keeps the two consistent.
+- Osprey `--decoy-method swap|reverse` (default swap) is the one user choice, for whichever path makes the decoys:
+  `DecoyGenerator` for a `-l` library without decoys, the CarafeSharp digest for `--fasta`. Refused with
+  `--decoys-in-library`. CarafeSharp's `--reverse-decoys` is not hosted by Osprey. The unimplemented `Shuffle`
+  member is gone from `DecoyMethod`.
+- Rust osprey: not changed; cross-implementation comparisons with it have ended.
+- Entrapment is unchanged: a shuffle of the target, or foreign-species peptides with `--entrapment-fasta`.
+  Shuffled and foreign entrapment are expected to return later as another way of measuring FDP.
 
 ## Plan
 
@@ -47,7 +55,9 @@ spectra.
 - [ ] Osprey regression re-recorded for the generated-decoy legs (Stellar, Astral, StellarGenDecoyEntrap)
 - [ ] CarafeSharp regression / parity runs
 - [ ] SEA-AD 82 files, generated decoys, shipped defaults otherwise: expect near arm D (1.36%)
-- [ ] Docs: `pwiz_tools/Osprey/docs` decoy section, CarafeSharp `05-carafe-comparison.md`
+- [x] Docs: `pwiz_tools/Osprey/docs/01-decoy-generation.md`, CarafeSharp `05-carafe-comparison.md`
+- [x] Java fork: swap decoys, local branch `swap-decoys` in `D:\Users\brendanx\proj\Carafe-mm` (not pushed)
+- [ ] Osprey `--decoy-method swap|reverse`
 
 ## Progress Log
 
@@ -68,3 +78,16 @@ Branch created from master 4ea14b4124. Osprey and CarafeSharp changes written; b
   by update checks since the arms' exe): `Start-SwapGenRun.ps1`, `chain-swapgen.log` in
   `ai/.tmp/sessions/20261121-tdp43/`. Decoy constructions: 3,049,492 swapped (98.75%), 32,347 reversed, 6,165
   cycled, 0 excluded. Expected near arm D (1.36% at q 1%).
+
+### 2026-12-26 - Java fork converted; byte parity with CarafeSharp
+
+- maccoss/Carafe branch `swap-decoys` (0b9a662, ad41929; local): swap decoys by default, `-reverse_decoys`, the
+  DecoyPairs method label `swap`. `mvn test` (JDK 21, Maven 3.9.9 in `D:\Users\brendanx\tools`): 179 run, 0
+  failures, 4 skipped (opt-in integration tests).
+- All 25 CarafeSharp comparison builds (13 fixture builds in `EntrapmentFastaBuilderTest`, 12 stage-1 builds of
+  the `carafesharp-testfiles-v1` package) match byte for byte between the Java jar and CarafeSharp with swap
+  decoys (`swap_parity.py`; outputs in `D:\Users\brendanx\test\carafe-swap-parity`). `-reverse_decoys` on the
+  jar reproduces the package's reversed `gated-lib` build exactly.
+- CarafeSharp: the fixture builds now compare swap decoys with the jar's (new SHA-256s); the package's stage-1
+  builds and the 2.2.0 GUI signatures were written with reversed decoys and keep `-reverse_decoys`. A swap
+  version of the package (v2, 1.5 GB upload) is not needed for coverage.
