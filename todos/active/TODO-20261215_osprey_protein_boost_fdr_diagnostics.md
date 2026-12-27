@@ -1315,3 +1315,28 @@ sequence edit decides the extreme tail. E-rev and E-swap compare with each other
   in export, 66 GB disk. All three groupings ran in 10 h 12 min to 10 h 20 min.
 
 Osprey on the same 20 files started 13:54; DIA-NN follows it.
+
+### 2026-12-26 - Osprey and DIA-NN on the same 20 SEA-AD files as EncyclopeDIA (UW8)
+
+Same 20 mzML files and split-sized library as the EncyclopeDIA 2 runs. Osprey: `runs\seaad-20files-libdecoy-r1.0-default-enc20`
+(`_bin\pboost1`, protein boost best, exit 0, 1 h 19 min; `split-readout.txt`). DIA-NN 2.7.0 from mzML:
+`runs-uw8\diann-split-sized-20-uw8` (search exit 0, 110 min; `placement-readout.txt`). The launcher's copy to
+`M:` failed (drive not mapped in that shell), so nothing was copied to the lab share.
+
+| Experiment-wide q 1%, 20 runs | Real peptides | Real precursors | Own / shared entrapment | Own half | Shared half | Weighted |
+|---|---|---|---|---|---|---|
+| DIA-NN 2.7.0 (Global.Q.Value) | 85,091 | 93,714 | 143 / 245 | 0.61% | 1.04% | 0.89% |
+| DIA-NN, also Global.PG.Q.Value 1% | 84,499 | 93,119 | 16 / 177 | 0.07% | 0.76% | 0.54% |
+| Osprey, after reconciliation | 80,842 | 89,769 | 4 / 288 | 0.02% | 1.28% | 0.85% |
+| EncyclopeDIA 2, protein q 1%, split | 37,086 | 37,086 | 25 / 62 | 0.27% | 0.67% | 0.55% |
+| EncyclopeDIA 2, peptide q only | 37,734 | 37,734 | 144 / 118 | 1.52% | 1.24% | 1.29% |
+
+- EncyclopeDIA finds 44% of DIA-NN's peptides on these files; Osprey 95%.
+- Osprey peptides are from `fdrbench.pass2.tsv` at q 1% (90,025 real precursors); precursors and FDP from the
+  model diagnostics view. Peptide counts: `encyclopedia\run20-peptides-diann-osprey.txt`.
+- EncyclopeDIA coverage-weighted values (`enc-patch\elib_weighted.py`, `encyclopedia\run20-e2-weighted-experiment.txt`):
+  random groups 37,688 at 1.29%, single protein 37,729 at 1.29%.
+
+Decks: the Measuring Protein-Aware Detection deck (artifact d0d361ae, renamed) gained `encyclopedia` and
+`encyclopedia-chart` slides after alphaDIA (generator `encyclopedia_chart_gen.py` in the session folder); the
+performance deck's EncyclopeDIA 2 slide now carries the three tools side by side. Neither viewed rendered.
