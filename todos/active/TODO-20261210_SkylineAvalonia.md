@@ -27,7 +27,8 @@ Portable tests passing in all three modes (winforms ~2.5-3 min for all, headless
   PeakPicking, HiResMetabolomics (perf), MS1Filtering (minus Minimize Results, AB SCIEX export)
 - [x] 2026-12-26: iRT, PRM/TargetedMSMS, MethodEdit; see the 2026-12-26 entries for what each UI has passed
 - [x] 2026-12-26: DIA-PASEF
-- [ ] Not started: DIA-Umpire-TTOF; PRMOrbitrap-PRBB has no test of its own
+- [x] 2026-12-27: DIA-Umpire-TTOF (avalonia-headless only so far, ~18 min, runs the real search; not run with WinForms)
+- PRMOrbitrap-PRBB has no test of its own
 - [ ] Most screenshots of nineteen tutorials (table in the 2026-12-26 day entry); their index.html pages are written
 
 ### Full GroupedStudies screenshots in Avalonia (Nick, 2026-12-08)
@@ -103,7 +104,22 @@ Nick: keep finishing the functionality; it is mostly a demo and need not be perf
   plot, relative abundance, calibration and optimization. 15 more WinForms tests (rulers, library explorer, manage results,
   crosslinks, MIDAS, export) passed before the last Avalonia-only fixes. Full suites not run
 - Checked with scratch tests, not in the repo: exported lists match Skyline's files; crosslinks; volcano plot; MIDAS filter
-- Not checked yet: lockmass, calibration curve options, Retention Time Details, global q-value cutoff
+- Added after f8da732a70, each with a commit of its own:
+  - Library Explorer global q-value cutoff (6746c6043a)
+  - Grids: Fill Down, Clear Cells, Copy, Paste, Synchronize Selection, Choose Columns, Add Spectrum Filter (27995676d9)
+  - Files view (3504d4c17f). No drag reordering, in-place rename or folder watching; layouts do not keep what is expanded
+  - Calculated annotations, Add iRT Database (fbb5528dd4)
+  - DIA-Umpire tutorial; Run Peptide Search target FASTA, global q-value, CiRT count, Edit Search Tools, Open Log; Import
+    Peptide Search missing results files (f0a36d9666)
+  - Measured peptides, Use Results and Show Graph in the retention time predictor editor (572346e688)
+  - Add Directory in Build Library; "Store redundant iRT values" now saves the histories (94b9df18fc)
+- DIA-Umpire failed after 17 min with "Skyline's user interface is busy". The likely cause was the search log, which was laid out
+  again for every line; it is now updated in batches, with the last 500 lines while the search runs, and the test passes
+- Fixed, older than this work: deleting a row of the iRT grid replaced the peptides below it with their rounded values; the iRT
+  tolerance was 0.001 where Skyline's is 0.01
+- Checked with scratch tests: lockmass, calibration curve options, Retention Time Details, global q-value cutoff
+- Not checked: adding peptides with Add iRT Database (only that it opens and refuses no file), Open Log, the missing results
+  files page, Edit Search Tools
 - ESP Features is hidden in Skyline too, so it is not a gap
 - Still missing: Ardia and remote accounts, Osprey search, Carafe in Build Library, waters_connect methods, Import Settings in Options,
   Language tab (deliberately)
