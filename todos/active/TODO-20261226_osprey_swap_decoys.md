@@ -54,7 +54,7 @@ spectra.
 - [x] Unit tests (Osprey, CarafeSharp) updated: reversal tests pass `DecoyMethod.Reverse`; new swap tests
 - [ ] Osprey regression re-recorded for the generated-decoy legs (Stellar, Astral, StellarGenDecoyEntrap)
 - [ ] CarafeSharp regression / parity runs
-- [ ] SEA-AD 82 files, generated decoys, shipped defaults otherwise: expect near arm D (1.36%)
+- [x] SEA-AD 82 files, generated decoys, shipped defaults otherwise: 1.38% at q 1% (arm D 1.36%, reverse 2.34%)
 - [x] Docs: `pwiz_tools/Osprey/docs/01-decoy-generation.md`, CarafeSharp `05-carafe-comparison.md`
 - [x] Java fork: swap decoys, local branch `swap-decoys` in `D:\Users\brendanx\proj\Carafe-mm` (not pushed)
 - [x] Osprey `--decoy-method swap|reverse` (pwiz e8f5b24adb, local)
@@ -104,3 +104,22 @@ Branch created from master 4ea14b4124. Osprey and CarafeSharp changes written; b
   decoy ranks 100th (floor 0.0101), the first reversed one 103rd (0.0098), and even reverse passes nothing in run
   21. No top-ranked swap decoy sits on its own target's apex. The tests check the command's mechanics, so they pass
   `--decoy-method reverse`, with the reason in `LibraryBuildArgs`. Reproduction in `D:\Users\brendanx\test\swap-subset`.
+
+### 2026-12-26 - 82-file result: the shipped swap matches arm D
+
+SEA-AD 82 files, generated decoys, protein boost off, exe 7c487d13f2 (15:33 to 20:00). Pass 2, combined FDP
+2E/(T+E) at reported q, and targets at a measured FDP of 1%:
+
+| Decoys | FDP at q 0.5% | FDP at q 1% | FDP at q 2% | Precursors at FDP 1% |
+|---|---|---|---|---|
+| B, generated reverse | 1.34% | 2.34% | 4.23% | 84,947 |
+| D, swap with copied spectra (one pair, DIA-NN mutation fallback) | 0.69% | 1.36% | 2.80% | 86,848 |
+| Shipped swap (this branch) | 0.68% | 1.38% | 2.79% | 87,083 |
+
+- Against generated reverse: 0.96 points less over-optimism at q 1%, and 2.5% more precursors at a true 1% FDP.
+- Tail ratio (entrapment targets over entrapment decoys above the decoy score quantile): 1.23 at the top 1% and
+  1.29 at the top 0.1%, against B's 1.58 / 1.87 and D's 1.26 / 1.32. The remaining optimism is the copied
+  spectrum's (predicted-spectrum decoys, arms E, read 0.85-0.86%).
+- Per-file medians (every 10th file): FDP 1.18% at run q 1% (range 1.01-1.37%); D 1.11%, B 1.83%.
+- Readouts: `arm-fdp-swapgen.log`, `decoyarm-diag-swapgen.log`, `decoyarm-perfile-swapgen.log` in
+  `ai/.tmp/sessions/20261121-tdp43/`. Run folder trimmed to every 10th file's scores and features (180 to 20 GB).
