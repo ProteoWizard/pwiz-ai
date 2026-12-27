@@ -281,3 +281,19 @@ Script `ai\.tmp\sessions\20261129-tdp43-uw8\tuned\Start-Chs-Library.ps1`, logs `
 - **Library** `target+decoy+entrapment-20260817-chstuned-split-sized-master`: on UW8 under `sea-ad\lib`, and
   copied with `SHA256SUMS.tsv` to `U:\data\MacCoss\Osprey\lib-variants-chstuned\` (model `tune.model.zip` beside
   it). TSV SHA-256 `ee394f39...9144647`, 11,879,592,302 bytes.
+
+### 2026-12-27 - CHS tuned split search started on MACS2
+
+- **Library copied and checked**: all five files match the share's `SHA256SUMS.tsv`; now at
+  `D:\Users\brendanx\test\osprey-runs\lib\astral\target+decoy+entrapment-20260817-chstuned-split-sized-master`.
+- **Comparator library is the same assignment**: the deck's CHS cells came from MACS2's
+  `lib\astral\target+decoy+entrapment-20260817-split-sized`, whose `assign.tsv`, `osprey_library_db_pairing.tsv` and
+  `osprey_library_db_peptides.fasta` have the same SHA-256s as the `-split-sized-master` files the tuned library
+  kept. Only RT and fragments differ between the two searches' libraries (the exe also differs; see the risk note).
+- **Search** started 2026-12-27 02:14 with `Run-Chs.ps1 -LibraryBuild 20260817-chstuned-split-sized-master
+  -ProteinBoost off -FdrBenchPass both -Threads 72 -ParallelFiles -1 -KeepScoresParquet`, model diagnostics on,
+  exe `_bin\cohorttuned-0b33b24ae2` (Osprey v26.1.2.360). 446 inputs read from `.spectra.bin`; the comparator
+  (`chs-446files-libdecoy-r1.0-defaultsplit-sized-off-n1128d-auto`) ran the same switches minus diagnostics and
+  kept scores. Out dir `chs-seer\runs\chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`.
+- **RT calibration on the same file is no worse** despite the extrapolated late end: `EXP25033_2025us0059aX13_A`
+  pass 1 184 points (comparator 179), pass 2 378 (354); computed RT tolerance +/-0.56 min, under the 1 min floor.
