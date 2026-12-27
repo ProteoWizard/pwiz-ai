@@ -67,17 +67,94 @@ the HeLa run matched SEA-AD's LC method has not been checked.
 5. **Other cohorts.** TDP-43 (plasma EVs) and CHS (another instrument) are further from HeLa than SEA-AD brain;
    their gain may be larger.
 
-## Plan (MACS2; a full SEA-AD search with `--parallel-files` is about 3 h)
+## Plan: one cohort-tuned split run per cohort, for the protein-aware presentation (2026-12-26)
+
+Goal: detection counts and q-value calibration with each cohort's own library, read beside the deck's existing
+split-sized cells. Not a performance measurement: no timing, any thread count, machines may be shared.
+
+**What changes and what does not.** Only the predicted spectra and RTs. Each tuned library is the deck's
+`target+decoy+entrapment-20260817-split-sized-master` with every precursor re-predicted by a model tuned on that
+cohort: same sequences, the same reversed library decoys (libdecoy r1.0, swap decoys off), the same entrapment and
+target/entrapment pairing, and the same host-protein assignment, so the shared and own halves are the deck's halves.
+The re-prediction must start from `-split-sized-master`, never `-split-sized` (the stale derivation reads the target
+half as targets with no message; 2026-12-15 entry of `TODO-20261215_osprey_protein_boost_fdr_diagnostics.md`).
+
+**Machines.**
+
+| Cohort | Tuning and prediction (GPU) | Search |
+|---|---|---|
+| SEA-AD, 82 runs | UW25 | UW25 |
+| TDP-43, 163 runs | UW8 | UW8 (raw already in `U:\data\MacCoss\Osprey\tdp43-plasma-ev\raw` from the Radiant run) |
+| CHS, 446 runs | UW8 or UW25, whichever is free | MACS2 (raw on E:; the library is copied over) |
+
+Their `.spectra.bin` caches were deleted 2026-12-20, so each first search rebuilds them (SEA-AD about 1 h of the
+first run). Check D: free space on UW8 and UW25 before staging; MACS2 keeps D: above 1 TB.
+
+**Steps per cohort.**
+
+1. Choose the tuning run, recorded in this TODO before tuning:
+   - SEA-AD: a pooled QC injection from the middle of the series (7 pools).
+   - TDP-43: a batch QC or reference well from the middle of plate 1 (plate 2 has the RT artifact).
+   - CHS: a mid-series NP A subject run (Mike's note in `osprey-large-datasets.md`: he tuned on one from the middle
+     of the experiment). Hypothesis, not tested: one model serves both nanoparticles, since LC and MS settings are
+     shared; the per-nanoparticle readout below checks it.
+2. Tune on the GPU (CarafeSharp, PredictTrainingLibrary through TrainModel, as arm E-rev did on the CPU in 67 min):
+   the training set comes from a search of that one run against the canonical library.
+3. Predict every precursor of the canonical library (`--task PredictLibrary`; 9.26M precursors, 51 min on the CPU
+   for arm E-rev) and assemble the split-sized variant with `repredict_variant.py`
+   (`ai/.tmp/sessions/20261121-tdp43/arm-e/` on MACS2; copy the script to UW8/UW25), keeping its protein assignment.
+   Name it `target+decoy+entrapment-20260817-<cohort>tuned-split-sized-master` so the runners take it with
+   `-LibraryBuild`/`-Library`.
+4. Check the build before searching: precursor count, target/decoy/entrapment counts and pairing equal to
+   `-split-sized-master` (only RT and fragments differ); the number not predicted (934 in arm E-rev) recorded.
+   Copy the CHS library to MACS2 and compare SHA-256 after the copy.
+5. Search once per cohort with the sanctioned runner (`Run-SeaAd.ps1`, `Run-Tdp43.ps1`, `Run-Chs.ps1`, `-WhatIf`
+   first), libdecoy r1.0, shipped defaults (protein boost off), `--model-diagnostics`, `-KeepScoresParquet`.
+   One exe snapshot for all three (`_bin\<tag>`), built from master.
+6. Fill the deck's boost rows from that one search, not new searches: repeat the FDR stages only, linked from it,
+   with bonus 6 and protein-best (`-LinkFrom`; about 1 h each on SEA-AD, as for
+   `seaad-82files-libdecoy-r1.0-default-mdiag-split-pboost1-fdr`). Drop these if only the boost-off reading is wanted.
+7. Copy each run's FDRBench output, diagnostics JSON and logs to MACS2 and read all three cohorts there with the
+   deck's scripts (`ai/.tmp/sessions/20261121-tdp43`: halves and weighted estimate, kept at shared-half FDP 1%,
+   `ci_fdp.py` intervals, `fdp_curve.py`). Trim scores parquet afterwards, as usual.
+
+**Readout per cohort and boost mode**, tuned beside the deck's HeLa-tuned cell:
+
+- Detections: targets at q 1%; precursors kept at shared-half (weighted, under a boost) FDP 1%; proteins at q 1%.
+- Calibration: combined, own-half, shared-half and weighted FDP at q 0.5%, 1% and 2%; tail ratio; the 95%
+  counting-noise interval (`ci_fdp.py`). Under a boost the weighted shared-half FDP is the value reported.
+- RT: calibration window and widest local RT tolerance on the first file, as for arm E-rev.
+- CHS only: the same readouts split by nanoparticle (NP A, NP B), for the one-model hypothesis.
+
+**Comparators already in the deck** (split-sized, HeLa-tuned; read the cell from the deck's scale slide before
+comparing, these are the TODO records):
+
+| Cohort | Boost off | Boosted |
+|---|---|---|
+| SEA-AD 82 | 86,223 targets at q 1%, weighted 0.80% (`...-mdiag-split-boostoff`) | 97,351 at q 1%, weighted 0.81% (`...-split-pboost1-fdr`) |
+| TDP-43 163 | 57,938 kept, shared half 0.91% (2026-12-04) | weighted 1.13% (2026-12-15 entry) |
+| CHS 446 | 67,527 at q 1% (2026-12-05) | protein-best 76,732 kept at shared-half FDP 1%; bonus w 0.03 74,633 at 1.04% |
+
+**Risk: the deck's cells came from older exes** (`n1128d`, `pboost1`, `aa864c3d2e`), so a difference mixes the
+library with code changes since then. Decision rule: if a cohort's tuned gain is under about 2%, or its calibration
+moves by more than the counting-noise interval, re-run the HeLa-tuned split control on the same exe for that cohort
+before quoting it. Above that, quote it with the exe difference stated. SEA-AD's recent arm A (canonical library,
+boost off, decoy study) is a partial check on drift for that cohort.
+
+- [ ] Tuning runs chosen and recorded (SEA-AD, TDP-43, CHS)
+- [ ] SEA-AD: tune and predict on UW25; build checked; search on UW25; FDR re-reads
+- [ ] TDP-43: tune and predict on UW8; build checked; search on UW8; FDR re-reads
+- [ ] CHS: tune and predict on UW8/UW25; library copied to MACS2 and checked; search on MACS2; FDR re-reads
+- [ ] Readout of all three on MACS2; table beside the deck's cells; decision on same-exe controls
+- [ ] Deck: tuned-library rows or a slide; record the recipe in `ai/docs/osprey-library-generation-guide.md` and
+      the cohort READMEs
+
+## Later (not in this plan)
 
 - [ ] Question 1 from existing outputs (A and E-rev runs, the A01_005 training set from `arm-e/tune`)
 - [ ] Check the HeLa `_55` run's LC method against SEA-AD's
-- [ ] Tune on a mid-series SEA-AD pool (about 1 h); re-predict the canonical set and the split-sized variant
-- [ ] Shipped defaults, split-sized, 82 files: canonical (HeLa) vs A01_005-tuned vs pool-tuned, one exe for all three
-- [ ] Compare the pool-tuned and A01_005-tuned results: if they agree, the choice of run inside the cohort hardly
-      matters and the recipe is "tune on a pool"
-- [ ] TDP-43 and CHS: tune on a pool or mid-series run, headline pair only (split-sized vs single-peptide, boost on)
-- [ ] Decide which existing results to re-run and which to qualify; record the recipe in
-      `ai/docs/osprey-library-generation-guide.md` and the cohort READMEs
+- [ ] Pool-tuned vs A01_005-tuned on SEA-AD (does the choice of run inside the cohort matter?)
+- [ ] Single-peptide arm and DIA-NN gap on the tuned libraries (question 4)
 
 ## Progress Log
 
