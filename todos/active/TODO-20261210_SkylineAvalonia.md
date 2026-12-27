@@ -26,7 +26,8 @@ Portable tests passing in all three modes (winforms ~2.5-3 min for all, headless
 - [x] 2026-12-11 night: MethodRefine, OptimizeCE (CEOptimization), SmallMolMethodDevCEOpt, ExistingQuant,
   PeakPicking, HiResMetabolomics (perf), MS1Filtering (minus Minimize Results, AB SCIEX export)
 - [x] 2026-12-26: iRT, PRM/TargetedMSMS, MethodEdit; see the 2026-12-26 entries for what each UI has passed
-- [ ] Not started: DIA-Umpire-TTOF, DIA-PASEF; PRMOrbitrap-PRBB has no test of its own
+- [x] 2026-12-26: DIA-PASEF
+- [ ] Not started: DIA-Umpire-TTOF; PRMOrbitrap-PRBB has no test of its own
 - [ ] Most screenshots of nineteen tutorials (table in the 2026-12-26 day entry); their index.html pages are written
 
 ### Full GroupedStudies screenshots in Avalonia (Nick, 2026-12-08)
@@ -46,9 +47,77 @@ s-03..s-65 come from a freshly imported document, as in WinForms. Numbering foll
 - [ ] s-66..s-72 annotations, Tool Store (MSstats; needs internet), Document Grid replicates
 - [x] s-79 Targets tree annotation triangles (81032e2184); s-84..s-90; s-92 (3b2198fe3a)
 - [ ] s-67 Tool Store; cover
-- Multi-injection replicates in folders and optimization imports are not in the Avalonia Import Results yet
 
 ## Progress Log
+
+### 2026-12-26 day - Missing functionality (session files `ai/.tmp/sessions/20261226-pasef/`)
+
+Nick: keep finishing the functionality; it is mostly a demo and need not be perfect. Features come before screenshots.
+- `4ec0fd486d` (local): File > Import Document with results / Annotations / window layouts, exports of chromatograms,
+  annotations and layouts, View menu ion types and chromatogram options, Help pages
+- `31a4c35020` (SkylineCore moves) and `89cc5b3a4d` (Avalonia), pushed: assay library import with iRT standards, iRT calibrate dialogs, Tools menu
+  (External Tools, Search Tools, Immediate Window, Running Jobs, Options, Tool Store, Updates), small molecule add/modify,
+  spectrum properties and mirror in Library Match, area CV and detections properties, Relative Abundance Comparison,
+  Export Method, results text and peak icons in the Targets tree, Start page with tutorials
+- Also: File > Share with raw files and versions, Panorama servers, open and upload, DIA searches (DIA-NN, MSFragger,
+  DIA-Umpire), Feature Detection, search settings presets, Koina options, libraries and spectra, chromatograms of
+  a library, iRT standards in Build Library, synchronized m/z of Library Match and Full Scan, Auto-zoom and Zoom Out in graph menus
+- Moved to SkylineCore for both UIs: ChosenIrtStandards, SmallMoleculeEditor, LibraryMatchSpectrum, LibraryChromatograms,
+  BoxPlotStatistics, InstrumentTypeSettings, TextBoxStreamWriterHelper, ToolDescriptionHelpers, TutorialCatalog, ToolStore
+  client, AuxiliaryFiles, PanoramaUpload (folder browsing went to Shared/PanoramaClient), KoinaPingRequest, KoinaSpectrumPredictor
+- Checked with scratch tests in the session folder (`Scratch*Test.cs.txt`, run by `scr.sh`; never commit them). Koina ran
+  against its public server; DIA-NN 2.3.0 on 2 small files at a 0.3 q-value. Its download, and MSFragger's, was not
+  tried, since both ask the user to accept a license. Panorama upload was checked against a stand-in, not a real server. All 30 portable tutorials passed headless
+- Later: QC traces in the Transitions menus (local commit after `89cc5b3a4d`)
+- `menus.py` in the session folder lists the menu items Avalonia still lacks
+- `c795bc6273` (local, not pushed): multi-injection folders, CoV tuning and import options in Import Results; iRT calibration
+  against another standard or CiRT peptides; Submit Error Report (Shift + Help; built, its window not yet checked)
+- EncyclopeDIA search (File > Search), and "Use existing" library in Import Peptide Search. The search sequence and its audit
+  settings moved to `SkylineCore/Model/Lib/EncyclopeDiaSearch.cs` and `Model/ImportFastaSettings.cs`. Checked by driving the
+  headless Avalonia window on `EncyclopeDiaHelpersTest.zip`: 33 proteins, 35 peptides, 35 precursors, 140 transitions, the counts
+  TestEncyclopeDiaSearch expects, with "min product ions" 1 as in that test. With the wizard's default of 6 the tiny data set
+  gives no targets, in WinForms' logic too
+- That was `a982411767` (local, not pushed)
+
+### 2026-12-26 night - More missing functionality (same session folder); committed, not pushed
+
+- Spectrum sequence rulers, neutral losses and more ion options in Library Match, Full Scan and Library Explorer
+- Editors: enzymes, special ions, isotope label types and enrichment, DP, CoV and optimization libraries; Crosslinker (which
+  editing a crosslinker used to drop) and 37Cl/81Br in Edit Modification
+- Export Method: instrument options, triggered methods. Not here: waters_connect, timsTOF frame metrics, "Use trends"
+- Waters lockmass on import, Library Runs in Manage Results, calibration curve options, color scheme editor, global q-value
+  cutoff in Import Peptide Search and Library Explorer, Full Scan peak annotations, Library Details
+- Edit Linked Peptides, with Reset, Create copy, Edit current and Edit list in Edit Modifications
+- Audit log question and Document Change Log Entry on opening, Retention Time Details
+- Filter MIDAS Library in Peptide Settings
+- Volcano plot: Selection, Auto Arrange Labels, Filter insignificant points (the plot only; Skyline filters the grid too), Remove
+  Below Cutoffs. Relative Abundance: Formatting, every selected target
+- Moved to SkylineCore: IonSeriesRuler, OptimizationParser, ViewLibrarySettings, ManageResultsSettings, DocumentLibraryRuns,
+  LinkedPeptidesEditor
+- Skyline behavior change: the optimization library grid shows a small molecule's product adduct after the product ion, where it
+  showed the precursor's
+- Fixed, older than this work: each document change redrew the graphs once from the document before it, which opened its
+  closed library file again, so Manage Results could not delete or replace the library
+- Commits: c795bc6273, a982411767, 4b157e9bb5, 406ac87c9e, f8da732a70
+- Passed on f8da732a70: all 30 portable tutorials (avalonia-headless), CodeInspection, 11 WinForms tests of audit log, volcano
+  plot, relative abundance, calibration and optimization. 15 more WinForms tests (rulers, library explorer, manage results,
+  crosslinks, MIDAS, export) passed before the last Avalonia-only fixes. Full suites not run
+- Checked with scratch tests, not in the repo: exported lists match Skyline's files; crosslinks; volcano plot; MIDAS filter
+- Not checked yet: lockmass, calibration curve options, Retention Time Details, global q-value cutoff
+- ESP Features is hidden in Skyline too, so it is not a gap
+- Still missing: Ardia and remote accounts, Osprey search, Carafe in Build Library, waters_connect methods, Import Settings in Options,
+  Language tab (deliberately)
+
+### 2026-12-26 later - DIA-PASEF tutorial; drift time test does not reproduce (second computer, Windows Server 2022)
+- TestDriftTimePredictorTutorial passes offscreen here on the branch (6d594f870b, 435 s) and on master (41da3b3dee, 433 s).
+  One run each. The "selection dot is not visible" failure is unexplained, so it may depend on the first computer or its
+  display. Nick: this is mostly a demo, do not spend long on hard failures; not pursued
+- New TestDiaPasefTutorialPortable, a third variant of the portable DiaSwathTutorialTest, on DIA-PASEF-small.zip (5 GB).
+  Passes headless, windowed (while taking screenshots) and in WinForms; DIA-QE and DIA-TTOF rerun headless and in WinForms, passed
+- New in Avalonia: the Import Peptide Search wizard's full-scan page asks for the ion mobility resolving power when the
+  library has ion mobilities
+- DIA-PASEF page written (merged from the WinForms page and the Avalonia DIA-TTOF page), with every screenshot it uses
+- Pushed as `e5b09078a3`
 
 ### 2026-12-26 day - WinForms fixes for the new portable tests; pushed, continuing on another computer
 Test state (as of 10:25; the fixes are 6d594f870b and ebae75e342):
@@ -71,7 +140,7 @@ Fixed
 - WinFormsAppHost ignored TestFilesZipExtractHere
 
 Next, in order
-1. TestDriftTimePredictorTutorial (TestPerf) fails at DriftTimePredictorTutorialTest.cs:236, "selection dot is not visible"
+1. (Dropped 2026-12-26: passes on another computer, see the entry above.) TestDriftTimePredictorTutorial (TestPerf) fails at DriftTimePredictorTutorialTest.cs:236, "selection dot is not visible"
    after 360 s, on this branch without the ion mobility fix. No failure is recorded in the nightly tests, so **suspect this
    branch**: ba0c14f8d8 and the #4546 merge both changed GraphChromatogram and GraphFullScan. Run it on master, then on
    50feabcf54, to place it. The other TestPerf tests of full scans have not been run on this branch
