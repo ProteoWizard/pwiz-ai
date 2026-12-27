@@ -447,3 +447,20 @@ The protein-best estimate is 82 per-file model retrains at about 1.5 min each, t
   by sequence from the pairing manifest (`count_blib_real.py`), not from that flag, so it is not affected.
 - No boost-off split-sized HeLa run for SEA-AD is among the logs on the share (the 86,223-target comparator).
 - UW25 perfviz series logs (nine runs, all three tools): `U:\data\MacCoss\Osprey\perfviz-series-20261217-uw25`.
+
+### 2026-12-27 - CHS schedule estimate on MACS2 (written 07:15)
+
+Estimates from this run's rate and the two n1128d CHS comparators' stage timings (`[TASK]` lines in their run.log:
+scoring 15.7 h / 16.8 h for 446 files, then FirstPassFDR through SecondPassFDR 2.2 h / 2.0 h).
+
+| Step | Basis | Estimated end (PT) |
+|---|---|---|
+| Boost off, PerFileScoring | 132 of 446 at 07:10 after 4 h 56 min, 26.7 files/h | 12-27 18:45 to 19:15 |
+| Boost off, FDR stages + model diagnostics | comparator 2.2 h, plus about 0.3 h for diagnostics (comparator ran without) | 12-27 21:00 to 21:45 |
+| Boost off readout (detections, FDP, by nanoparticle, beside the deck's HeLa-lib cell) | about 30 min | 12-27 22:15 |
+| Protein-best, per-run model retrain from features (`-LinkUpTo Features`) | 446 retrains at about 224 s on 8 threads, about 9 at once on 72 threads | 12-28 00:00 to 01:15 |
+| Protein-best, FDR stages + diagnostics | comparator 2.0 h + 0.3 h | 12-28 02:30 to 03:30 |
+| Protein-best readout | about 30 min | 12-28 04:00 |
+
+Waiter: `ai\.tmp\sessions\20261121-tdp43\launch-chs-cohorttuned-best.ps1` (pid 47016). No same-exe HeLa control is
+scheduled for CHS; UW8's two-file TDP-43 control and UW25's SEA-AD control stand in for the exe question.
