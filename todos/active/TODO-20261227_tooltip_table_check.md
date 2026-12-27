@@ -7,7 +7,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: none (follow-up to #5197)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5199](https://github.com/ProteoWizard/pwiz/pull/5199)
 
 ## Objective
 
@@ -58,7 +58,7 @@ close it.
       dialog filled its grids, hiding that growth from TestRunner's check. Moved it to the start of
       DoTest and made it fail if the table already holds 8,192+ slots. With the old grid code the
       after-test check then saw 99,579 slots in use (was 30,333)
-- [ ] PR A (no reviewers)
+- [x] PR A (no reviewers): #5199
 - [ ] After a few nights: collect `GC-COST` lines from nightly logs, pick the limit, PR B
 
 ## Progress Log
