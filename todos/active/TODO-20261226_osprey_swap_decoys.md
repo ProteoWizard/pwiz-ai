@@ -63,6 +63,81 @@ spectra.
 - [x] Java fork: swap decoys, local branch `swap-decoys` in `D:\Users\brendanx\proj\Carafe-mm` (not pushed)
 - [x] Osprey `--decoy-method reverse|swap`
 
+## Test plan: swap vs reverse generated decoys on the three cohorts
+
+Written 2026-12-27. Runs after the cohort-tuned library experiment
+(`TODO-20261226_osprey_cohort_tuned_library.md`) has finished on each machine, boost off and protein-best both.
+This is the "more datasets" item above for the Astral cohorts; it is a plan, not yet a go-ahead for the runs.
+
+**Question**: with generated decoys (`-l` library without decoys, copied spectra), does `--decoy-method swap`
+close the gap to library decoys (predicted spectra) on TDP-43 and CHS as it did on SEA-AD, in calibration and in
+detections?
+
+**Arms per cohort** (same machine assignments as the cohort-tuned experiment):
+
+| Arm | Decoys | Source |
+|---|---|---|
+| lib | library decoys, predicted spectra | the cohort-lib `...-split-boostoff` and `...-best` runs going now; no new run |
+| gen-reverse | generated, `--decoy-method reverse` (the default) | new search |
+| gen-swap | generated, `--decoy-method swap` | new search |
+
+| Cohort | Machine | cohort-lib library | Comparator run (lib arm) |
+|---|---|---|---|
+| SEA-AD 82 | UW25 | `...-seaadtuned-split-sized-master` | `seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2` |
+| TDP-43 163 | UW8 | `...-tdp43tuned-split-sized-master` | `tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-boostoff`, `...-split-best` |
+| CHS 446 | MACS2 | `...-chstuned-split-sized-master` | `chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`, `...-best` |
+
+**Held equal with the lib arm**: the cohort-lib targets and entrapment (same RT and fragments, same split-sized
+assignment and pairing manifest), entrapment ratio 1.0, file set, thread and parallel-file settings, model
+diagnostics on, `-FdrBenchPass both`, `-KeepScoresParquet`. Only the decoys differ.
+
+**Setup**
+1. Exe: one snapshot of master after #5198 merges, built `-VendorReader` where a machine reads .raw directly
+   (UW8, UW25), under `_bin\swapdecoy-<sha>`; the same commit on all three machines. The lib arm ran on
+   `cohorttuned-0b33b24ae2`, so first check on two files per cohort that the new exe reproduces the lib arm's
+   per-file first-pass counts with library decoys (the check that cleared the exe question for TDP-43 on
+   2026-12-27). If it does not, re-run the lib arm on the new exe before comparing.
+2. Library: a gendecoy folder per cohort, `target+entrapment-r1.0-<build>-gendecoy`, derived from the cohort-lib
+   TSV by dropping the decoy rows and keeping its pairing manifest and `assign.tsv`. No prediction and no GPU.
+   Build check: target and entrapment precursor keys, m/z, RT and fragments identical to the cohort-lib TSV.
+3. Runner: `Run-SeaAd.ps1`, `Run-Tdp43.ps1` and `Run-Chs.ps1` have no decoy-method parameter. Add `-DecoyMethod
+   reverse|swap` to the module and all three wrappers (it must reach the banner, the START line and the default
+   out-dir name), and confirm it on the `-WhatIf` command line. `Run-Tdp43.ps1` dropped an undeclared `-LinkUpTo`
+   without an error on 2026-12-27, so an unconfirmed wrapper argument cannot be trusted.
+
+**Runs** (per cohort, each arm): `-DecoyMode gendecoy -DecoyMethod <reverse|swap> -ProteinBoost off`, then the
+protein-best re-read with `-LinkUpTo Features -LinkFrom <that run> -ProteinBoost best`. Generated decoys change
+Stages 1-4, so each arm is a full search; nothing links from the lib arm.
+
+| Cohort | One boost-off search (measured, lib arm) | Two arms, boost off + protein-best re-read each |
+|---|---|---|
+| SEA-AD 82 | UW25 to report | UW25 to report |
+| TDP-43 163 | 10 h 21 min | about 30 h (2 x 10.3 h, plus 2 re-reads at about 5 h, estimated) |
+| CHS 446 | about 18 h expected | about 50 h, estimated |
+
+Ask about pausing Windows Update before starting; D: needs about 270 GB per TDP-43 arm before trimming.
+
+**Readout** (per cohort and boost mode, three arms side by side; pass 2, experiment-wide):
+- Calibration: combined, shared-half, own-half and weighted FDP at q 0.5%, 1% and 2%; counting-noise interval;
+  tail ratio (entrapment targets over entrapment decoys above the decoy score quantile, top 1% and 0.1%).
+- Detections: targets at q 1%; precursors kept at shared-half (weighted under a boost) FDP 1%; proteins at q 1%.
+- Per file: first-pass targets at run q 1% (gen arms against lib, all files); per-run FDP medians on every
+  10th file. Per-run q union is not experiment FDR; the experiment-wide rows are the ones to quote.
+- CHS: the same split by nanoparticle.
+
+**What would change the default**: swap reading closer to q than reverse at q 1% on all three cohorts, with no
+loss of precursors at a measured FDP of 1%, under both boost settings. SEA-AD on the HeLa-lib already showed
+1.38% against 2.34% with 2.5% more precursors (2026-12-26 entry); a cohort where swap is no better, or costs
+detections, keeps reverse the default and gets its own entry here.
+
+- [ ] Exe snapshot after #5198; two-file lib-decoy check per cohort
+- [ ] Gendecoy library folder per cohort, build checked
+- [ ] `-DecoyMethod` in the module and three wrappers, confirmed in `-WhatIf`
+- [ ] TDP-43 (UW8): gen-reverse and gen-swap, boost off and protein-best
+- [ ] SEA-AD (UW25): the same
+- [ ] CHS (MACS2): the same
+- [ ] Three-arm readout table per cohort; decision on the default
+
 ## Progress Log
 
 ### 2026-12-26 - Started
