@@ -166,3 +166,22 @@ Found while reading arm E-rev: the canonical library's models were tuned on the 
 SEA-AD-tuned model gives +5.1% at measured FDP 1% with calibration unchanged. The provenance correction is in
 `ai/scripts/Osprey/SEA-AD/README.md` and `ai/docs/osprey-large-datasets.md` (pwiz-ai 5b08d855 and its parent).
 Work starts after the decoy study completes.
+
+### 2026-12-26 - TDP-43 leg started on UW8
+
+- **Tuning run chosen: `2025-0724-TDP43-PlasmaEV-PLT1-D02-CATLAT-038.raw`** (a CATLAT reference well, started
+  2025-07-25 16:11, run 41 of 78 on plate 1 and the plate's time midpoint). Not a pool: the raw headers show all
+  three pool injections precede each plate (PLT1 pools 2025-07-24 19:18 to 20:17, plate 1 samples 07-24 21:03 to
+  07-26 11:19; PLT2 pools 07-26 13:31 to 14:30), so no pool is mid-plate. Acquisition order of all 164 files:
+  `ai\.tmp\sessions\20261129-tdp43-uw8\tdp43-raw-acq-order.txt` (UW8; `raw_times.py` beside it reads the
+  header FILETIME at byte 40, since the files' modified times are copy times).
+- Exe: master `0b33b24ae2`, snapshot `D:\test\osprey-runs\_bin\cohorttuned-0b33b24ae2` on UW8
+  (`Osprey v26.1.2.360 (0b33b24ae2)`), the commit and tag agreed with the MACS2 session for all three cohorts.
+- UW8: D: 3.37 TB free; RTX 4000 Ada with the CUDA runtime already in `%LOCALAPPDATA%\Osprey\torch`, so tuning
+  and prediction run with `--device gpu`. The 163 raw files are being copied from the U: share to
+  `D:\test\osprey-runs\tdp43-plasma-ev\raw` (log `...\20261129-tdp43-uw8\tdp43-raw-copy.log`).
+- Arm-E scripts were copied by the MACS2 session to `U:\data\MacCoss\Osprey\arm-e-scripts` (not committed).
+  `targets.fasta`, which `Start-ArmE-Tune.ps1` reads, is not among them; requested.
+- `-split-sized-master` holds the canonical TSV (a hard link); its protein assignment is in its own pairing
+  manifest and `assign.tsv`. `repredict_variant.py` copies the manifest and FASTA only, so `assign.tsv` is copied
+  by hand, and the build check compares the tuned `.blib`'s proteins with the master's.
