@@ -5,7 +5,7 @@
   `Skyline/work/20261226_osprey_swap_decoys`, merged 2026-12-27 as 289621bb99 (#5198) and deleted
 - **Base**: `master`
 - **Status**: Swap is the default for GENERATED decoys on the branch; a `--fasta` library build still reverses.
-  PR #5200 open; TeamCity Perf/Regression not yet run
+  PR #5200 open; TeamCity Perf/Regression build 4326516 passed on 1d2e6380f3 (2026-12-28). Awaiting review
 - **Created**: 2026-12-26
 - **Module**: `osprey`
 - **PR**: [#5200](https://github.com/ProteoWizard/pwiz/pull/5200) (open 2026-12-28); earlier [#5198](https://github.com/ProteoWizard/pwiz/pull/5198) (merged 2026-12-27); Java fork [maccoss/Carafe#14](https://github.com/maccoss/Carafe/pull/14)
