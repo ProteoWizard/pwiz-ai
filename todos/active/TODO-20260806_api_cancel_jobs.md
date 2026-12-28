@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review - pushed `8ef475fd67` 2026-12-28, awaiting CI
+- **Status**: In review - pushed `0a0e17fa03` 2026-12-28, awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
 - **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
@@ -22,6 +22,12 @@ which took more than 30 seconds could never be read.
 - **A request which the client cancels** disconnects from Skyline. The server used to ignore the cancellation.
   Cancelling `skyline_wait_for_call` ends only that wait.
 - `SkylineConnection.LastLog` is no longer static, because calls overlap.
+- **Older Skylines are still disconnected after 30 seconds** (`0a0e17fa03`), because they serve one client at a time
+  and a call which kept its connection would lock out every other. `SkylineConnection.IsSingleClient` finds out by
+  trying to open a second connection during the slow call. Checked with a script standing in for Skyline, not with a
+  real older one, and it has no permanent test. To remove it, delete `IsSingleClient`, its use in `SkylineCall.Run`
+  and `SINGLE_CLIENT_MESSAGE`. Nick would like that before 27.1 ships, but `skyline_26_1_1` is single-client too, and
+  the connector only asks for 26.1.1.083 or later, so it is safe only once the connector requires a newer Skyline.
 
 `TestSkylineMcp` covers slow calls, with `SKYLINE_MCP_CALL_WAIT_MILLIS` making the wait short. Disconnecting on
 cancellation was checked with a script standing in for Skyline, and has no permanent test. Not tried yet with a model
