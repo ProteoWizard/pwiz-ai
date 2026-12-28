@@ -1,12 +1,12 @@
 # 21 CFR Part 11 support for the Skyline audit log (LabKey-anchored)
 
 ## Branch Information
-- **Branch**: Skyline `Skyline/work/20261124_cfr21_part11_audit_log` (local); targetedms
+- **Branch**: Skyline `Skyline/work/20261124_cfr21_part11_audit_log` (pushed); targetedms
   `fb_skyline-21cfr-part11` (local, from `develop`)
 - **Module**: `skyline`
 - **Base**: `master` (pwiz), `develop` (targetedms)
 - **Created**: 2026-11-24
-- **Status**: In Progress (both branches local only, by Nick's choice)
+- **Status**: In Progress (Skyline branch pushed; targetedms local only, by Nick's choice)
 - **Related**: [TODO-20261116_language_independent_audit_logs.md](TODO-20261116_language_independent_audit_logs.md)
   - this branch builds on its `Skyline/work/20261226_audit_log_english_templates` (format 26.12),
   which will probably land first. See "Built on the English text format" below
@@ -100,7 +100,7 @@ keep the files that changes read.
 - **The settings are in the document, in an `AuditLogSettings` class** (decided by Nick, 2026-12-28), not directly
   on `DataSettings`. `DataSettings.AuditLogging` is whether `AuditLogSettings` is not null, so turning audit
   logging off forgets them. In the `.sky` file they are `<audit_log_settings panorama_uri remember_files
-  max_file_mb/>` in `<data_settings>` (100 MB by default, -1 for no limit), left out when all are defaults; the
+  max_file_mb hash_results_files/>` in `<data_settings>` (100 MB by default, -1 for no limit), left out when all are defaults; the
   `audit_logging` attribute stays for older versions. This replaces the `audit_log_*` attributes and
   `DataSettings.AuditLogPanoramaUri` named in older notes below.
 - **Changing the settings is logged.** A file whose contents are not kept is still recorded with its path, size
@@ -108,26 +108,56 @@ keep the files that changes read.
   settings are chosen.
 - **MS data files are opt-in.** To be complete, the log needs the file given to File > Import > Results,
   but raw files can be too large to always copy. An option would copy the `.raw` file or `.d` folder at import.
-  The size limit should not apply to it (proposed). When it is off, record the path, size and hash. To design:
-  hashing a folder.
+  The size limit should not apply to it (proposed). A separate check box controls hashing (see "Results files" below).
 - Spectral libraries, iRT and other databases: hash only (proposed); Share already includes current ones.
 
-Done: `AuditLogFile`, format 26.13 (`Skyl_26.13.xsd`), saving, Save As, sharing, and the first two commands,
-Associate Proteins and Import Peak Boundaries, in the UI and the command line. The command line's
-Associate Proteins now logs the same entry as the UI. Test: `TestAuditLogFiles`.
+Done: `AuditLogFile`, format 26.13 (`Skyl_26.13.xsd`), saving, Save As, sharing, and these commands in the UI and the
+command line: Associate Proteins, Import Peak Boundaries, and transition list and assay library import. An iRT
+standards list chosen while importing is a second file in the same entry (the example for the pull request:
+`OpenSWATH_SM4_NoError.csv` and `OpenSWATH_SM4_iRT.csv` in `AssayLibraryImportTest.zip`). The command line now
+logs these too. Tests: `TestAuditLogFiles`, `TestAssayLibraryImport`, `ConsoleAssayLibraryImportTest`.
+
+`TestAssayLibraryImport` fails on this branch without the file support too: its recorded log expects a blank line
+after pasted text, and there is none now. Probably from the merged
+`Skyline/work/20261226_audit_log_english_templates`, but not checked there.
 
 To do:
 - **targetedms**: read `<file>`, include it in the entry hash, add `Skyl_26.13.xsd`, then report
   `audit_log_version` 26.13. Until then Skyline shares with such a server in an older format, without the files.
-- Other commands that read files: FASTA import, transition lists, annotations, Import > Document, the
-  peptide search wizard, assay libraries; and text sent by external tools.
+- Other commands that read files: FASTA import, annotations, Import > Document, the peptide search wizard;
+  an existing iRT database (`.irtdb`) chosen while importing; and text sent by external tools.
+- **Results files.** Importing results adds two entries, because a document can be saved and closed in between:
+  "Imported results from..." when the user asks, and "Finished importing results from..." when the document gets the
+  results (`ChromatogramManager`, `finished_importing_result(s)`). Both have a `<file>` with path and size. There can
+  be several finish entries for one import, since files are added as they finish.
+  - "Hash results files" (off by default, `hash_results_files`) adds the SHA-256 to the finish entry only.
+    `RawFilePrefetcher` passes what it reads to `ResultsFileHasher`, and then does not skip ahead; when the import
+    is done with the file, `ChromCacheBuilder` hashes the rest. That can be the whole file: SRM, files with many
+    samples, formats and network shares that have no prefetch, and small files in a directory.
+  - Imported in an earlier session or another process: hashed when the document gets the results, if the
+    modified time is still the same; otherwise the entry has no hash.
+  - Rescoring adds no finish entry. With `--import-no-join` the import itself logs it, not the later joining (not tested).
+  - Opening a finished document must add no finish entry either. Skyline did not read back the `modified_time` in the
+    `.sky` file, so every reopened file looked new; it is now kept in `ChromFileInfo.SavedFileWriteTime`, and
+    `HasBeenImported` decides. Remote files have a modified time from the start, so they go by import time.
+  - A document saved during an import that finished afterwards used to connect to the `.skyd` without getting the
+    new peaks. Fixed (`HasUnloggedResults`) only for documents with audit logging; consider it for all.
+  - A directory's hash is the hash of `sha256sum`-style lines for every file in it, so a vendor library that
+    writes a file into a `.d` folder changes it. MSConvert uses SHA-1 and hashes only `analysis.tdf`/`.tdf_bin`
+    (or `.baf`, `.tsf`) for Bruker. Decide whether to list the files of a directory separately.
+  - Remote files (UNIFI etc.) have no `<file>`. Keeping the contents is still a later opt-in.
+  - Tests do not write finish entries to the recorded logs, since their number depends on timing.
+- **Details form.** `AuditLogExtraInfoForm` (magnifying glass in the Audit Log grid) lists the entry's files with
+  size, SHA-256 and whether the contents are remembered, and "Show in Explorer" opens the remembered file or
+  else the original. The form does not check whether an original has changed. Meant for pull request screenshots.
+- The log message for an assay library does not name the iRT standards file; only the entry's `<file>` does.
 - No command line argument for the size limit yet, and no Japanese or Chinese text for the new tab.
 - Tell the user when a stored file is missing or changed (Skyline skips it when saving and sharing, without a message).
-- Show the files in the Audit Log window, and list them when sharing, since they may be confidential.
+- List the files when sharing, since they may be confidential.
 - Copies are never deleted: one stays after its entry is undone and saved, or audit logging is turned off.
 
 Changes that are not logged, or not fully (found by reading the code):
-- Command line: FASTA, peptide list and transition list import, adding a library, and removing results add
+- Command line: FASTA and peptide list import, adding a library, and removing results add
   no entry (`TODO(nicksh): Audit logging` in `CommandLine.cs`), and the new `.sky` hash hides that.
 - `SkylineWindow.ModifyDocument` accepts a change without an entry; only functional tests fail
   (`AssumeNonNullModificationAuditLogging`). Proposed: add an entry from a general comparison of the documents.
