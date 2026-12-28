@@ -515,3 +515,11 @@ build (289621bb99) is #5198, which kept the reverse default and its regression o
 
 Each arm runs boost off and then a protein-best re-read, in that order. Started 07:10 with `Start-ChsSwapArms.ps1 -NoWait -Only
 shuffle-gen-swap,arab-lib,arab-gen-swap`, about 25 h an arm.
+
+**Purpose and scope (2026-12-28)**: the same three arms on all three cohorts, to choose what to recommend for general
+use: (1) entrapment, shuffled or another organism; (2) decoys, library-predicted or generated with swap. Generated
+decoys once gave over 10% FDP, which is why users have been told to let Carafe predict all decoys; these runs measure
+the current difference. Readout per arm, boost off and protein-best: real precursors at q 1% and the coverage-weighted
+shared-half FDP, against each cohort's shuffle library-decoy cohort-tuned run (SEA-AD
+`seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`, TDP-43 `tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-*`,
+CHS `chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`). SEA-AD on UW25, TDP-43 on UW8, CHS on MACS2.
