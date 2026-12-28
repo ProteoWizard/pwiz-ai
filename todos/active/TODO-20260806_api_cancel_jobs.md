@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review - pushed `0a0e17fa03` 2026-12-28, awaiting CI
+- **Status**: In review - pushed `3d3231f153` 2026-12-28, awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
 - **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
@@ -24,19 +24,38 @@ which took more than 30 seconds could never be read.
 - `SkylineConnection.LastLog` is no longer static, because calls overlap.
 - **Older Skylines are still disconnected after 30 seconds** (`0a0e17fa03`), because they serve one client at a time
   and a call which kept its connection would lock out every other. `SkylineConnection.IsSingleClient` finds out by
-  trying to open a second connection during the slow call. Checked with a script standing in for Skyline, not with a
-  real older one, and it has no permanent test. To remove it, delete `IsSingleClient`, its use in `SkylineCall.Run`
+  trying to open a second connection during the slow call. Checked live with 26.1.2.358 (below); it has
+  no permanent test. To remove it, delete `IsSingleClient`, its use in `SkylineCall.Run`
   and `SINGLE_CLIENT_MESSAGE`. Nick would like that before 27.1 ships, but `skyline_26_1_1` is single-client too, and
   the connector only asks for 26.1.1.083 or later, so it is safe only once the connector requires a newer Skyline.
 
 `TestSkylineMcp` covers slow calls, with `SKYLINE_MCP_CALL_WAIT_MILLIS` making the wait short. Disconnecting on
-cancellation was checked with a script standing in for Skyline, and has no permanent test. Not tried yet with a model
-on a large document.
+cancellation was checked with a script standing in for Skyline, and has no permanent test. Tried live, see below.
 
 A dialog which opens while a call is waiting ends that call with a report of the dialog, even if something else opened
 it. That was already so, but calls now wait longer.
 
 Merged master in `94dad8fad0`; the only conflict was `CommandLine.RunBatchCommands`.
+
+### Live tests over the MCP (2026-12-28)
+
+With this branch's build, using a report filtered on `RawIntensities`, which reads every chromatogram:
+
+- A slow report on `10000Peptides.sky` was received with `skyline_wait_for_call`, twice. Other calls worked meanwhile.
+- **Found and fixed in `0ccbcdac44`**: a report whose filter excludes nearly all rows stayed at 0% and ignored
+  `skyline_cancel_job`, because `StreamingRowItemEnumerator` only checked for a cancel when it returned a row. Exports
+  to files had the same bug. Test: `TestCancelStreamingWhenAllRowsFiltered`.
+- **Found and fixed in `0ccbcdac44`**: Skyline exiting during a call, including File > Exit, gave the model a JSON
+  parsing error. `SkylineJsonToolClient` now throws an `EndOfStreamException`, for which the MCP server says that
+  Skyline disconnected. The new message has not been seen live.
+
+With an older Skyline (26.1.2.358, one client at a time):
+
+- A slow `RunCommand` was disconnected, and the next calls worked while it went on.
+- After slow reading of report rows, Skyline did not respond, because it reads them on its only connection thread and
+  does not notice the disconnect. The MCP server cannot fix that, so its message says so (`3d3231f153`).
+
+Not fixed: a cancelled report gives the model "The operation was canceled" with a stack trace.
 
 ## Changes since `02c9acf46a` (2026-12-25, supersedes the sections below where they differ)
 
