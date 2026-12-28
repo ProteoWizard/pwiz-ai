@@ -523,3 +523,25 @@ the current difference. Readout per arm, boost off and protein-best: real precur
 shared-half FDP, against each cohort's shuffle library-decoy cohort-tuned run (SEA-AD
 `seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`, TDP-43 `tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-*`,
 CHS `chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`). SEA-AD on UW25, TDP-43 on UW8, CHS on MACS2.
+
+### 2026-12-28 - TDP-43 on UW8: Arabidopsis generated-reverse, boost off; all five arms kept
+
+- **Scope**: Brendan confirmed the UW8 chain keeps all five arms. Three of them are the arms of the entry above
+  (`arab-gen-swap`, `arab-lib`, `shuffle-gen-swap`); the two generated-reverse arms stay as references.
+- **Arm 1 of 5, Arabidopsis entrapment, generated reverse decoys, boost off**: exit 0, 20:54 to 06:36 (9 h 42 min).
+  Run `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-gendecoy-r1.0-default-reverse-arab-swapdecoy-289621bb99`.
+  Labelled from the library manifest, experiment-wide pass 2 (`reclass-arab-gen-reverse-off.log` in the session folder):
+
+  | q | real precursors | entrapment (shared / own) | combined FDP | shared-half | own-half |
+  |---|---|---|---|---|---|
+  | 0.5% | 63,704 | 473 (250 / 223) | 1.47% | 1.55% | 1.39% |
+  | 1% | 67,717 | 912 (472 / 440) | 2.65% | 2.73% | 2.57% |
+  | 2% | 71,622 | 1,653 (832 / 821) | 4.50% | 4.52% | 4.49% |
+
+  For comparison, the shuffle library-decoy cohort-tuned run, boost off: 62,461 at q 1%, shared-half 0.91%.
+- **Osprey's own diagnostics are wrong for this arm**, as UW25 recorded for SEA-AD: with generated decoys the pairing
+  manifest is not read, so entrapment placed on target proteins is counted as targets (JSON: 68,094 targets, 434
+  entrapment, combined 2.55%, entrapment ratio 0.3312, no placement split). The search and q-values are unaffected.
+- **Check of the offline labelling**: the same script on the library-decoy boost-off run gives 0.96 / 0.91 / 1.01%
+  (combined / shared / own) at q 1%, against Osprey's 0.96 / 0.91 / 1.00% (`reclass-validate.log`).
+- The protein-best re-read of this arm started 06:36; four arms follow, about 15 h each, ending around 12/31.
