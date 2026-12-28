@@ -375,3 +375,15 @@ per-run console logs beside it. About 75 h expected, so the last arm ends around
 - **Arabidopsis library:** MACS2 has no GPU, so it was requested from UW8 (CHS-tuned model,
   `target+decoy+entrapment-20260817-chstuned-arab-split` and its gendecoy variant, to
   `U:\data\MacCoss\Osprey\cohort-tuned\chs\`). The two Arabidopsis arms follow when it arrives.
+
+### 2026-12-28 - CHS Arabidopsis library built on UW8 for MACS2
+
+MACS2 has no GPU, so UW8 built it (script `ai/.tmp/sessions/20261129-tdp43-uw8/swap/Start-ChsArabLibrary.ps1`,
+the TDP-43 recipe with `D:\test\osprey-runs\chs-seer\tuned\tune\tune.model.zip`).
+- `target+decoy+entrapment-20260817-chstuned-arab-split`: 1,391,655 quartets, 696,175 entrapment peptides on target
+  proteins (same FASTA and manifest as SEA-AD and TDP-43); 6,165,619 precursors in 6 min on the GPU, alongside the
+  TDP-43 search. Against `...-chstuned-split-sized-master`: 1,540,490 target precursors in both, no differences
+  beyond rounding; cohort only 4,210, this build only 393. No `assign.tsv`.
+- `target+entrapment-r1.0-20260817-chstuned-arab-split-gendecoy`: 3,082,984 precursors kept, hash-identical rows.
+- Both copied to `U:\data\MacCoss\Osprey\cohort-tuned\chs\` with a `SHA256SUMS` file in each folder.
+- Not smoke-tested on UW8 (no CHS raw files here); MACS2 to run the two-file smoke tests.
