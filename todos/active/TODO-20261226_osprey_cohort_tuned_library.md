@@ -559,3 +559,34 @@ cohort-lib, pass 2:
 - Bonus re-read not run: the plan from the user for all three cohorts is boost off and protein-best only.
 - Scores and features parquets of both runs are still on UW8's D: (not trimmed), in case the generated-decoy
   comparison in `TODO-20261226_osprey_swap_decoys.md` or another linked arm wants them.
+
+### 2026-12-27 - SEA-AD tuned, protein-best: complete (exit 0, 8h 29m); the control's first pass equals arm A exactly
+
+Run `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2-best` on UW25,
+08:47 to 17:16 PT (`-LinkUpTo Features -LinkFrom` the boost-off run). No error lines. All 82 per-file models
+retrained with the column: `(protein-best column Ns)` is 4.5 to 14.1 s on every file. It took twice the 4 h
+estimate: PerFileScoring was 5h 21m (model retraining, beside the control on the same machine), FirstPassFDR
+1h 05m, PerFileRescoring 1h 37m, SecondPassFDR 26m.
+
+| Protein-best, 82 files | HeLa-tuned (UW25 12/17, `53e33a020e`) | Pool-04-tuned (this run) | Tuned vs HeLa |
+|---|---|---|---|
+| First-pass target precursors at experiment q 1% | 97,748 | 101,704 | +4.0% |
+| Spectra written to `out.blib` (second pass) | 97,691 | 101,661 | +4.1% |
+| Real / entrapment by sequence; combined FDP | 97,377 / 314; 0.64% | 101,322 / 339; 0.67% | |
+| Target peptides at experiment q 1% | 86,908 | 90,482 | +4.1% |
+| Protein groups at protein q 1% | 6,774 | 6,913 | +2.1% |
+
+- Against the deck's boosted cell (97,351 at q 1%): 101,661 is +4.4%.
+- The HeLa baseline is the perfviz run `runs\perfviz\seaad-raw-82files-libdecoy-r1.0-defaultuw25-split-sized-20261217_214521`
+  (split-sized, .raw, protein boost best by default). Its exe predates the reconciliation width floor (#5099),
+  which acts after the first pass, so the first-pass row is same-code and the second-pass rows are not strictly.
+  Its stale library conversion does not enter these counts (labelled by sequence from the manifest).
+- Combined FDP here is entrapment x 2 / all, not the deck's weighted estimator.
+- Tuned library, best vs off: 91,224 -> 101,661 spectra (+11.4%); HeLa: 86,615 (arm A) -> 97,691 (+12.8%).
+- **Same-exe control** (`...-defaulthelacontrol-0b33b24ae2`: HeLa-tuned `-split-sized-master`, fresh conversion,
+  .raw, boost off, `0b33b24ae2`): first pass gives 86,637 target precursors at experiment q 1%, identical to
+  MACS2's arm A (canonical library, mzML, `a030342683`). So library layout, input format and build do not move
+  the boost-off first pass on SEA-AD, and arm A is a valid comparator. The control was rescoring file 41 of 82
+  at 17:17; second-pass numbers about 18:30.
+- Outputs for the readout: `U:\data\MacCoss\Osprey\cohort-tuned\sea-ad\seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2-best`.
+- Not launched: a protein-best re-read of the control (about 8 h at this pace). The 12/17 run stands in for it.
