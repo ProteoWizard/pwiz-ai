@@ -613,3 +613,26 @@ flags 1,543,880 target-side and 1,543,612 decoy-side rows), .raw, `0b33b24ae2`, 
   counting noise is for the weighted estimate and `ci_fdp.py` in the MACS2 readout.
 - Outputs: `U:\data\MacCoss\Osprey\cohort-tuned\sea-ad\seaad-raw-82files-libdecoy-r1.0-defaulthelacontrol-0b33b24ae2`.
 - Scores parquet of all three UW25 runs is still on D: (about 570 GB in total), untrimmed until the re-reads are settled.
+
+### 2026-12-27 - Deck-method readout of the tuned runs: Osprey best above DIA-NN, weighted FDP up on TDP-43
+
+Counted with the deck's estimator (real precursors at q 1% from `fdrbench.pass2.tsv`; coverage-weighted
+shared-half estimator B, own-run coverage, as on the scale slide) by `tuned_weighted.py`, which imports
+`scale_weighted.py`. Log and table: `ai\.tmp\sessions\20261121-tdp43\tuned-weighted.{log,tsv}` on MACS2. The same
+script reads the deck's HeLa-library best runs back exactly (97,377 at 1.01%, 66,908 at 1.14%).
+
+| Arm | SEA-AD 82: kept | weighted (plain) | TDP-43 163: kept | weighted (plain) |
+|---|---|---|---|---|
+| HeLa-lib best (deck) | 97,377 | 1.01% (1.24%) | 66,908 | 1.14% (1.45%) |
+| cohort-lib boost off | 90,801 | 0.94% (0.99%) | 62,133 | 0.89% (0.91%) |
+| cohort-lib best | 101,322 | 1.07% (1.30%) | 72,146 | 1.32% (1.66%) |
+| DIA-NN 2.7.0 (deck) | 99,189 | 0.87% | 68,010 | 1.10% |
+
+- cohort-lib best vs DIA-NN: +2.2% (SEA-AD), +6.1% (TDP-43); both at a higher weighted FDP than DIA-NN.
+- TDP-43 cohort-lib best reads 1.32% here, not the 1.07% of UW8's entry above: that was Osprey's diagnostics
+  view, a different estimator. The deck's estimator is the one to quote; the counting-noise interval is not yet run.
+- DIA-NN searched its own prediction from the FASTA (`library.predicted.speclib` in each run's `command.txt`), as
+  did Radiant and alphaDIA, so only Osprey carried the HeLa-tuned library.
+- Correction slides added after `detections` and `detections-chart` in the UW25 performance deck
+  (`detections-tuned`, `detections-chart-tuned`); bonus 6 not re-run, shown as its HeLa-library figure.
+  CHS slide waits for the CHS protein-best run.
