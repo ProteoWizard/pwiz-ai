@@ -476,3 +476,18 @@ to the human peptides present, so neither measures the close-alternative errors 
 is better calibrated against unrelated false matches; it says nothing about near-neighbour ones. His point is also
 a reason the library-decoy result need not close the question: predicting a reversed decoy fixes the realism of
 its spectrum, not its distance from the targets.
+
+### 2026-12-28 - Decision (Brendan): swap becomes the generated-decoy default; library decoys stay reversed
+
+- **Generated decoys (`DecoyGenerator`, `--decoy-method`)**: default changes to swap. Basis: the 8-file SEA-AD
+  matrix (better under shuffled and Arabidopsis entrapment by the same amount, precursor and protein level), the
+  measured reason (an inherited spectrum stays close to Carafe's prediction only when most of the sequence stays in
+  place), and consistency with DIA-NN's minimal-change decoys.
+- **Library decoys (CarafeSharp `-swap_decoys`)**: stay reversed. Predicted decoys have nothing for swap to fix, and
+  the matrix showed no precursor gain under shuffle and fewer protein groups under both entrapments.
+- **The three-cohort test plan is called off.** No further 82-file SEA-AD, TDP-43 or CHS swap arms are needed;
+  UW8 and MACS2 can stop theirs. On UW25 the queued 82-file chain was cancelled; only the 8-file protein-best
+  re-reads are finishing.
+- **Next (UW25 session, new branch from master)**: `OspreyConfig.DEFAULT_DECOY_METHOD = Swap`; re-record the
+  regression goldens that use generated decoys; adjust the subset unit tests, whose 337-target fixture turns on a
+  few ranks at q 1% (the early cutoff of 100 detections); docs and help text.
