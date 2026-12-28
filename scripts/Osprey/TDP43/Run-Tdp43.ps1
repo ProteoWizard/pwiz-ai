@@ -113,6 +113,8 @@ param(
     [switch]$Fresh,
     [switch]$Resume,
     [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
+    # --decoy-method for decoys Osprey generates (-DecoyMode gendecoy); empty is the exe default (reverse).
+    [ValidateSet('', 'reverse', 'swap')] [string]$DecoyMethod = '',
     [switch]$NoModelDiagnostics,
     [switch]$TrainingExport,
     # Keep each run's features checkpoint for later arms (-LinkUpTo Features); see the module.

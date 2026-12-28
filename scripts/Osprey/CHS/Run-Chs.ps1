@@ -48,6 +48,8 @@ param(
     [string]$Pass2Mode = 'default',
     [ValidateSet('precursor', 'peptide', 'both')] [string]$FdrLevel = 'precursor',
     [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
+    # --decoy-method for decoys Osprey generates (-DecoyMode gendecoy); empty is the exe default (reverse).
+    [ValidateSet('', 'reverse', 'swap')] [string]$DecoyMethod = '',
     [switch]$PickProduct,
     [switch]$LogMemory,
     [string]$ExperimentAgg = '',

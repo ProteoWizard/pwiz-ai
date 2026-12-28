@@ -344,6 +344,10 @@ function Invoke-OspreyDatasetRun {
         # protein-best column with the transfer second pass, compact the protein-compact second pass.
         # Empty passes nothing, so the exe's own default applies (best for HRAM, compact at unit).
         [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
+        # --decoy-method reverse|swap: how Osprey constructs the decoys it generates (-DecoyMode
+        # gendecoy). Osprey refuses it with --decoys-in-library, so it is refused here for libdecoy.
+        # Empty passes nothing (the exe's default, reverse) and adds nothing to the name.
+        [ValidateSet('', 'reverse', 'swap')] [string]$DecoyMethod = '',
         # --feature-set all|default|efficient|core (the PIN features the FDR classifier uses and
         # scoring records). Empty passes nothing, so the build's own default applies and builds
         # without the argument still run.
@@ -636,6 +640,7 @@ function Invoke-OspreyDatasetRun {
         if ($ReadAhead -ge 0) { $csel += "-ra$ReadAhead" }
         if ($ReadThreads -ge 0) { $csel += "-rt$ReadThreads" }
         if ($FdrLevel -ne 'precursor') { $csel += "-fdr$FdrLevel" }
+        if ($DecoyMethod) { $csel += "-$DecoyMethod" }
         $name = "$($Dataset.Key)-$($inputs.Count)files-$DecoyMode-r$Ratio-$Pass2Mode$pick$agg$qual$csel$Tag"
         if ($Fresh) { $name += '-' + (Get-Date -Format 'yyyyMMdd_HHmmss') }
         $OutDir = [System.IO.Path]::GetFullPath((Join-Path $runsRootResolved $name))
@@ -719,6 +724,12 @@ function Invoke-OspreyDatasetRun {
     if ($DecoyMode -eq 'libdecoy') { $cliArgs += @('--decoys-in-library', '--decoy-pairing-manifest', $manifest) }
     # A gendecoy library still carries _p_target entrapment, which Osprey refuses to search unpaired.
     elseif (Test-Path $manifest) { $cliArgs += @('--decoy-pairing-manifest', $manifest) }
+    if ($DecoyMethod) {
+        if ($DecoyMode -eq 'libdecoy') {
+            throw '-DecoyMethod applies to decoys Osprey generates; use it with -DecoyMode gendecoy.'
+        }
+        $cliArgs += @('--decoy-method', $DecoyMethod)
+    }
     $mdiag = -not $NoModelDiagnostics
     if ($mdiag) { $cliArgs += '--model-diagnostics' }
     if ($TrainingExport) { $cliArgs += '--training-export' }
@@ -785,7 +796,8 @@ function Invoke-OspreyDatasetRun {
     }
     Write-Host ("  library  : {0}" -f $libraryPath)
     Write-Host ("  lib file : {0}" -f $libFingerprint)
-    Write-Host ("  arm      : {0}  r={1}" -f $DecoyMode, $Ratio)
+    Write-Host ("  arm      : {0}  r={1}{2}" -f $DecoyMode, $Ratio,
+        $(if ($DecoyMode -eq 'gendecoy') { "   decoy method: $(if ($DecoyMethod) { $DecoyMethod } else { 'the exe default (reverse)' })" } else { '' }))
     Write-Host ("  files at once: {0}   threads {1}{2}" -f
                 $(if ($ParallelFiles -gt 0) { $ParallelFiles } elseif ($ParallelFiles -lt 0) { 'auto' } else { '1 (sequential)' }), $Threads,
                 $(if ($ParallelFiles -gt 1) {
@@ -1206,7 +1218,7 @@ function Invoke-OspreyDatasetRun {
         Move-Item -Path $log -Destination $rotated
         Write-Host ("  rotated previous run.log -> {0}" -f (Split-Path $rotated -Leaf)) -ForegroundColor Cyan
     }
-    ("[{0}] START dataset=$($Dataset.Key) arm=$DecoyMode r=$Ratio pass2=$Pass2Mode " +
+    ("[{0}] START dataset=$($Dataset.Key) arm=$DecoyMode decoymethod='$DecoyMethod' r=$Ratio pass2=$Pass2Mode " +
      "pick=$(if ($PickProduct) { 'product' } else { 'lda' }) trainpick=run logmem=$(if ($LogMemory) { 'on' } else { 'off' }) expagg='$(if ($ExperimentAgg) { $ExperimentAgg } else { 'max' })' " +
      "qualify=$QualifyBy csel='$SvmCTolerance' cvals='$SvmCValues' fdrlanes=$FdrFileLanes files=$($inputs.Count) threads=$Threads " +
      "parallelfiles=$ParallelFiles pfcache=$ParallelFilesCaching pfscore=$ParallelFilesScoring pfrescore=$ParallelFilesRescoring task='$Task' mdiag=$mdiag trainexport=$([bool]$TrainingExport) keepfeatures=$([bool]$KeepScoresParquet) perfstats=$(-not $NoPerfStats) " +
@@ -1248,7 +1260,7 @@ function Invoke-OspreyDatasetRun {
     }
     $exit = $LASTEXITCODE
     $sw.Stop()
-    ("[{0}] DONE dataset=$($Dataset.Key) arm=$DecoyMode r=$Ratio pass2=$Pass2Mode " +
+    ("[{0}] DONE dataset=$($Dataset.Key) arm=$DecoyMode decoymethod='$DecoyMethod' r=$Ratio pass2=$Pass2Mode " +
      "pick=$(if ($PickProduct) { 'product' } else { 'lda' }) trainpick=run logmem=$(if ($LogMemory) { 'on' } else { 'off' }) expagg='$(if ($ExperimentAgg) { $ExperimentAgg } else { 'max' })' " +
      "qualify=$QualifyBy csel='$SvmCTolerance' cvals='$SvmCValues' fdrlanes=$FdrFileLanes parallelfiles=$ParallelFiles pfcache=$ParallelFilesCaching pfscore=$ParallelFilesScoring pfrescore=$ParallelFilesRescoring spectracache='$SpectraCache' readahead=$ReadAhead readthreads=$ReadThreads exit=$exit elapsed=$([int]$sw.Elapsed.TotalMinutes)min") -f (Get-Date -Format s) |
         Add-Content -Path $log

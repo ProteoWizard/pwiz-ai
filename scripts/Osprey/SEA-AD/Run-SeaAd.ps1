@@ -233,6 +233,8 @@ param(
     [ValidatePattern('^$|^mean-best-\d+$')] [string]$ExperimentAgg = '',
     [ValidateSet('', 'on', 'off')] [string]$ProteinBest = '',
     [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
+    # --decoy-method for decoys Osprey generates (-DecoyMode gendecoy); empty is the exe default (reverse).
+    [ValidateSet('', 'reverse', 'swap')] [string]$DecoyMethod = '',
     [ValidateSet('', 'all', 'default', 'efficient', 'core')] [string]$FeatureSet = '',
     [ValidateSet('run', 'experiment')] [string]$QualifyBy = 'run',
     [ValidatePattern('^$|^(0|0?\.\d+)$')] [string]$SvmCTolerance = '',
