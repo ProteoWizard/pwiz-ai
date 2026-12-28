@@ -590,3 +590,26 @@ estimate: PerFileScoring was 5h 21m (model retraining, beside the control on the
   at 17:17; second-pass numbers about 18:30.
 - Outputs for the readout: `U:\data\MacCoss\Osprey\cohort-tuned\sea-ad\seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2-best`.
 - Not launched: a protein-best re-read of the control (about 8 h at this pace). The 12/17 run stands in for it.
+
+### 2026-12-27 - SEA-AD same-exe control, boost off: complete (exit 0); identical to arm A except protein groups
+
+Run `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-libdecoy-r1.0-defaulthelacontrol-0b33b24ae2` on UW25,
+07:04 to 18:09 PT (11h 04m, sharing the machine). HeLa-tuned `-split-sized-master`, fresh conversion (entrapment
+flags 1,543,880 target-side and 1,543,612 decoy-side rows), .raw, `0b33b24ae2`, boost off. No error lines.
+
+| Boost off, 82 files, split-sized, same exe | HeLa-tuned control | Pool-04-tuned | Tuned vs control |
+|---|---|---|---|
+| First-pass target precursors at experiment q 1% | 86,637 | 91,232 | +5.3% |
+| Spectra written to `out.blib` | 86,615 | 91,224 | +5.3% |
+| Real / entrapment by sequence; combined FDP | 86,254 / 361; 0.83% | 90,801 / 423; 0.93% | |
+| Target peptides at experiment q 1% | 77,371 | 81,558 | +5.4% |
+| Protein groups at protein q 1% | 6,575 | 6,742 | **+2.5%** |
+
+- Precursors, peptides, blib peaks (7,100,699) and the real/entrapment split equal MACS2's arm A exactly, so the
+  precursor-level result does not depend on library layout, input format or the build.
+- Protein groups differ from arm A (6,480) because the split-sized layout assigns proteins differently. The
+  earlier entry's protein row compared across layouts: the tuned gain in protein groups is +2.5%, not +4.0%.
+- Combined FDP moves from 0.83% to 0.93% (entrapment 361 -> 423 while real rises 5.3%). Whether that exceeds
+  counting noise is for the weighted estimate and `ci_fdp.py` in the MACS2 readout.
+- Outputs: `U:\data\MacCoss\Osprey\cohort-tuned\sea-ad\seaad-raw-82files-libdecoy-r1.0-defaulthelacontrol-0b33b24ae2`.
+- Scores parquet of all three UW25 runs is still on D: (about 570 GB in total), untrimmed until the re-reads are settled.
