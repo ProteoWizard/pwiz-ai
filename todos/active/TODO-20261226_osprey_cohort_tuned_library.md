@@ -636,3 +636,22 @@ script reads the deck's HeLa-library best runs back exactly (97,377 at 1.01%, 66
 - Correction slides added after `detections` and `detections-chart` in the UW25 performance deck
   (`detections-tuned`, `detections-chart-tuned`); bonus 6 not re-run, shown as its HeLa-library figure.
   CHS slide waits for the CHS protein-best run.
+
+### 2026-12-27 - CHS tuned boost off complete on MACS2: +10.0% at the deck's estimator, weighted FDP 0.79% -> 0.92%
+
+Run `D:\Users\brendanx\test\osprey-runs\chs-seer\runs\chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`,
+exit 0 after 17 h 52 min (02:14 to 20:07; FirstPassFDR 3,009 s, PerFileRescoring 11,822 s, SecondPassFDR 1,721 s).
+run.log: 74,668 target precursors at 1% experiment FDR; 74,643 blib spectra. Deck-method readout
+(`ai\.tmp\sessions\20261121-tdp43\chs-tuned-weighted.log`):
+
+| CHS 446, boost off | Kept at q 1% | weighted (plain) shared-half FDP |
+|---|---|---|
+| HeLa-lib (deck, n1128d) | 67,527 | 0.79% (0.82%) |
+| cohort-lib (0b33b24ae2) | 74,286 (+10.0%) | 0.92% (0.97%) |
+
+- Exe differs (n1128d vs 0b33b24ae2); the SEA-AD and TDP-43 same-exe controls show the exe does not move the
+  boost-off result, and no CHS control was run.
+- Boost off, weighted FDP with the tuned library vs the deck: SEA-AD 0.77% -> 0.94%, TDP-43 0.89% -> 0.89%, CHS
+  0.79% -> 0.92%. Hypothesis, untested: shuffled entrapment is predicted as well as the targets by a tuned model,
+  so entrapment gains alongside the targets.
+- Protein-best re-read started 20:07 by the waiter (`chs-cohorttuned-best-runner.log`).
