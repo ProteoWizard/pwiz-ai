@@ -33,8 +33,8 @@ Overrides anything older below about format 26.12 and about keeping SHA-1 entry 
 
 - Skyline `64af32e271` (local) merged `Skyline/work/20261226_audit_log_english_templates`. Messages are
   stored as English text with arguments in place (`<text>`), numbers in full precision.
-- **Our format is 26.13, and it adds the Panorama folder link and the files used by changes** (see below) (`audit_log_panorama_uri`,
-  `DocumentFormat.AUDIT_LOG_PANORAMA`). SHA-256 moved to the English text branch as part of 26.12
+- **Our format is 26.13, and it adds the Panorama folder link and the files used by changes** (see below) (`<audit_log_settings>`,
+  `DocumentFormat.AUDIT_LOG_SETTINGS`). SHA-256 moved to the English text branch as part of 26.12
   (`968d9631dd`), merged here in `467b295230`. The link is not in 26.12 because a Skyline that reads 26.12
   without this work would drop it on the next save, and recording would stop without a trace; as 26.13,
   that Skyline refuses to open the document.
@@ -83,9 +83,13 @@ keep the files that changes read.
 
 - **On for every document with audit logging**, not only those recorded on Panorama.
 - Skyline copies the file when it is used and reads the copy. The entry (`<file>` in the `.skyl`: original
-  path, stored name, size, SHA-256) is covered by the entry's hash. Copies are in `<document>.skyl_files`
-  beside the document, written only when the document is saved, and File > Share includes each file that the
-  log refers to. Formats before 26.13 leave files out.
+  path, stored name, size, SHA-256) is covered by the entry's hash. Copies are in an `AuditLogFiles` folder
+  beside the document, written only when the document is saved. Formats before 26.13 leave files out.
+- **The folder name does not depend on the document** (decided by Nick, 2026-12-28), so renaming a document does
+  not lose its files, and documents in the same directory share copies. File > Share includes only the files
+  that the document's own log refers to. Skyline never deletes from the folder, because another document may
+  need the file. A copy is used only if its SHA-256 matches; otherwise the file is left alone and the right
+  contents, if Skyline still has them, are saved under a name with the full hash.
 - **The settings are in a new "Audit Log" tab of Document Settings** (decided by Nick, 2026-12-27), not on the
   toolbar of the Audit Log window. From the top: "Enable audit logging", which enables the rest; a "Panorama"
   group with "Verify audit log with Panorama", the folder and "Browse...", and the signature status; an
@@ -93,10 +97,15 @@ keep the files that changes read.
   are copied; a tooltip explains that Panorama is a witness and gets only a fingerprint. Changes take effect on
   OK. Without a server, Browse offers Register / Continue like Upload to Panorama (shared code,
   `EnsurePanoramaServerWithAccount`). Possible later: a menu item that opens the tab.
-- **Both file settings are in the document** (`audit_log_remember_files`, on by default; `audit_log_max_file_mb`,
-  100 by default, -1 for no limit), and changing them is logged. A file whose contents are not kept is still
-  recorded with its path, size and hash but no `stored_name`. Recording on Panorama keeps both when saved
-  settings are chosen, like the folder link.
+- **The settings are in the document, in an `AuditLogSettings` class** (decided by Nick, 2026-12-28), not directly
+  on `DataSettings`. `DataSettings.AuditLogging` is whether `AuditLogSettings` is not null, so turning audit
+  logging off forgets them. In the `.sky` file they are `<audit_log_settings panorama_uri remember_files
+  max_file_mb/>` in `<data_settings>` (100 MB by default, -1 for no limit), left out when all are defaults; the
+  `audit_logging` attribute stays for older versions. This replaces the `audit_log_*` attributes and
+  `DataSettings.AuditLogPanoramaUri` named in older notes below.
+- **Changing the settings is logged.** A file whose contents are not kept is still recorded with its path, size
+  and hash but no `stored_name`. A document recorded on Panorama keeps its audit log settings when saved
+  settings are chosen.
 - **MS data files are opt-in.** To be complete, the log needs the file given to File > Import > Results,
   but raw files can be too large to always copy. An option would copy the `.raw` file or `.d` folder at import.
   The size limit should not apply to it (proposed). When it is off, record the path, size and hash. To design:
@@ -113,7 +122,7 @@ To do:
 - Other commands that read files: FASTA import, transition lists, annotations, Import > Document, the
   peptide search wizard, assay libraries; and text sent by external tools.
 - No command line argument for the size limit yet, and no Japanese or Chinese text for the new tab.
-- Tell the user when a stored file is missing or changed (nothing checks this yet; Share skips a missing one).
+- Tell the user when a stored file is missing or changed (Skyline skips it when saving and sharing, without a message).
 - Show the files in the Audit Log window, and list them when sharing, since they may be confidential.
 - Copies are never deleted: one stays after its entry is undone and saved, or audit logging is turned off.
 
