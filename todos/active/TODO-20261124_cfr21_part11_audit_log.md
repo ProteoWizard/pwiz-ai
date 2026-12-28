@@ -33,7 +33,7 @@ Overrides anything older below about format 26.12 and about keeping SHA-1 entry 
 
 - Skyline `64af32e271` (local) merged `Skyline/work/20261226_audit_log_english_templates`. Messages are
   stored as English text with arguments in place (`<text>`), numbers in full precision.
-- **Our format is 26.13, and it only adds the Panorama folder link** (`audit_log_panorama_uri`,
+- **Our format is 26.13, and it adds the Panorama folder link and the files used by changes** (see below) (`audit_log_panorama_uri`,
   `DocumentFormat.AUDIT_LOG_PANORAMA`). SHA-256 moved to the English text branch as part of 26.12
   (`968d9631dd`), merged here in `467b295230`. The link is not in 26.12 because a Skyline that reads 26.12
   without this work would drop it on the next save, and recording would stop without a trace; as 26.13,
@@ -49,7 +49,7 @@ Overrides anything older below about format 26.12 and about keeping SHA-1 entry 
   open the copy. Not tested in a released version.
 - `MessageType` is closed to new values: it lists the messages of released versions. The started/stopped
   recording messages are strings in `AuditLogMessages.resx`, given by name.
-- `AuditLogFormatVersion` says what each audit log format supports. 26.13 has the audit log format of 26.12.
+- `AuditLogFormatVersion` says what each audit log format supports. 26.13 adds `<file>` to entries.
 - Sharing to Panorama uses the `audit_log_version` the server reports, or 26.1 if it reports none, so 26.12
   can ship before the Panorama release. Until the server reports 26.12, an upload of a recorded document is
   a 26.1 copy, whose hashes do not match the states recorded in the folder.
@@ -75,6 +75,56 @@ Done on Panorama (`fb_skyline-21cfr-part11`, local, not pushed):
 - [ ] Suggested for `Skyline/work/20261226_audit_log_english_templates` before 26.12 is released: write a carriage
       return in `<text>` as `\x000D`. XML readers turn CR LF into LF, which changes the hash. targetedms works
       around it with `CarriageReturnInputStream` and reads either.
+
+## Complete audit log: files used by changes (decided by Nick, 2026-12-27)
+
+The hashes show that nobody altered the log, but not that the log says everything. The first step is to
+keep the files that changes read.
+
+- **On for every document with audit logging**, not only those recorded on Panorama.
+- Skyline copies the file when it is used and reads the copy. The entry (`<file>` in the `.skyl`: original
+  path, stored name, size, SHA-256) is covered by the entry's hash. Copies are in `<document>.skyl_files`
+  beside the document, written only when the document is saved, and File > Share includes each file that the
+  log refers to. Formats before 26.13 leave files out.
+- **The settings are in a new "Audit Log" tab of Document Settings** (decided by Nick, 2026-12-27), not on the
+  toolbar of the Audit Log window. From the top: "Enable audit logging", which enables the rest; a "Panorama"
+  group with "Verify audit log with Panorama", the folder and "Browse...", and the signature status; an
+  "Imported files" group with "Remember file contents" and a maximum file size. The text does not say that files
+  are copied; a tooltip explains that Panorama is a witness and gets only a fingerprint. Changes take effect on
+  OK. Without a server, Browse offers Register / Continue like Upload to Panorama (shared code,
+  `EnsurePanoramaServerWithAccount`). Possible later: a menu item that opens the tab.
+- **Both file settings are in the document** (`audit_log_remember_files`, on by default; `audit_log_max_file_mb`,
+  100 by default, -1 for no limit), and changing them is logged. A file whose contents are not kept is still
+  recorded with its path, size and hash but no `stored_name`. Recording on Panorama keeps both when saved
+  settings are chosen, like the folder link.
+- **MS data files are opt-in.** To be complete, the log needs the file given to File > Import > Results,
+  but raw files can be too large to always copy. An option would copy the `.raw` file or `.d` folder at import.
+  The size limit should not apply to it (proposed). When it is off, record the path, size and hash. To design:
+  hashing a folder.
+- Spectral libraries, iRT and other databases: hash only (proposed); Share already includes current ones.
+
+Done: `AuditLogFile`, format 26.13 (`Skyl_26.13.xsd`), saving, Save As, sharing, and the first two commands,
+Associate Proteins and Import Peak Boundaries, in the UI and the command line. The command line's
+Associate Proteins now logs the same entry as the UI. Test: `TestAuditLogFiles`.
+
+To do:
+- **targetedms**: read `<file>`, include it in the entry hash, add `Skyl_26.13.xsd`, then report
+  `audit_log_version` 26.13. Until then Skyline shares with such a server in an older format, without the files.
+- Other commands that read files: FASTA import, transition lists, annotations, Import > Document, the
+  peptide search wizard, assay libraries; and text sent by external tools.
+- No command line argument for the size limit yet, and no Japanese or Chinese text for the new tab.
+- Tell the user when a stored file is missing or changed (nothing checks this yet; Share skips a missing one).
+- Show the files in the Audit Log window, and list them when sharing, since they may be confidential.
+- Copies are never deleted: one stays after its entry is undone and saved, or audit logging is turned off.
+
+Changes that are not logged, or not fully (found by reading the code):
+- Command line: FASTA, peptide list and transition list import, adding a library, and removing results add
+  no entry (`TODO(nicksh): Audit logging` in `CommandLine.cs`), and the new `.sky` hash hides that.
+- `SkylineWindow.ModifyDocument` accepts a change without an entry; only functional tests fail
+  (`AssumeNonNullModificationAuditLogging`). Proposed: add an entry from a general comparison of the documents.
+- No detail for each peak: reintegration, removing peaks in the grid, applying a peak to many targets.
+  Picked peaks and grid edits record the new value but not the old one. A table written by Skyline could be
+  stored as another file.
 
 ## What exists today
 
@@ -194,11 +244,11 @@ so the user can still inspect it (open question - confirm with users).
 - Open question: SSO/LDAP-only on-prem servers have no password LabKey can
   check - may need the LabKey re-authentication flow in an embedded browser.
 - **Done (2026-11-25, Skyline `2e5bbe1d5d`, targetedms `897f39ac`)**: signing
-  stays on Panorama. The Audit Log window shows the signatures on the latest
+  stays on Panorama. The Audit Log tab of Document Settings shows the signatures on the latest
   signed state ("Approved by X on date"), or "Changed since signed: ..." in
   red once the document has any audit log entry after that state (even
   unsaved). Skyline learns signatures on open, on every save (anchorAuditLog
-  now returns them) and when the Audit Log window opens. Opening a document
+  now returns them) and when Document Settings opens. Opening a document
   that changed since signing shows a message. Signatures are not written into
   the .skyl and there is no grid/report column yet. Known edge: a save's
   answer arriving after a reopen of the same document can show "changed"
@@ -370,7 +420,7 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
   `Shared/PanoramaClient`.
 - Server change needed: `anchorAuditLog` accepts the chain from its start.
 - Order: server full-chain change; DataSettings binding; anchor/read client; anchor after save
-  (GUI + CLI); check on open; "Record on Panorama..." in the Audit Log window. SHA-256 and
+  (GUI + CLI); check on open; "Record on Panorama..." in Document Settings. SHA-256 and
   `.skyd` hashing after.
 
 ## Open questions
