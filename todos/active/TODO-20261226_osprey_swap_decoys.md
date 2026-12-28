@@ -1,13 +1,14 @@
-# Osprey and CarafeSharp: swap decoys (2nd and penultimate residues) as an option
+# Osprey and CarafeSharp: swap decoys (2nd and penultimate residues), default for generated decoys
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261226_osprey_swap_decoys` (deleted after the merge, local and remote)
+- **Branch**: `Skyline/work/20261228_osprey_swap_default` (the default change); the option itself was
+  `Skyline/work/20261226_osprey_swap_decoys`, merged 2026-12-27 as 289621bb99 (#5198) and deleted
 - **Base**: `master`
-- **Status**: Merged 2026-12-27 as 289621bb99; kept active for the three-cohort test plan below. Swap is an
-  OPTION (`--decoy-method swap`); reverse stays the default
+- **Status**: Swap is the default for GENERATED decoys on the branch; a `--fasta` library build still reverses.
+  PR pending
 - **Created**: 2026-12-26
 - **Module**: `osprey`
-- **PR**: [#5198](https://github.com/ProteoWizard/pwiz/pull/5198) (merged 2026-12-27); Java fork [maccoss/Carafe#14](https://github.com/maccoss/Carafe/pull/14)
+- **PR**: (pending); earlier [#5198](https://github.com/ProteoWizard/pwiz/pull/5198) (merged 2026-12-27); Java fork [maccoss/Carafe#14](https://github.com/maccoss/Carafe/pull/14)
 
 ## Why
 
@@ -545,3 +546,27 @@ CHS `chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`). SEA-AD on UW25,
 - **Check of the offline labelling**: the same script on the library-decoy boost-off run gives 0.96 / 0.91 / 1.01%
   (combined / shared / own) at q 1%, against Osprey's 0.96 / 0.91 / 1.00% (`reclass-validate.log`).
 - The protein-best re-read of this arm started 06:36; four arms follow, about 15 h each, ending around 12/31.
+
+### 2026-12-28 - Default change implemented on Skyline/work/20261228_osprey_swap_default (UW25)
+
+- `OspreyConfig.DEFAULT_DECOY_METHOD = Swap` (generated decoys). New `DEFAULT_LIBRARY_BUILD_DECOY_METHOD = Reverse`
+  and `LibraryBuildDecoyMethod` (the given `--decoy-method`, else reverse), read by
+  `LibraryBuildWorkflow.DigestSettings`. `--decoy-method` given still applies to both paths.
+- Help text and the three help pages regenerated; `docs/01-decoy-generation.md` states both defaults, the reason
+  and the numbers.
+- Unit tests 685/685, inspection clean. Tests changed: the four that pin the default, and the batch test.
+- **Subset tests needed no floor change.** With swap the Stellar subset reports 162 precursors (177 reversed, floor
+  140) and the Astral subset 180 (144 reversed, floor 120); the `--fasta` subset tests stay on reversal with the
+  build. Comments updated with the measured counts.
+- **Goldens re-recorded** (`regression-parallel.ps1 -Dataset All -CreateGolden`, 43m 51s, PASSED):
+  Stellar 43,243 to 41,908 precursors (-3.1%), Astral 135,151 to 131,452 (-2.7%), StellarGenDecoyEntrap 41,124 to
+  40,260 (-2.1%). StellarLibDecoy: no content change, as expected.
+- **StellarGenDecoyEntrap FDP barely moves**: pass 2 combined 0.293% to 0.278%, paired 0.266% to 0.246%. On
+  unit-resolution Stellar generated decoys were already well under 1%, so here swap costs 2.1% of precursors
+  without a calibration problem to fix. The benefit measured so far is on Astral (SEA-AD).
+- `/code-review medium`: one finding, kept as a comment fix: with no `--decoy-method` the C# search no longer
+  matches Rust's generated decoys or its `decoy_method` hash term. `SearchIdentity`'s comment now says a comparison
+  with Rust passes `--decoy-method reverse`. `ai/scripts/Osprey/Compare/Compare-EndToEnd-Crossimpl.ps1` does not
+  pass it yet (cross-implementation comparisons have ended; not edited, no Rust build here to test it).
+- Final source: pre-commit gate 685/685 and inspection clean; `regression-parallel.ps1 -Dataset All` against the
+  re-recorded goldens 49 PASS / 0 FAIL in 1h 30m (the machine was shared with 8-file searches).
