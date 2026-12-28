@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261227_tooltip_table_check` (in `C:\Dev\WebStuff`)
 - **Base**: `master` (`0b33b24ae2`)
 - **Created**: 2026-12-27
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: none (follow-up to #5197)
 - **Module**: `skyline`
-- **PR**: [#5199](https://github.com/ProteoWizard/pwiz/pull/5199)
+- **PR**: [#5199](https://github.com/ProteoWizard/pwiz/pull/5199) (merged 2026-12-28)
 
 ## Objective
 
@@ -59,7 +59,14 @@ close it.
       DoTest and made it fail if the table already holds 8,192+ slots. With the old grid code the
       after-test check then saw 99,579 slots in use (was 30,333)
 - [x] PR A (no reviewers): #5199
-- [ ] After a few nights: collect `GC-COST` lines from nightly logs, pick the limit, PR B
+- [x] Copilot review: two findings, both fixed (d4eafea) - GC-COST lines split the test's result
+      line, so SkylineTester dropped those tests from its count and memory graph (now written after
+      the result line); a reflection failure in a logger-less call disabled the check silently (the
+      cause is now kept until a call with a logger reports it)
+- [x] `/code-review high`: one finding, fixed (4bb5129) - VerifyToolTipTableCheck's no-op logger
+      used up the one "check disabled" report; the logged text now goes into the assertion message
+- [ ] (Deferred) After a few nights: collect `GC-COST` lines from nightly logs, pick the limit,
+      PR B - continued in TODO-20261228_gccost_limit.md
 
 ## Progress Log
 
@@ -68,3 +75,21 @@ close it.
 Wrote the log-only check and its test. Demonstrated it against the pre-#5197 grid code, offscreen
 and on screen, in log-only and failing modes. Renamed the tag from TOOLTIP-TABLE to GC-COST and
 reduced the `!!!` line to a one-line summary at the developer's request.
+
+### 2026-12-28 - Merged
+
+PR #5199 merged as commit 543fbd1f32. TestRunner now logs any test that takes the keyboard tooltip
+table to 8,192 slots or more and clears the table after every test; log-only. PR B (limit and
+failing) is deferred to TODO-20261228_gccost_limit.md, waiting on nightly data.
+
+Findings from the same day, recorded for PR B:
+- The first nightly with #5197 (289621bb9) confirmed the fix: TestPeakPerf 1,679-1,854 s ->
+  375-402 s on BRENDANX-UW7 and 6,205 -> 765 s on BSPRATT-UW2; tests after it were a median 1.18x
+  (UW7) and 2.25x (UW2) faster, tests before it unchanged.
+- The problem came in with the .NET 10 port (merged to master 2026-10-08, 156dab478b). On .NET
+  Framework 4.8, `KeyboardToolTipStateMachine` exists but is never instantiated on Skyline's UI
+  thread, so there is no table; the one-by-one fill costs only fill time. Probe under
+  TestPeakBoundaryCompare with the old grid code: .NET Framework, no table and 2-14 ms per 50 gen0
+  collections throughout; .NET 10, 131,072 slots kept after the dialog closed and 3 -> 171 ms.
+- Release 26.1.1 (6b4e7d3f16) TestPeakPerf on BSPRATT-UW4: 1,163 s as shipped, 665 s with
+  Populate. Not cherry-picking (developer's decision).
