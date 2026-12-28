@@ -4,10 +4,33 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review - pushed `46c9836aef` 2026-12-25, awaiting CI
+- **Status**: In review - pushed `8ef475fd67` 2026-12-28, awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
 - **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
+
+## Slow calls keep their connection (2026-12-28, `8ef475fd67`, supersedes what is below about the MCP timeout)
+
+Skyline serves any number of connections, so the MCP server no longer has to drop one after 30 seconds to let other
+calls in. Dropping it lost the output of `RunCommand`, and cancelled the reading of report rows, so that a report
+which took more than 30 seconds could never be read.
+
+- **`SkylineCall`** (in the MCP server; Skyline is unchanged) still answers the model after 30 seconds, because a
+  model can do nothing while it waits for a tool. The answer has a call id, and the call goes on with its connection.
+- **`skyline_wait_for_call`** waits up to another 30 seconds and returns what the original tool would have. The
+  result is kept. A call nobody has asked about for an hour is discarded when the next slow call gets its id.
+- **A request which the client cancels** disconnects from Skyline. The server used to ignore the cancellation.
+  Cancelling `skyline_wait_for_call` ends only that wait.
+- `SkylineConnection.LastLog` is no longer static, because calls overlap.
+
+`TestSkylineMcp` covers slow calls, with `SKYLINE_MCP_CALL_WAIT_MILLIS` making the wait short. Disconnecting on
+cancellation was checked with a script standing in for Skyline, and has no permanent test. Not tried yet with a model
+on a large document.
+
+A dialog which opens while a call is waiting ends that call with a report of the dialog, even if something else opened
+it. That was already so, but calls now wait longer.
+
+Merged master in `94dad8fad0`; the only conflict was `CommandLine.RunBatchCommands`.
 
 ## Changes since `02c9acf46a` (2026-12-25, supersedes the sections below where they differ)
 

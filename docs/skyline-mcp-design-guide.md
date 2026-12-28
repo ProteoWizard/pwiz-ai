@@ -49,9 +49,10 @@ time returns, and says so.** It reports
 that the request was issued, what is still finishing, and how to poll for it. It never returns as if
 it had completed, and it never holds the call for long.
 
-- **Bound every wait well under the MCP call timeout.** `SkylineTools.CallTimeout` is 30 s; when it
-  runs out the MCP server drops the connection and returns `CALL_TIMED_OUT_MESSAGE`, whose advice
-  (Skyline is still doing the work; find the progress dialog to cancel it, or wait and retry) is
+- **Bound every wait well under the time the MCP server waits.** `SkylineCall` waits 30 s; after that
+  the tool returns a call id, and the call keeps its connection to Skyline, so its result can still be
+  had with `skyline_wait_for_call` (PR #4546; before that, the server dropped the connection and the
+  result was lost). Its advice (wait for the call; find the job or the progress dialog to cancel it) is
   generic. A verb's own message is more accurate, so the verb must time out first. Seconds, not
   tens of seconds: a user who asked for a spectrum is impatient after about 10.
 - **A wait returns whether it reached its state.** A `void` wait that ends the same way on success
