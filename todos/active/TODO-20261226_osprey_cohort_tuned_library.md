@@ -145,7 +145,7 @@ boost off, decoy study) is a partial check on drift for that cohort.
 
 - [ ] Tuning runs chosen and recorded (SEA-AD, TDP-43, CHS)
 - [ ] SEA-AD: tune and predict on UW25; build checked; search on UW25; FDR re-reads
-- [ ] TDP-43: tune and predict on UW8; build checked; search on UW8; FDR re-reads
+- [x] TDP-43: tune and predict on UW8; build checked; search on UW8; FDR re-reads
 - [ ] CHS: tune and predict on UW8/UW25; library copied to MACS2 and checked; search on MACS2; FDR re-reads
 - [ ] Readout of all three on MACS2; table beside the deck's cells; decision on same-exe controls
 - [ ] Deck: tuned-library rows or a slide; record the recipe in `ai/docs/osprey-library-generation-guide.md` and
@@ -525,3 +525,37 @@ cohort-lib, pass 2 experiment-wide (pass 1 is within 20 targets and 0.01 points 
   retrains its model (first two: 96 s and 92 s wall, protein-best column 2.6 s and 3.4 s, so the column is in
   use). First-pass per file 27,602 and 24,575 on A01 and A02. Estimated end about 16:15 (retrain about 2 h 10 min
   at two files at once, then the 2 h 40 min the FDR stages took in the boost-off run).
+
+### 2026-12-27 - TDP-43 protein-best complete on UW8: cohort-lib +7.9% targets at q 1%, weighted FDP 1.07%
+
+Re-read `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-best`,
+`-LinkUpTo Features` from the boost-off run, exit 0 after 4 h 56 min (11:23 to 16:19: model retrain 8,206 s,
+FirstPassFDR 933 s, PerFileRescoring 8,101 s, SecondPassFDR 532 s). Reader `read_fdp.py`, pass 2 experiment-wide.
+
+| Protein boost best, experiment-wide | HeLa-lib | cohort-lib | Change |
+|---|---|---|---|
+| Target precursors at 1% experiment FDR (run.log) | 67,266 (UW25, 53e33a020e) | 72,551 | +7.9% |
+| blib spectra | 67,160 | 72,457 | +7.9% |
+| Per-file first pass, sum over 163 files | 3,943,565 | 4,251,341 | +7.8% (163 / 163 up) |
+| Weighted FDP at q 1% | 1.13% (deck, 2026-12-15 entry) | 1.07% | |
+
+cohort-lib, pass 2:
+
+| q | Targets | Entrapment | Combined | Shared half | Own half | Weighted |
+|---|---|---|---|---|---|---|
+| 0.5% | 68,404 | 135 | 0.39% | 0.76% | 0.03% | 0.48% |
+| 1% | 72,132 | 311 | 0.86% | 1.66% | 0.06% | 1.07% |
+| 2% | 76,517 | 640 | 1.66% | 3.15% | 0.17% | 2.04% |
+
+- Kept at weighted FDP 1%: 71,912. Protein groups at q 1%: 4,961 target, 9 entrapment (boost off: 4,667 and 9).
+- Boost best over boost off on cohort-lib: +16.2% targets at q 1% (62,461 to 72,551); on HeLa-lib the same step
+  was +15.4% (58,273 to 67,266). The library gain and the boost gain add: the cohort-lib gain is about the same
+  with the boost on (+7.9%) as off (+7.2%).
+- The HeLa-lib FDP cell is the deck's; UW25's 2026-12-18 diagnostics JSON cannot supply it (entrapment ratio
+  0.3336 and no placement split, the stale `-split-sized` copy noted in the CHS entry), so only its counts are
+  used here. Counting-noise intervals and tail ratio are left to the combined readout.
+- **Outputs on the share**: `U:\data\MacCoss\Osprey\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-best`
+  (same file set as the boost-off folder, plus `best-console.log`).
+- Bonus re-read not run: the plan from the user for all three cohorts is boost off and protein-best only.
+- Scores and features parquets of both runs are still on UW8's D: (not trimmed), in case the generated-decoy
+  comparison in `TODO-20261226_osprey_swap_decoys.md` or another linked arm wants them.
