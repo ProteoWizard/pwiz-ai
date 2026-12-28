@@ -491,3 +491,11 @@ its spectrum, not its distance from the targets.
 - **Next (UW25 session, new branch from master)**: `OspreyConfig.DEFAULT_DECOY_METHOD = Swap`; re-record the
   regression goldens that use generated decoys; adjust the subset unit tests, whose 337-target fixture turns on a
   few ranks at q 1% (the early cutoff of 100 detections); docs and help text.
+
+### 2026-12-28 - MACS2: CHS swap arms stopped
+
+- The CHS chain (`Start-ChsSwapArms.ps1`, five arms) was stopped at about 10:25, 5 h into its first arm
+  (Arabidopsis gen-reverse, boost off); the partial run folder (74 GB) was deleted. No CHS swap numbers exist.
+- Kept on MACS2 for any later use: the exe snapshot `_bin\swapdecoy-289621bb99`, and the CHS libraries
+  `target+decoy+entrapment-20260817-chstuned-arab-split`, `target+entrapment-r1.0-20260817-chstuned-arab-split-gendecoy`
+  and `target+entrapment-r1.0-20260817-chstuned-split-sized-master-gendecoy` under `lib\astral`.
