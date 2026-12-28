@@ -388,3 +388,45 @@ the TDP-43 recipe with `D:\test\osprey-runs\chs-seer\tuned\tune\tune.model.zip`)
 - `target+entrapment-r1.0-20260817-chstuned-arab-split-gendecoy`: 3,082,984 precursors kept, hash-identical rows.
 - Both copied to `U:\data\MacCoss\Osprey\cohort-tuned\chs\` with a `SHA256SUMS` file in each folder.
 - Not smoke-tested on UW8 (no CHS raw files here); MACS2 to run the two-file smoke tests.
+
+### 2026-12-28 - SEA-AD on UW25: 8-file matrix, boost off, 2 entrapments x 4 decoy sources (night session)
+
+No 82-file arm could finish overnight, so the first 8 SEA-AD files were searched eight ways on `swapdecoy-289621bb99`,
+30 threads, boost off, `-FdrBenchPass both`. All four libraries per entrapment come from one recipe (the from-scratch
+CarafeSharp build above, tuned model, `--entrapment-ratio 0.5 --entrapment-in-targets 0.5`): `...-arab-split`,
+`...-arab-split-swap` (`--swap-decoys`), `...-shuf-split`, `...-shuf-split-swap`, and the gendecoy variants of the
+two reverse builds. **lib-swap is the arm the plan lacked**: it is what a CarafeSharp `-swap_decoys` default means.
+Runs: `D:\test\osprey-runs\sea-ad\runs\seaad-raw-8files-*-m8-<arm>`; table `matrix8-off.tsv`, `readout.py` and
+`Start-Matrix8.ps1` in `U:\data\MacCoss\Osprey\swap-decoys-scripts-uw25`.
+
+Pass 2, experiment-wide. T = real targets, E = entrapment; combined FDP = E(1+1/r)/(T+E).
+
+| Entrapment | Decoys | T at q 1% | E | FDP q 0.5% | FDP q 1% | FDP q 2% | T at FDP 1% | Protein groups / entrapment groups at protein q 1% |
+|---|---|---|---|---|---|---|---|---|
+| Arabidopsis | gen-reverse | 84,633 | 936 | 1.26 | 2.19 | 4.08 | 77,030 | 6,970 / 108 (3.06%) |
+| Arabidopsis | gen-swap | 82,045 | 604 | 0.80 | 1.46 | 2.74 | 78,659 | 6,746 / 56 (1.65%) |
+| Arabidopsis | lib-reverse | 80,316 | 471 | 0.62 | 1.17 | 2.17 | 78,904 | 6,685 / 38 (1.13%) |
+| Arabidopsis | lib-swap | 79,415 | 410 | 0.54 | 1.03 | 2.11 | 79,259 | 6,474 / 41 (1.26%) |
+| shuffle | gen-reverse | 84,063 | 818 | 1.01 | 1.93 | 3.80 | 78,117 | 6,815 / 49 (1.43%) |
+| shuffle | gen-swap | 81,319 | 503 | 0.57 | 1.23 | 2.69 | 79,753 | 6,528 / 19 (0.58%) |
+| shuffle | lib-reverse | 78,780 | 333 | 0.33 | 0.84 | 1.97 | 80,060 | 6,452 / 6 (0.19%) |
+| shuffle | lib-swap | 78,762 | 337 | 0.31 | 0.85 | 1.88 | 80,169 | 6,369 / 7 (0.22%) |
+
+- **Generated decoys: swap is better under both entrapments by the same amount.** FDP at q 1% drops 0.73 points
+  under Arabidopsis and 0.70 under shuffle; real targets at a measured FDP of 1% rise 2.1% in both. The shuffle
+  result is therefore not a construction match. Protein-level entrapment at protein q 1% roughly halves
+  (108 to 56 groups, 49 to 19); the 3 to 4% more protein groups reverse reports come with twice the entrapment.
+- **Library decoys (Carafe): a small precursor gain, a protein-group cost.** Under Arabidopsis swap reads 1.03%
+  against 1.17% with 0.4% more targets at FDP 1%; under shuffle the two are the same (0.85 / 0.84, +0.1%). But swap
+  passes 3.2% fewer protein groups under Arabidopsis (6,474 against 6,685) and 1.3% fewer under shuffle with the
+  same number of entrapment groups (41 / 38, 7 / 6), and the same at protein q 2% (6,847 / 72 against 6,986 / 75).
+  So for predicted decoys the case for a Carafe default is not made at 8 files, boost off.
+- Generated swap closes most of the gap to predicted decoys: 78,659 against 78,904 at FDP 1% (Arabidopsis).
+- Shuffle reads lower than Arabidopsis for the same decoys here, the opposite of the library guide's note.
+  Not investigated.
+- **Readout trap for every gen arm on a split library**: with generated decoys Osprey does not read the pairing
+  manifest (it warns so), and recognises entrapment only by the `_p_target` accession. The entrapment placed on
+  target proteins is written as targets in `fdrbench.pass*.tsv.pairing.tsv` and the diagnostics, so Osprey's own
+  FDP for a gen arm is the own half only. Label from the LIBRARY manifest instead (`readout.py <run>@<library>`).
+- Caveats: 8 files, one cohort, boost off; half-FDP columns and the pass 1 table are in the tsv files. The
+  protein-best re-reads of the eight arms are running; the five 82-file arms restart behind them.
