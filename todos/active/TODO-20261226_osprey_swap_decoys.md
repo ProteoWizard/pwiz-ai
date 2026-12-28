@@ -318,3 +318,36 @@ above, which starts after the cohort-tuned library experiment. maccoss/Carafe#14
   input and the diagnostics; the 8,335 unpaired targets stay as targets. Shuffle entrapment cannot show this
   (same composition, same mass).
 - The five-arm chain is started and waiting for the control's protein-best re-read.
+
+### 2026-12-27 - TDP-43 on UW8: setup done (exe, both libraries, smoke tests); chain not started
+
+- **Exe**: master 289621bb99 built `-VendorReader`, snapshot `D:\test\osprey-runs\_bin\swapdecoy-289621bb99`
+  (v26.1.2.361). Two-file lib-decoy check on the TDP-43 cohort-lib: A01 23,731 and A02 20,740 first-pass targets,
+  identical to `cohorttuned-0b33b24ae2`, so the shuffle lib arm (`...-tdp43tuned-split-boostoff`, `...-split-best`)
+  is the comparator as it stands.
+- **Shuffle gendecoy library** `target+entrapment-r1.0-20260817-tdp43tuned-split-sized-master-gendecoy`
+  (`make_gendecoy.py`): 3,089,389 precursors kept, kept rows hash-identical to the source's non-decoy rows.
+- **Arabidopsis library** `target+decoy+entrapment-20260817-tdp43tuned-arab-split`, UW25's recipe with the TDP-43
+  tuned model (`D:\test\osprey-runs\tdp43-plasma-ev\tuned\tune\tune.model.zip`) and UW25's UP000006548.fasta
+  (SHA-256 e689e12c...03bb, copied to `D:\test\entrapment\arabidopsis`): 1,391,655 quartets, 696,175 entrapment
+  peptides on target proteins (both equal to SEA-AD, same digest and seed); 6,166,204 precursors in 4 min on the GPU.
+  Against the shuffle cohort-lib: 1,540,612 target precursors in both, RT and intensities equal to rounding, fragment
+  set differs on 2; cohort only 4,211, this build only 441. No `assign.tsv` in this build (placement is in the
+  manifest only). Gendecoy variant `target+entrapment-r1.0-20260817-tdp43tuned-arab-split-gendecoy`: 3,083,270
+  precursors kept, hash-identical.
+- **Smoke tests**, first two files, 16 threads, PerFileScoring, boost off (first-pass targets at run q 1%, A01 / A02):
+
+  | Arm | A01 | A02 | Decoys |
+  |---|---|---|---|
+  | shuffle lib (exe check) | 23,731 | 20,740 | library |
+  | Arabidopsis lib | 23,568 | 21,309 | library |
+  | Arabidopsis gen-reverse | 25,216 | 22,655 | 3,036,225 reversed, 46,863 cycled |
+  | Arabidopsis gen-swap | 24,316 | 21,956 | 3,045,357 swapped, 31,620 reversed, 6,111 cycled |
+
+  The unpaired-entrapment warning UW25 described appears here too: 4,772 excluded (gen), 9,326 (lib).
+  Run folders `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-2files-*-arab-smoke2` and `...-tdp43tuned-split-exe2`.
+- **Runner**: `-DecoyMethod` confirmed on `Run-Tdp43.ps1 -WhatIf` for the shuffle gen arms (command line, banner,
+  folder `...-gendecoy-r1.0-default-<method>-shuffle-swapdecoy-289621bb99`).
+- **Chain** `ai/.tmp/sessions/20261129-tdp43-uw8/swap/Start-SwapArms.ps1` (UW25's, adapted: `-LibraryDir`, 32
+  threads, 2 files at once): the plan's order, boost off then the protein-best re-read, trim to every 10th file.
+  Not started: about 75 h on UW8, waiting for a go-ahead.
