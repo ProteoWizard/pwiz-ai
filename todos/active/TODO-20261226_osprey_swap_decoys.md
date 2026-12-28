@@ -570,3 +570,25 @@ CHS `chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`). SEA-AD on UW25,
   pass it yet (cross-implementation comparisons have ended; not edited, no Rust build here to test it).
 - Final source: pre-commit gate 685/685 and inspection clean; `regression-parallel.ps1 -Dataset All` against the
   re-recorded goldens 49 PASS / 0 FAIL in 1h 30m (the machine was shared with 8-file searches).
+
+### 2026-12-28 - SEA-AD on UW25: 8-file matrix, protein-best re-reads (all eight exit 0)
+
+`-LinkUpTo Features` from each boost-off arm. Pass 2; table `matrix8-best.tsv` on the share.
+
+| Entrapment | Decoys | T at q 1% | E | Combined FDP | Shared-half FDP | T at combined FDP 1% | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|
+| Arabidopsis | gen-reverse | 91,395 | 670 | 1.45 | 1.76 | 88,211 | 7,076 / 74 |
+| Arabidopsis | gen-swap | 89,207 | 423 | 0.94 | 1.20 | 89,875 | 6,903 / 41 |
+| Arabidopsis | lib-reverse | 88,497 | 313 | 0.71 | 0.96 | 91,563 | 6,792 / 24 |
+| Arabidopsis | lib-swap | 87,840 | 300 | 0.68 | 0.92 | 90,983 | 6,651 / 24 |
+| shuffle | gen-reverse | 91,418 | 630 | 1.37 | 1.78 | 89,222 | 6,884 / 28 |
+| shuffle | gen-swap | 89,163 | 387 | 0.87 | 1.20 | 90,329 | 6,833 / 15 |
+| shuffle | lib-reverse | 87,728 | 275 | 0.63 | 0.92 | 91,452 | 6,669 / 3 |
+| shuffle | lib-swap | 88,154 | 299 | 0.68 | 0.98 | 91,345 | 6,658 / 6 |
+
+- Same conclusions as boost off. Generated: swap reads about a third lower under both entrapments and keeps 1.9%
+  (Arabidopsis) and 1.2% (shuffle) more targets at a measured FDP of 1%. Library: reverse and swap read the same,
+  with reverse 0.6% and 0.1% ahead at equal error and 2.1% ahead in protein groups under Arabidopsis.
+- Generated swap against library reverse at equal error: -1.8% (Arabidopsis), -1.2% (shuffle); boost off it was
+  -0.3% and -0.4%. The three 82-file arms started 09:35 (`Start-ThreeArms.ps1`: shuffle-gen-swap, arab-lib,
+  arab-gen-swap, each boost off then protein-best) measure this at full scale.
