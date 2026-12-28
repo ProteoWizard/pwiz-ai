@@ -8,7 +8,8 @@
 - **Created**: 2026-11-24
 - **Status**: In Progress (both branches local only, by Nick's choice)
 - **Related**: [TODO-20261116_language_independent_audit_logs.md](TODO-20261116_language_independent_audit_logs.md)
-  changes audit log entry text (not hashing); both edit `AuditLogEntry.cs`, so merge with care
+  - this branch builds on its `Skyline/work/20261226_audit_log_english_templates` (format 26.12),
+  which will probably land first. See "Built on the English text format" below
 - **GitHub Issue**: (pending)
 
 ## Goal
@@ -25,6 +26,37 @@ Decisions made (2026-11-24):
 - **Servers**: panoramaweb.org *and* on-prem LabKey (everything lives in the
   targetedms module, which on-prem installs already run).
 - **Scope v1**: anchoring + verification + electronic signatures.
+
+## Built on the English text format (2026-12-27)
+
+Overrides anything older below about format 26.12 and about keeping SHA-1 entry hashes.
+
+- Skyline `64af32e271` (local) merged `Skyline/work/20261226_audit_log_english_templates`. Messages are
+  stored as English text with arguments in place (`<text>`), numbers in full precision.
+- Skyline `3c189ad65e` (local): **our format is 26.13** (Nick, 2026-12-27). 26.12 is only the English
+  message text, hashed with SHA-1. 26.13 adds the Panorama folder link and SHA-256
+  (`DocumentFormat.AUDIT_LOG_PANORAMA`, `SHA256_LOG_HASH`).
+- **Saving in 26.13 hashes every entry with SHA-256**, older ones too (Nick, 2026-12-27). Keeping SHA-1 on
+  older entries had no use any more: 26.12 hashes `<text>` instead of `en_expanded`, so their hashes change
+  whichever algorithm is used. After that, saving again changes no hash.
+- Consequence: the hashes do not match those of versions of the document uploaded to Panorama in a format
+  before 26.12. Not checked: what targetedms shows for the history of such a document.
+- Saving in 26.12 or earlier hashes everything with SHA-1 and drops the Panorama link. For formats before
+  26.12, message types which that version lacks (such as `started_recording_on_panorama`) are written as
+  English text, which should let released versions open the copy. Not tested in a released version.
+- UI text is in `AuditLogStrings.resx`; `AuditLogMessages.resx` holds only message templates.
+- `Skyline_26.12.xsd` was added here as a copy of the other branch's `Skyline_Current.xsd`; expect a small
+  conflict if it is also added on master.
+- 15 audit log, document format, Panorama recording and CodeInspection tests pass in English. Of the
+  tutorials only `TestAuditLogTutorial` was run, and no other languages.
+
+Remaining on Panorama (`fb_skyline-audit-anchoring`):
+- [ ] `Skyl.xsd` and `SkylineAuditLogParser` must read `<text>` in messages and in `extra_info`, and
+      calculate entry hashes from it. **26.12 needs this too**, so it must be on Panorama before the
+      English text branch ships, not only before this one.
+- [ ] Choose the hash algorithm by format version (26.13 and later SHA-256) instead of per entry.
+- [ ] Replace the mixed chain sample `MethodEdit_v1_sha256.zip`, its tampered copy and their tests with
+      26.12 and 26.13 samples; Skyline no longer writes mixed chains.
 
 ## What exists today
 
@@ -235,7 +267,8 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
   document whose .skyl holds these entries, even after Share in an older format - the same as
   every MessageType added before. Versions with that fix keep an unknown type as written and
   show its stored English text. Releases before that fix: we live with it (Nick, 2026-12-07).
-  **Done (2026-12-07, Skyline `a8dcf4d4d3`)**: a copy in a format older than 26.12
+  (Copies in older formats should open since the 2026-12-27 merge, see above.)
+  **Done (2026-12-07, Skyline `a8dcf4d4d3`)**: a copy in a format older than 26.12 (now 26.13)
   (`DocumentFormat.AUDIT_LOG_PANORAMA`) drops `audit_log_panorama_uri` in
   `SrmSettings.RemoveUnsupportedFeatures`; its audit log was already rehashed with SHA-1.
   Nothing else in the entries needs rewriting for older formats: hashes are checked against the
@@ -245,7 +278,7 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
 - 2026-11-24 targetedms `db7da73a`: `anchorAuditLog` takes the whole chain from the start of
   the log (no `parentEntryHash`); records only the suffix the server lacks. 23/23 tests.
 - 2026-11-24 Skyline `03cea1fbce` (local): `DataSettings.AuditLogPanoramaUri`
-  (`audit_log_panorama_uri`, `[Track]`, format 26.12 in `Skyline_Current.xsd`);
+  (`audit_log_panorama_uri`, `[Track]`, format 26.12, now 26.13, in `Skyline_Current.xsd`);
   `Model/AuditLog/AuditLogPanoramaClient.cs` (Record / GetRecordedState; request built from the
   `.skyl` as written; `clientTimeZoneOffset` in minutes) and `AuditLogPanoramaRecorder.cs`
   (server from `Settings.Default.ServerList` by URI authority). Save hooks:
@@ -275,21 +308,22 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
   and GUID. `SrmSettings.KeepAuditLogPanoramaBinding` keeps folder, GUID and audit logging on all
   three paths; `ResetInitialAuditLogEntry` skips bound documents (it would strip a log Panorama
   already holds).
-- Skyline `8c1d0bb840` (local): SHA-256. Format 26.12 (`DocumentFormat.SHA256_LOG_HASH`) hashes new
+- **Superseded 2026-12-27 (26.13, every entry SHA-256; see above).** Skyline `8c1d0bb840` (local): SHA-256. Format 26.12 (`DocumentFormat.SHA256_LOG_HASH`) hashes new
   entries, the root and the document with SHA-256. Saved entries keep their SHA-1 hashes (told
   apart by length, `AuditLogHashAlgorithm.IsSha256`), because Skyline rehashes the whole chain
   on every save and the server holds the old hashes; SHA-1 history already anchored is safe
   (forging it needs a second preimage, not a collision). Once an entry is SHA-256 every later one
   is (no downgrade). Saving to an older format rehashes all with SHA-1. `HashingStream` computes
   both; `FileHashes.Matching` picks the one the `.skyl` used on open. `TestAuditLogHashUpgrade`.
-- targetedms `21543536` (local): upload verification picks SHA-1/SHA-256 per entry by hash
+- **To be reworked, see above.** targetedms `21543536` (local): upload verification picks SHA-1/SHA-256 per entry by hash
   length and for the root hash; rejects a SHA-1 entry after a SHA-256 one. Samples
   `MethodEdit_v1_sha256.zip` (real mixed chain written by Skyline 26.12 from
   `MethodEdit_v1_sequential`, user scrubbed to `SKYLINE-TEST\skyline`) and a tampered copy.
   SkylineAuditLogManager 10/10, AuditLogAnchorTest 23/23, parser 2/2.
 - **Release coupling**: until a Panorama release has `21543536`, uploading a 26.12 document to a
   folder with audit integrity level >= 1 fails root/entry hash verification (level 0 only warns).
-  The server change must ship before (or with) the Skyline release that writes 26.12.
+  The server change must ship before (or with) the Skyline release that writes 26.12. `21543536` alone is no
+  longer enough: the server must also read `<text>` messages (see above).
 - Skyline `8fa0b267e6` (local): `.skyd` hash. `AuditLogPanoramaRecorder.RecordSave` hashes the
   `.skyd` (SHA-256, full sharing) in the background; the GUI save now records after
   `OptimizeCache` (CLI already did). Open check adds `results_changed` when the document matches
