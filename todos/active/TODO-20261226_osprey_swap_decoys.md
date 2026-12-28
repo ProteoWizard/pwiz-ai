@@ -303,3 +303,18 @@ above, which starts after the cohort-tuned library experiment. maccoss/Carafe#14
 - **Time per arm on UW25** (for the plan's table): boost off 8h 55m sharing the machine at the end, 7h 22m alone
   (12/17); protein-best re-read 8h 29m sharing the machine, alone not yet measured (estimate 4 to 5 h). Five arms
   at about 12 h each: about 60 h.
+
+### 2026-12-27 - SEA-AD on UW25: Arabidopsis smoke tests pass; unpaired entrapment at the m/z range edges
+
+- Two files, 16 threads, `swapdecoy-289621bb99`, boost off (run.logs kept in the UW25 session folder `swap\`):
+  gen-swap 62,266 and 70,235 first-pass targets, 74,321 at experiment q 1%, decoys 3,040,469 swapped, 31,611
+  reversed, 6,110 cycled, 0 collisions; lib 61,176 and 68,838, 72,504 at experiment q 1%, 99.8% of library decoys
+  paired from the manifest. Osprey reports 765,744 of 1,530,267 entrapment peptides on a target protein.
+- **Expect this warning on every Arabidopsis library**: `[ENTRAPMENT] Excluded N entrapment peptides with no target
+  pair and no known cause` (5,011 gen, 9,792 lib). Cause: a foreign entrapment peptide is not the same mass as its
+  target, so at the 400 and 900 m/z edges one of the two has a precursor in range and the other does not. In the
+  manifest's 1,391,655 pairs: 1,121,528 have both in the library, 252,473 neither, 9,319 entrapment only, 8,335
+  target only (0.8% of the pairs present on either side). Osprey leaves the unpaired entrapment out of the FDRBench
+  input and the diagnostics; the 8,335 unpaired targets stay as targets. Shuffle entrapment cannot show this
+  (same composition, same mass).
+- The five-arm chain is started and waiting for the control's protein-best re-read.
