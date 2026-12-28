@@ -430,3 +430,22 @@ Pass 2, experiment-wide. T = real targets, E = entrapment; combined FDP = E(1+1/
   FDP for a gen arm is the own half only. Label from the LIBRARY manifest instead (`readout.py <run>@<library>`).
 - Caveats: 8 files, one cohort, boost off; half-FDP columns and the pass 1 table are in the tsv files. The
   protein-best re-reads of the eight arms are running; the five 82-file arms restart behind them.
+
+### 2026-12-28 - Why swap helps generated decoys: the inherited spectrum is far closer to a real prediction
+
+Brendan's explanation: targets and entrapment always carry Carafe predictions; a generated decoy keeps its target's
+intensities and only moves the fragment m/z, so the method that changes less of the sequence leaves an inherited
+spectrum closer to what that sequence would really produce. Measured on the SEA-AD libraries that hold Carafe's own
+prediction for each decoy (`copied_vs_predicted.py`, 1 pair in 20, about 77,000 precursor pairs each, comparing the
+target's intensities with the prediction for its decoy by ion type, number and charge):
+
+| Decoy sequence | Residues unchanged in place | Cosine, mean / median / 10th pct | Top-6 ions in common |
+|---|---|---|---|
+| reversed | 18% | 0.44 / 0.45 / 0.03 | 2.6 of 6 |
+| swap | 83% | 0.84 / 0.94 / 0.55 | 4.7 of 6 |
+
+- A reversed generated decoy carries a spectrum that resembles its own predicted spectrum little (median cosine
+  0.45, a tenth below 0.03); a swap decoy's inherited spectrum is nearly its prediction (median 0.94).
+- This accounts for the matrix: a large swap effect with generated decoys under both entrapments, and little or
+  none with library decoys, where both methods are predicted. It assumes the generator keeps ion labels in place
+  when it copies intensities (same ion type and number), as described in `01-decoy-generation.md`.
