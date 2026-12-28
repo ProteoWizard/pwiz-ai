@@ -263,3 +263,43 @@ and all 20 GitHub checks were green. Shipped: `--decoy-method reverse|swap` (def
 decoys and the `--fasta` digest, and CarafeSharp `-swap_decoys`. The work branch is deleted (local, in the
 `pwiz-decoy` worktree, now on master, and remote). This TODO stays in `active/` for the three-cohort test plan
 above, which starts after the cohort-tuned library experiment. maccoss/Carafe#14 (the Java fork option) is still open.
+
+### 2026-12-27 - SEA-AD on UW25: setup done (exe, runner, both libraries); arms queued behind the control re-read
+
+- **Exe**: master 289621bb99 built `-VendorReader`, snapshot `D:\test\osprey-runs\_bin\swapdecoy-289621bb99`
+  (v26.1.2.361). Two-file lib-decoy check on the tuned split library: 59,574 and 67,434 first-pass targets,
+  identical to `cohorttuned-0b33b24ae2`, so the existing shuffle lib arm is the comparator as it stands.
+- **Runner**: `-DecoyMethod reverse|swap` added to `OspreyDatasetRun.psm1` and the three wrappers (pwiz-ai
+  43f85ab1). It reaches the command line, the banner, START/DONE and the folder name (`...-default-swap<Tag>`),
+  and is refused with `-DecoyMode libdecoy`. Confirmed on SEA-AD `-WhatIf`; TDP-43 and CHS only parse-checked here.
+  The library is not in the folder name, so it goes in `-Tag` (`-arab-...`, `-shuffle-...`).
+- **Shuffle gendecoy library** `target+entrapment-r1.0-20260817-seaadtuned-split-sized-master-gendecoy`: decoy
+  rows dropped (`make_gendecoy.py`: ProteinID starting `decoy_`), 3,088,763 precursors kept, kept rows hash
+  identical to the source's non-decoy rows; manifest, FASTA and `assign.tsv` hard-linked.
+- **Arabidopsis library, built from scratch with the tuned model** (Brendan, 2026-12-27: build with Carafe from
+  scratch, do not splice predictions into an existing library), `target+decoy+entrapment-20260817-seaadtuned-arab-split`:
+  1. `CarafeSharp --build-entrapment-fasta ... --db uniprot_human_jan2025_yeastENO1_contam_ADpeps.fasta --manifest ...
+     --enzyme 2 --miss-c 1 --min-length 7 --max-length 35 --min-pep-charge 2 --max-pep-charge 3 --entrapment
+     --entrapment-db UP000006548.fasta --entrapment-ratio 0.5 --entrapment-in-targets 0.5`: 1,391,655 quartets,
+     696,175 entrapment peptides on target proteins (Carafe's uniform draw, not the "sized" placement script);
+     pool 1,453,694 candidates after 2,608 equal to a target and 1,116 I/L-isobaric were dropped; 99.85% within
+     +/-3 m/z of their target. The same digest options with plain `--entrapment` reproduce the 20260817 peptide
+     FASTA byte for byte.
+  2. `CarafeSharp --db <that FASTA> --o . --model tune.model.zip --device gpu --enzyme NoCut --miss-c 1 --fix-mod 1
+     --var-mod 0 --max-var 1 --min-length 7 --max-length 35 --min-pep-mz 400 --max-pep-mz 900 --min-pep-charge 2
+     --max-pep-charge 3 --lf-frag-mz-min 200 --lf-frag-mz-max 1960 --lf-top-n-frag 20 --lf-min-n-frag 2
+     --lf-frag-n-min 2 --lf-type DIA-NN --mode general`: 6,164,849 precursors in 5 min on the GPU (no `--clip-n-m`).
+     CarafeSharp.exe is not in the Osprey build: `Build-CarafeSharp.ps1 -Configuration Release -Torch cuda`.
+  3. Check against the shuffle cohort library (`compare_targets.py`): 1,540,312 target precursors in both, identical
+     in precursor m/z and fragments, RT within rounding (2 decimals here, 4 there). Cohort only 4,202: 3,989 have
+     precursor m/z above 899.5 (inherited from the delivered precursor list; this build's range is strict), 210 are
+     from 332 peptides the collision pass dropped here. This build only 379. So the target side is the same to
+     0.3%, not identical: Carafe's collision pass depends on the entrapment sequences.
+  4. Gendecoy variant `target+entrapment-r1.0-20260817-seaadtuned-arab-split-gendecoy`: 3,082,611 precursors kept.
+- Scripts and the library's PROVENANCE: `U:\data\MacCoss\Osprey\swap-decoys-scripts-uw25`.
+- **Queued** (`Start-SwapArms.ps1`): Arabidopsis gen-reverse, gen-swap, lib, then shuffle gen-reverse, gen-swap;
+  each boost off then the protein-best re-read, parquet trimmed to every 10th file after each arm. It starts when
+  the HeLa-tuned control's protein-best re-read ends (about 01:30 on 12/28).
+- **Time per arm on UW25** (for the plan's table): boost off 8h 55m sharing the machine at the end, 7h 22m alone
+  (12/17); protein-best re-read 8h 29m sharing the machine, alone not yet measured (estimate 4 to 5 h). Five arms
+  at about 12 h each: about 60 h.
