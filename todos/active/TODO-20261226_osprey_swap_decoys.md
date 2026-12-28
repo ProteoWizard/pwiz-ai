@@ -592,3 +592,26 @@ CHS `chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`). SEA-AD on UW25,
 - Generated swap against library reverse at equal error: -1.8% (Arabidopsis), -1.2% (shuffle); boost off it was
   -0.3% and -0.4%. The three 82-file arms started 09:35 (`Start-ThreeArms.ps1`: shuffle-gen-swap, arab-lib,
   arab-gen-swap, each boost off then protein-best) measure this at full scale.
+
+### 2026-12-28 - TDP-43 on UW8: Arabidopsis generated-reverse, protein-best; readout script
+
+- **Arm 1 of 5 complete** (exit 0, re-read 06:36 to 11:39); arm 2 (`arab-gen-swap`) started 11:39. Summary outputs
+  of both folders copied to `U:\data\MacCoss\Osprey\tdp43-plasma-ev\runs\`.
+- **Readout** (`weighted_fdp.py` in the session folder `swap\`): unique real precursors by best q per precursor from
+  `fdrbench.pass2.tsv`, classes from the library manifest, coverage-weighted FDP = (E + W / r_shared) / (T + E) with
+  W summed over shared-half hits as 1 - accepted / scored real precursors of the host protein. Checked on the two
+  baseline runs: 0.92% and 1.05% against 0.92% and 1.07% in Osprey's diagnostics (`weighted-validate.log`).
+- **Experiment-wide, pass 2, q 1%** (`weighted-arab-gen-reverse-{off,best}.log`):
+
+  | Run | Real precursors | Entrapment (shared / own) | Shared-half | Weighted | Protein groups |
+  |---|---|---|---|---|---|
+  | Arabidopsis, generated reverse, boost off | 67,717 | 912 (472 / 440) | 2.74% | 2.62% | 5,094 |
+  | Arabidopsis, generated reverse, protein-best | 75,276 | 642 (551 / 91) | 2.89% | 1.93% | 5,180 |
+  | Baseline: shuffle, library decoys, boost off | 62,133 | 299 (142 / 157) | 0.91% | 0.92% | 4,667 |
+  | Baseline: shuffle, library decoys, protein-best | 72,146 | 311 (301 / 10) | 1.66% | 1.05% | 4,961 |
+
+  Protein groups are from Osprey's `proteinEntrapment` at q 1%; on the generated-decoy arm its entrapment groups
+  (71 and 44) count only the entrapment on its own proteins.
+- Generated reverse decoys on Arabidopsis entrapment give about 5,600 (boost off) and 3,100 (protein-best) more
+  precursors than the baseline at roughly twice to three times the measured FDP, so the gain is not comparable until
+  the swap and library-decoy arms on the same entrapment are in.
