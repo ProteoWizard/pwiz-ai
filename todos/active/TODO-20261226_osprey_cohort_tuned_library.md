@@ -655,3 +655,15 @@ run.log: 74,668 target precursors at 1% experiment FDR; 74,643 blib spectra. Dec
   0.79% -> 0.92%. Hypothesis, untested: shuffled entrapment is predicted as well as the targets by a tuned model,
   so entrapment gains alongside the targets.
 - Protein-best re-read started 20:07 by the waiter (`chs-cohorttuned-best-runner.log`).
+
+### 2026-12-28 - SEA-AD on UW25: HeLa-tuned control, protein-best re-read (same exe as the tuned run)
+
+- `seaad-raw-82files-libdecoy-r1.0-defaulthelacontrol-0b33b24ae2-best`, `-LinkUpTo Features` from the boost-off
+  control, exe `cohorttuned-0b33b24ae2`, exit 0, 6h 11m (the machine was shared), settings line `protein boost
+  best`, protein-best column timed on all 82 files.
+- First pass 97,748 targets at experiment q 1% (the 12/17 perfviz run on exe 53e33a020e: 97,748, identical).
+  `out.blib` 97,663 = 97,349 real + 314 entrapment (combined 0.64%); 86,892 peptides; 6,774
+  protein groups.
+- **Tuned against HeLa-tuned, protein-best, same exe and layout**: precursors 101,322 against 97,349 (+4.1%),
+  peptides 90,482 against 86,892 (+4.1%), protein groups 6,913 against 6,774. Boost off was +5.3% / +5.4%.
+- Outputs copied to `U:\data\MacCoss\Osprey\cohort-tuned\sea-ad\<run>`.
