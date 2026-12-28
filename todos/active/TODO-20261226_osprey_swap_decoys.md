@@ -449,3 +449,30 @@ target's intensities with the prediction for its decoy by ion type, number and c
 - This accounts for the matrix: a large swap effect with generated decoys under both entrapments, and little or
   none with library decoys, where both methods are predicted. It assumes the generator keeps ion labels in place
   when it copies intensities (same ion type and number), as described in `01-decoy-generation.md`.
+
+### 2026-12-28 - Relation to Demichev's decoy argument (EMBO Targeted Proteomics course, Barcelona, 8-13 Nov 2026)
+
+From the slides only (47 pages; the decoy slides are figures with one-line captions, so what was said aloud is not
+recorded here). Slides 16-19, "Regular decoys can miss close alternatives" and "DIA-NN 2.0+: peptidoform confidence":
+- Candidate PEPTIDEK, regular decoy PEDITPEK (rearranged middle), drawn with a different fragment intensity pattern
+  and labelled "Not similar"; the realistic wrong answer is PAPTIDEK "from another human protein", labelled "Similar".
+- "The same limitation can affect entrapment: C. elegans peptides may not resemble the human peptides that generate
+  false matches."
+- DIA-NN's answer is a single-mutation decoy (PEPTMDEK), drawn with the SAME intensity pattern as the candidate: "A
+  single-residue mutation can produce a decoy that matches the same spectrum as the target."
+- Slide 30 lists entrapment's limits: a global control only, inadequate for PTMs, and "does not work with certain
+  classes of deep learning pre-trained on human data".
+
+**Same principle, different argument.** Both say a decoy should be a minimal change to its target. His reason is
+what the null has to model: real false matches are close relatives of true peptides, so a rearranged decoy is too
+unlike them and under-counts that class (he frames it as peptidoform confidence). Ours is narrower and mechanical:
+a generated decoy inherits its target's intensities, and the measurement above shows those intensities stay
+realistic only if most of the sequence stays in place (cosine to Carafe's own prediction 0.94 median for swap,
+0.45 for reversal; 83% against 18% of residues unchanged). His slide 19 draws exactly that picture, a decoy with
+the target's intensity pattern; a swap is two residues exchanged where his is one residue replaced.
+
+What his argument adds that our test cannot see: both of our entrapments (shuffled and Arabidopsis) are unrelated
+to the human peptides present, so neither measures the close-alternative errors he describes. The matrix shows swap
+is better calibrated against unrelated false matches; it says nothing about near-neighbour ones. His point is also
+a reason the library-decoy result need not close the question: predicting a reversed decoy fixes the realism of
+its spectrum, not its distance from the targets.
