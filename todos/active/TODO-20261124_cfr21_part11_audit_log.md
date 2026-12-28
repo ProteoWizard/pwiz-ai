@@ -42,7 +42,8 @@ Overrides anything older below about format 26.12 and about keeping SHA-1 entry 
   of older entries change anyway, since 26.12 hashes `<text>` instead of `en_expanded`. After that, saving
   again changes no hash.
 - Consequence: the hashes do not match those of versions of the document uploaded to Panorama in a format
-  before 26.12. Not checked: what targetedms shows for the history of such a document.
+  before 26.12. targetedms now accepts such a document if its first entry has the same time, user and
+  Skyline version, and stores the log as a second branch, so each version shows its whole history.
 - Saving in a format before 26.12 hashes everything with SHA-1; before 26.13 it drops the Panorama link.
   Message types which an older version lacks are written as English text, which should let released versions
   open the copy. Not tested in a released version.
@@ -58,13 +59,22 @@ Overrides anything older below about format 26.12 and about keeping SHA-1 entry 
 - 16 audit log, document format, sharing, Panorama recording and CodeInspection tests pass in English. Of
   the tutorials only `TestAuditLogTutorial` was run, and no other languages.
 
-Remaining on Panorama (`fb_skyline-audit-anchoring`):
-- [ ] `Skyl.xsd` and `SkylineAuditLogParser` must read `<text>` in messages and in `extra_info`, and
-      calculate entry hashes from it.
-- [ ] Report `audit_log_version` 26.12 with `SKYD_version`, so that Skyline uploads the new format.
-- [ ] Choose the hash algorithm by format version (26.12 and later SHA-256) instead of per entry.
-- [ ] Replace the mixed chain sample `MethodEdit_v1_sha256.zip`, its tampered copy and their tests with
-      a 26.12 sample; Skyline no longer writes mixed chains.
+Done on Panorama (`fb_skyline-audit-anchoring`, local, not pushed):
+- [x] `Skyl_26.12.xsd` is used for format 26.12 and later. `<text>` is read in messages and `extra_info`, hashed as
+      it is, and stored in the database as readable English (`AuditLogMessageText`). Column captions and spectrum
+      filters show their invariant text.
+- [x] `audit_log_version` 26.12 is reported with `SKYD_version`, so Skyline uploads the new format.
+- [x] The hash algorithm is chosen by format version (26.12 and later SHA-256).
+- [x] New samples written by Skyline's code replace the mixed chain sample.
+- [x] Fixed hash bugs that also affect released versions: small molecule and mixed mode left out, reasons in the
+      wrong order or ignored, time zones such as +5:45 rounded, line endings guessed.
+- `AuditLogMessage.MessageType` can now be null (script 26.012-26.013).
+- 48 tests pass on a dev server: audit log import and parsing, anchors and signatures, container scoping. Not
+  tested: uploading a 26.12 or 26.13 document from Skyline.
+
+- [ ] Suggested for `Skyline/work/20261226_audit_log_english_templates` before 26.12 is released: write a carriage
+      return in `<text>` as `\x000D`. XML readers turn CR LF into LF, which changes the hash. targetedms works
+      around it with `CarriageReturnInputStream` and reads either.
 
 ## What exists today
 
