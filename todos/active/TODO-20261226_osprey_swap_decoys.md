@@ -366,15 +366,16 @@ per-run console logs beside it. About 75 h expected, so the last arm ends around
   (`make_gendecoy.py`): 3,089,120 precursors kept, 3,088,480 decoys dropped, none in both; kept rows hash-identical
   to the source's non-decoy rows (sha256 ee10abcd...16d5).
 - The shuffle libdecoy arm is the cohort-tuned CHS run already made (`chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`
-  and its `-best` re-read), so CHS needs four new arms, as on the other cohorts.
+  and its `-best` re-read); the other five arms are new, as on the other cohorts.
 - `Run-Chs.ps1 -DecoyMode gendecoy -DecoyMethod reverse -WhatIf` resolves the library, `--decoy-method reverse`
   and all 446 cached inputs.
 - Chain `Start-ChsSwapArms.ps1` (UW25's script adapted to CHS, in `ai/.tmp/sessions/20261121-tdp43/swap/` on
-  MACS2) waits for the tuned protein-best re-read, then runs shuffle gen-reverse and gen-swap, each boost off and
-  then protein best. It stops before an arm when D: has under 1,000 GB free.
-- **Arabidopsis library:** MACS2 has no GPU, so it was requested from UW8 (CHS-tuned model,
-  `target+decoy+entrapment-20260817-chstuned-arab-split` and its gendecoy variant, to
-  `U:\data\MacCoss\Osprey\cohort-tuned\chs\`). The two Arabidopsis arms follow when it arrives.
+  MACS2) waits for the tuned protein-best re-read, then runs the five arms in the plan's order, each boost off and
+  then protein best (about 125 h). It stops before an arm when D: has under 1,000 GB free.
+- **Arabidopsis library** built on UW8 (entry below) and copied to MACS2 `lib/astral`: both folders match their
+  SHA256SUMS (their SHA256SUMS files have CRLF line ends; strip them before `sha256sum -c`). `-WhatIf` resolves
+  the libdecoy and gen-swap Arabidopsis arms. No separate two-file smoke test on MACS2: the tuned re-read holds the
+  machine, and the chain's first arm stops at once on a load or pairing error.
 
 ### 2026-12-28 - CHS Arabidopsis library built on UW8 for MACS2
 
