@@ -357,3 +357,21 @@ above, which starts after the cohort-tuned library experiment. maccoss/Carafe#14
 Go-ahead given; Windows Update on UW8 is paused until 12/30. `Start-SwapArms.ps1` (chain pid 148860) began with
 Arabidopsis gen-reverse, boost off; progress in `ai/.tmp/sessions/20261129-tdp43-uw8/swap/chain-swap-arms.log`,
 per-run console logs beside it. About 75 h expected, so the last arm ends around 12/31, after the update pause.
+
+### 2026-12-28 - CHS on MACS2: exe and shuffle gendecoy library ready; chain queued behind the tuned re-read
+
+- Exe `D:\Users\brendanx\test\osprey-runs\_bin\swapdecoy-289621bb99` built from master 289621bb99 (Osprey
+  v26.1.2.361, the same version as the UW25 and UW8 snapshots).
+- **Shuffle gendecoy library** `target+entrapment-r1.0-20260817-chstuned-split-sized-master-gendecoy`
+  (`make_gendecoy.py`): 3,089,120 precursors kept, 3,088,480 decoys dropped, none in both; kept rows hash-identical
+  to the source's non-decoy rows (sha256 ee10abcd...16d5).
+- The shuffle libdecoy arm is the cohort-tuned CHS run already made (`chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`
+  and its `-best` re-read), so CHS needs four new arms, as on the other cohorts.
+- `Run-Chs.ps1 -DecoyMode gendecoy -DecoyMethod reverse -WhatIf` resolves the library, `--decoy-method reverse`
+  and all 446 cached inputs.
+- Chain `Start-ChsSwapArms.ps1` (UW25's script adapted to CHS, in `ai/.tmp/sessions/20261121-tdp43/swap/` on
+  MACS2) waits for the tuned protein-best re-read, then runs shuffle gen-reverse and gen-swap, each boost off and
+  then protein best. It stops before an arm when D: has under 1,000 GB free.
+- **Arabidopsis library:** MACS2 has no GPU, so it was requested from UW8 (CHS-tuned model,
+  `target+decoy+entrapment-20260817-chstuned-arab-split` and its gendecoy variant, to
+  `U:\data\MacCoss\Osprey\cohort-tuned\chs\`). The two Arabidopsis arms follow when it arrives.
