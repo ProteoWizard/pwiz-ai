@@ -499,3 +499,19 @@ its spectrum, not its distance from the targets.
 - Kept on MACS2 for any later use: the exe snapshot `_bin\swapdecoy-289621bb99`, and the CHS libraries
   `target+decoy+entrapment-20260817-chstuned-arab-split`, `target+entrapment-r1.0-20260817-chstuned-arab-split-gendecoy`
   and `target+entrapment-r1.0-20260817-chstuned-split-sized-master-gendecoy` under `lib\astral`.
+
+### 2026-12-28 - MACS2: three CHS arms against the current best configuration
+
+Requested after the plan was called off, to see what a user would get with each choice. Every arm is compared with
+the existing shuffle-entrapment library-decoy (reversed) cohort-tuned run on CHS: 85,636 precursors protein-best,
+74,286 boost off (cohort-tuned TODO). The only Osprey change between that run's master (0b33b24ae2) and the swap
+build (289621bb99) is #5198, which kept the reverse default and its regression output.
+
+| Arm | Library | Decoys |
+|---|---|---|
+| shuffle-gen-swap | `target+entrapment-r1.0-20260817-chstuned-split-sized-master-gendecoy` | generated, swap (the new default) |
+| arab-lib | `target+decoy+entrapment-20260817-chstuned-arab-split` | library, reversed |
+| arab-gen-swap | `target+entrapment-r1.0-20260817-chstuned-arab-split-gendecoy` | generated, swap |
+
+Each arm runs boost off and then a protein-best re-read, in that order. Started 07:10 with `Start-ChsSwapArms.ps1 -NoWait -Only
+shuffle-gen-swap,arab-lib,arab-gen-swap`, about 25 h an arm.
