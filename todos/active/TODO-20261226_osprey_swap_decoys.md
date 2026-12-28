@@ -351,3 +351,9 @@ above, which starts after the cohort-tuned library experiment. maccoss/Carafe#14
 - **Chain** `ai/.tmp/sessions/20261129-tdp43-uw8/swap/Start-SwapArms.ps1` (UW25's, adapted: `-LibraryDir`, 32
   threads, 2 files at once): the plan's order, boost off then the protein-best re-read, trim to every 10th file.
   Not started: about 75 h on UW8, waiting for a go-ahead.
+
+### 2026-12-27 - TDP-43 on UW8: five-arm chain started 20:54
+
+Go-ahead given; Windows Update on UW8 is paused until 12/30. `Start-SwapArms.ps1` (chain pid 148860) began with
+Arabidopsis gen-reverse, boost off; progress in `ai/.tmp/sessions/20261129-tdp43-uw8/swap/chain-swap-arms.log`,
+per-run console logs beside it. About 75 h expected, so the last arm ends around 12/31, after the update pause.
