@@ -2,11 +2,15 @@
 
 ## Branch Information
 - **Branch**: Skyline `Skyline/work/20261124_cfr21_part11_audit_log` (pushed); targetedms
-  `fb_skyline-21cfr-part11` (local, from `develop`)
+  `fb_skyline-21cfr-part11` (from `develop`; pushed only to the nickshulman/targetedms fork)
 - **Module**: `skyline`
 - **Base**: `master` (pwiz), `develop` (targetedms)
 - **Created**: 2026-11-24
-- **Status**: In Progress (Skyline branch pushed; targetedms local only, by Nick's choice)
+- **Status**: In Progress (do not push the targetedms branch to LabKey/targetedms yet, by Nick's choice)
+- **Draft pull requests on Nick's forks**, for working on the descriptions and screenshots:
+  [nickshulman/pwiz#10](https://github.com/nickshulman/pwiz/pull/10) and
+  [nickshulman/targetedms#1](https://github.com/nickshulman/targetedms/pull/1). The descriptions are high-level
+  overviews of how things will work. Pictures are in nickshulman/pr-assets under `pwiz/` and `targetedms/`
 - **Related**: [TODO-20261116_language_independent_audit_logs.md](TODO-20261116_language_independent_audit_logs.md)
   - this branch builds on its `Skyline/work/20261226_audit_log_english_templates` (format 26.12),
   which will probably land first. See "Built on the English text format" below
@@ -122,8 +126,8 @@ after pasted text, and there is none now. Probably from the merged
 `Skyline/work/20261226_audit_log_english_templates`, but not checked there.
 
 To do:
-- **targetedms**: read `<file>`, include it in the entry hash, add `Skyl_26.13.xsd`, then report
-  `audit_log_version` 26.13. Until then Skyline shares with such a server in an older format, without the files.
+- [x] **targetedms** reads `<file>` and reports `audit_log_version` 26.13 (2026-12-28, see "Panorama pages" below).
+  Skyline shares with a server that does not report it in an older format, without the files.
 - Other commands that read files: FASTA import, annotations, Import > Document, the peptide search wizard;
   an existing iRT database (`.irtdb`) chosen while importing; and text sent by external tools.
 - **Results files.** Importing results adds two entries, because a document can be saved and closed in between:
@@ -164,6 +168,30 @@ Changes that are not logged, or not fully (found by reading the code):
 - No detail for each peak: reintegration, removing peaks in the grid, applying a peak to many targets.
   Picked peaks and grid edits record the new value but not the old one. A table written by Skyline could be
   stored as another file.
+
+## Panorama pages (2026-12-28, targetedms `4166ab4c`, `b9553ad3`)
+
+- Format 26.13 is imported: `<file>` is in the entry hash and stored in `AuditLogEntryFile` (script 26.013-26.014).
+- Pages: "Recorded States and Signatures" (every save, what changed, signatures, and whether the document changed
+  after it was signed); one recorded state, with its files and fingerprints; and the signing page, which lists the
+  changes since the last signature. "Detailed Info" in the audit log lists the files.
+- What the entries say comes only from versions uploaded to the same folder. Without one, the pages say so.
+- Tried end to end with Skyline and a browser: save, upload, sign, change, save, upload, sign again. That found
+  bugs which the tests had missed, all fixed:
+  - Signing never worked from a browser: the confirmation form posted to its own address, so each value came twice.
+  - Skyline refused a Panorama folder with a space in its name (`99c72708b1`).
+  - "Detailed Info" failed for all but the last entry of a version. This is in LabKey's `develop` since #1233,
+    so the fix is a commit of its own and could go to LabKey separately.
+- 52 server tests pass in the seven audit log and folder scoping test classes.
+
+Known problems, not fixed:
+- The Skyline Audit Log grid and its "Detailed Info" show the wrong time unless the server's time zone is UTC, because the
+  table holds local time as if it were UTC. Older than this work. The new pages show the right time.
+- If an administrator turns off re-authentication for a sign-in method, LabKey accepts signatures from those users
+  without it. A Part 11 folder should probably refuse. Signing with single sign-on has not been tried.
+- An AI Connector command with `--save` can log "Ran command:" with nothing after it (`JsonToolServer`, the
+  save before the command ends passes an empty string).
+- There are no Selenium tests of the new pages.
 
 ## What exists today
 
