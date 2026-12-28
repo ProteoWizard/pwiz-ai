@@ -2,7 +2,7 @@
 
 ## Branch Information
 - **Branch**: Skyline `Skyline/work/20261124_cfr21_part11_audit_log` (local); targetedms
-  `fb_skyline-audit-anchoring` (local, from `develop`)
+  `fb_skyline-21cfr-part11` (local, from `develop`)
 - **Module**: `skyline`
 - **Base**: `master` (pwiz), `develop` (targetedms)
 - **Created**: 2026-11-24
@@ -59,7 +59,7 @@ Overrides anything older below about format 26.12 and about keeping SHA-1 entry 
 - 16 audit log, document format, sharing, Panorama recording and CodeInspection tests pass in English. Of
   the tutorials only `TestAuditLogTutorial` was run, and no other languages.
 
-Done on Panorama (`fb_skyline-audit-anchoring`, local, not pushed):
+Done on Panorama (`fb_skyline-21cfr-part11`, local, not pushed):
 - [x] `Skyl_26.12.xsd` is used for format 26.12 and later. `<text>` is read in messages and `extra_info`, hashed as
       it is, and stored in the database as readable English (`AuditLogMessageText`). Column captions and spectrum
       filters show their invariant text.
@@ -213,7 +213,7 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
 1. **Skyline format**: SHA-256 entry/root/document hashes behind a new
    `DocumentFormat`; `.skyd` hash; binding + receipts + pending queue in the
    `.skyl`; read old formats unchanged. Unit tests in `AuditLogListTest`.
-2. **targetedms** (branch `fb_skyline-audit-anchoring`): add-only anchor and
+2. **targetedms** (branch `fb_skyline-21cfr-part11`): add-only anchor and
    signature tables + API (`anchorAuditLog`, `getAuditLogHeads`,
    `signAuditLogEntry`); folder integrity level "Part 11" (replaces the
    unused `RSA` level); make full-upload verification check uploaded history
@@ -231,7 +231,7 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
 
 ## Progress
 
-- 2026-11-24 targetedms (`fb_skyline-audit-anchoring`, uncommitted): upgrade script
+- 2026-11-24 targetedms (`fb_skyline-21cfr-part11`, uncommitted): upgrade script
   `targetedms-26.009-26.010.sql` adds `AuditLogAnchor` + `AuditLogAnchorEntry`, add-only via
   `targetedms.prevent_anchor_change()` triggers (UPDATE/DELETE/TRUNCATE refused unless the transaction
   ran `SET LOCAL targetedms.allow_anchor_purge = 'true'`). Schema XML, `TargetedMSSchema` constants,
