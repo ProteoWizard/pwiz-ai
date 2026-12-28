@@ -667,3 +667,24 @@ run.log: 74,668 target precursors at 1% experiment FDR; 74,643 blib spectra. Dec
 - **Tuned against HeLa-tuned, protein-best, same exe and layout**: precursors 101,322 against 97,349 (+4.1%),
   peptides 90,482 against 86,892 (+4.1%), protein groups 6,913 against 6,774. Boost off was +5.3% / +5.4%.
 - Outputs copied to `U:\data\MacCoss\Osprey\cohort-tuned\sea-ad\<run>`.
+
+### 2026-12-28 - CHS protein best on the tuned library: 85,636, +8.2% over the HeLa library
+
+The protein-best re-read (`-LinkUpTo Features` from the tuned boost-off run, master 0b33b24ae2) exited 0 at 02:27
+after 6 h 19 min on MACS2. Deck-method readout (`chs_tuned_weighted.py`, `chs-tuned-weighted.tsv` and `.log` in
+`ai/.tmp/sessions/20261121-tdp43` on MACS2):
+
+| Arm | Kept | E_sh | E_own | Plain | Weighted (own) |
+|---|---|---|---|---|---|
+| HeLa library, boost off (deck) | 67,527 | 139 | 144 | 0.82% | 0.79% |
+| HeLa library, best (deck) | 79,126 | 297 | 10 | 1.50% | 1.19% |
+| Tuned, boost off | 74,286 | 181 | 176 | 0.97% | 0.92% |
+| Tuned, best | 85,636 | 341 | 18 | 1.59% | 1.26% |
+
+- Tuned best is 5.4% above DIA-NN 2.7.0's 81,263 on the CHS slide (DIA-NN predicting from the FASTA); combined FDP,
+  the CHS slide's measure, 0.84% against DIA-NN's 0.34%.
+- All three cohorts now: tuned best gains 4.1% (SEA-AD), 7.8% (TDP-43) and 8.2% (CHS) over the HeLa library, and
+  the weighted FDP rises 0.06, 0.18 and 0.07 points.
+- Correction slide `chs-detections-chart-tuned` added after `chs-detections-chart` in the performance deck.
+- Both CHS tuned runs were trimmed to every 10th file's per-file parquet to free D: for the swap-decoy arms, so a
+  bonus-6 test on this library needs a new boost-off run.
