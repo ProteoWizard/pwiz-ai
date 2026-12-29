@@ -7,7 +7,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: [#5204](https://github.com/ProteoWizard/pwiz/issues/5204)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5209](https://github.com/ProteoWizard/pwiz/pull/5209) (review requested: nickshulman)
 
 ## Objective
 
@@ -24,9 +24,9 @@ iRT the database had saved for it.
 - [x] Fix GetHistoriesToAdd: an unedited peptide whose iRT matches OriginalDb's saved iRT adds no history
 - [x] Other iRT functional tests pass
 - [x] CodeInspection
-- [ ] tcinspect.ps1
-- [ ] /code-review
-- [ ] PR
+- [x] tcinspect.ps1
+- [x] /code-review medium - one finding (compared against the last-opened database, not the target); fixed
+- [x] PR #5209
 
 ## Regression Test
 
