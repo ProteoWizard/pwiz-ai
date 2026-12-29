@@ -4,7 +4,7 @@
 - **Branch**: `Skyline/work/20260806_api_cancel_jobs`
 - **Base**: `master`
 - **Created**: 2026-08-06
-- **Status**: In review - pushed `95a092923e` 2026-12-28, awaiting CI
+- **Status**: In review - pushed `cedddf4d9f` 2026-12-28, awaiting CI
 - **GitHub Issue**: none
 - **Module**: `skyline`
 - **PR**: [#4546](https://github.com/ProteoWizard/pwiz/pull/4546)
@@ -55,11 +55,17 @@ With an older Skyline (26.1.2.358, one client at a time):
 - After slow reading of report rows, Skyline did not respond, because it reads them on its only connection thread and
   does not notice the disconnect. The MCP server cannot fix that, so its message says so (`3d3231f153`).
 
-Changed in `95a092923e`, and the new wording has not been seen live:
+Changed in `95a092923e`, and both messages seen live:
 
 - A cancelled call gave the model "The operation was canceled" with a stack trace. Skyline now returns the error code
   `ERROR_CANCELLED` (-32800), checked by `TestJsonToolJobs`, and the MCP server says that the call was cancelled.
 - The message about Skyline disconnecting no longer says to try again, because Skyline has usually exited.
+
+TeamCity's "Skyline code inspection" failed on two ReSharper warnings in `SkylineMcpTest.cs`, fixed in `fd64395d21`. The
+`CodeInspection` test does not find these; `Build-Skyline.ps1 -QuickInspection` does.
+
+Merged master in `cedddf4d9f`, with #5201, which removed the connector's hidden sandbox menu item. When
+`SkylineAiConnector.zip` conflicts, rebuild it from the merged source.
 
 ## Changes since `02c9acf46a` (2026-12-25, supersedes the sections below where they differ)
 
