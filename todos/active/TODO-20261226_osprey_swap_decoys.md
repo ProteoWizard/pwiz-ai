@@ -615,3 +615,20 @@ CHS `chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`). SEA-AD on UW25,
 - Generated reverse decoys on Arabidopsis entrapment give about 5,600 (boost off) and 3,100 (protein-best) more
   precursors than the baseline at roughly twice to three times the measured FDP, so the gain is not comparable until
   the swap and library-decoy arms on the same entrapment are in.
+
+### 2026-12-28 - SEA-AD on UW25, 82 files: shuffle entrapment, generated swap decoys, boost off
+
+Arm 1 of 3 (`Start-ThreeArms.ps1`), exit 0, 09:35 to 17:35 (8h 0m). Run
+`D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-gendecoy-r1.0-default-swap-shuffle-swapdecoy-289621bb99`; outputs copied
+to `U:\data\MacCoss\Osprey\swap-decoys\sea-ad\`. Labelled from the library manifest, pass 2, my estimator
+(`three-arms-off.tsv` on the share). Baseline: `seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`.
+
+| Decoys | T at q 1% | E | Combined FDP | Shared-half | Own-half | T at combined FDP 1% | T at shared-half FDP 1% | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|---|
+| generated swap | 93,344 | 614 | 1.31 | 0.94 | 1.03 | 90,481 | 94,001 | 6,777 / 58 |
+| library reverse (baseline) | 90,801 | 423 | 0.93 | 0.74 | 0.65 | 91,572 | 94,393 | 6,721 / 15 |
+
+- At q 1% generated swap reports 2.8% more real precursors, with combined FDP 1.31% against 0.93%.
+- At equal measured error it is 1.2% behind (combined) or 0.4% behind (shared-half): close to the 8-file result.
+- Entrapment protein groups at protein q 1%: 58 against 15. The protein-level reading is the weaker side.
+- The protein-best re-read started 17:35.
