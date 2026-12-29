@@ -654,3 +654,21 @@ while the three-arm runs on UW25, UW8 and MACS2 are still being recorded here.
 
 - Swap removes 384 of 912 entrapment precursors (42%) and 2,930 real precursors (4.3%); measured FDP falls from
   2.6% to 1.6% but stays above the 1% threshold. At q 0.5% swap gives 60,820 at 0.89% weighted.
+
+### 2026-12-29 - TDP-43 on UW8: Arabidopsis generated-swap, protein-best
+
+- **Arm 2 of 5 complete** (exit 0, re-read 21:32 to 02:45); arm 3 (`arab-lib`, library decoys) started 02:45.
+  Run `...\runs\tdp43-163files-gendecoy-r1.0-default-swap-arab-swapdecoy-289621bb99-best`, readout
+  `weighted-arab-gen-swap-best.log` in the session folder `swap\`; summary outputs of both folders copied to
+  `U:\data\MacCoss\Osprey\tdp43-plasma-ev\runs\`.
+- **Experiment-wide, pass 2, q 1%, Arabidopsis entrapment**:
+
+  | Generated decoys | Boost | Real precursors | Entrapment (shared / own) | Shared-half | Weighted | Protein groups |
+  |---|---|---|---|---|---|---|
+  | reverse | off | 67,717 | 912 (472 / 440) | 2.74% | 2.62% | 5,094 |
+  | swap | off | 64,787 | 528 (279 / 249) | 1.70% | 1.61% | 4,836 |
+  | reverse | protein-best | 75,276 | 642 (551 / 91) | 2.89% | 1.93% | 5,180 |
+  | swap | protein-best | 73,801 | 444 (391 / 53) | 2.09% | 1.37% | 5,051 |
+
+- Protein-best with swap: 1,475 fewer real precursors than reverse (2.0%) and 198 fewer entrapment (31%); weighted
+  FDP 1.37% against 1.93%. At q 0.5% swap protein-best gives 69,969 at 0.76% weighted.
