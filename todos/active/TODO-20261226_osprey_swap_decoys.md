@@ -691,3 +691,26 @@ while the three-arm runs on UW25, UW8 and MACS2 are still being recorded here.
 - **arab-lib, boost off** (`seaad-raw-82files-libdecoy-r1.0-default-arab-swapdecoy-289621bb99`, labelled from the
   library manifest, pass 2): 91,875 real precursors at q 1%, 571 entrapment, combined FDP 1.24%, shared-half 0.92%,
   own-half 0.94%; 89,412 at combined FDP 1%, 92,606 at shared-half FDP 1%; 6,881 protein groups, 45 entrapment.
+
+### 2026-12-29 - Plan change (Brendan): shuffle arms use a FROM-SCRATCH library on every machine
+
+Brendan's decision after the defect above: take the most valid, least error-prone route. No editing of an existing
+library's protein column. On each cohort the shuffle comparison becomes TWO arms on one from-scratch library:
+
+1. `shuf-lib`: the from-scratch shuffle `-split` library with its predicted (reversed) decoys, `--decoys-in-library`.
+2. `shuf-gen-swap`: the same library with the `decoy_` rows dropped (`make_gendecoy.py`), `--decoy-method swap`.
+
+Each boost off, then protein-best (`-LinkUpTo Features`). The old `shuffle-gen-swap` arm on a `split-sized` cohort
+library is retired: its boost-off precursor numbers stand, its protein-level and protein-best numbers do not.
+
+- **Why from scratch**: CarafeSharp writes the placement into the library TSV (shared-half entrapment carries the
+  target protein's accession), so it survives when Osprey ignores the pairing manifest. Recipe: the 12/27 setup entry
+  above (`--build-entrapment-fasta ... --entrapment --entrapment-ratio 0.5 --entrapment-in-targets 0.5`, no
+  `--entrapment-db`, then the prediction stage with the cohort's tuned model).
+- **Check before running** (30 s): in the gendecoy TSV, count distinct peptides whose ProteinID contains `_p_target`.
+  SEA-AD from-scratch: 564,473 of 2,259,329 (a quarter: the own half of the entrapment). If it is about half, ALL
+  entrapment is on entrapment-only proteins and the library has the defect.
+- **Readout**: label from the LIBRARY manifest, not Osprey's fdrbench pairing (`readout.py <label>=<run>@<lib>`).
+- **Arabidopsis arms are unchanged** where the Arabidopsis library was built from scratch (same check applies).
+- **UW25**: `Start-ShufArms.ps1` queued 07:24 behind the three-arm chain, library
+  `target+decoy+entrapment-20260817-seaadtuned-shuf-split` and its `-gendecoy` variant; about 25 h, starting ~23:30.
