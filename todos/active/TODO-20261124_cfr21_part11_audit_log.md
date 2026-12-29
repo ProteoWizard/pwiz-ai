@@ -15,6 +15,8 @@
   - this branch builds on its `Skyline/work/20261226_audit_log_english_templates` (format 26.12),
   which will probably land first. See "Built on the English text format" below
 - **GitHub Issue**: (pending)
+- **PR**: [#5207](https://github.com/ProteoWizard/pwiz/pull/5207) (draft, opened 2026-12-29, with the same description
+  as nickshulman/pwiz#10)
 
 ## Goal
 
@@ -251,11 +253,21 @@ audit log text is `ILocalizableText` instead of strings with tokens. `LogValue` 
 Tests: of 319 related Skyline tests on the merge, two fail, the same as before it. After the second review fixes, only
 the 32 audit log and save tests were run again; they pass.
 - `TestAssayLibraryImport` (see above).
-- `ConsoleRefineResultsTest`: the log has "0.71286741374258744" and the test expects "0.7128674137425874". The number
-  code (`RoundTripFormat`) is also used on master, so this is probably not from either branch; not run on master.
+- `ConsoleRefineResultsTest`: the log had "0.71286741374258744" and the test expects "0.7128674137425874". Not a
+  problem on master: master parses the number again before showing it, and the language independence work shows the
+  digits as they were written. Fixed by removing `RoundTripFormat` (next).
+
+**Removed `RoundTripFormat`** (decided by Nick, 2026-12-28; `e9fc237c9a`, and on master in #5206). It imitated the "R"
+format of .NET Framework, and could write a number that is read back as a different one. The audit log now uses the
+default format of .NET, the fewest digits that are read back exactly. No audit logs needed to be recorded again; one
+number in `ReplicatePivotGridTest.zip` changed.
+
+**Merged master** (`5602788431`, 2026-12-29, up to #5206). 146 report, grid, audit log and AI Connector tests pass,
+including `ConsoleRefineResultsTest`. Before the merge, about 320 related tests passed except `TestAssayLibraryImport`.
+The whole Skyline suite has not been run.
 
 To do:
-- [ ] Fix or report the two failing tests where they belong.
+- [ ] Fix the recorded log of `TestAssayLibraryImport` on the English templates branch.
 - [ ] Code review of targetedms `8555607d` (files in folders); the second review covered only Skyline.
 - [ ] Not tested: old UNIFI documents, waiting for saves on a real exit, uploading a document with the new hashes from
   Skyline to a server.
