@@ -739,3 +739,17 @@ Brendan approved in the UW8 session (08:20). `Start-Handover.ps1` (session folde
 for arm 3 (`arab-lib`, both legs) to end and be trimmed, stops the five-arm chain before `shuffle-gen-reverse`, and
 starts `Start-ShufArms.ps1` (`shuf-lib`, then `shuf-gen-swap`; log `chain-shuf-arms.log`), about 25 h from roughly
 18:00 on 12/29. The shuffle generated-reverse reference is dropped.
+
+### 2026-12-29 - CHS on MACS2: library placement check; shuffle-gen-swap protein-best stopped; chain moved to arab-lib
+
+- **Check** (distinct non-decoy peptides on a `_p_target` accession): `target+entrapment-r1.0-20260817-chstuned-split-sized-master-gendecoy`
+  1,131,419 of 2,263,077 (50.0%), affected; `...-chstuned-arab-split-gendecoy` and `target+decoy+entrapment-20260817-chstuned-arab-split`
+  565,154 of 2,260,720 (25.0%), not affected.
+- **shuffle-gen-swap boost off stands** (precursor level, `chs-446files-gendecoy-r1.0-default-swap-shuffle-swapdecoy-289621bb99`):
+  T 76,988 at q 1%, E 495, combined 1.28%, T at measured FDP 1% 75,104. Library-decoy baseline
+  (`chs-446files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2`): T 74,222, 0.95%, 74,452.
+- **Its protein-best re-read was stopped** at 08:20 on Brendan's approval (about 60% through; its protein-level numbers would
+  have been invalid). Both run folders trimmed to every 10th file's parquet (D: 533 -> 1,053 GB free).
+- **Chain relaunched** at 08:22: `Start-ChsSwapArms.ps1 -NoWait -Only arab-lib,arab-gen-swap` (log `chain-chs-swap-arms.log`
+  in the session folder `swap\`). Next for CHS: a from-scratch `chstuned-shuf-split` library and the `shuf-lib` / `shuf-gen-swap`
+  arms, after the Arabidopsis arms.
