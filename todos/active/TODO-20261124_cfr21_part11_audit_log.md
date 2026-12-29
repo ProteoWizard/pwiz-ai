@@ -147,13 +147,15 @@ To do:
   - A document saved during an import that finished afterwards used to connect to the `.skyd` without getting the
     new peaks. Fixed (`HasUnloggedResults`) only for documents with audit logging; consider it for all.
   - A directory's hash is the hash of `sha256sum`-style lines for every file in it, so a vendor library that
-    writes a file into a `.d` folder changes it. MSConvert uses SHA-1 and hashes only `analysis.tdf`/`.tdf_bin`
-    (or `.baf`, `.tsf`) for Bruker. Decide whether to list the files of a directory separately.
+    writes a file into a `.d` folder changes it. The entry also lists each file (decided by Nick, 2026-12-28, see
+    "Files in results folders" below). MSConvert uses SHA-1 and hashes only `analysis.tdf`/`.tdf_bin` (or `.baf`,
+    `.tsf`) for Bruker.
   - Remote files (UNIFI etc.) have no `<file>`. Keeping the contents is still a later opt-in.
   - Tests do not write finish entries to the recorded logs, since their number depends on timing.
 - **Details form.** `AuditLogExtraInfoForm` (magnifying glass in the Audit Log grid) lists the entry's files with
   size, SHA-256 and whether the contents are remembered, and "Show in Explorer" opens the remembered file or
-  else the original. The form does not check whether an original has changed. Meant for pull request screenshots.
+  else the original. The form does not check whether an original has changed. A folder is one row which expands to its
+  files. There is a splitter between the text and the files, and a part with nothing in it is hidden (`820f80bcce`).
 - The log message for an assay library does not name the iRT standards file; only the entry's `<file>` does.
 - No command line argument for the size limit yet, and no Japanese or Chinese text for the new tab.
 - Tell the user when a stored file is missing or changed (Skyline skips it when saving and sharing, without a message).
@@ -182,7 +184,7 @@ Changes that are not logged, or not fully (found by reading the code):
   - Skyline refused a Panorama folder with a space in its name (`99c72708b1`).
   - "Detailed Info" failed for all but the last entry of a version. This is in LabKey's `develop` since #1233,
     so the fix is a commit of its own and could go to LabKey separately.
-- 52 server tests pass in the seven audit log and folder scoping test classes.
+- 53 server tests pass in the seven audit log and folder scoping test classes.
 
 Known problems, not fixed:
 - The Skyline Audit Log grid and its "Detailed Info" show the wrong time unless the server's time zone is UTC, because the
@@ -190,8 +192,55 @@ Known problems, not fixed:
 - If an administrator turns off re-authentication for a sign-in method, LabKey accepts signatures from those users
   without it. A Part 11 folder should probably refuse. Signing with single sign-on has not been tried.
 - An AI Connector command with `--save` can log "Ran command:" with nothing after it (`JsonToolServer`, the
-  save before the command ends passes an empty string).
+  save before the command ends passes an empty string). The command line and the connector now keep the saved
+  document, so that saving does not add another entry; not checked whether the empty text can still happen.
 - There are no Selenium tests of the new pages.
+
+## Recording fixes, opening and saving, files in folders (2026-12-28)
+
+Skyline `5febb4ff9f`, `74ccf11e65`, `820f80bcce`; targetedms `688b07d7`, `8555607d`. All pushed (targetedms only to
+the fork).
+
+**Fixes after a code review** (`5febb4ff9f`):
+- **The hash of a `<file>` changed**, still in format 26.13: each attribute's name and value, with a null character after
+  each one, in UTF-8. Before, text could move from one attribute to another without changing the hash. Documents
+  saved in 26.13 before this whose log lists files no longer open.
+- **Undo keeps the document's identity**: its GUID and its Panorama folder. Only Document Settings can remove the
+  folder. A recorded document that was changed outside of Skyline, or lost its audit log, also keeps its GUID, so the
+  folder can show that it was changed.
+- **`AuditLogSaveQueue`** sends saves to Panorama in the background, one at a time and in order. Skyline waits for it on
+  exit; if the user cancels, the next save sends what is missing.
+- Remote (UNIFI etc.) results imported before Skyline kept import times are no longer taken for new ones.
+
+**"Opened document" and "Saved document" entries** (decided by Nick, 2026-12-28), in every document with audit logging,
+with the full path. Nothing hides them: reading and writing the XML can change a document, so users should see it.
+- Opening does not mark the document as changed. The entry is added at the next save, in the order in which it happened.
+- Undo and redo do not remove them (`AuditLogList.KeepOpenAndSaveEntries`).
+- **Every save now adds an entry, so saving again without a change is a new recorded state.** A signed document that is
+  saved again shows as changed since it was signed. Not discussed with users.
+- `IDocumentOperations.SaveDocument` returns the saved document, for the command line and the AI Connector.
+- Recorded tutorial and test logs leave these entries out, since paths differ between computers.
+
+**Files in results folders** (decided by Nick, 2026-12-28), with "Hash results files": `<file>` has a `<contained_file
+name size sha256/>` for each file in a `.d` or `.raw` folder, so that a person can see whether a difference is only a
+`desktop.ini` or `Thumbs.db`. No file is left out. It costs no more reading. The names, sizes and hashes are covered by the
+entry's hash; `name` and not `path`, so that the hash also shows which files are in a folder.
+- targetedms stores them in `AuditLogEntryFile` with `FolderFileId` (script 26.014-26.015). The pages list them in a section
+  that opens. Not looked at in a browser yet.
+- Tried with a Waters folder of 100 files (about 12 KB in the log; the test sample `WatersFolder_26.13.zip`) and a Bruker
+  `.d`. After adding a `Thumbs.db`, it was the only difference between two imports.
+- Waters lock mass correction can be saved in the `.raw` folder as `lmgt.inf`, so an import might change the folder's
+  hash. From reading the code; not tried with data that needs lock mass correction.
+
+Tests: of about 320 related Skyline tests (before the splitter), two fail:
+- `TestAssayLibraryImport` (see above).
+- `ConsoleRefineResultsTest`: the log has "0.71286741374258744" and the test expects "0.7128674137425874". The number
+  formatting code is the same as in `Skyline/work/20261226_audit_log_english_templates`; not run there.
+
+To do:
+- [ ] Merge the newer commits of `Skyline/work/20261226_audit_log_english_templates`, and see whether both failures come from it.
+- [ ] Not tested: old UNIFI documents, waiting for saves on a real exit, uploading a document with the new hashes from
+  Skyline to a server.
 
 ## What exists today
 
@@ -495,7 +544,7 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
 - Read-only open vs refuse on verification failure.
 - SSO-only servers and signing.
 - CLI signing credentials.
-- Do raw data files need hashes too, or is `.skyd` enough for the record?
+- Should saving a signed document again without a change count as changed since it was signed?
 - DB-admin threat: on-prem DBAs can edit the anchor table. v1 answer is
   documented DB permission restrictions in the validation package; stronger
   answer, if asked for, is periodically publishing the table's chain head to
