@@ -76,9 +76,10 @@ Done on Panorama (`fb_skyline-21cfr-part11`, local, not pushed):
 - 48 tests pass on a dev server: audit log import and parsing, anchors and signatures, container scoping. Not
   tested: uploading a 26.12 or 26.13 document from Skyline.
 
-- [ ] Suggested for `Skyline/work/20261226_audit_log_english_templates` before 26.12 is released: write a carriage
-      return in `<text>` as `\x000D`. XML readers turn CR LF into LF, which changes the hash. targetedms works
-      around it with `CarriageReturnInputStream` and reads either.
+- [x] Line endings: XML readers turn CR LF into LF, which changed the hash of the text. Since `b4b893b959` in
+      `Skyline/work/20261226_audit_log_english_templates` (merged here 2026-12-28), text in 26.12 and later is saved and
+      hashed with LF only. targetedms needs no change: `CarriageReturnInputStream` is still there for older files.
+      Logs with line breaks which earlier test builds saved in 26.12 or 26.13 may now show as modified.
 
 ## Complete audit log: files used by changes (decided by Nick, 2026-12-27)
 
@@ -122,8 +123,9 @@ standards list chosen while importing is a second file in the same entry (the ex
 logs these too. Tests: `TestAuditLogFiles`, `TestAssayLibraryImport`, `ConsoleAssayLibraryImportTest`.
 
 `TestAssayLibraryImport` fails on this branch without the file support too: its recorded log expects a blank line
-after pasted text, and there is none now. Probably from the merged
-`Skyline/work/20261226_audit_log_english_templates`, but not checked there.
+after pasted text, and there is none now. From reading the code, the cause is how the merged
+`Skyline/work/20261226_audit_log_english_templates` writes pasted text (`AuditLogTextUtil.DelimitedText`), so the
+recorded log should be fixed there. Not run there.
 
 To do:
 - [x] **targetedms** reads `<file>` and reports `audit_log_version` 26.13 (2026-12-28, see "Panorama pages" below).
@@ -198,8 +200,8 @@ Known problems, not fixed:
 
 ## Recording fixes, opening and saving, files in folders (2026-12-28)
 
-Skyline `5febb4ff9f`, `74ccf11e65`, `820f80bcce`; targetedms `688b07d7`, `8555607d`. All pushed (targetedms only to
-the fork).
+Skyline `5febb4ff9f`, `74ccf11e65`, `820f80bcce`, `36d0bd9bb9`, `415bfb84ba`, `91542893cc`; targetedms `688b07d7`,
+`8555607d`. All pushed (targetedms only to the fork).
 
 **Fixes after a code review** (`5febb4ff9f`):
 - **The hash of a `<file>` changed**, still in format 26.13: each attribute's name and value, with a null character after
@@ -220,6 +222,14 @@ with the full path. Nothing hides them: reading and writing the XML can change a
   things without the user meaning to. A signed document that is opened and saved shows as changed since it was signed.
   Saving again what was just saved adds no entry, so Panorama sees a repeat of the last save and the document still
   shows as signed. The command line adds an entry for every save.
+- **Fixes after a second code review** (`91542893cc`):
+  - Redoing "Clear audit log" brought back the cleared open and save entries in the wrong order, and the saved log was
+    then rejected as corrupted. Undo and redo now keep only those from after the log was cleared or turned on.
+  - Saving again adds an entry if a background loader (such as protein metadata) changed the document since the last
+    save, even though the document is not marked as changed.
+  - A background change during a save made the document show as changed since it was signed. No test for this one.
+  - Remaining gap: open, clear the log, save, undo and redo the clearing. The "Opened document" entry of that session is
+    lost; "Saved document" stays.
 - `IDocumentOperations.SaveDocument` returns the saved document, for the command line and the AI Connector.
 - Recorded tutorial and test logs leave these entries out, since paths differ between computers.
 
@@ -234,13 +244,19 @@ entry's hash; `name` and not `path`, so that the hash also shows which files are
 - Waters lock mass correction can be saved in the `.raw` folder as `lmgt.inf`, so an import might change the folder's
   hash. From reading the code; not tried with data that needs lock mass correction.
 
-Tests: of about 320 related Skyline tests (before the splitter), two fail:
+**Merged the newer commits of `Skyline/work/20261226_audit_log_english_templates`** (`415bfb84ba`, up to `aa4ae12b91`):
+audit log text is `ILocalizableText` instead of strings with tokens. `LogValue` is gone, so `AuditLogSettings` tracks
+`MaxFileSize`, which is text, in place of `MaxFileMegabytes`.
+
+Tests: of 319 related Skyline tests on the merge, two fail, the same as before it. After the second review fixes, only
+the 32 audit log and save tests were run again; they pass.
 - `TestAssayLibraryImport` (see above).
 - `ConsoleRefineResultsTest`: the log has "0.71286741374258744" and the test expects "0.7128674137425874". The number
-  formatting code is the same as in `Skyline/work/20261226_audit_log_english_templates`; not run there.
+  code (`RoundTripFormat`) is also used on master, so this is probably not from either branch; not run on master.
 
 To do:
-- [ ] Merge the newer commits of `Skyline/work/20261226_audit_log_english_templates`, and see whether both failures come from it.
+- [ ] Fix or report the two failing tests where they belong.
+- [ ] Code review of targetedms `8555607d` (files in folders); the second review covered only Skyline.
 - [ ] Not tested: old UNIFI documents, waiting for saves on a real exit, uploading a document with the new hashes from
   Skyline to a server.
 
