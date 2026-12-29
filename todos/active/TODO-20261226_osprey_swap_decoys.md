@@ -672,3 +672,22 @@ while the three-arm runs on UW25, UW8 and MACS2 are still being recorded here.
 
 - Protein-best with swap: 1,475 fewer real precursors than reverse (2.0%) and 198 fewer entrapment (31%); weighted
   FDP 1.37% against 1.93%. At q 0.5% swap protein-best gives 69,969 at 0.76% weighted.
+
+### 2026-12-29 - SEA-AD on UW25, 82 files: arm 1 protein-best is NOT comparable; arm 2 boost off done
+
+- **Chain**: shuffle-gen-swap protein-best exit 0 (17:35 to 22:06, 4h 31m); arab-lib boost off exit 0 (22:06 to
+  06:14, 8h 8m); arab-lib protein-best running since 06:14; arab-gen-swap follows.
+- **Defect in the shuffle-gen-swap arm (affects any machine using a gendecoy variant of a `split-sized` cohort
+  library)**: in `target+decoy+entrapment-20260817-seaadtuned-split-sized-master` the library TSV carries EVERY
+  entrapment precursor on a `_p_target` accession (1,131,396 `_p_target` peptides, 1,131,643 others); the placement
+  of half of them on target proteins exists only in the pairing manifest. With generated decoys Osprey does not read
+  the manifest, so all entrapment sits on entrapment-only proteins. The from-scratch libraries (`shuf-split`,
+  `arab-split`) have the placement in the TSV itself (564,473 `_p_target`, 1,694,856 others) and are not affected.
+- **Consequence**: boost off is unaffected at the precursor level (table of 12/28 stands; its 58 entrapment protein
+  groups are all entrapment-only proteins). Protein-best is not comparable with the baseline: protein FDR removes
+  the entrapment-only proteins, so entrapment at q 1% falls from 614 to 102 and the FDP reads 0.19%, an artefact.
+  Do not use `...-swap-shuffle-swapdecoy-289621bb99-best` for FDP. It reports 108,971 real precursors and 7,050
+  protein groups at q 1% (baseline 101,322 and 6,905), with no valid error measurement beside them.
+- **arab-lib, boost off** (`seaad-raw-82files-libdecoy-r1.0-default-arab-swapdecoy-289621bb99`, labelled from the
+  library manifest, pass 2): 91,875 real precursors at q 1%, 571 entrapment, combined FDP 1.24%, shared-half 0.92%,
+  own-half 0.94%; 89,412 at combined FDP 1%, 92,606 at shared-half FDP 1%; 6,881 protein groups, 45 entrapment.
