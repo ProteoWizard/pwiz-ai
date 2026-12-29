@@ -39,11 +39,10 @@ Nightly data starts with the first build containing 543fbd1f32 (expected the nig
 - [x] Investigate TestHugeAssociateProteins: find what fills the table (a grid filled one row at a
       time, as in #5197?) - fix it, or justify an exception (justified: legitimate SequenceTree
       nodes; per-test limit via `[MaxToolTipTableCapacity]`, committed b948dcdffa)
-- [ ] Collect `GC-COST` lines from a few nights of Nightly x64 and Performance Tests logs
-      (`save_run_log` + grep), across machines and passes (night 1 done, 12-28)
-- [ ] Choose `MaxCapacity` with headroom over legitimate tests (capacity doubles, so the choice is a
-      power of two)
-- [ ] Set `FailTests = true` (default) and the chosen `MaxCapacity`
+- [x] Collect `GC-COST` lines from Nightly x64 and Performance Tests logs (night of 12-28; the
+      nightly builds keep reporting GC-COST lines, so no more waiting)
+- [x] Choose `MaxCapacity`: stays 65,536 (everything else at 32,768 or below)
+- [x] Remove the `FailTests` switch: a test over its limit always fails (9b168afe7f)
 - [ ] Verify: TestPeakBoundaryCompare passes; with #5197 temporarily backed out the test fails with
       the full message
 - [ ] CodeInspection + tcinspect, `/code-review`, PR (no reviewers)
@@ -94,3 +93,22 @@ Gates: CodeInspection and tcinspect pass. `/code-review medium` raised 3 finding
   is off a 262,144 would appear as a nightly log line first.
 
 Committed b948dcdffa (local, not pushed). `FailTests` is still off pending more nights of data.
+
+### 2026-12-29 - Check fails tests
+
+Brian: strip out FailTests. The nightly builds already report GC-COST, and this branch finalizes the
+behavior.
+
+Changes:
+- Removed the switch, so `fail = capacity > limit`, and updated the doc comments.
+- The failure message now ends with the attribute to paste, filled in with the capacity reached:
+  `[MaxToolTipTableCapacity(131072, "<what the test creates>")]`. It gives the protein-tree case as
+  an example and says that the reached capacity is the smallest limit that passes.
+
+Verified with real output (Release):
+- TestHugeAssociateProteins without its attribute failed with the new message (checked in
+  TestHugeAssociateProteins.log).
+- With the attribute restored: TestHugeAssociateProteins, TestPeakBoundaryCompare and
+  CodeInspection passed, and tcinspect succeeded.
+
+Committed 9b168afe7f (local, not pushed).
