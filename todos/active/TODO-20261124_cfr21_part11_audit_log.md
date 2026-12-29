@@ -216,8 +216,10 @@ the fork).
 with the full path. Nothing hides them: reading and writing the XML can change a document, so users should see it.
 - Opening does not mark the document as changed. The entry is added at the next save, in the order in which it happened.
 - Undo and redo do not remove them (`AuditLogList.KeepOpenAndSaveEntries`).
-- **Every save now adds an entry, so saving again without a change is a new recorded state.** A signed document that is
-  saved again shows as changed since it was signed. Not discussed with users.
+- **The change is opening the document, not saving it** (decided by Nick, 2026-12-28), because reading the XML can change
+  things without the user meaning to. A signed document that is opened and saved shows as changed since it was signed.
+  Saving again what was just saved adds no entry, so Panorama sees a repeat of the last save and the document still
+  shows as signed. The command line adds an entry for every save.
 - `IDocumentOperations.SaveDocument` returns the saved document, for the command line and the AI Connector.
 - Recorded tutorial and test logs leave these entries out, since paths differ between computers.
 
@@ -544,7 +546,6 @@ server receipt). The LabKey user is the authoritative one for regulated docs.
 - Read-only open vs refuse on verification failure.
 - SSO-only servers and signing.
 - CLI signing credentials.
-- Should saving a signed document again without a change count as changed since it was signed?
 - DB-admin threat: on-prem DBAs can edit the anchor table. v1 answer is
   documented DB permission restrictions in the validation package; stronger
   answer, if asked for, is periodically publishing the table's chain head to
