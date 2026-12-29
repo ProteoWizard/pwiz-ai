@@ -714,3 +714,21 @@ library is retired: its boost-off precursor numbers stand, its protein-level and
 - **Arabidopsis arms are unchanged** where the Arabidopsis library was built from scratch (same check applies).
 - **UW25**: `Start-ShufArms.ps1` queued 07:24 behind the three-arm chain, library
   `target+decoy+entrapment-20260817-seaadtuned-shuf-split` and its `-gendecoy` variant; about 25 h, starting ~23:30.
+
+### 2026-12-29 - TDP-43 on UW8: library placement check; from-scratch shuffle library built; chain unchanged
+
+- **Check** (`check-placement.log` in the session folder `swap\`, distinct non-decoy peptides on a `_p_target` accession):
+  `tdp43tuned-arab-split` and its `-gendecoy` variant 565,169 of 2,260,768 (25.0%), not affected;
+  `tdp43tuned-split-sized-master` and its `-gendecoy` variant 1,131,437 of 2,263,108 (50.0%), affected.
+- **Consequence on UW8**: arms 1 to 3 (Arabidopsis) stand. Arms 4 and 5 of the running chain (`shuffle-gen-reverse`,
+  `shuffle-gen-swap`) use the affected library; they have not started. The existing baseline runs
+  (`tdp43-163files-libdecoy-r1.0-default-tdp43tuned-split-*`) use library decoys, where the manifest is read.
+- **From-scratch shuffle library built** (`Start-ShufLibrary.ps1`, 07:40 to 07:56, the 12/27 recipe without
+  `--entrapment-db`): `D:\test\osprey-runs\sea-ad\lib\target+decoy+entrapment-20260817-tdp43tuned-shuf-split`,
+  1,391,588 quartets, 6,162,795 precursors; `-gendecoy` variant
+  `target+entrapment-r1.0-20260817-tdp43tuned-shuf-split-gendecoy`, 3,081,723 precursors kept, rows hash-identical,
+  564,494 of 2,259,401 peptides on `_p_target` (25.0%). Against the cohort library: 1,540,822 targets in both, RT
+  and intensity within rounding, 1 fragment-set difference; cohort only 4,001, variant only 164.
+- **Ready, not started**: `Start-ShufArms.ps1` (`shuf-lib`, `shuf-gen-swap`, each boost off then protein-best, exe
+  `swapdecoy-289621bb99` with `--decoy-method swap` explicit); `-WhatIf` of both arms correct. Replacing arms 4 and 5
+  with these waits for Brendan's answer in the UW8 session; the chain continues with arm 3 (`arab-lib`).
