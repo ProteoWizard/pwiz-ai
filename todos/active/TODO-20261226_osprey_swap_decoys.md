@@ -732,3 +732,10 @@ library is retired: its boost-off precursor numbers stand, its protein-level and
 - **Ready, not started**: `Start-ShufArms.ps1` (`shuf-lib`, `shuf-gen-swap`, each boost off then protein-best, exe
   `swapdecoy-289621bb99` with `--decoy-method swap` explicit); `-WhatIf` of both arms correct. Replacing arms 4 and 5
   with these waits for Brendan's answer in the UW8 session; the chain continues with arm 3 (`arab-lib`).
+
+### 2026-12-29 - TDP-43 on UW8: decision, the from-scratch shuffle arms replace arms 4 and 5
+
+Brendan approved in the UW8 session (08:20). `Start-Handover.ps1` (session folder `swap\`, log `handover.log`) waits
+for arm 3 (`arab-lib`, both legs) to end and be trimmed, stops the five-arm chain before `shuffle-gen-reverse`, and
+starts `Start-ShufArms.ps1` (`shuf-lib`, then `shuf-gen-swap`; log `chain-shuf-arms.log`), about 25 h from roughly
+18:00 on 12/29. The shuffle generated-reverse reference is dropped.
