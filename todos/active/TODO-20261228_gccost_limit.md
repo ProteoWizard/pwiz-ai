@@ -36,10 +36,11 @@ Nightly data starts with the first build containing 543fbd1f32 (expected the nig
 
 ## Tasks
 
-- [ ] Investigate TestHugeAssociateProteins: find what fills the table (a grid filled one row at a
-      time, as in #5197?) - fix it, or justify an exception
+- [x] Investigate TestHugeAssociateProteins: find what fills the table (a grid filled one row at a
+      time, as in #5197?) - fix it, or justify an exception (justified: legitimate SequenceTree
+      nodes; per-test limit via `[MaxToolTipTableCapacity]`, committed b948dcdffa)
 - [ ] Collect `GC-COST` lines from a few nights of Nightly x64 and Performance Tests logs
-      (`save_run_log` + grep), across machines and passes
+      (`save_run_log` + grep), across machines and passes (night 1 done, 12-28)
 - [ ] Choose `MaxCapacity` with headroom over legitimate tests (capacity doubles, so the choice is a
       power of two)
 - [ ] Set `FailTests = true` (default) and the chosen `MaxCapacity`
@@ -53,3 +54,43 @@ Nightly data starts with the first build containing 543fbd1f32 (expected the nig
 
 Branch created after #5199 merged. First data from #5199's TeamCity runs: most reporting tests sit
 at 8,192 slots, a few at 16-32K, and TestHugeAssociateProteins at 131,072.
+
+### 2026-12-29 - First nightly data, TestHugeAssociateProteins, per-test limit
+
+Nightly data, first build with the check (`5a14504c0`). Runs: Performance Tests 87660
+(BSPRATT-UW2) and 87654 (BRENDANX-UW7); Nightly x64 87659 (BRENDANX-DT1), 87658 (BSPRATT-UW3),
+87657 (KAIPOT-PC1) and 87653 (NICKSH9). The 553 GC-COST lines match the TeamCity data:
+- 33 tests at 8,192 slots, 4 at 16,384 and 4 at 32,768.
+- TestHugeAssociateProteins at 131,072 (41,905 in use) on both perf machines.
+- TestPeakPerf now at 16,384.
+- The check was not disabled anywhere.
+Summary script: `ai/.tmp/sessions/20261221-scdp/gccost_summary.py`.
+
+TestHugeAssociateProteins was investigated by another session in C:\Dev\CodeInspection (logs in
+`ai/.tmp/sessions/20261229-tooltip/`):
+- Opening the document fills the table. Its 57,431 proteins each add a PeptideGroupTreeNode
+  and a DummyNode: 115,454 entries in use at the peak, 131,072 slots.
+- The dialog's grid adds only 12.
+- The nodes already go in with one AddRange, and WinForms hooks every TreeNode, so it is not a
+  #5197 pattern.
+- Dropping the DummyNodes is not usable: collapsed proteins lose their expand arrow, and it
+  would still sit at 65,536.
+
+Added `[MaxToolTipTableCapacity(capacity, reason)]` in TestUtilCore. TestInfo reads it and passes
+it to `CheckAfterTest` as an optional limit that replaces `MaxCapacity` for that test. The GC-COST
+line and the failure message show the limit that applied. TestHugeAssociateProteins gets 131072.
+
+Verified with `FailTests` temporarily true (Release):
+- With the attribute: TestHugeAssociateProteins passed, "limit 131072".
+- Without it: it failed with the `!!!` line and "over the limit of 65536".
+- TestPeakBoundaryCompare: VerifyToolTipTableCheck now also covers a test's own limit, under
+  and over it.
+
+Gates: CodeInspection and tcinspect pass. `/code-review medium` raised 3 findings:
+- Fixed: the "under" check could flake on GC timing, so its limit is now capacity * 2.
+- Fixed: the attribute doc said the test fails past its limit, which is untrue while
+  `FailTests` is off.
+- Dropped: 131072 has no headroom. It was exactly 131,072 in all four runs, and while `FailTests`
+  is off a 262,144 would appear as a nightly log line first.
+
+Committed b948dcdffa (local, not pushed). `FailTests` is still off pending more nights of data.
