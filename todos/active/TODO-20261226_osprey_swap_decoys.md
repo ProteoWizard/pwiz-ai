@@ -639,3 +639,18 @@ PR #5200 merged as commit 5a14504c01 (TeamCity Perf/Regression build 4326516 pas
 to swap; a `--fasta` library build still reverses; goldens for Stellar, Astral and StellarGenDecoyEntrap re-recorded.
 Not done: `Compare-EndToEnd-Crossimpl.ps1` does not pass `--decoy-method reverse`. This TODO stays in `active/`
 while the three-arm runs on UW25, UW8 and MACS2 are still being recorded here.
+
+### 2026-12-28 - TDP-43 on UW8: Arabidopsis generated-swap, boost off
+
+- **Arm 2 of 5, boost off**: exit 0, 11:39 to 21:32 (9 h 53 min); protein-best re-read started 21:32.
+  Run `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-gendecoy-r1.0-default-swap-arab-swapdecoy-289621bb99`,
+  readout `weighted-arab-gen-swap-off.log` in the session folder `swap\`.
+- **Experiment-wide, pass 2, q 1%, Arabidopsis entrapment, boost off**:
+
+  | Generated decoys | Real precursors | Entrapment (shared / own) | Combined | Shared-half | Weighted | Protein groups |
+  |---|---|---|---|---|---|---|
+  | reverse | 67,717 | 912 (472 / 440) | 2.65% | 2.74% | 2.62% | 5,094 |
+  | swap | 64,787 | 528 (279 / 249) | 1.61% | 1.70% | 1.61% | 4,836 |
+
+- Swap removes 384 of 912 entrapment precursors (42%) and 2,930 real precursors (4.3%); measured FDP falls from
+  2.6% to 1.6% but stays above the 1% threshold. At q 0.5% swap gives 60,820 at 0.89% weighted.
