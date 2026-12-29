@@ -1,14 +1,14 @@
 # Osprey and CarafeSharp: swap decoys (2nd and penultimate residues), default for generated decoys
 
 ## Branch Information
-- **Branch**: `Skyline/work/20261228_osprey_swap_default` (the default change); the option itself was
+- **Branch**: `Skyline/work/20261228_osprey_swap_default` (the default change; merged 2026-12-28 as 5a14504c01, #5200, deleted); the option itself was
   `Skyline/work/20261226_osprey_swap_decoys`, merged 2026-12-27 as 289621bb99 (#5198) and deleted
 - **Base**: `master`
 - **Status**: Swap is the default for GENERATED decoys on the branch; a `--fasta` library build still reverses.
-  PR #5200 open; TeamCity Perf/Regression build 4326516 passed on 1d2e6380f3 (2026-12-28). Awaiting review
+  Merged (#5200). TODO stays active until the 82-file SEA-AD, TDP-43 and CHS arms are recorded
 - **Created**: 2026-12-26
 - **Module**: `osprey`
-- **PR**: [#5200](https://github.com/ProteoWizard/pwiz/pull/5200) (open 2026-12-28); earlier [#5198](https://github.com/ProteoWizard/pwiz/pull/5198) (merged 2026-12-27); Java fork [maccoss/Carafe#14](https://github.com/maccoss/Carafe/pull/14)
+- **PR**: [#5200](https://github.com/ProteoWizard/pwiz/pull/5200) (merged 2026-12-28); earlier [#5198](https://github.com/ProteoWizard/pwiz/pull/5198) (merged 2026-12-27); Java fork [maccoss/Carafe#14](https://github.com/maccoss/Carafe/pull/14)
 
 ## Why
 
@@ -632,3 +632,10 @@ to `U:\data\MacCoss\Osprey\swap-decoys\sea-ad\`. Labelled from the library manif
 - At equal measured error it is 1.2% behind (combined) or 0.4% behind (shared-half): close to the 8-file result.
 - Entrapment protein groups at protein q 1%: 58 against 15. The protein-level reading is the weaker side.
 - The protein-best re-read started 17:35.
+
+### 2026-12-28 - Merged
+
+PR #5200 merged as commit 5a14504c01 (TeamCity Perf/Regression build 4326516 passed). Generated decoys now default
+to swap; a `--fasta` library build still reverses; goldens for Stellar, Astral and StellarGenDecoyEntrap re-recorded.
+Not done: `Compare-EndToEnd-Crossimpl.ps1` does not pass `--decoy-method reverse`. This TODO stays in `active/`
+while the three-arm runs on UW25, UW8 and MACS2 are still being recorded here.
