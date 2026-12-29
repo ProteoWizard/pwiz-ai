@@ -4,8 +4,8 @@
 - **Branch**: `Skyline/work/20261216_ensure_dotnet_sdk` (checkout `C:\Dev\BuildTrouble`)
 - **Base**: `master`
 - **Created**: 2026-12-16
-- **Status**: In Progress
-- **PR**: [#5160](https://github.com/ProteoWizard/pwiz/pull/5160)
+- **Status**: Closed unmerged (2026-12-29)
+- **PR**: [#5160](https://github.com/ProteoWizard/pwiz/pull/5160) (closed; remote branch kept)
 - **Module**: `pwiz`
 
 ## Goal
@@ -102,3 +102,12 @@ counts as attended, so its Build tab may show a UAC prompt. Someone is present i
   the results pages and the daily report show a 0-test run. Side effect: a leak run with 0 tests
   now posts its LeakCheckingIncomplete failure. Retries for other failures still have no attempt
   cap.
+
+### 2026-12-29
+- PR #5160 closed without merging. All CI checks were green; a Copilot review raised two medium
+  edge cases in SkylineNightly (a run over 60 minutes skips the stop signal; re-posting a failed
+  perf/leak build via parse/post goes to the standard folder). Brian decided the whole change was
+  not worth carrying: a VS update removing the .NET 10 SDK is uncommon, and reinstalling the SDK
+  by hand when it happens is easy (`winget install Microsoft.DotNet.SDK.10`). The remote branch
+  `Skyline/work/20261216_ensure_dotnet_sdk` is kept, so the PR can be reopened if the problem turns
+  out to be frequent. The unchecked docs task was dropped with it.
