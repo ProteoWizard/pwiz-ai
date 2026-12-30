@@ -848,3 +848,35 @@ target peptide of the library. Pass 2, q 1%, best q per precursor.
   and the top 40,000 hold 19 to 20 (14 to 16 of them near-copies), so near-copies dominate the confident end.
 - **Separate observation**: the extra entrapment of the generated-decoy arms is concentrated in short peptides.
   Under 9 residues: 72 accepted with library decoys, 174 with swap, 324 with reverse; 9 and up: 330, 354, 588.
+
+### 2026-12-30 - SEA-AD on UW25, 82 files: interim report (7 of 10 runs; final after the shuffle arms, ~21:30 PT)
+
+All runs exit 0, exe `swapdecoy-289621bb99`, 30 threads. Labelled from the LIBRARY manifest, pass 2, UW25's simple
+estimator (combined = E(1+1/r)/(T+E)); NOT the coverage-weighted estimator. Everything MACS2 needs to recompute is on
+the share: `U:\data\MacCoss\Osprey\swap-decoys\sea-ad\<run name>\` (run.log, fdrbench.pass1/2.tsv with pairing,
+out.*.json, diagnostics HTML) for every run below, and `lib-manifests\` with both from-scratch pairing manifests
+(use these to label; Osprey's own pairing is wrong for generated-decoy runs).
+
+**Arabidopsis entrapment (from-scratch library `...-seaadtuned-arab-split`), complete**
+
+| Decoys | Boost | T at q 1% | E | Combined FDP | Shared-half | T at combined FDP 1% | T at shared-half FDP 1% | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|---|
+| library reverse | off | 91,875 | 571 | 1.24 | 0.92 | 89,412 | 92,606 | 6,881 / 45 |
+| generated swap | off | 94,003 | 763 | 1.61 | 1.20 | 87,701 | 91,836 | 7,005 / 76 |
+| library reverse | best | 103,024 | 406 | 0.79 | 1.08 | 105,503 | 102,200 | 7,016 / 24 |
+| generated swap | best | 104,982 | 651 | 1.23 | 1.63 | 102,708 | 99,903 | 7,289 / 65 |
+
+- Generated swap against library decoys at equal measured error: boost off -1.9% (combined) / -0.8% (shared-half);
+  protein-best -2.6% / -2.2%. At q 1% it reports about 2% more with FDP about 1.5x the library-decoy reading.
+- Entrapment protein groups at protein q 1%: 76 against 45 (off), 65 against 24 (best).
+
+**Shuffle entrapment, from-scratch library `...-seaadtuned-shuf-split` (in progress)**
+
+| Decoys | Boost | T at q 1% | E | Combined FDP | Shared-half | T at combined FDP 1% | T at shared-half FDP 1% | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|---|
+| library reverse | off | 90,394 | 447 | 0.98 | 0.75 | 90,577 | 93,799 | 6,712 / 11 |
+
+shuf-lib protein-best running since 05:07; shuf-gen-swap (off, then best) follows.
+
+**Shuffle entrapment, cohort library `...-split-sized-master` (boost off only is valid; see the 12/29 defect entry)**:
+generated swap 93,344 at q 1%, FDP 1.31%, 90,481 at combined FDP 1%; library reverse baseline 90,801, 0.93%, 91,572.
