@@ -753,3 +753,34 @@ starts `Start-ShufArms.ps1` (`shuf-lib`, then `shuf-gen-swap`; log `chain-shuf-a
 - **Chain relaunched** at 08:22: `Start-ChsSwapArms.ps1 -NoWait -Only arab-lib,arab-gen-swap` (log `chain-chs-swap-arms.log`
   in the session folder `swap\`). Next for CHS: a from-scratch `chstuned-shuf-split` library and the `shuf-lib` / `shuf-gen-swap`
   arms, after the Arabidopsis arms.
+
+### 2026-12-29 - TDP-43 on UW8: Arabidopsis library decoys (arm 3); handover to the from-scratch shuffle arms
+
+- **Arm 3 complete** (exit 0 both legs: boost off 02:45 to 12:43, protein-best re-read 12:43 to 17:44). Runs
+  `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-arab-swapdecoy-289621bb99` and
+  `-best`; readouts `weighted-arab-lib-{off,best}.log` in the session folder `swap\`; summary outputs copied to
+  `U:\data\MacCoss\Osprey\tdp43-plasma-ev\runs\`.
+- **Handover ran as planned** (`handover.log`): the five-arm chain was stopped at 17:44:48 as it started the old
+  `shuffle-gen-reverse` arm, its empty partial folder was removed, and `Start-ShufArms.ps1` started `shuf-lib`
+  boost off at 17:44:48 (log `chain-shuf-arms.log`).
+- **Experiment-wide, pass 2, q 1%, Arabidopsis entrapment, all three decoy sources**:
+
+  | Decoys | Boost | Real precursors | Entrapment (shared / own) | Shared-half | Weighted | Protein groups (entrapment) |
+  |---|---|---|---|---|---|---|
+  | library | off | 62,699 | 402 (208 / 194) | 1.32% | 1.26% | 4,792 (41) |
+  | generated swap | off | 64,787 | 528 (279 / 249) | 1.70% | 1.61% | 4,836 |
+  | generated reverse | off | 67,717 | 912 (472 / 440) | 2.74% | 2.62% | 5,094 |
+  | library | protein-best | 72,319 | 319 (295 / 24) | 1.62% | 1.01% | 4,835 (12) |
+  | generated swap | protein-best | 73,801 | 444 (391 / 53) | 2.09% | 1.37% | 5,051 |
+  | generated reverse | protein-best | 75,276 | 642 (551 / 91) | 2.89% | 1.93% | 5,180 |
+
+- **Library decoys, other thresholds** (real precursors at weighted FDP): boost off q 0.5% 58,224 at 0.64%, q 2%
+  67,187 at 2.43%; protein-best q 0.5% 68,442 at 0.56%, q 2% 76,393 at 1.90%.
+- **Reading**: the three decoy sources sit on nearly one precursors-against-error curve; they differ in where q 1%
+  lands on it. Interpolating the library-decoy points to the generated arms' measured FDP gives about 64,100 at
+  1.61% (swap has 64,787, 1% more) and about 67,900 at 2.62% (reverse has 67,717); protein-best about 74,000 at
+  1.37% (swap 73,801). So swap is not buying identifications over library decoys, and its q 1% is less
+  conservative: 1.6% measured against 1.3% (boost off), 1.4% against 1.0% (protein-best). Reverse is the least
+  calibrated of the three at 2.6% and 1.9%.
+- Protein groups for the generated arms have no valid entrapment count (Osprey does not read the manifest there),
+  so the group columns are not comparable at equal error.
