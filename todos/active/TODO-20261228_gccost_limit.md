@@ -43,9 +43,10 @@ Nightly data starts with the first build containing 543fbd1f32 (expected the nig
       nightly builds keep reporting GC-COST lines, so no more waiting)
 - [x] Choose `MaxCapacity`: stays 65,536 (everything else at 32,768 or below)
 - [x] Remove the `FailTests` switch: a test over its limit always fails (9b168afe7f)
-- [ ] Verify: TestPeakBoundaryCompare passes; with #5197 temporarily backed out the test fails with
-      the full message
-- [ ] CodeInspection + tcinspect, `/code-review`, PR (no reviewers)
+- [x] Verify: TestPeakBoundaryCompare passes; with #5197 temporarily backed out the test fails with
+      the full message (covered: VerifyToolTipTableCheck fills the uncorrected grid pattern and
+      requires a report; TestHugeAssociateProteins without its attribute failed with the message)
+- [x] CodeInspection + tcinspect, `/code-review`, PR (no reviewers)
 
 ## Progress Log
 
@@ -112,3 +113,19 @@ Verified with real output (Release):
   CodeInspection passed, and tcinspect succeeded.
 
 Committed 9b168afe7f (local, not pushed).
+
+### 2026-12-30 - Second night of data, review, PR
+
+Night of 12-29 (`7caad3c48`): Performance Tests 87679 (BSPRATT-UW2) and 87672 (BRENDANX-UW7);
+Nightly x64 87675 (KAIPOT-PC1), 87676 (NICKSH9), 87677 (BSPRATT-UW3) and 87678 (BRENDANX-DT1).
+- 31 tests at 8,192 slots, 5 at 16,384 and 4 at 32,768 (most in use: TestUpdateGlobalStandard,
+  23,467).
+- TestHugeAssociateProteins again at exactly 131,072 (41,905 in use) on both perf machines.
+- TestReplicatePivotGrid reached 16,384 once in 16 runs over two nights (GC timing).
+
+`/code-review medium` on the final diff raised 2 findings, both dropped:
+- "Fails every test over 65,536 without an audit": the two nights of data are that audit.
+- "131072 has no headroom": exactly 131,072 in all 6 runs on 3 machines; nodes removed from the
+  tree leave the table at once, and the table compacts at its size before it doubles.
+
+Pushed the branch and opened the PR.
