@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261229_irt_spurious_history`
 - **Base**: `master`
 - **Created**: 2026-12-29
-- **Status**: In Progress
+- **Status**: Complete
 - **GitHub Issue**: [#5204](https://github.com/ProteoWizard/pwiz/issues/5204)
 - **Module**: `skyline`
-- **PR**: [#5209](https://github.com/ProteoWizard/pwiz/pull/5209) (review requested: nickshulman)
+- **PR**: [#5209](https://github.com/ProteoWizard/pwiz/pull/5209) (approved by nickshulman; squash-merged 2026-12-30 as 7caad3c482)
 
 ## Objective
 
@@ -45,3 +45,7 @@ iRT the database had saved for it.
   is unedited; other untracked changes keep the previous behavior.
 * Red then green on IrtRedundantDbFunctionalTest; IrtFunctionalTest,
   IrtImportResultsFunctionalTest, IrtRemoveDuplicatesFunctionalTest, IrtDocumentFunctionalTest pass.
+
+### 2026-12-30 - Merged
+
+* Nick approved; all CI green; squash-merged as 7caad3c482. Closes #5204.
