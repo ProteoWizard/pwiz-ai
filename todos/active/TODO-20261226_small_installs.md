@@ -271,3 +271,50 @@ Next:
 
 Still untried: the small Setup on a machine without .NET; Skyline downloading the small zip from the test
 folder (`OSPREY_INSTALL_URL`); Skyline - Build installers with the Linux SkylineCmd zip.
+
+### 2026-12-28 to 2026-12-30 - Skyline test releases, install pages, test folder by default
+
+- Skyline - Build installers #17 (4326161) failed: the Linux zip was stamped 26.1.2.361 against 26.1.2.360 on
+  Windows. `build/PwizVersion.targets` asks git for the commit date with a doubled percent sign, which `sh`
+  keeps, so git printed the format text and the version fell back to the build date. The WSL trials had
+  passed only because they ran on the commit's own UTC day. `655e6b41d9` uses a single percent sign off
+  Windows (`ai/.tmp/sessions/20261210-stubdisk/skycmd-linux-package7.log`, `skyline-version-fix.log`).
+- Skyline - Build installers #18 (`655e6b41d9`, `D:\test\skyline-installers\build18-655e6b41d9`): five files
+  match `release-info.json`, Setups and the programs in both Windows zips signed, the Linux zip runs under
+  WSL with its modes. Released to the `test` folder as 26.1.2.362.
+- Install wiki pages (each update approved by the developer; sources in the session folder):
+  `/home/software/Skyline-dev-private` `install-daily-test` version 5 to 8 and `/home/software/Osprey`
+  `install` version 10 to 13. Files are picked by kind, runtime marker and platform (a missing platform is
+  win-x64); order is Installer, ZIP, Small Installer, Small ZIP, Linux ZIP; a hover panel shows the file name,
+  the size with a download button and the SHA-256 with a copy button, opening after 0.6 s. The Osprey page
+  still reads the `test` folder.
+- `6a912e14b4`: a test build looks in the `test` folder without a variable. Osprey gets a `-TestRelease`
+  packaging switch (assembly metadata `OspreyTestRelease`) and "Osprey - Build installers" a "Release
+  candidate" checkbox, off by default; a Skyline whose own `InstallUrl` ends in `/test/` downloads Osprey
+  from Osprey's `test` folder. `OSPREY_INSTALL_URL` still overrides both. The two Skyline Windows zips now
+  hold `<product>[-NoNetRuntime]-<version>-win-x64`; their file names are unchanged (developer's decision,
+  since a .NET 10 Skyline-daily release already used them). Osprey build, 683 tests and inspection clean
+  (`osprey-test-folder.log`); Skyline build, `TestOspreySearch`, `CodeInspection` and full inspection clean
+  (`skyline-test-folder.log`).
+- Osprey - Build installers #20 and Skyline - Build installers #19 (`6a912e14b4`, version 26.1.2.364,
+  `D:\test\osprey-installers\build20-6a912e14b4`, `D:\test\skyline-installers\build19-6a912e14b4`): hashes,
+  signatures, zip folders and versions correct on Windows and under WSL; Osprey from both Windows zips
+  answers `--check-for-updates` from the `test` folder with no variable set (the real folder has no
+  `Osprey.json`). Both released to their `test` folders; manifests list the five files of each with matching
+  sizes and hashes, and the 27 files of the three newest releases answer with the listed sizes.
+- The developer worked through the manual test plan (artifact "Manual test plan for small installs").
+
+Left for after the merge:
+
+- **The real Osprey folder has no release.** A daily Skyline takes the newest Osprey from
+  `.../Osprey/installers/@files/Osprey.json`, which does not exist yet, so make a real Osprey release from
+  master (Release candidate checked) before the next Skyline-daily release.
+- `OSPREY_VERSION` in `OspreyHelpers.cs` is still the placeholder 26.1.2.360; set it to a real Osprey release
+  before a Skyline release build. Apply `release-guide-osprey-pin.patch` to `ai/docs/release-guide.md` and
+  describe the "Release candidate" checkbox there.
+- Osprey install page: drop `test/` from `OSPREY_DOWNLOAD_ROOT` at the first real release. The real Skyline
+  and Skyline-daily install pages still need the Linux row, platform matching, order and hover panel.
+- Linux copies of Osprey never count as test builds (they need `OSPREY_INSTALL_URL`); the Linux SkylineCmd
+  zip folder of a test build lacks `-test`; Linux SkylineCmd says "automated build" where Windows says
+  "developer build".
+- #5192's further shrinking (Torch, vendor readers and models on demand) was decided against for now.
