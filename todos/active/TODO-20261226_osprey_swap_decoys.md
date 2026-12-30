@@ -818,3 +818,33 @@ labelled from its manifest, pass 2 (`three-arms-arab.tsv` on the share).
 
 - The from-scratch library reproduces the baseline within 0.3% in precursors and 0.03 points in FDP, so it is a
   sound reference for the `shuf-gen-swap` arm that follows.
+
+### 2026-12-30 - TDP-43 on UW8: conserved-homologue caveat on the Arabidopsis numbers (Brendan)
+
+Brendan's caveat: Arabidopsis entrapment includes evolutionarily conserved near-copies of human peptides, which
+score like real peptides and are not random matches. Archived finding: "9. THE EARLY FDP SPIKE: conserved
+orthologs" in `todos/completed/2026/08/TODO-20260801_decoy_similarity_gate.md` (aldolase, beta-tubulin, Rab).
+Measured here with `homolog_check.py` and `homolog_bg.py` (session folder `swap\`; logs `homolog-arab.log`,
+`homolog-shuf.log`, `homolog-bg.log`). Near-copy = same length, at most 2 substitutions after I to L, against any
+target peptide of the library. Pass 2, q 1%, best q per precursor.
+
+| Arm | Entrapment | Length >= 9 | of which near-copy | Background rate | Combined FDP | Without those |
+|---|---|---|---|---|---|---|
+| Arabidopsis, library decoys, off | 402 | 330 | 47 (14.2%) | 3.4% | 1.27% | 1.13% |
+| Arabidopsis, generated swap, off | 528 | 354 | 53 (15.0%) | 3.2% | 1.62% | 1.46% |
+| Arabidopsis, generated reverse, off | 912 | 588 | 73 (12.4%) | 3.1% | 2.66% | 2.45% |
+| Arabidopsis, library decoys, protein-best | 319 | 245 | 32 (13.1%) | 3.1% | 0.88% | 0.79% |
+| Arabidopsis, generated swap, protein-best | 444 | 333 | 39 (11.7%) | 3.2% | 1.20% | 1.09% |
+| Shuffle (from scratch), library decoys, off | 291 | 233 | 7 (3.0%) | 1.9% | 0.93% | 0.91% |
+
+- **The caveat holds**: accepted Arabidopsis entrapment of length 9 and up is a near-copy of a human peptide 4
+  times as often as entrapment that was not accepted (12 to 15% against 3%); shuffle shows no such enrichment.
+  The same peptides as in the archive appear (`GILAADESTGTIGK(R)`, `EILHIQGGQCGNQIGAK`, `IVLIGDSGVGK`,
+  `TVQFVDWCPTGFK`). Background = a sample of scored entrapment not accepted at q 1%.
+- **Size**: leaving them out lowers the Arabidopsis FDP by 0.1 to 0.2 points. It does not change the order of the
+  three decoy sources, and it is a lower bound (sub-peptides and near-copies of different length are not counted;
+  for peptides under 9 residues 85% are within 2 substitutions of some target by chance, so the test says nothing).
+- **No spike at the top in this cohort**: the first entrapment precursor is at rank 10,000 or later in every arm,
+  and the top 40,000 hold 19 to 20 (14 to 16 of them near-copies), so near-copies dominate the confident end.
+- **Separate observation**: the extra entrapment of the generated-decoy arms is concentrated in short peptides.
+  Under 9 residues: 72 accepted with library decoys, 174 with swap, 324 with reverse; 9 and up: 330, 354, 588.
