@@ -7,7 +7,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: none (follow-up to #5197 and #5199)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5211](https://github.com/ProteoWizard/pwiz/pull/5211)
 
 ## Objective
 
