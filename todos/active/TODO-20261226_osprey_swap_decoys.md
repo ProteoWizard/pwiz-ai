@@ -880,3 +880,22 @@ shuf-lib protein-best running since 05:07; shuf-gen-swap (off, then best) follow
 
 **Shuffle entrapment, cohort library `...-split-sized-master` (boost off only is valid; see the 12/29 defect entry)**:
 generated swap 93,344 at q 1%, FDP 1.31%, 90,481 at combined FDP 1%; library reverse baseline 90,801, 0.93%, 91,572.
+
+### 2026-12-30 - CHS on MACS2: arab-lib complete; arab-gen-swap started
+
+From-scratch library `target+decoy+entrapment-20260817-chstuned-arab-split`, library decoys, exe `swapdecoy-289621bb99`,
+446 files. Readout `ai/.tmp/sessions/20261121-tdp43/swap/fdrbench_readout.py` (pass 2, combined E(1+1/r)/(T+E),
+labels from Osprey's own `fdrbench.pass2.tsv.pairing.tsv`, valid for library-decoy runs). It reads about 0.1% above
+the earlier recorded readout on the same runs (77,092 vs 76,988; 74,286 vs 74,222), cause not found, so the rows
+below compare with each other only.
+
+| Run | T at q 1% | E | Combined FDP | T at combined FDP 1% |
+|---|---|---|---|---|
+| arab, library decoys, off | 75,060 | 431 | 1.15 | 74,263 |
+| arab, library decoys, best | 86,337 | 386 | 0.89 | 87,011 |
+| shuffle cohort-tuned library decoys (baseline), off | 74,286 | 357 | 0.96 | 74,560 |
+| shuffle split-sized-master generated swap, off | 77,092 | 500 | 1.29 | 75,186 |
+
+- The arab library excludes 9,617 entrapment peptides with no target pair from the FDRBench input (run.log).
+- The chain stopped at 07:20 on the 1000 GB guard (957 GB free); a finished 12/05 run
+  (`...-defaultsplit-sized-off-n1128d-auto`) was trimmed to 1021 GB and arab-gen-swap started at 07:25.
