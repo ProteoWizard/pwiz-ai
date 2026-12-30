@@ -800,3 +800,21 @@ labelled from its manifest, pass 2 (`three-arms-arab.tsv` on the share).
 - Boost off, generated swap against library decoys: +2.3% real precursors at q 1% with FDP 1.61% against 1.24%;
   at equal measured error 1.9% behind (combined) or 0.8% behind (shared-half). The 8-file matrix gave -0.3%.
 - The from-scratch shuffle arms (`Start-ShufArms.ps1`) start when the arab-gen-swap re-read ends, about 22:00.
+
+### 2026-12-30 - TDP-43 on UW8: from-scratch shuffle library, library decoys, boost off
+
+- **`shuf-lib` boost off**: exit 0, 12/29 17:44 to 12/30 03:51 (10 h 7 min); protein-best re-read started 03:51.
+  Run `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-163files-libdecoy-r1.0-default-shuf-swapdecoy-289621bb99`,
+  library `target+decoy+entrapment-20260817-tdp43tuned-shuf-split`, readout `weighted-shuf-lib-off.log` in the
+  session folder `swap\`; summary outputs copied to `U:\data\MacCoss\Osprey\tdp43-plasma-ev\runs\`.
+- **Experiment-wide, pass 2, shuffle entrapment, library decoys, boost off**:
+
+  | Library | q | Real precursors | Entrapment (shared / own) | Combined | Shared-half | Weighted | Protein groups (entrapment) |
+  |---|---|---|---|---|---|---|---|
+  | from-scratch `shuf-split` | 1% | 62,284 | 291 (147 / 144) | 0.93% | 0.94% | 0.91% | 4,728 (15) |
+  | baseline `split-sized` | 1% | 62,133 | 299 (142 / 157) | 0.96% | 0.91% | 0.92% | 4,667 |
+  | from-scratch `shuf-split` | 0.5% | 58,188 | 131 (65 / 66) | 0.45% | 0.45% | 0.43% | 4,575 (6) |
+  | from-scratch `shuf-split` | 2% | 66,839 | 692 (338 / 354) | 2.05% | 2.00% | 1.97% | 4,868 (25) |
+
+- The from-scratch library reproduces the baseline within 0.3% in precursors and 0.03 points in FDP, so it is a
+  sound reference for the `shuf-gen-swap` arm that follows.
