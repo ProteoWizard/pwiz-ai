@@ -788,26 +788,25 @@ branch via PR, then cherry-pick to master.
    FEATURE COMPLETE dailies install it too):
 
    Skyline downloads Osprey into its Tools folder the first time a user opens Osprey Search or
-   builds a library with the AlphaPeptDeep source. Which package depends on the build
+   builds a library with the AlphaPeptDeep source: the zip file without a .NET runtime
+   (`Osprey-NoNetRuntime-<version>-win-x64.zip`) of an Osprey release on skyline.ms, found in the
+   release folder's `Osprey.json`, checked against the SHA-256 listed there, and run on the .NET
+   runtime Skyline has (`OspreyPackage`). Which release depends on the build
    (`OspreyHelpers.UsesPinnedPackage`): a release (Build 0) and the FEATURE COMPLETE dailies
-   (Build 9) install the pinned package; master dailies and developer builds take the last
-   successful Osprey build on master, found through TeamCity's REST API when Osprey is first
-   needed, so nothing is updated by hand during development.
+   (Build 9) install the pinned version; master dailies and developer builds take the newest
+   release, and offer a newer one once in a session, so nothing is updated by hand during
+   development. An Osprey a user registered under Settings > Search Tools is left alone.
 
-   - Choose the Osprey build to ship: the last successful `Osprey Windows .NET`
-     (`ProteoWizard_OspreyWindowsNet`) build at the branch commit, and confirm its tests and the
-     Osprey Perf/Regression gate are green.
-   - **Pin that build on TeamCity** (build page > Actions > Pin) so its artifacts survive the
-     server's cleanup. An unpinned build's zip disappears after a few weeks, and with it the
-     download for every installed release.
-   - Set `OSPREY_VERSION` and `OSPREY_BUILD_ID` in `pwiz_tools/Skyline/Model/Lib/OspreyHelpers.cs`
-     to that build's version (the `Osprey-<version>-win-x64.zip` artifact name) and build id.
-     `OspreySearchTest` checks that the pinned name parses back to the pinned version.
+   - Choose the Osprey release to ship: one published by the "Osprey Release" TeamCity config
+     from the branch commit, with its tests and the Osprey Perf/Regression gate green.
+   - Set `OSPREY_VERSION` in `pwiz_tools/Skyline/SkylineCore/Model/Lib/OspreyHelpers.cs` to that
+     release's version. The release must stay listed in `Osprey.json`: a release withdrawn from
+     the folder can no longer be downloaded by the Skyline release that pins it.
    - Commit on the release branch; cherry-pick to master like the rest of Phase 1, so master
      carries the last shipped pin even though its own builds do not use it.
 
-   Durable hosting of the release zip outside TeamCity, as the installers are hosted on
-   skyline.ms, is not set up yet; until it is, the pinned TeamCity build is the download.
+   To try Skyline against a test release, set `OSPREY_INSTALL_URL` to the Osprey `test` folder
+   before starting Skyline; Osprey's own update check follows the same variable.
 
 #### Phase 2: Release-only changes (release branch only — NOT cherry-picked to master)
 

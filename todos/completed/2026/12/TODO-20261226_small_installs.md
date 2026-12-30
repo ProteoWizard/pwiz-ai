@@ -4,11 +4,11 @@
 - **Branch**: `Skyline/work/20261226_small_installs` (in `C:\proj\pwiz`)
 - **Base**: `master` (`c937bdef0c`, the merge of #5186)
 - **Created**: 2026-12-26
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: [#5192](https://github.com/ProteoWizard/pwiz/issues/5192) and
   [#5193](https://github.com/ProteoWizard/pwiz/issues/5193), together on one branch (developer's decision)
 - **Module**: `skyline` (the label on both issues; much of the packaging work is under `pwiz_tools/Osprey`)
-- **PR**: [#5196](https://github.com/ProteoWizard/pwiz/pull/5196)
+- **PR**: [#5196](https://github.com/ProteoWizard/pwiz/pull/5196) (merged 2026-12-30)
 
 ## Objective
 
@@ -54,36 +54,36 @@ runtime-less Osprey from a test release.
 ## Tasks
 
 ### 1. Osprey without .NET
-- [ ] `pwiz_tools/Osprey/package.ps1`: a framework-dependent `win-x64` publish, zipped as
+- [x] `pwiz_tools/Osprey/package.ps1`: a framework-dependent `win-x64` publish, zipped as
       `Osprey-NoNetRuntime-<version>-win-x64.zip` and, with `-Setup`, `Osprey-NoNetRuntime-Setup-<version>.exe`.
       The release script's name pattern and `"runtime": "none"` already cover both names
-- [ ] `Installer/Setup.iss` `/DNoNetRuntime`: refuse to install without the .NET 10 runtime (Osprey needs
+- [x] `Installer/Setup.iss` `/DNoNetRuntime`: refuse to install without the .NET 10 runtime (Osprey needs
       `Microsoft.NETCore.App`, not the Desktop runtime `DotNetDesktopRuntime.iss` checks for)
-- [ ] `tcpackage.bat` builds them; `Publish-InstallerRelease.ps1` Withdraw candidates name the new zip
-- [ ] `OspreyUpdate`: a runtime-less copy sets `PublishedVersionChecker.NoNetRuntime`, so `--update` stays
+- [x] `tcpackage.bat` builds them; `Publish-InstallerRelease.ps1` Withdraw candidates name the new zip
+- [x] `OspreyUpdate`: a runtime-less copy sets `PublishedVersionChecker.NoNetRuntime`, so `--update` stays
       small and a zip copy is given the runtime-less zip (`CommandLineUpdate.GetDownloadUri` passes `false` today)
-- [ ] Osprey install page on skyline.ms offers the small files
+- [x] Osprey install page on skyline.ms offers the small files
 
 ### 2. Skyline Linux download
-- [ ] Establish what SkylineCmd needs to build and run on linux-x64 without the UI (investigation first)
-- [ ] Package, manifest entry, install page
+- [x] Establish what SkylineCmd needs to build and run on linux-x64 without the UI (investigation first)
+- [x] Package, manifest entry, install page
 
 ### 3. Skyline downloads Osprey
-- [ ] `OspreyInstaller` / `OspreyHelpers`: read `Osprey.json` from skyline.ms with `PublishedVersionChecker`,
+- [x] `OspreyInstaller` / `OspreyHelpers`: read `Osprey.json` from skyline.ms with `PublishedVersionChecker`,
       take the runtime-less zip, verify its SHA-256; no TeamCity download
-- [ ] A way to follow test releases (the `test` subfolder)
-- [ ] `ToolDotNetRuntimes.PrepareToStart` in `OspreyHelpers.RunOsprey`
-- [ ] Update policy (to confirm): a release Skyline pins an Osprey version; a daily takes the newest
+- [x] A way to follow test releases (the `test` subfolder)
+- [x] `ToolDotNetRuntimes.PrepareToStart` in `OspreyHelpers.RunOsprey`
+- [x] Update policy (to confirm): a release Skyline pins an Osprey version; a daily takes the newest
       release when Osprey Search opens and replaces an older copy; an installed Osprey is not used
-- [ ] Download size stated from the manifest
-- [ ] Tests: `OspreySearchTest` and `OspreyPackageTestUtil` follow the new source; a test detects when it has
+- [x] Download size stated from the manifest
+- [x] Tests: `OspreySearchTest` and `OspreyPackageTestUtil` follow the new source; a test detects when it has
       nothing to test
-- [ ] Rewrite the "Pin the Osprey package" step of `ai/docs/release-guide.md`
+- [x] Rewrite the "Pin the Osprey package" step of `ai/docs/release-guide.md`
 
 ### Carried from #5186
-- [ ] `pwiz_tools/Osprey/docs/20-command-line.md` line 361 still says a version-specific installation is
+- [x] `pwiz_tools/Osprey/docs/20-command-line.md` line 361 still says a version-specific installation is
       updated beside the older one; `--update` now refuses and gives the installer address
-- [ ] Osprey install page on skyline.ms says Osprey does not update itself
+- [x] Osprey install page on skyline.ms says Osprey does not update itself
 - [ ] `ai/docs/release-guide.md` (about line 230): "release at most once from a given day's commits"
 
 ## Progress Log
@@ -318,3 +318,15 @@ Left for after the merge:
   zip folder of a test build lacks `-test`; Linux SkylineCmd says "automated build" where Windows says
   "developer build".
 - #5192's further shrinking (Torch, vendor readers and models on demand) was decided against for now.
+
+### 2026-12-30 - Merged
+
+PR #5196 merged as commit 36eaed8526. Shipped: an Osprey zip and installer without the .NET runtime, with
+command-line updates that stay small; Skyline downloading that zip from the skyline.ms release (SHA-256
+checked, run on Skyline's .NET, pinned for a release and newest for a daily); a linux-x64 SkylineCmd zip
+built on the Linux agents; test builds that read the `test` folder by default. Issues #5192 and #5193 closed
+with the merge; the further shrinking in #5192 was decided against. The "Pin the Osprey package" rewrite is
+applied to `ai/docs/release-guide.md`. Deferred: the items under "Left for after the merge" above, and the
+release guide's "release at most once from a given day's commits" line. Osprey Search stays out of installed
+builds (`Install.ShowUnreleasedFeatures`), so the next step is a Skyline-daily release from master through
+TeamCity, the bridge copy to `Skyline-daily-net10`, and the real Skyline-daily install page.
