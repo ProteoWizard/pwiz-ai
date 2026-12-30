@@ -899,3 +899,20 @@ below compare with each other only.
 - The arab library excludes 9,617 entrapment peptides with no target pair from the FDRBench input (run.log).
 - The chain stopped at 07:20 on the 1000 GB guard (957 GB free); a finished 12/05 run
   (`...-defaultsplit-sized-off-n1128d-auto`) was trimmed to 1021 GB and arab-gen-swap started at 07:25.
+
+### 2026-12-30 - TDP-43 on UW8: from-scratch shuffle library, library decoys, protein-best
+
+- **`shuf-lib` complete** (exit 0, re-read 03:51 to 08:51); `shuf-gen-swap` boost off started 08:51. Run
+  `...\runs\tdp43-163files-libdecoy-r1.0-default-shuf-swapdecoy-289621bb99-best`, readout
+  `weighted-shuf-lib-best.log` in the session folder `swap\`; summary outputs copied to the share.
+- **Experiment-wide, pass 2, q 1%, shuffle entrapment, library decoys**:
+
+  | Library | Boost | Real precursors | Entrapment (shared / own) | Shared-half | Weighted | Protein groups (entrapment) |
+  |---|---|---|---|---|---|---|
+  | from-scratch `shuf-split` | off | 62,284 | 291 (147 / 144) | 0.94% | 0.91% | 4,728 (15) |
+  | baseline `split-sized` | off | 62,133 | 299 (142 / 157) | 0.91% | 0.92% | 4,667 |
+  | from-scratch `shuf-split` | protein-best | 72,219 | 293 (283 / 10) | 1.56% | 0.94% | 4,891 (4) |
+  | baseline `split-sized` | protein-best | 72,146 | 311 (301 / 10) | 1.66% | 1.05% | 4,961 |
+
+- Protein-best on the from-scratch library: q 0.5% 68,085 at 0.38% weighted, q 2% 76,507 at 1.84%. Precursors
+  match the baseline within 0.1%; weighted FDP reads 0.11 points lower (18 fewer shared-half hits).
