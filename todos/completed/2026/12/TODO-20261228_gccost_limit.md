@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261228_gccost_limit` (in `C:\Dev\WebStuff`)
 - **Base**: `master` (`543fbd1f32`)
 - **Created**: 2026-12-28
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: none (follow-up to #5197 and #5199)
 - **Module**: `skyline`
-- **PR**: [#5211](https://github.com/ProteoWizard/pwiz/pull/5211)
+- **PR**: [#5211](https://github.com/ProteoWizard/pwiz/pull/5211) (merged 2026-12-30)
 
 ## Objective
 
@@ -128,4 +128,10 @@ Nightly x64 87675 (KAIPOT-PC1), 87676 (NICKSH9), 87677 (BSPRATT-UW3) and 87678 (
 - "131072 has no headroom": exactly 131,072 in all 6 runs on 3 machines; nodes removed from the
   tree leave the table at once, and the table compacts at its size before it doubles.
 
-Pushed the branch and opened the PR.
+Pushed the branch and opened the PR. Copilot reviewed it: approval recommended, no comments.
+
+### 2026-12-30 - Merged
+
+PR #5211 merged as commit 4c4164a632. TestRunner now fails any test that takes the WinForms
+keyboard tooltip table past 65,536 slots, or past the limit its `[MaxToolTipTableCapacity]`
+attribute gives; TestHugeAssociateProteins is the only test with one (131,072). Nothing deferred.
