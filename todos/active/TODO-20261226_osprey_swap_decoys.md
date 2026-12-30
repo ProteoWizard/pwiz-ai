@@ -784,3 +784,19 @@ starts `Start-ShufArms.ps1` (`shuf-lib`, then `shuf-gen-swap`; log `chain-shuf-a
   calibrated of the three at 2.6% and 1.9%.
 - Protein groups for the generated arms have no valid entrapment count (Osprey does not read the manifest there),
   so the group columns are not comparable at equal error.
+
+### 2026-12-29 - SEA-AD on UW25, 82 files: Arabidopsis arms, boost off complete
+
+All exit 0. arab-lib protein-best 06:14 to 10:28 (4h 14m); arab-gen-swap boost off 10:28 to 17:40 (7h 12m); its
+protein-best re-read started 17:40. Library `target+decoy+entrapment-20260817-seaadtuned-arab-split` (from scratch),
+labelled from its manifest, pass 2 (`three-arms-arab.tsv` on the share).
+
+| Arm | T at q 1% | E | Combined FDP | Shared-half | Own-half | T at combined FDP 1% | T at shared-half FDP 1% | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|---|
+| library decoys, boost off | 91,875 | 571 | 1.24 | 0.92 | 0.94 | 89,412 | 92,606 | 6,881 / 45 |
+| generated swap, boost off | 94,003 | 763 | 1.61 | 1.20 | 1.23 | 87,701 | 91,836 | 7,005 / 76 |
+| library decoys, protein-best | 103,024 | 406 | 0.79 | 1.08 | 0.10 | 105,503 | 102,200 | 7,016 / 24 |
+
+- Boost off, generated swap against library decoys: +2.3% real precursors at q 1% with FDP 1.61% against 1.24%;
+  at equal measured error 1.9% behind (combined) or 0.8% behind (shared-half). The 8-file matrix gave -0.3%.
+- The from-scratch shuffle arms (`Start-ShufArms.ps1`) start when the arab-gen-swap re-read ends, about 22:00.
