@@ -973,3 +973,27 @@ session folder `ai\.tmp\sessions\20261217-perfviz-uw25\swap`.
   GENERATED decoys) is not contradicted: no generated-reverse arm was run at 82 files; that comparison rests on the
   8-file matrix (FDP 2.19 against 1.46 Arabidopsis, 1.93 against 1.23 shuffle, boost off).
 - Retired: `...-swap-shuffle-swapdecoy-289621bb99[-best]` on the cohort library (12/29 defect entry).
+
+### 2026-12-30 - TDP-43 on UW8: real precursors at a measured FDP of 1% (Brendan's preferred comparison)
+
+`at_fdp.py` (session folder `swap\`, log `at-fdp.log`): pass 2, best q per precursor, labels from the library
+manifest; the last point in q order where the estimate is at or under the level, with the q where that happens.
+
+| Entrapment | Decoys | Boost | At q 1%: real / weighted FDP | At combined FDP 1% (q) | At shared-half FDP 1% (q) |
+|---|---|---|---|---|---|
+| shuffle | library | off | 62,284 / 0.91% | 62,666 (0.0106) | 62,647 (0.0106) |
+| shuffle | generated swap | off | 64,911 / 1.36% | 62,918 (0.0071) | 63,048 (0.0072) |
+| Arabidopsis | library | off | 62,699 / 1.26% | 60,985 (0.0077) | 61,018 (0.0077) |
+| Arabidopsis | generated swap | off | 64,787 / 1.61% | 61,592 (0.0056) | 61,101 (0.0052) |
+| Arabidopsis | generated reverse | off | 67,717 / 2.62% | 60,570 (0.0026) | 59,693 (0.0023) |
+| shuffle | library | protein-best | 72,219 / 0.94% | 73,445 (0.0120) | 70,170 (0.0069) |
+| Arabidopsis | library | protein-best | 72,319 / 1.01% | 73,086 (0.0114) | 69,351 (0.0060) |
+| Arabidopsis | generated swap | protein-best | 73,801 / 1.37% | 72,809 (0.0083) | 69,117 (0.0042) |
+| Arabidopsis | generated reverse | protein-best | 75,276 / 1.93% | 72,051 (0.0060) | 68,065 (0.0027) |
+
+- At a measured FDP of 1% the decoy sources are within 1% of each other with boost off (swap +0.4% under shuffle,
+  +1.0% under Arabidopsis against library decoys; reverse -0.7%), and with protein-best swap is 0.4% and reverse
+  1.4% below library decoys. The larger counts of the generated arms at q 1% are the calibration shift, not gain.
+- q needed for a measured 1%: library 0.008 to 0.011, swap 0.005 to 0.007, reverse 0.002 to 0.003 (boost off).
+- Brendan's reading: swap's shift of 0.3 to 0.5 points in the anti-conservative direction is small beside the 10%
+  and more of the original generated-decoy strategy, and smaller than the corrected reverse strategy's.
