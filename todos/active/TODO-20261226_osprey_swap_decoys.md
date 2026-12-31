@@ -941,3 +941,35 @@ below compare with each other only.
   swap; 9 and up 233 and 313. Near-copies of a target stay at background (14 of 313, 4.5% against 1.8%).
 - Protein groups at protein q 1% as Osprey reports them: 4,798 (library decoys 4,728). The generated arm's
   entrapment group count is not valid (manifest not read with generated decoys).
+
+### 2026-12-30 - SEA-AD on UW25, 82 files: FINAL report (all 10 runs exit 0)
+
+Exe `swapdecoy-289621bb99`, 30 threads, cohort-tuned model, from-scratch libraries. Labelled from the LIBRARY manifest,
+pass 2, UW25's simple estimator (combined = E(1+1/r)/(T+E)), NOT the coverage-weighted one. Outputs of every run and
+both manifests: `U:\data\MacCoss\Osprey\swap-decoys\sea-ad\`; tables `arms-shuf.tsv`, `arms-3.tsv`,
+`three-arms-arab.tsv` in `swap-decoys-scripts-uw25`. Chain logs `chain-three-arms.log`, `chain-shuf-arms.log` in the
+session folder `ai\.tmp\sessions\20261217-perfviz-uw25\swap`.
+
+| Entrapment | Decoys | Boost | T at q 1% | E | Combined FDP | Shared-half | T at combined FDP 1% | T at shared-half FDP 1% | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|---|---|
+| Arabidopsis | library reverse | off | 91,875 | 571 | 1.24 | 0.92 | 89,412 | 92,606 | 6,881 / 45 |
+| Arabidopsis | generated swap | off | 94,003 | 763 | 1.61 | 1.20 | 87,701 | 91,836 | 7,005 / 76 |
+| Arabidopsis | library reverse | best | 103,024 | 406 | 0.79 | 1.08 | 105,503 | 102,200 | 7,016 / 24 |
+| Arabidopsis | generated swap | best | 104,982 | 651 | 1.23 | 1.63 | 102,708 | 99,903 | 7,289 / 65 |
+| shuffle | library reverse | off | 90,394 | 447 | 0.98 | 0.75 | 90,577 | 93,799 | 6,712 / 11 |
+| shuffle | generated swap | off | 94,010 | 653 | 1.38 | 1.06 | 90,749 | 93,056 | 6,897 / 22 |
+| shuffle | library reverse | best | 102,280 | 339 | 0.66 | 0.97 | 106,971 | 102,751 | 6,931 / 7 |
+| shuffle | generated swap | best | 104,480 | 458 | 0.87 | 1.24 | 105,600 | 101,795 | 7,104 / 14 |
+
+- **At q 1%** generated swap reports 2 to 4% more real precursors than library decoys, with a combined FDP 1.3 to
+  1.6 times higher (Arabidopsis 1.61 / 1.23 against 1.24 / 0.79; shuffle 1.38 / 0.87 against 0.98 / 0.66).
+- **At equal measured error** (combined): Arabidopsis -1.9% (off), -2.6% (best); shuffle +0.2% (off), -1.3% (best).
+  Shared-half: -0.8%, -2.2%, -0.8%, -0.9%.
+- **Protein level**: generated swap passes about twice the entrapment protein groups (76/45, 65/24, 22/11, 14/7) for
+  2 to 4% more protein groups.
+- **Reading**: generated swap decoys are close to library decoys and somewhat more permissive: 0 to 3% of precursors
+  at equal error, worst under protein-best with foreign-species entrapment. Library decoys remain the better
+  calibrated choice when a predicted library is available. The merged default (swap rather than reverse for
+  GENERATED decoys) is not contradicted: no generated-reverse arm was run at 82 files; that comparison rests on the
+  8-file matrix (FDP 2.19 against 1.46 Arabidopsis, 1.93 against 1.23 shuffle, boost off).
+- Retired: `...-swap-shuffle-swapdecoy-289621bb99[-best]` on the cohort library (12/29 defect entry).
