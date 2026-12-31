@@ -1029,3 +1029,33 @@ manifest; the last point in q order where the estimate is at or under the level,
   the 3 to 4% more groups under swap with protein-best have no error measurement beside them.
 - Shared-half at q 1%, protein-best: shuffle library 1.56%, shuffle swap 2.09%, Arabidopsis library 1.62%,
   Arabidopsis swap 2.09%, Arabidopsis reverse 2.89%.
+
+### 2026-12-31 - SEA-AD on UW25: eight rows recomputed with UW8's scripts; Arabidopsis generated-REVERSE arm started
+
+Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-43 table.
+
+- **New arm**: Arabidopsis entrapment, generated REVERSE decoys, 82 files, boost off then protein-best. Started 05:51
+  PT, expected about 17:30. Run `seaad-raw-82files-gendecoy-r1.0-default-reverse-arab-swapdecoy-289621bb99` (and
+  `-best`); exe, library (`...-arab-split-gendecoy`) and threads as the generated-swap arm. Log
+  `chain-arab-reverse.log` in the UW25 session folder.
+- **Recomputed with `at_fdp.py` and `weighted_fdp.py`** from `U:\data\MacCoss\Osprey\swap-decoys\scripts-uw8\` (pass
+  2, best q per precursor, labels from the library manifest; the `-gendecoy` library folder for generated runs).
+  Full output: `uw8-readout-8runs.log` in `swap-decoys-scripts-uw25` on the share.
+
+| Entrapment | Decoys | Boost | T at q 1% | E (shared/own) | Combined | Shared-half | Weighted | T at combined FDP 1% (q) | T at shared-half FDP 1% (q) |
+|---|---|---|---|---|---|---|---|---|---|
+| Arabidopsis | library reverse | off | 91,875 | 571 (282/289) | 1.24 | 1.22 | 1.18 | 89,412 (0.0079) | 89,784 (0.0082) |
+| Arabidopsis | generated swap | off | 94,003 | 763 (378/385) | 1.61 | 1.59 | 1.54 | 87,782 (0.0053) | 87,987 (0.0055) |
+| Arabidopsis | library reverse | best | 103,024 | 406 (372/34) | 0.79 | 1.44 | 0.93 | 105,522 (0.0127) | 98,650 (0.0062) |
+| Arabidopsis | generated swap | best | 104,982 | 651 (576/75) | 1.23 | 2.17 | 1.45 | 102,710 (0.0078) | 96,255 (0.0040) |
+| shuffle | library reverse | off | 90,394 | 447 (226/221) | 0.99 | 1.00 | 0.96 | 90,577 (0.0102) | 90,486 (0.0101) |
+| shuffle | generated swap | off | 94,010 | 653 (334/319) | 1.38 | 1.41 | 1.34 | 90,749 (0.0074) | 90,350 (0.0072) |
+| shuffle | library reverse | best | 102,280 | 339 (331/8) | 0.66 | 1.29 | 0.80 | 106,971 (0.0150) | 100,090 (0.0083) |
+| shuffle | generated swap | best | 104,480 | 458 (433/25) | 0.87 | 1.65 | 1.04 | 105,600 (0.0111) | 98,637 (0.0055) |
+
+- **Correction to the 12/30 FINAL table**: counts and combined FDP agree with it (the at-FDP counts differ by at most
+  81, from tie handling). Its SHARED-HALF columns do not: UW25's `readout.py` assigned halves from the manifest with
+  a different normalisation and read low (e.g. 0.92 where this gives 1.22; 1.08 where this gives 1.44). Use this
+  table's shared-half and weighted columns; the 12/30 shared-half values and "T at shared-half FDP 1%" are superseded.
+- Generated swap against library decoys at equal error on this footing: combined -1.8% / -2.7% (Arabidopsis off /
+  best), +0.2% / -1.3% (shuffle); shared-half -2.0% / -2.4%, -0.2% / -1.5%.
