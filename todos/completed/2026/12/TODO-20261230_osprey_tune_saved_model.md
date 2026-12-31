@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261230_osprey_tune_saved_model` (in `C:\proj\pwiz`)
 - **Base**: `master` (`36eaed8526`, the merge of #5196)
 - **Created**: 2026-12-30
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: none (found by the developer while testing #5196)
 - **Module**: `skyline`
-- **PR**: [#5214](https://github.com/ProteoWizard/pwiz/pull/5214)
+- **PR**: [#5214](https://github.com/ProteoWizard/pwiz/pull/5214) (merged 2026-12-31)
 
 ## Objective
 
@@ -80,3 +80,11 @@ Commits `14fe938915`, `6fcc609e61`, `1ff651d47c`. Build 0 warnings; `TestOspreyS
 `TestBuildLibraryCarafeWizard`, `TestOspreySearch`, `TestOspreyAdditionalSettings`, `CodeInspection` pass
 (`ai/.tmp/sessions/20261210-stubdisk/tune-saved-model-build6.log`, `-build7.log`, `-build8.log`).
 Follow-up issue #5215 filed for one-model tuning from a saved model in CarafeSharp.
+
+### 2026-12-31 - Merged
+
+PR #5214 merged as commit d48d755ad4. Shipped: the Library Model page's model list is filled when its form
+is created and shows only assigned names; a fine-tune can start from a saved model in the search wizard and
+Build Library; refusals for a model the run itself writes and for a one-model training type with a saved
+model. Deferred: one-model tuning from a saved model in CarafeSharp (#5215). Not tested: the Build Library
+refusals, the preset path of the training type check, and anything by hand in the UI.
