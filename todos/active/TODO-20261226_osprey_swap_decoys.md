@@ -1077,3 +1077,26 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
   precursors dropped; kept rows identical to the source non-decoy rows (sha256 53c656fa...890fa).
 - **Placement check** (`chs-shuf-check-placement.log`): 564,486 of 2,259,352 peptides on `_p_target` (25.0%) in
   both folders, as expected for a from-scratch library.
+
+### 2026-12-31 - CHS on MACS2, 446 files: Arabidopsis arms complete (library decoys and generated swap, off and best)
+
+- `arab-gen-swap` protein-best ended 09:23, exit 0; both its runs and the `arab-lib` pair are trimmed to every 10th
+  file's parquet (`chain-chs-swap-arms.log`, session folder `ai\.tmp\sessions\20261121-tdp43\swap\`).
+- Readout with UW8's `at_fdp.py` and `weighted_fdp.py` (copied from `U:\data\MacCoss\Osprey\swap-decoys\scripts-uw8\`),
+  labels from the library manifest (`-gendecoy` folder for the generated runs), pass 2. Output `chs-arab-at-fdp.log`
+  in the same session folder. Same footing as the TDP-43 and SEA-AD tables above.
+
+| Entrapment | Decoys | Boost | Real at q 1% | Entrapment (shared / own) | Combined | Weighted | Real at combined FDP 1% (q) | Real at shared-half FDP 1% (q) |
+|---|---|---|---|---|---|---|---|---|
+| Arabidopsis | library | off | 75,060 | 431 (221 / 210) | 1.14% | 1.12% | 74,251 (0.0090) | 73,855 (0.0084) |
+| Arabidopsis | generated swap | off | 77,029 | 516 (261 / 255) | 1.33% | 1.29% | 74,698 (0.0069) | 74,615 (0.0068) |
+| Arabidopsis | library | protein-best | 86,337 | 386 (366 / 20) | 0.89% | 1.08% | 87,016 (0.0110) | 82,767 (0.0059) |
+| Arabidopsis | generated swap | protein-best | 87,096 | 395 (363 / 32) | 0.90% | 1.07% | 87,751 (0.0110) | 83,481 (0.0061) |
+
+- **Generated swap against library decoys at equal measured error**: combined +0.6% (off) and +0.8% (best);
+  shared-half +1.0% and +0.9%. At q 1% swap's weighted FDP is 0.17 points higher with boost off and the same with
+  protein-best. On CHS the two decoy sources are closer than on TDP-43 (weighted +0.35 points) or SEA-AD.
+- q needed for a measured 1% (combined): library 0.0090 / 0.0110, swap 0.0069 / 0.0110 (off / best).
+- Next on MACS2: the from-scratch shuffle arms (`shuf-lib`, then `shuf-gen-swap`, each off then protein-best), started
+  09:27 by `Start-ChsShufHandover.ps1` after verifying UW8's library copies; about 48 h, ending around 2027-01-02
+  midday. A CHS generated-reverse arm has not been run.
