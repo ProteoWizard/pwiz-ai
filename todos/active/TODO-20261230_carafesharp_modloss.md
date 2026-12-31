@@ -20,8 +20,8 @@ bit parity with Carafe's Java and Python.
 ## Background
 
 Carafe's `-mode phosphorylation` (`py/v2/ai.py`, `ai_pred.py` in the Carafe jar) builds AlphaPeptDeep's
-`ModelMS2Bert` with `mask_modloss=False` and loads the `phos` checkpoints (`phospho/ms2_phos.pth`,
-`phospho/rt_phos.pth`), so the `modloss_nn` branch runs in forward and in training, and it writes eight
+`ModelMS2Bert` with `mask_modloss=False` and loads the `phos` checkpoints, so the `modloss_nn` branch runs
+in forward and in training, and it writes eight
 fragment columns: `b_z1`, `b_z2`, `y_z1`, `y_z2`, `b_modloss_z1`, `b_modloss_z2`, `y_modloss_z1`,
 `y_modloss_z2`. It also drops phosphopeptides below `-ptm_site_prob` (0.75) or above `-ptm_site_qvalue`
 (0.01) from DIA-NN's PTM columns.
@@ -48,10 +48,10 @@ the evidence the export needs exists.
 
 ## Tasks
 
-- [ ] Run AlphaPeptDeep's neutral-loss layer and accept `--mode phosphorylation`: `mask_modloss=False` in
+- [x] Run AlphaPeptDeep's neutral-loss layer and accept `--mode phosphorylation`: `mask_modloss=False` in
       `ModelMs2Bert`, the `phos` checkpoints in `PretrainedModels`, and the mode argument in
       `CarafeCommandLine`
-- [ ] Select and write loss fragments as Carafe does: eight fragment types through
+- [x] Select and write loss fragments as Carafe does: eight fragment types through
       `Ms2TrainingExample`/`PeptdeepConstants`, `CarafeFragmentSelector`, the TSV `FragmentLossType` column
       and the blib `-loss` suffix
 - [ ] Add loss ions and site-localization evidence to Osprey's training export, and the site-probability /
@@ -73,3 +73,44 @@ the evidence the export needs exists.
 - Read the Carafe jar's `py/v2/ai.py` and `ai_pred.py` for phosphorylation mode, and CarafeSharp's masked
   modloss branch (`ModelMs2Bert`, `Ms2TrainingExample`, `ModelFineTuner`, `PeptdeepConstants`,
   `CarafeFragmentSelector`). No code changes yet.
+- Correction to the Background above, from the pinned v1 archive itself (SHA-256 `75e6037d...`): **there is
+  no `phospho/ms2_phos.pth`.** Its members are `generic/ms2.pth`, `generic/rt.pth`, `generic/ccs.pth`,
+  `phospho/rt_phos.pth`, `digly/rt_digly.pth`. peptdeep's `load_installed_models("phospho")` takes
+  `generic/ms2.pth` + `phospho/rt_phos.pth` + `generic/ccs.pth`; only its newer `load_phos_models()` wants
+  `ms2_phos.pth`. And `generic/ms2.pth.param.yaml` records `mask_modloss: false`, `num_frag_types: 8`,
+  `num_modloss_types: 4`, with 21 trained `modloss_nn.*` tensors in the checkpoint. **The phospho MS2 model
+  IS the generic one with its branch unmasked** - there is no second MS2 checkpoint to load.
+- Commit d668214: the model and the fragment m/z. `ModelMs2Bert` runs `modloss_nn[0](in_x) + hidden_x`
+  through the decoder when `mask_modloss` is false (peptdeep reads the INPUT there, not the hidden states);
+  `Ms2Model` carries the mode and records it in a saved model's metadata;
+  `AlphabaseFragmentMz.Calculate(precursor, includeModloss)` adds alphabase's `calc_modloss_mass` and the
+  four modloss columns, forward-filled from each terminus and zeroed where no loss reaches the position;
+  `CarafeFragmentSelector` chooses from eight columns and names the loss `H3PO4`.
+  - `TestPhosphorylationModePrediction`: all 64 values of `LGGNEQVTR` + `Phospho@T`@8 2+ match peptdeep's
+    own unmasked output to 2e-5, and an unmodified peptide's four modloss columns are 0 even unmasked.
+  - `TestModlossFragments`: the 28 modloss m/z of `SLSMEEPK` + `Phospho@S`@3 match alphabase exactly, as do
+    the nearest-modification cases (`Phospho@T`@8 reaches only b8; `Oxidation@M` carries no loss).
+- Commit aac7298: `-mode phosphorylation` end to end. `CarafeMode` enum, `LibrarySettings.Mode` /
+  `TrainingSettings.Mode`, `InterpretMode` on the command line (other Carafe modes refused BY NAME, so a
+  typo cannot silently predict general mode's library), the eight-column path through
+  `LibrarySpectrumBuilder`, and `phospho/rt_phos.pth` for a pretrained AlphaPeptDeep RT model (CarafeSharp's
+  default RT model is Chronologer, so this is the `-rt_model alphapeptdeep` path only).
+  - `-mode` decides the branch even when the model folder's fine-tune was trained in the other mode; the
+    mismatch is logged rather than silently following the model, because the library must hold what the run
+    asked for.
+  - The mode is left out of the validity key in general mode (`JsonIgnoreCondition.WhenWritingDefault`), so
+    every library and model predicted before this change stays current instead of re-predicting.
+  - Warning when `-mode phosphorylation` is given with no modification that carries a loss. Only `Phospho@S`
+    and `Phospho@T` do at alphabase's default importance level; `Phospho@Y` and `Oxidation@M` do not.
+  - `TestPhosphorylationModeLibrary`: the same peptides predicted in both modes with the pretrained model -
+    general writes 0 loss fragments, phosphorylation writes 557, TSV `FragmentLossType` and blib
+    `-H3PO4` annotation counts agree. (Randomly initialized weights predict nothing above the 1e-4 intensity
+    floor in the loss channels, so this test needs the pretrained model.)
+  - `docs/02-masking.md` and `docs/08-command-line.md` rewritten for the mode; `--mode` help regenerated.
+- Gate after each commit: build 0 warnings / 0 errors, ReSharper inspection clean, all 117 tests pass
+  (`Build-CarafeSharp.ps1 -SourceRoot D:/GitHub/maccoss/pwiz-modloss -RunTests -RunInspection`).
+- Still open: the training export's loss ions and site-localization evidence, the site-probability /
+  site-q-value filters, and fine-tuning the loss channels (`Ms2TrainingExample.FRAGMENT_TYPES` is still 4).
+  Carafe's own Java could not be re-read this session (no jar on this machine), so two things are assumed
+  rather than confirmed: that its HashMap tie-break keys over eight columns the way the generalized
+  `row * columns + k + 1` does, and that it writes `H3PO4` as the loss name.
