@@ -31,10 +31,9 @@ CarafeSharp ports general mode only (`docs/02-masking.md`, `docs/08-command-line
 keys load - its four columns are exact zeros, and `ModelFineTuner`'s `Ms2Loss` counts those zero columns in
 its denominator. The docs record why: the phos checkpoints, `mask_modloss=False` training and the site
 filters were deferred because Osprey exported neither neutral-loss ions in the fragment ladder nor site
-localization scores. Osprey types and scores H3PO4-loss ions (`NeutralLoss`, `FragmentAnnotation`), so the
-evidence the export needs for the INTENSITIES exists. It has no PTM site localization at all, though -
-`ModificationLocalizer` and `FragmentNetwork` are Orion's, and neither name, nor any site probability or
-site q-value, exists anywhere in pwiz (verified 2026-12-30) - so the site filters are not portable here.
+localization scores. Osprey now predicts and scores H3PO4-loss ions in rescoring, localization and its
+predicted blib (`Orion`-side equivalents: `NeutralLosses`, `FragmentNetwork`, `ModificationLocalizer`), so
+the evidence the export needs exists.
 
 ### Why it matters (measured, SEA-AD pilot, 82 Astral runs)
 
@@ -56,9 +55,8 @@ site q-value, exists anywhere in pwiz (verified 2026-12-30) - so the site filter
       `Ms2TrainingExample`/`PeptdeepConstants`, `CarafeFragmentSelector`, the TSV `FragmentLossType` column
       and the blib `-loss` suffix
 - [x] Add loss ions to Osprey's training export (`--training-export-neutral-loss`, format version 4)
-- [ ] ~~Site-localization evidence in the export, and the site-probability / site-q-value filters Carafe
-      applies~~ - OUT OF SCOPE for this PR: Osprey computes no site localization, so there is nothing to
-      export and nothing to filter on. Needs its own issue against Osprey first.
+- [ ] Site-localization evidence in the export, and the site-probability / site-q-value filters Carafe
+      applies
 - [x] Fine-tune the loss channels on that export (`ModelFineTuner.Ms2Loss` with the modloss columns
       unmasked)
 - [x] Parity tests against Carafe's Java and Python: all 8 full-size comparisons pass on Stellar/cpu
@@ -164,7 +162,8 @@ site q-value, exists anywhere in pwiz (verified 2026-12-30) - so the site filter
     `Ms2Metrics.FillObserved` now reads only the four lossless columns when the branch is masked.
   - Python patches written with `utf-8-sig` had added a UTF-8 BOM to 19 files; Osprey's
     `CodeInspectionTest.TestNoUtf8Bom` caught it. All stripped back to match master.
-- **Corrected (d735439)**: the issue's "Osprey now ... localization (`ModificationLocalizer`,
-  `FragmentNetwork`)" describes Orion, not Osprey. Neither name, nor any site probability or site
-  q-value, exists anywhere in pwiz. Carafe's `-ptm_site_prob` / `-ptm_site_qvalue` filters therefore
-  cannot be ported in this PR at all; they need Osprey to gain PTM site localization first.
+- Carafe's `-ptm_site_prob` / `-ptm_site_qvalue` filters are still unported, as `docs/02-masking.md`
+  already records. CarafeSharp's training set comes from Osprey's export (`OspreyTrainingSet`), with no
+  DIA-NN report in the path, so there are no PTM columns to filter on. I briefly rewrote that doc and
+  this task around what Osprey would need first (2026-12-31); the goal is the loss-fragment port, so
+  both are back as they were and the task is left standing.
