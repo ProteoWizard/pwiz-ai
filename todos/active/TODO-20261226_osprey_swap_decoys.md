@@ -1100,3 +1100,23 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
 - Next on MACS2: the from-scratch shuffle arms (`shuf-lib`, then `shuf-gen-swap`, each off then protein-best), started
   09:27 by `Start-ChsShufHandover.ps1` after verifying UW8's library copies; about 48 h, ending around 2027-01-02
   midday. A CHS generated-reverse arm has not been run.
+
+### 2026-12-31 - SEA-AD on UW25: Arabidopsis generated-REVERSE, boost off
+
+- Exit 0, 05:51 to 13:01 PT (7h 10m); protein-best re-read started 13:01, expected about 17:20
+  (`chain-arab-reverse.log` in the UW25 session folder `swap\`). Run
+  `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-gendecoy-r1.0-default-reverse-arab-swapdecoy-289621bb99`;
+  outputs copied to `U:\data\MacCoss\Osprey\swap-decoys\sea-ad\` under the same name; readout
+  `uw8-readout-arab-reverse-off.log` in `swap-decoys-scripts-uw25` on the share (`at_fdp.py`, `weighted_fdp.py`).
+- Same columns as the table above (pass 2), with the two other Arabidopsis boost-off rows repeated:
+
+| Entrapment | Decoys | Boost | T at q 1% | E (shared/own) | Combined | Shared-half | Weighted | T at combined FDP 1% (q) | T at shared-half FDP 1% (q) | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Arabidopsis | library reverse | off | 91,875 | 571 (282/289) | 1.24 | 1.22 | 1.18 | 89,412 (0.0079) | 89,784 (0.0082) | 6,881 / 45 |
+| Arabidopsis | generated swap | off | 94,003 | 763 (378/385) | 1.61 | 1.59 | 1.54 | 87,782 (0.0053) | 87,987 (0.0055) | 7,005 / 76 |
+| Arabidopsis | generated reverse | off | 98,398 | 1,243 (630/613) | 2.49 | 2.52 | 2.42 | 86,709 (0.0026) | 86,709 (0.0026) | 7,351 / 127 |
+
+- Generated reverse at q 1% carries 2.42% weighted FDP against 1.54% for swap and 1.18% for library decoys, the
+  same order and nearly the same values as TDP-43 (2.62 / 1.61 / 1.26). At a combined measured FDP of 1% reverse
+  is 1.2% below swap and 3.0% below library decoys in real precursors, and needs q 0.0026.
+- Entrapment protein groups at protein q 1%: 127 for reverse, 76 for swap, 45 for library decoys.
