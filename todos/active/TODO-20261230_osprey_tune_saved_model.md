@@ -7,7 +7,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: none (found by the developer while testing #5196)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5214](https://github.com/ProteoWizard/pwiz/pull/5214)
 
 ## Objective
 
@@ -47,16 +47,25 @@ Two defects on the Library Model page of File > Search > Osprey, reported by the
 - [x] Build, `TestOspreySearchTuning`, `TestBuildLibraryCarafeWizard`, `TestOspreySearch`, `CodeInspection`
       and full ReSharper inspection, zero warnings (`ai/.tmp/sessions/20261210-stubdisk/
       tune-saved-model-build3.log`, `tune-saved-model-inspect3.log`)
-- [ ] PR
+- [x] Training type check (`OspreyLibraryModelControl.ValidateTrainingType`, `OspreyAdditionalSettings.
+      TRAINING_TYPE`): a fine-tune of a saved model is stopped with Skyline's message when the additional
+      setting `tf` names one model. Called from `LeaveLibraryModelPage`, `PrepareRun` (a preset chosen later
+      can change the setting; from the second `/code-review medium`) and `BuildLibraryDlg.CreateCarafeBuilder`.
+      The developer chose this over enabling a choice that errors; making it work in CarafeSharp is #5215.
+- [x] Model list made conventional (developer's direction): `CarafeModelList.GetDisplayName` is the assigned
+      name with no file read (as spectral libraries, proteomes, iRT databases and isolation schemes do; only
+      the enzyme list decorates names), `CarafeModelChoice.GetDisplayName`/`Summary` and their two resources
+      removed, `CarafeModelCombo` creates its driver and loads the list in its constructor, `Load()` and
+      `LoadModels()` removed. Both forms' selection-changed handlers check the combo field, since the first
+      fill fires the event before it is assigned. The Edit list grid still reads each file for its columns.
+- [x] PR #5214 opened
 
 ## Not done
 
 - No run of Osprey tuning from a saved model in a Skyline test (it would add a second tuning run to the
   test); the Skyline side is checked at the command line.
-- Review finding dropped: a training type of `ms2` or `rt` in the additional settings with a saved model
-  fails when Osprey starts, with Osprey's own usage error. An advanced setting with an immediate, specific
-  error; no page check added.
-- The Build Library refusal has no test of its own.
+- The Build Library refusals and the `PrepareRun` (preset) path of the training type check have no test.
+- Full ReSharper inspection was last run before the unused-using removal and the `PrepareRun` check.
 
 ## Progress Log
 
@@ -64,3 +73,10 @@ Two defects on the Library Model page of File > Search > Osprey, reported by the
 
 Changes made as listed above; build and tests running
 (`ai/.tmp/sessions/20261210-stubdisk/tune-saved-model-build.log`).
+
+### 2026-12-30 - PR opened
+
+Commits `14fe938915`, `6fcc609e61`, `1ff651d47c`. Build 0 warnings; `TestOspreySearchTuning`,
+`TestBuildLibraryCarafeWizard`, `TestOspreySearch`, `TestOspreyAdditionalSettings`, `CodeInspection` pass
+(`ai/.tmp/sessions/20261210-stubdisk/tune-saved-model-build6.log`, `-build7.log`, `-build8.log`).
+Follow-up issue #5215 filed for one-model tuning from a saved model in CarafeSharp.
