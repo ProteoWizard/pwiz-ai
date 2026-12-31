@@ -1059,3 +1059,21 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
   table's shared-half and weighted columns; the 12/30 shared-half values and "T at shared-half FDP 1%" are superseded.
 - Generated swap against library decoys at equal error on this footing: combined -1.8% / -2.7% (Arabidopsis off /
   best), +0.2% / -1.3% (shuffle); shared-half -2.0% / -2.4%, -0.2% / -1.5%.
+
+### 2026-12-31 - CHS from-scratch shuffle library built on UW8 for MACS2 (`chstuned-shuf-split`)
+
+- Requested by the MACS2 session (no GPU there) for its `shuf-lib` and `shuf-gen-swap` arms. Built 05:50 to 06:07 on
+  UW8 with `Start-ChsShufLibrary.ps1` (session folder `swap\`, log `chain-chs-shuf.log`): the 12/29 TDP-43 recipe,
+  CHS tuned model `D:\test\osprey-runs\chs-seer\tuned\tune\tune.model.zip`, CarafeSharp CUDA build.
+- **On the share** (`U:\data\MacCoss\Osprey\cohort-tuned\chs\`, each with `SHA256SUMS`; robocopy exit 1 = copied):
+  `target+decoy+entrapment-20260817-chstuned-shuf-split` (11.2 GB TSV) and
+  `target+entrapment-r1.0-20260817-chstuned-shuf-split-gendecoy` (5.5 GB TSV). Local copies under
+  `D:\test\osprey-runs\sea-ad\lib\`.
+- **Prediction**: 6,162,081 precursors in 217 s (`chs-shuf-predict.log`).
+- **Target side against the cohort library** `chstuned-split-sized-master` (`chs-shuf-compare_targets.log`):
+  1,540,700 target precursors in both, cohort only 4,000, variant only 116; RT within 0.005 min, fragment
+  intensity within 0.0001, no differences beyond rounding. Decoys the same (1,540,555 in both).
+- **Generated-decoy variant** (`chs-make_gendecoy-shuf.log`): 3,081,355 precursors kept, 3,080,726 decoy
+  precursors dropped; kept rows identical to the source non-decoy rows (sha256 53c656fa...890fa).
+- **Placement check** (`chs-shuf-check-placement.log`): 564,486 of 2,259,352 peptides on `_p_target` (25.0%) in
+  both folders, as expected for a from-scratch library.
