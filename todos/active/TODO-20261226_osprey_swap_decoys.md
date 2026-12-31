@@ -916,3 +916,28 @@ below compare with each other only.
 
 - Protein-best on the from-scratch library: q 0.5% 68,085 at 0.38% weighted, q 2% 76,507 at 1.84%. Precursors
   match the baseline within 0.1%; weighted FDP reads 0.11 points lower (18 fewer shared-half hits).
+
+### 2026-12-30 - TDP-43 on UW8: from-scratch shuffle library, generated swap decoys, boost off
+
+- **`shuf-gen-swap` boost off**: exit 0, 08:51 to 19:38 (10 h 47 min); protein-best re-read started 19:38. Run
+  `...\runs\tdp43-163files-gendecoy-r1.0-default-swap-shuf-swapdecoy-289621bb99`, library
+  `target+entrapment-r1.0-20260817-tdp43tuned-shuf-split-gendecoy`, readouts `weighted-shuf-gen-swap-off.log` and
+  `homolog-bg-shuf-gen-swap.log` in the session folder `swap\`; summary outputs copied to the share.
+- **Experiment-wide, pass 2, shuffle entrapment, boost off, same from-scratch library**:
+
+  | Decoys | q | Real precursors | Entrapment (shared / own) | Combined | Shared-half | Weighted |
+  |---|---|---|---|---|---|---|
+  | library (predicted) | 1% | 62,284 | 291 (147 / 144) | 0.93% | 0.94% | 0.91% |
+  | generated swap | 1% | 64,911 | 459 (229 / 230) | 1.41% | 1.40% | 1.36% |
+  | library (predicted) | 0.5% | 58,188 | 131 (65 / 66) | 0.45% | 0.45% | 0.43% |
+  | generated swap | 0.5% | 61,011 | 228 (111 / 117) | 0.75% | 0.73% | 0.72% |
+  | library (predicted) | 2% | 66,839 | 692 (338 / 354) | 2.05% | 2.00% | 1.97% |
+  | generated swap | 2% | 69,007 | 938 (466 / 472) | 2.68% | 2.67% | 2.60% |
+
+- **Same result as under Arabidopsis**: generated swap reads 0.45 points above library decoys at q 1% (0.35 under
+  Arabidopsis), and at equal measured error it is about 1% ahead in precursors (library decoys interpolated to
+  1.36% give about 64,200 against 64,911; to 0.72% about 60,700 against 61,011).
+- **Short peptides again carry the excess**: accepted entrapment under 9 residues 58 with library decoys, 146 with
+  swap; 9 and up 233 and 313. Near-copies of a target stay at background (14 of 313, 4.5% against 1.8%).
+- Protein groups at protein q 1% as Osprey reports them: 4,798 (library decoys 4,728). The generated arm's
+  entrapment group count is not valid (manifest not read with generated decoys).
