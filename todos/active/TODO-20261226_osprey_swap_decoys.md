@@ -997,3 +997,35 @@ manifest; the last point in q order where the estimate is at or under the level,
 - q needed for a measured 1%: library 0.008 to 0.011, swap 0.005 to 0.007, reverse 0.002 to 0.003 (boost off).
 - Brendan's reading: swap's shift of 0.3 to 0.5 points in the anti-conservative direction is small beside the 10%
   and more of the original generated-decoy strategy, and smaller than the corrected reverse strategy's.
+
+### 2026-12-31 - TDP-43 on UW8: all arms complete; final table
+
+- **`shuf-gen-swap` protein-best**: exit 0, 12/30 19:38 to 12/31 00:41; `CHAIN DONE` at 00:41 (`chain-shuf-arms.log`).
+  Run `...\runs\tdp43-163files-gendecoy-r1.0-default-swap-shuf-swapdecoy-289621bb99-best`, readout
+  `weighted-shuf-gen-swap-best.log`, at-FDP numbers appended to `at-fdp.log` (session folder `swap\`); summary
+  outputs of all ten run folders are on `U:\data\MacCoss\Osprey\tdp43-plasma-ev\runs\`. Per-file parquet is
+  trimmed to every 10th file in every run folder. Nothing is running on UW8.
+- **TDP-43, 163 files, experiment-wide, pass 2, exe `swapdecoy-289621bb99`**:
+
+  | Entrapment | Decoys | Boost | Real at q 1% | Entrapment (shared / own) | Weighted FDP | Real at combined FDP 1% (q) | Protein groups |
+  |---|---|---|---|---|---|---|---|
+  | shuffle | library | off | 62,284 | 291 (147 / 144) | 0.91% | 62,666 (0.0106) | 4,728 |
+  | shuffle | generated swap | off | 64,911 | 459 (229 / 230) | 1.36% | 62,918 (0.0071) | 4,798 |
+  | Arabidopsis | library | off | 62,699 | 402 (208 / 194) | 1.26% | 60,985 (0.0077) | 4,792 |
+  | Arabidopsis | generated swap | off | 64,787 | 528 (279 / 249) | 1.61% | 61,592 (0.0056) | 4,836 |
+  | Arabidopsis | generated reverse | off | 67,717 | 912 (472 / 440) | 2.62% | 60,570 (0.0026) | 5,094 |
+  | shuffle | library | protein-best | 72,219 | 293 (283 / 10) | 0.94% | 73,445 (0.0120) | 4,891 |
+  | shuffle | generated swap | protein-best | 73,784 | 417 (387 / 30) | 1.30% | 72,918 (0.0088) | 5,029 |
+  | Arabidopsis | library | protein-best | 72,319 | 319 (295 / 24) | 1.01% | 73,086 (0.0114) | 4,835 |
+  | Arabidopsis | generated swap | protein-best | 73,801 | 444 (391 / 53) | 1.37% | 72,809 (0.0083) | 5,051 |
+  | Arabidopsis | generated reverse | protein-best | 75,276 | 642 (551 / 91) | 1.93% | 72,051 (0.0060) | 5,180 |
+
+- **Generated swap against library decoys, q 1%**: weighted FDP higher by 0.45 (shuffle, off), 0.36 (shuffle,
+  protein-best), 0.35 (Arabidopsis, off) and 0.36 points (Arabidopsis, protein-best). At a measured FDP of 1% swap
+  is +0.4% and +1.0% in precursors with boost off, and -0.7% and -0.4% with protein-best.
+- **Shuffle against Arabidopsis** agree within 0.07 points for protein-best with either decoy source, and differ
+  by 0.25 to 0.35 points with boost off (0.1 to 0.2 of it conserved near-copies, see the caveat entry).
+- Protein groups are Osprey's count at protein q 1%; the generated arms have no valid entrapment group count, so
+  the 3 to 4% more groups under swap with protein-best have no error measurement beside them.
+- Shared-half at q 1%, protein-best: shuffle library 1.56%, shuffle swap 2.09%, Arabidopsis library 1.62%,
+  Arabidopsis swap 2.09%, Arabidopsis reverse 2.89%.
