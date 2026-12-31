@@ -2,12 +2,12 @@
 
 ## Branch Information
 - **Branch**: `Skyline/work/20261230_carafesharp_modloss`
-- **Base**: `master` (36eaed8)
+- **Base**: `master` (rebased onto d48d755 before the PR)
 - **Created**: 2026-12-30
-- **Status**: In Progress
+- **Status**: Draft PR open, awaiting review
 - **GitHub Issue**: [#5213](https://github.com/ProteoWizard/pwiz/issues/5213)
 - **Module**: `osprey`
-- **PR**: (pending)
+- **PR**: [#5216](https://github.com/ProteoWizard/pwiz/pull/5216) (draft)
 
 ## Objective
 
@@ -67,9 +67,36 @@ the evidence the export needs exists.
       `TestModlossFragments`
 - [x] General mode output unchanged: the Stellar regression PASSES against the committed golden at
       1e-9 (2026-12-30), modes 1, 1c, 4, streamed join and 6, with the CarafeSharp parity run above
-- [ ] `/code-review xhigh` before the PR (repo rule), then a draft PR
+- [x] `/code-review xhigh` before the PR (repo rule), then a draft PR - 11 findings, 1 real defect
 
 ## Progress Log
+
+### 2026-12-31
+- `/code-review xhigh` over the four commits returned 11 findings; each was verified against the code
+  rather than applied. One real defect, introduced by this branch's own `Ms2Metrics.FillObserved` fix:
+  `OspreyMaskingPolicy.Apply` picks its top slot over EVERY slot and divides all intensities by it, so a
+  general-mode fine-tune reading a `--training-export-neutral-loss` export would normalize a phosphopeptide
+  to an H3PO4 loss peak and then train only the four lossless columns - that spectrum entering the loss
+  scaled to ~0.4 while every other spectrum reaches 1.0 - and `RequireTopIonValid` could reject the whole
+  spectrum over a masked loss ion general mode does not train. Fixed by narrowing at the source:
+  `TrainingRecord.WithoutNeutralLoss()` hands a masked run the four-slot record it would have had, so the
+  top ion, the divisor and the gates are computed over what the run actually trains.
+  `OspreyMaskingPolicyTest.TestNarrowedToLossless` pins 0.4 wide and 1.0 narrowed.
+- Also acted on: `-mode phosphorylation` now warns that `-ptm_site_prob` / `-ptm_site_qvalue` are unported
+  (the mode was refused before this branch, so the silence was unreachable, and the compatibility preamble
+  claiming Carafe ignores them too was false for exactly this mode); phospho mode over an export written
+  without the loss ions warns instead of saving a model claiming phospho mode with untrained channels;
+  stale text corrected (the `slot_order` footer, the `4 * (L - 1)` contract comments, "three settings",
+  the missing `.Designer.cs` property, and a comment claiming Osprey reads `-H3PO4` back from a .blib -
+  `BlibLoader` ignores `RefSpectraPeakAnnotations` and types every peak from m/z).
+- Rejected one finding: widening `FragmentLadder.IsPhospho`'s 0.001 Da fallback to 0.01 Da would type
+  Sulfo (79.95682, 0.0095 from phospho's 79.96633) as Phospho. Left at 0.001.
+- Making `FragmentTyping` loss-aware so Osprey types a loss peak it loads from a .blib is NOT in this PR:
+  it changes the search path and needs its own regression evidence. The corrected comment records what
+  the loader does today.
+- Gates after the fixes: CarafeSharp 118/118, Osprey 686/686, both inspections clean. Rebased onto
+  d48d755 (Skyline UI only, no overlap) and confirmed both solutions build, then pushed and opened
+  [#5216](https://github.com/ProteoWizard/pwiz/pull/5216) as a draft.
 
 ### 2026-12-30
 - Branched from `origin/master` at 36eaed8. Issue [#5213](https://github.com/ProteoWizard/pwiz/issues/5213)
