@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261230_convert_library_race` (in `C:\Dev\WebStuff`)
 - **Base**: `master` (`4c4164a632`)
 - **Created**: 2026-12-30
-- **Status**: In Progress
+- **Status**: Completed
 - **GitHub Issue**: none (nightly failure)
 - **Module**: `skyline`
-- **PR**: [#5212](https://github.com/ProteoWizard/pwiz/pull/5212)
+- **PR**: [#5212](https://github.com/ProteoWizard/pwiz/pull/5212) (merged 2026-12-31)
 
 ## Objective
 
@@ -65,3 +65,14 @@ Investigated, disproved the first theory, added the diagnostics (see above).
 The rule is now per loader: trace when the status id or state differs from the last status traced
 for that loader. Each operation gives a few entries (begin, running, final; parallel threads can
 post begin and running out of order), never one per percent. `begin` is printed as its own state.
+
+Copilot review (one comment, fixed in `abafc47567`): the bookkeeping ran in the shipping command
+line too and kept each loader's last full status (per-file data for a `MultiProgressStatus`). It
+now runs only when `ProgramContext.UnitTest`, and keeps only each loader's status id and state.
+
+### 2026-12-31 - Merged
+
+PR #5212 merged as commit `44e121dee1`. Diagnostics only: the next stale-progress failure in a
+test will name the loader and operation behind the reported status in the loader trace. The race
+behind the 12-29 RefineConvertToSmallMoleculeMassesAndNamesTest failure is still not understood;
+the next occurrence's trace is the way forward.
