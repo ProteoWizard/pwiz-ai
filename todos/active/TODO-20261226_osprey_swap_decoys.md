@@ -1139,3 +1139,12 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
   measured error reverse is below swap by 1.1% (combined) and 0.4% (shared-half), and below library decoys by 3.8%
   and 2.8%. Swap is the better calibrated generated decoy at 82 files with boost off and with protein-best.
 - All ten SEA-AD rows (8 in the common-estimator table plus the 2 reverse rows) are on UW8's estimator.
+
+### 2026-12-31 - SEA-AD on UW25: shuffle generated-REVERSE arm started (requested by Brendan)
+
+- Fills the last two cells of the SEA-AD matrix: shuffle entrapment, generated REVERSE decoys, 82 files, boost off
+  then protein-best. Started 21:36 PT 12/31; boost off expected about 04:45 and protein-best about 08:50 on 1/1.
+- Run `seaad-raw-82files-gendecoy-r1.0-default-reverse-shuf-swapdecoy-289621bb99` (and `-best`); exe
+  `swapdecoy-289621bb99`, library `target+entrapment-r1.0-20260817-seaadtuned-shuf-split-gendecoy` (from scratch),
+  30 threads, as the shuffle generated-swap arm. Chain `Start-ShufReverse.ps1`, log `chain-shuf-reverse.log` in the
+  UW25 session folder `swap\`.
