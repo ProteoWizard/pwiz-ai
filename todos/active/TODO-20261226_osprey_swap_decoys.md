@@ -1120,3 +1120,22 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
   same order and nearly the same values as TDP-43 (2.62 / 1.61 / 1.26). At a combined measured FDP of 1% reverse
   is 1.2% below swap and 3.0% below library decoys in real precursors, and needs q 0.0026.
 - Entrapment protein groups at protein q 1%: 127 for reverse, 76 for swap, 45 for library decoys.
+
+### 2026-12-31 - SEA-AD on UW25: Arabidopsis generated-REVERSE, protein-best; SEA-AD arms complete
+
+- Exit 0, 13:01 to 17:00 PT (3h 59m); `CHAIN DONE` 17:00 (`chain-arab-reverse.log`). Run
+  `...\runs\seaad-raw-82files-gendecoy-r1.0-default-reverse-arab-swapdecoy-289621bb99-best`; outputs on
+  `U:\data\MacCoss\Osprey\swap-decoys\sea-ad\`; readout `uw8-readout-arab-reverse-best.log` in
+  `swap-decoys-scripts-uw25` on the share. Per-file parquet trimmed to every 10th file. Nothing is running on UW25.
+- Arabidopsis, protein-best, pass 2, same columns as the 12/31 common-estimator table:
+
+| Entrapment | Decoys | Boost | T at q 1% | E (shared/own) | Combined | Shared-half | Weighted | T at combined FDP 1% (q) | T at shared-half FDP 1% (q) | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Arabidopsis | library reverse | best | 103,024 | 406 (372/34) | 0.79 | 1.44 | 0.93 | 105,522 (0.0127) | 98,650 (0.0062) | 7,016 / 24 |
+| Arabidopsis | generated swap | best | 104,982 | 651 (576/75) | 1.23 | 2.17 | 1.45 | 102,710 (0.0078) | 96,255 (0.0040) | 7,289 / 65 |
+| Arabidopsis | generated reverse | best | 107,433 | 903 (762/141) | 1.66 | 2.80 | 1.92 | 101,529 (0.0055) | 95,856 (0.0028) | 7,451 / 105 |
+
+- Weighted FDP at q 1% for library / swap / reverse: 0.93 / 1.45 / 1.92 (TDP-43: 1.01 / 1.37 / 1.93). At equal
+  measured error reverse is below swap by 1.1% (combined) and 0.4% (shared-half), and below library decoys by 3.8%
+  and 2.8%. Swap is the better calibrated generated decoy at 82 files with boost off and with protein-best.
+- All ten SEA-AD rows (8 in the common-estimator table plus the 2 reverse rows) are on UW8's estimator.
