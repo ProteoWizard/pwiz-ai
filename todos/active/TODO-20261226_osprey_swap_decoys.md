@@ -1078,6 +1078,7 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
 - **Placement check** (`chs-shuf-check-placement.log`): 564,486 of 2,259,352 peptides on `_p_target` (25.0%) in
   both folders, as expected for a from-scratch library.
 
+<<<<<<< Updated upstream
 ### 2026-12-31 - CHS on MACS2, 446 files: Arabidopsis arms complete (library decoys and generated swap, off and best)
 
 - `arab-gen-swap` protein-best ended 09:23, exit 0; both its runs and the `arab-lib` pair are trimmed to every 10th
@@ -1166,3 +1167,30 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
 - Weighted FDP at q 1% for library / swap / reverse: 0.96 / 1.34 / 2.12 (Arabidopsis 1.18 / 1.54 / 2.42). At a
   combined measured FDP of 1% reverse is 3.1% below swap and 2.9% below library decoys in real precursors.
 - Entrapment protein groups at protein q 1%: 92 for reverse against 22 for swap and 11 for library decoys.
+=======
+### 2027-01-01 - TDP-43 on UW8, 11 files: wider starting fragment tolerance and prefilter off both hold error control
+
+Question: does starting the MS2 calibration window wider than the 10 ppm default, or turning the
+fragment-signal prefilter off (`--no-prefilter`), cost error control on a dataset that needs neither?
+Four runs, same exe (`D:\test\osprey-runs\_bin\cohorttuned-0b33b24ae2`), library
+`target+decoy+entrapment-20260817-tdp43tuned-arab-split`, library decoys, protein-best, every 16th file
+(11 files), 32 threads, through `Run-Tdp43.ps1` with the new `-FragmentTolerance` / `-NoPrefilter`
+switches. Pass 2, best q per precursor (`at_fdp.py`, `weighted_fdp.py`).
+
+| Arm | Wall | Real prec at q 1% | Entrapment (shared/own) | Combined | Weighted FDP | Real prec at measured FDP 1% (combined / shared-half) |
+|---|---|---|---|---|---|---|
+| default (10 ppm) | 37 min | 38,839 | 159 (142/17) | 0.81% | 0.95% | 39,470 / 37,456 |
+| 20 ppm start | 43 min | 39,113 | 181 (158/23) | 0.92% | 1.08% | 39,483 / 37,561 |
+| 25 ppm start | 43 min | 39,056 | 152 (138/14) | 0.77% | 0.92% | 39,829 / 38,064 |
+| prefilter off | 74 min | 39,668 | 179 (162/17) | 0.90% | 1.10% | 40,179 / 37,711 |
+
+- All four sit at the nominal level: weighted FDP 0.92-1.10% at q 1%, 1.91-2.11% at q 2%.
+- TDP-43 has no mass offset to recover (MS2 correction -0.5 to 0.0 ppm; SD 1.4-1.8 ppm at 10 ppm,
+  1.5-2.2 at 20 and 25), so the wider start changes the result by under 1% either way and costs 16% wall.
+  It is safe as a default on a well-calibrated dataset.
+- Prefilter off scores 85-90% of candidates instead of 37-51%, doubles the wall time, and gains 1.8% real
+  precursors at matched FDP.
+
+Run folders: `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-11files-libdecoy-r1.0-default[-ft20|-ft25|-nopf]-arab-gate`.
+No Osprey code changed.
+>>>>>>> Stashed changes

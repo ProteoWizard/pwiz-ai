@@ -348,6 +348,13 @@ function Invoke-OspreyDatasetRun {
         # gendecoy). Osprey refuses it with --decoys-in-library, so it is refused here for libdecoy.
         # Empty passes nothing (the exe's default, reverse) and adds nothing to the name.
         [ValidateSet('', 'reverse', 'swap')] [string]$DecoyMethod = '',
+        # --fragment-tolerance <ppm>: the INITIAL fragment tolerance (exe default 10 ppm for HRAM). The MS2
+        # calibration matches are collected inside it, so a file with a large mass offset needs it wider.
+        # 0 passes nothing and adds nothing to the name. Directory name: -ft<N>.
+        [double]$FragmentTolerance = 0,
+        # --no-prefilter: score every library precursor instead of those passing the top-6 fragment
+        # signal prefilter. Much slower. Directory name: -nopf.
+        [switch]$NoPrefilter,
         # --feature-set all|default|efficient|core (the PIN features the FDR classifier uses and
         # scoring records). Empty passes nothing, so the build's own default applies and builds
         # without the argument still run.
@@ -641,6 +648,8 @@ function Invoke-OspreyDatasetRun {
         if ($ReadThreads -ge 0) { $csel += "-rt$ReadThreads" }
         if ($FdrLevel -ne 'precursor') { $csel += "-fdr$FdrLevel" }
         if ($DecoyMethod) { $csel += "-$DecoyMethod" }
+        if ($FragmentTolerance -gt 0) { $csel += "-ft$FragmentTolerance" }
+        if ($NoPrefilter) { $csel += '-nopf' }
         $name = "$($Dataset.Key)-$($inputs.Count)files-$DecoyMode-r$Ratio-$Pass2Mode$pick$agg$qual$csel$Tag"
         if ($Fresh) { $name += '-' + (Get-Date -Format 'yyyyMMdd_HHmmss') }
         $OutDir = [System.IO.Path]::GetFullPath((Join-Path $runsRootResolved $name))
@@ -736,6 +745,8 @@ function Invoke-OspreyDatasetRun {
     if ($KeepScoresParquet) { $cliArgs += '--keep-scores-parquet' }
     if ($ProteinBest) { $cliArgs += @('--protein-best', $ProteinBest) }
     if ($ProteinBoost) { $cliArgs += @('--protein-boost', $ProteinBoost) }
+    if ($FragmentTolerance -gt 0) { $cliArgs += @('--fragment-tolerance', "$FragmentTolerance") }
+    if ($NoPrefilter) { $cliArgs += '--no-prefilter' }
     if ($FeatureSet) { $cliArgs += @('--feature-set', $FeatureSet) }
     # The [PATH] / [COUNT] / [STAGE-WALL] lines are the only route and count evidence a run
     # leaves (the READMEs' route checks, Get-MemoryReport.ps1, Measure-CoAssignmentScaling.py

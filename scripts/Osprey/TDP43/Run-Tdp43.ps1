@@ -115,6 +115,9 @@ param(
     [ValidateSet('', 'best', 'bonus', 'compact', 'off')] [string]$ProteinBoost = '',
     # --decoy-method for decoys Osprey generates (-DecoyMode gendecoy); empty is the exe default (reverse).
     [ValidateSet('', 'reverse', 'swap')] [string]$DecoyMethod = '',
+    # --fragment-tolerance <ppm> (initial; 0 = exe default) and --no-prefilter; see OspreyDatasetRun.psm1.
+    [double]$FragmentTolerance = 0,
+    [switch]$NoPrefilter,
     [switch]$NoModelDiagnostics,
     [switch]$TrainingExport,
     # Keep each run's features checkpoint for later arms (-LinkUpTo Features); see the module.
