@@ -1078,7 +1078,6 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
 - **Placement check** (`chs-shuf-check-placement.log`): 564,486 of 2,259,352 peptides on `_p_target` (25.0%) in
   both folders, as expected for a from-scratch library.
 
-<<<<<<< Updated upstream
 ### 2026-12-31 - CHS on MACS2, 446 files: Arabidopsis arms complete (library decoys and generated swap, off and best)
 
 - `arab-gen-swap` protein-best ended 09:23, exit 0; both its runs and the `arab-lib` pair are trimmed to every 10th
@@ -1167,7 +1166,7 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
 - Weighted FDP at q 1% for library / swap / reverse: 0.96 / 1.34 / 2.12 (Arabidopsis 1.18 / 1.54 / 2.42). At a
   combined measured FDP of 1% reverse is 3.1% below swap and 2.9% below library decoys in real precursors.
 - Entrapment protein groups at protein q 1%: 92 for reverse against 22 for swap and 11 for library decoys.
-=======
+
 ### 2027-01-01 - TDP-43 on UW8, 11 files: wider starting fragment tolerance and prefilter off both hold error control
 
 Question: does starting the MS2 calibration window wider than the 10 ppm default, or turning the
@@ -1193,4 +1192,3 @@ switches. Pass 2, best q per precursor (`at_fdp.py`, `weighted_fdp.py`).
 
 Run folders: `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-11files-libdecoy-r1.0-default[-ft20|-ft25|-nopf]-arab-gate`.
 No Osprey code changed.
->>>>>>> Stashed changes
