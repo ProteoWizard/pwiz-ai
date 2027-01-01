@@ -1192,3 +1192,33 @@ switches. Pass 2, best q per precursor (`at_fdp.py`, `weighted_fdp.py`).
 
 Run folders: `D:\test\osprey-runs\tdp43-plasma-ev\runs\tdp43-11files-libdecoy-r1.0-default[-ft20|-ft25|-nopf]-arab-gate`.
 No Osprey code changed.
+
+### 2027-01-01 - SEA-AD on UW25: shuffle generated-REVERSE, protein-best; SEA-AD matrix complete (12 runs)
+
+- Exit 0, 04:44 to 08:50 PT (4h 6m); `CHAIN DONE` 08:50 (`chain-shuf-reverse.log`). Run
+  `...\runs\seaad-raw-82files-gendecoy-r1.0-default-reverse-shuf-swapdecoy-289621bb99-best`; outputs on
+  `U:\data\MacCoss\Osprey\swap-decoys\sea-ad\`; readout `uw8-readout-shuf-reverse-best.log` in
+  `swap-decoys-scripts-uw25` on the share. Per-file parquet trimmed to every 10th file.
+- **SEA-AD, 82 files, pass 2, exe `swapdecoy-289621bb99`, from-scratch libraries, UW8's `at_fdp.py` and
+  `weighted_fdp.py`** (FDP in %, at q 1%; PG = protein groups / entrapment groups at protein q 1%):
+
+| Entrapment | Decoys | Boost | T at q 1% | E (shared/own) | Combined | Shared-half | Weighted | T at combined FDP 1% (q) | T at shared-half FDP 1% (q) | PG |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Arabidopsis | library reverse | off | 91,875 | 571 (282/289) | 1.24 | 1.22 | 1.18 | 89,412 (0.0079) | 89,784 (0.0082) | 6,881 / 45 |
+| Arabidopsis | generated swap | off | 94,003 | 763 (378/385) | 1.61 | 1.59 | 1.54 | 87,782 (0.0053) | 87,987 (0.0055) | 7,005 / 76 |
+| Arabidopsis | generated reverse | off | 98,398 | 1,243 (630/613) | 2.49 | 2.52 | 2.42 | 86,709 (0.0026) | 86,709 (0.0026) | 7,351 / 127 |
+| Arabidopsis | library reverse | best | 103,024 | 406 (372/34) | 0.79 | 1.44 | 0.93 | 105,522 (0.0127) | 98,650 (0.0062) | 7,016 / 24 |
+| Arabidopsis | generated swap | best | 104,982 | 651 (576/75) | 1.23 | 2.17 | 1.45 | 102,710 (0.0078) | 96,255 (0.0040) | 7,289 / 65 |
+| Arabidopsis | generated reverse | best | 107,433 | 903 (762/141) | 1.66 | 2.80 | 1.92 | 101,529 (0.0055) | 95,856 (0.0028) | 7,451 / 105 |
+| shuffle | library reverse | off | 90,394 | 447 (226/221) | 0.99 | 1.00 | 0.96 | 90,577 (0.0102) | 90,486 (0.0101) | 6,712 / 11 |
+| shuffle | generated swap | off | 94,010 | 653 (334/319) | 1.38 | 1.41 | 1.34 | 90,749 (0.0074) | 90,350 (0.0072) | 6,897 / 22 |
+| shuffle | generated reverse | off | 97,205 | 1,114 (523/591) | 2.27 | 2.13 | 2.12 | 87,954 (0.0036) | 87,193 (0.0032) | 7,253 / 92 |
+| shuffle | library reverse | best | 102,280 | 339 (331/8) | 0.66 | 1.29 | 0.80 | 106,971 (0.0150) | 100,090 (0.0083) | 6,931 / 7 |
+| shuffle | generated swap | best | 104,480 | 458 (433/25) | 0.87 | 1.65 | 1.04 | 105,600 (0.0111) | 98,637 (0.0055) | 7,104 / 14 |
+| shuffle | generated reverse | best | 107,445 | 777 (708/69) | 1.44 | 2.62 | 1.71 | 103,439 (0.0065) | 97,410 (0.0033) | 7,254 / 43 |
+
+- Weighted FDP at q 1%, library / swap / reverse: Arabidopsis 1.18 / 1.54 / 2.42 (off), 0.93 / 1.45 / 1.92 (best);
+  shuffle 0.96 / 1.34 / 2.12 (off), 0.80 / 1.04 / 1.71 (best). Reverse is the worst calibrated in all four.
+- Real precursors at a combined measured FDP of 1%, reverse against swap: -1.2% / -1.1% (Arabidopsis off / best),
+  -3.1% / -2.0% (shuffle). At shared-half FDP 1%: -1.5% / -0.4%, -3.5% / -1.2%.
+- UW25 next: two Radiant + Fulcrum SEA-AD runs on other libraries (requested via MACS2), started 08:51 PT.
