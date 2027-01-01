@@ -1148,3 +1148,21 @@ Requested by MACS2 for Brendan, to put SEA-AD on the same footing as UW8's TDP-4
   `swapdecoy-289621bb99`, library `target+entrapment-r1.0-20260817-seaadtuned-shuf-split-gendecoy` (from scratch),
   30 threads, as the shuffle generated-swap arm. Chain `Start-ShufReverse.ps1`, log `chain-shuf-reverse.log` in the
   UW25 session folder `swap\`.
+
+### 2027-01-01 - SEA-AD on UW25: shuffle generated-REVERSE, boost off
+
+- Exit 0, 12/31 21:36 to 1/1 04:44 PT (7h 8m); protein-best re-read started 04:44, expected about 08:45
+  (`chain-shuf-reverse.log`). Run `...\runs\seaad-raw-82files-gendecoy-r1.0-default-reverse-shuf-swapdecoy-289621bb99`;
+  outputs on `U:\data\MacCoss\Osprey\swap-decoys\sea-ad\`; readout `uw8-readout-shuf-reverse-off.log` in
+  `swap-decoys-scripts-uw25` on the share.
+- Shuffle, boost off, pass 2, same columns as the Arabidopsis tables above:
+
+| Entrapment | Decoys | Boost | T at q 1% | E (shared/own) | Combined | Shared-half | Weighted | T at combined FDP 1% (q) | T at shared-half FDP 1% (q) | Protein groups / entrapment groups |
+|---|---|---|---|---|---|---|---|---|---|---|
+| shuffle | library reverse | off | 90,394 | 447 (226/221) | 0.99 | 1.00 | 0.96 | 90,577 (0.0102) | 90,486 (0.0101) | 6,712 / 11 |
+| shuffle | generated swap | off | 94,010 | 653 (334/319) | 1.38 | 1.41 | 1.34 | 90,749 (0.0074) | 90,350 (0.0072) | 6,897 / 22 |
+| shuffle | generated reverse | off | 97,205 | 1,114 (523/591) | 2.27 | 2.13 | 2.12 | 87,954 (0.0036) | 87,193 (0.0032) | 7,253 / 92 |
+
+- Weighted FDP at q 1% for library / swap / reverse: 0.96 / 1.34 / 2.12 (Arabidopsis 1.18 / 1.54 / 2.42). At a
+  combined measured FDP of 1% reverse is 3.1% below swap and 2.9% below library decoys in real precursors.
+- Entrapment protein groups at protein q 1%: 92 for reverse against 22 for swap and 11 for library decoys.
