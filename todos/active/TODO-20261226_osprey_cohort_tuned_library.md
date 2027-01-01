@@ -632,7 +632,9 @@ script reads the deck's HeLa-library best runs back exactly (97,377 at 1.01%, 66
 - TDP-43 cohort-lib best reads 1.32% here, not the 1.07% of UW8's entry above: that was Osprey's diagnostics
   view, a different estimator. The deck's estimator is the one to quote; the counting-noise interval is not yet run.
 - DIA-NN searched its own prediction from the FASTA (`library.predicted.speclib` in each run's `command.txt`), as
-  did Radiant and alphaDIA, so only Osprey carried the HeLa-tuned library.
+  did alphaDIA. Correction (2027-01-01): Radiant did not. Its container (Radiant 3.0.0 + Fulcrum) has no library
+  predictor, and on UW25 it searched the converted HeLa-tuned Carafe split-sized library, the one Osprey searched before
+  cohort tuning (`TODO-osprey_radiant_perf_comparison.md`, Conditions). So Radiant carried the HeLa-tuned library too.
 - Correction slides added after `detections` and `detections-chart` in the UW25 performance deck
   (`detections-tuned`, `detections-chart-tuned`); bonus 6 not re-run, shown as its HeLa-library figure.
   CHS slide waits for the CHS protein-best run.
