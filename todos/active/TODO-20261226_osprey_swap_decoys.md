@@ -1231,3 +1231,12 @@ No Osprey code changed.
   the swap run's combined count is 72,918 as in the final table.
 - Real precursors at shared-half FDP 1%: library 70,170 (q 0.0069), generated swap 69,890 (q 0.0052), -0.40%.
   Combined: 73,445 / 72,918 (-0.72%).
+
+### 2027-01-01 - CHS on MACS2: shuffle library decoys, protein-best
+
+- Exit 0, 05:11 to 11:50 (6h 39m), run `D:\Users\brendanx\test\osprey-runs\chs-seer\runs\chs-446files-libdecoy-r1.0-default-shufsplit-swapdecoy-289621bb99-best`,
+  library `target+decoy+entrapment-20260817-chstuned-shuf-split`. Both CHS shuffle library-decoy runs trimmed to every
+  10th file's parquet (D: 1,051 -> 1,491 GB). `shuf-gen-swap` boost off started 11:50 (chain-chs-swap-arms.log).
+- Pass 2, q 1%: 86,096 real precursors, 354 entrapment (335 shared / 19 own); combined 0.82%, shared-half 1.55%,
+  weighted 0.97% (`chs-shuf-lib-best-weighted.log`).
+- At measured FDP 1% (`chs-shuf-at-fdp.log`): combined 87,655 (q 0.0122), shared-half 82,855 (q 0.0062).
