@@ -1222,3 +1222,12 @@ No Osprey code changed.
 - Real precursors at a combined measured FDP of 1%, reverse against swap: -1.2% / -1.1% (Arabidopsis off / best),
   -3.1% / -2.0% (shuffle). At shared-half FDP 1%: -1.5% / -0.4%, -3.5% / -1.2%.
 - UW25 next: two Radiant + Fulcrum SEA-AD runs on other libraries (requested via MACS2), started 08:51 PT.
+
+### 2027-01-01 - TDP-43 shuffle, generated swap, protein-best: shared-half at measured FDP 1% (read on MACS2)
+
+- `at_fdp.py` on `U:\data\MacCoss\Osprey\tdp43-plasma-ev\runs\tdp43-163files-gendecoy-r1.0-default-swap-shuf-swapdecoy-289621bb99-best`,
+  labels from the library-decoy run's `fdrbench.pass2.tsv.pairing.tsv` (same from-scratch shuffle library; the gendecoy
+  run's own pairing file gives r_on = 0). Check: the library-decoy run reads 73,445 / 70,170 as in the table above, and
+  the swap run's combined count is 72,918 as in the final table.
+- Real precursors at shared-half FDP 1%: library 70,170 (q 0.0069), generated swap 69,890 (q 0.0052), -0.40%.
+  Combined: 73,445 / 72,918 (-0.72%).
