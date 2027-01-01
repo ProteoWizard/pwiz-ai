@@ -1240,3 +1240,15 @@ No Osprey code changed.
 - Pass 2, q 1%: 86,096 real precursors, 354 entrapment (335 shared / 19 own); combined 0.82%, shared-half 1.55%,
   weighted 0.97% (`chs-shuf-lib-best-weighted.log`).
 - At measured FDP 1% (`chs-shuf-at-fdp.log`): combined 87,655 (q 0.0122), shared-half 82,855 (q 0.0062).
+
+### 2027-01-01 - Next test proposed: generated decoys with predicted retention times (Chronologer)
+
+- Idea (from Mike, relayed by Brendan): generated swap decoys keep their target's library RT. Predicting each decoy's
+  own RT with Chronologer instead (fast; already bundled in CarafeSharp as the default RT model, `--rt-model
+  chronologer`) may remove the RT cue that separates decoys from entrapment, so generated decoys read closer to library
+  decoys. Generated decoys would then still skip Carafe's spectrum prediction, the main cost they save.
+- Hypothesis until measured. Start with SEA-AD (82 files, both entrapments, boost off and protein-best) against the
+  existing library-decoy and generated-swap rows: weighted FDP at q 1% and T at shared-half FDP 1%.
+- Open design points: untuned Chronologer or one fine-tuned on the cohort (the library's target RTs come from tuned
+  Carafe, so decoy and target RTs should come from the same model scale); where in Osprey's decoy generation the
+  prediction runs.
