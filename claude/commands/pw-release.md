@@ -13,14 +13,13 @@ Load the release-management skill, then read **ai/docs/release-guide.md** for fu
 - **folder** (optional): Release subfolder name in the project root (e.g., `daily`, `skyline_26_1`)
 
 If no folder is specified, infer from type:
-- `daily` → `daily` subfolder
+- `daily` → no folder: TeamCity builds and releases it from `master`
 - `complete`, `rc`, `major`, `patch` → `skyline_YY_N` subfolder (check what exists)
 
 ## Active Release Folders
 
 | Folder | Branch | Purpose |
 |--------|--------|---------|
-| `daily` | `master` | Skyline-daily builds (.NET 10, Inno Setup installers; 26.1.2.DDD) |
 | `skyline_26_1` | `Skyline/skyline_26_1` | Skyline patches (current stable) |
 
 ## Release Type Quick Reference
@@ -37,7 +36,7 @@ If no folder is specified, infer from type:
 
 1. **Load skill**: Load the `release-management` skill
 2. **Read guide**: Read `ai/docs/release-guide.md` — find the section matching the release type
-3. **Verify folder**: Confirm the release folder exists and is on the correct branch
+3. **Verify folder** (not for `daily`): Confirm the release folder exists and is on the correct branch
    ```bash
    ls <project-root>/<folder>
    git -C <project-root>/<folder> branch --show-current
@@ -47,11 +46,16 @@ If no folder is specified, infer from type:
 ## Key Differences by Type
 
 ### daily
-- Build from `master` in the `daily` subfolder with `ai/scripts/Skyline/Build-SkylineRelease.ps1`
-  (signed, official, Inno Setup installers). No version bump commit: the version is the
-  HEAD commit date
-- Upload the installers and zips to `Skyline-daily-net10`, test and announce, and upload
-  `Skyline-daily.json` **last**: the manifest is what offers the release to installed copies
+- Built, signed, published and tagged by TeamCity from the head of `master`; the session can
+  run on any machine. No version bump commit: the version is the commit date
+- The developer clicks **Skyline - Build installers** (Release candidate + Sign); check the
+  build's `release-info.json`, commit and signatures; the developer clicks **Skyline - Release**
+  with that build id. The Release click is the switch: it uploads the files, replaces
+  `Skyline-daily.json` and pushes the tag, so testing comes between the two clicks
+- Check the published files and manifest, then make the bridge copy to the old
+  `Skyline-daily-net10` folder (two Setup programs, then its one-line manifest), each write
+  on the developer's word
+- The install page reads the manifest and needs no edit
 - Generate release notes from commits since the last `Skyline-daily-*` tag; leave out Osprey's
   own changes
 - Docker: **Skyline-daily** publish config (the master one)

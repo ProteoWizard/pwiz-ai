@@ -958,3 +958,18 @@ Left unchecked above and not confirmed done when this was closed:
 - The Skyline 26.1 bridge backport and the Skyline 27.1 items under "Skyline 26.1 bridge and
   Skyline 27.1"
 - The proposal to Matt for Skyline releases through TeamCity
+
+### 2027-01-01 - Skyline-daily 26.1.2.365, the first release made by TeamCity, and the bridge copy
+
+Released from `f53cce249c` with "Skyline - Build installers" (build 4332115) and "Skyline -
+Release" (build 4332132), run from a session on SKYLINE-DEV6, which cannot build a release.
+Published to `https://skyline.ms/_webdav/home/software/Skyline/daily/installers/%40files/`
+and tagged `Skyline-daily-26.1.2.365` by the Release config. The install page `default` in
+`/home/software/Skyline/daily` (version 42) now reads the manifest.
+
+Bridge for the copies that read `Skyline-daily-net10` (26.1.2.342/.343 and ClickOnce
+26.1.1.340): the two Setup programs copied to
+`T:\www\site\skyline.ms\html\software\Skyline-daily-net10\` (SHA-256 equal to the build's on
+disk and over the web), then `Skyline-daily.json` there set to 26.1.2.365. The developer
+confirmed the update from .343 and a fresh install with Check for Updates. The daily section
+of `ai/docs/release-guide.md` and `/pw-release` were rewritten for this process.

@@ -215,110 +215,108 @@ This way, your `pwiz` checkout is always ready for the next daily release after 
 
 ### Skyline-daily (beta)
 
-**Branch: `master` (.NET 10), from Skyline-daily 26.1.2.342 (2026-12-08) on.** Skyline-daily
-is built from master in the `daily` folder and ships as Inno Setup installers. ClickOnce, the
-unplugged ZIP and the administrator MSI are gone for Skyline-daily: one `Setup.exe` installs
-"for me" without administrator rights or "for everyone", works offline, carries the .NET
-runtime in a `dotnet\` folder beside Skyline, and updates in place. The last ClickOnce
-Skyline-daily was 26.1.1.340 from `Skyline/skyline_26_1_1` (2026-12-06), the "bridge" release
-that hands its users to the new installer. The history and the reasoning are in
-`TODO-20261201_net10_first_daily_release.md`.
+**Branch: `master` (.NET 10). Built, signed, published and tagged by TeamCity, from
+Skyline-daily 26.1.2.365 (2027-01-01) on.** A release is two clicks by the developer:
+"Skyline - Build installers", then "Skyline - Release". No release machine and no `daily`
+clone are needed: the session that runs the release can be on any machine that reaches
+TeamCity, GitHub and skyline.ms. The history is in
+`TODO-20261201_net10_first_daily_release.md` (the first .NET 10 release, built on a
+developer machine) and `TODO-20261220_release_manifest_and_cli_updates.md` (the TeamCity release
+and the release manifest).
 
 **Version**: `26.1.2.DDD`, computed by `pwiz_tools/Skyline/SkylineVersion.targets` from the
-HEAD commit date. There is **no version bump commit** on master: the release is whatever
-commit is checked out, and DDD is that commit's day of year. Two releases built from commits
-of the same day share a version, so release at most once from a given day's commits.
+HEAD commit date. There is **no version bump commit** on master: the release is the commit
+TeamCity builds, and DDD is that commit's day of year, counted on from 2026 (a commit of
+2027-01-01 is 366). Two commits of the same day share a version; the release manifest tells
+them apart by commit, and the second one published carries its short hash in its file names
+and tag.
 
-**Where a release lives, and what makes it live** (do not change one side without the other:
-every installed copy has these compiled in):
+**Where a release lives** (do not change one side without the other: every installed copy
+has its folder compiled in as the `InstallUrl` application setting):
 
 | Item | Value |
 |---|---|
-| Install folder | `https://skyline.ms/software/Skyline-daily-net10/` = `\\skyline\data\www\site\skyline.ms\html\software\Skyline-daily-net10\`, anonymous |
-| Installer | `Skyline-daily-Setup-<version>.exe` (carries the .NET runtime; the one to link to) |
-| Other files | `Skyline-daily-NoNetRuntime-Setup-<version>.exe`, `Skyline-daily-<version>.zip`, `Skyline-daily-NoNetRuntime-<version>.zip` |
-| Update manifest | `Skyline-daily.json`, content `{ "version": "<version>" }` |
+| Download folder | `https://skyline.ms/_webdav/home/software/Skyline/daily/installers/%40files/`, anonymous read; its `test/` subfolder takes test releases |
+| Installer | `Skyline-daily-Setup-<version>.exe` (carries the .NET runtime) |
+| Other files | `Skyline-daily-NoNetRuntime-Setup-<version>.exe`, `Skyline-daily-<version>.zip`, `Skyline-daily-NoNetRuntime-<version>.zip`, and the Linux SkylineCmd zip |
+| Release manifest | `Skyline-daily.json`: the current version and commit, and every release still in the folder with each file's kind, size and SHA-256 |
+| Install page | wiki page `default` in `/home/software/Skyline/daily`. It reads the manifest, so a release needs **no edit** to it |
+| Archive | the artifacts of the "Skyline - Release" build, kept for good |
+| Old folder | `https://skyline.ms/software/Skyline-daily-net10/` = `\\skyline\data\www\site\skyline.ms\html\software\Skyline-daily-net10\`. See "The bridge" |
 
-**The manifest is the switch.** Installed copies read `Skyline-daily.json` at startup and from
-Help > Check for Updates, and offer whatever version it names, downloading
-`Skyline-daily-Setup-<version>.exe` from the same folder, checking that it is signed by the
-publisher of the running Skyline, and running it. Uploading the installers offers nothing to
-anyone; uploading the manifest offers the release to every installed copy. So a release is
-uploaded, tested and announced first, and **the manifest goes up last**. Pulling the manifest
-back to the previous version stops a bad release without breaking the download page. The
-build also writes `Skyline-daily.html`, a download page that reads the manifest; it is not
-uploaded (the wiki page names its version).
+**The Release click is the switch.** "Skyline - Release" uploads the files and then replaces
+`Skyline-daily.json`, and from that moment installed copies, the install page and
+`SkylineDailyCmd --update` all see the new version. So everything that used to happen between
+upload and manifest now happens **between the two clicks**, on the build's artifacts or on a
+test release. A bad release is taken back with `Publish-InstallerRelease.ps1 -Mode Withdraw`,
+which puts the manifest back on the newest release still listed; nothing published is ever
+renamed or replaced.
 
-**One-time setup of a release machine** (BRENDANX-UW25, 2026-12):
-- A clone of master as `<project root>\daily`. `b.bat`, `bs.bat` and `clean.bat` are in the
-  repository; run `i-agree-to-the-vendor-licenses.bat` once.
-- The .NET SDK that `global.json` names, Inno Setup 6, and the MSVC build tools that the
-  AI Connector's Native AOT server needs.
-- DigiCert KeyLocker: the KeyLocker tools (smctl and the KSP), the user environment
-  variables `SM_HOST` and `SM_CLIENT_CERT_FILE`, the client certificate, and the public
-  certificate at `C:\KeyLocker\University of Washington (MacCoss Lab).crt`. `smctl healthcheck`
-  must pass. A release costs **10 signatures** (three executables in each of the two
-  installer stages, two uninstallers, two Setup.exe).
-- `T:` mapped to `\\skyline\data`, or use the UNC path.
+**What each party does.** TeamCity holds the signing key (only MacCoss TeamCity Agent 1 has
+the KeyLocker tools), the skyline.ms upload key and the GitHub token that pushes the tag; no
+session and no developer machine has them. The developer clicks the two configs. Claude
+chooses the commit with the developer, drafts the notes, checks the build before the release
+and the published files after it, makes the bridge copy, posts the announcement and prepares
+the email, each on the developer's word.
 
-**The `daily` clone is a working clone, not a read-only copy of master.** The release manager
-runs the release candidate's tests there (SkylineTester in parallel mode, after `clean.bat`) and
-moves between release, test, debug, edit and test again in that one clone. When a test fails
-there, make the fix there: create the branch in `daily`, commit, and let the developer rerun
-the failing run on it at once, in the environment that showed the failure. Do not develop the
-fix in another clone and wait for it to reach master; a fix the release manager cannot run
-where the failure happened has not been tested. The PR and merge follow from that branch, and
-`daily` returns to `master` for the release build.
+**Workflow** (26.1.2.365, 2027-01-01):
 
-**Workflow** (26.1.2.343, 2026-12-09):
-
-1. **Choose the commit.** In `daily`: `git fetch`, `git checkout master`, `git pull`. Look at
-   what merged since the last release, and at the master and nightly test results for the
-   commit. `git status` must be clean.
+1. **Choose the commit.** "Skyline - Build installers" builds the head of master at the
+   moment of the click, so look first at what that is and whether it is green:
+   `search_builds_by_revision(<full sha>)` lists every TeamCity build of the commit. All the
+   commit-triggered configs should be SUCCESS; the nightly perf and tutorial run, when the
+   commit has one, is worth waiting for. Look at what merged since the last release.
 2. **Release notes**: commits since the last `Skyline-daily-*` tag
-   (`git describe --tags --abbrev=0 --match 'Skyline-daily-*' HEAD`). See "Generating
+   (`git describe --tags --abbrev=0 --match 'Skyline-daily-*' origin/master`). See "Generating
    Skyline-daily Release Notes". Master carries Osprey and ProteoWizard commits too
    (`osprey:`, `pwiz:` prefixes): Osprey's own changes are not Skyline-daily news, and a
-   `pwiz:` commit is only when a Skyline user would see it. AI Connector features already
-   announced through the Tool Store are not repeated.
-3. **Build**: `ai/scripts/Skyline/Build-SkylineRelease.ps1`, detached with its output in a
-   log (clean, `bs.bat Release --official`, signed installers, `Test-Installer.ps1`; about 3
-   minutes on UW25). Then check, in `pwiz_tools\Skyline\bin\installer`:
-   - the log's `SkylineCmd:` line shows `Skyline-daily (64-bit) <version> (<hash>)` with no
-     "developer build" label, and the hash is the commit from step 1;
-   - `stage\Skyline-daily.dll.config` and `stage-privateruntime\Skyline-daily.dll.config`
-     name `https://skyline.ms/software/Skyline-daily-net10/` as `InstallUrl`. A test build's
-     URL here would point every user's updates at a test folder;
-   - `Get-AuthenticodeSignature` is `Valid`, University of Washington, timestamped, for both
-     Setup.exe and for `Skyline-daily.exe`, `SkylineCmd.exe` and `SkylineProcessRunner.exe`
-     in both stages. Installed copies refuse an installer that is not.
-4. **Upload without the manifest**: copy the two Setup.exe and the two zips to the install
-   folder. Compare SHA-256 with the build, and fetch each anonymously (`curl -sI`, expect 200
-   and the right `Content-Length`). `Skyline-daily.json` must still name the previous release.
-5. **Manual tests** (the developer): install `Skyline-daily-Setup-<version>.exe` from the
-   folder "for me" and, on a machine with administrator rights, "for everyone"; start it; a
-   tool that downloads (Koina, the Osprey download). Windows Sandbox is a clean machine with
-   no .NET runtime. To test the offered update itself before the real manifest goes up, use
-   a test build and the `Skyline-test-net10` folder as the TODO describes.
-6. **Download page**: wiki page `default` in `/home/software/Skyline/daily`: the Setup.exe
-   link and the version it names. Post a changed design under a `test-` name first so the
-   developer can review it inside the portal; the developer deletes the test pages afterwards
-   (Claude's skyline.ms account is "Edit without Delete"). `update_wiki_page` worked for these pages on
-   2026-12-09; on 2026-12-06 it failed with "HTTP 400: Illegal element `<style>`", and if it
-   does again, prepare the HTML and have the developer paste it in the wiki editor.
-7. **Tag** `Skyline-daily-<version>` on the released commit and push it.
+   `pwiz:` commit is only when a Skyline user would see it. A feature an official build hides
+   (`Install.ShowUnreleasedFeatures`, as Osprey search is until it is released) is not news
+   either. AI Connector features already announced through the Tool Store are not repeated.
+3. **Build** (the developer): "Skyline - Build installers" on master with **Release
+   candidate** and **Sign** checked. About 7 minutes on Agent 1. Without "Release candidate"
+   the build is a test build (`Skyline-daily-test`, its own install folder and the `test/`
+   update folder), which can only ever be a test release.
+4. **Check the build** before anyone clicks Release. Download the artifacts zip (about
+   500 MB; ask first) into a new empty folder under the test data area. The session can fetch
+   it itself from `<TeamCity>/app/rest/builds/id:<build id>/artifacts/archived` with the token
+   the TeamCity MCP is configured with, read from its file and never printed, so the
+   developer need not be at the machine. Then read `release-info.json`:
+   - `product` is `Skyline-daily`, `version` is the expected one, and `commit` is the commit
+     from step 1 (master may have moved between the look and the click);
+   - `installUrl` is the download folder above and does not end in `/test`;
+   - every file is listed with a SHA-256 that matches the file, and a `Valid` University of
+     Washington signature on both Setup programs (`Get-AuthenticodeSignature`);
+   - the five files are there: two Setup programs, two Windows zips, the Linux zip.
+   The developer can install from these files now (Windows Sandbox is a clean machine with no
+   .NET runtime). To try the update itself, make a test release first: "Skyline - Release"
+   with **Test release** checked publishes any build to `test/`, and the
+   `install-daily-test` page in `/home/software/Skyline-dev-private` offers it.
+5. **Release** (the developer): "Skyline - Release" with the build id of step 4 (the number in
+   the build page's address, not the build number). It checks the files against
+   `release-info.json` and their signatures again, uploads them, replaces the manifest, tags
+   the commit `Skyline-daily-<version>` on GitHub and keeps the files as its own artifacts.
+   It refuses a build that is unsigned, personal, or not from master or a release branch.
+   Both configs run only on Agent 1. When Agent 1 is in the middle of a test run the click
+   waits in the queue, for 45 minutes on 2027-01-01: "the release is complete" is only true
+   once the build says `Released Skyline-daily-<version>`, so read its state before step 6.
+6. **Check the release**: `list_files` on `/home/software/Skyline/daily/installers` shows the
+   five files and the manifest; fetch `Skyline-daily.json` anonymously and confirm `version`
+   and `commit`; compare each file's size and SHA-256 in the manifest with `release-info.json`;
+   `git ls-remote --tags origin Skyline-daily-<version>` names the released commit. Then look
+   at the install page: it should offer the new version and list the earlier ones under
+   Archive. The Skyline-daily folder needs a sign-in, so an anonymous fetch of the page gets
+   the login page; the developer looks at it, or use a signed-in browser. The download folder
+   itself is anonymous.
+7. **The bridge** (while it is needed, see below): copy the two Setup programs to the old
+   folder, then write its one-line manifest. Each write to that folder is published to users,
+   so each needs the developer's word.
 8. **AI Connector**: if `SkylineAiConnector.zip` on master is newer than the Tool Store's,
-   publish it (see "AI Connector ZIP and the Tool Store"). The connector needs no .NET
-   runtime and works with ClickOnce 26.1.1 Skyline-daily too, so it need not wait for users
-   to migrate.
+   publish it (see "AI Connector ZIP and the Tool Store").
 9. **Announce on skyline.ms**: `post_announcement` to `/home/software/Skyline/daily`. This no
    longer sends email; it adds the entry to the release notes list. Generate the MailChimp
    HTML from the same notes file now (see "Step 4: MailChimp email") so it is ready.
-10. **Manifest**: write `Skyline-daily.json` with the new version to the install folder, then
-    fetch it anonymously and confirm it names the new version. Only on the developer's word.
-    A forgotten manifest breaks nothing visibly: installed copies are simply never offered
-    the update.
-11. **Docker**: run **Publish Docker image (Skyline-daily)**, the master config.
+10. **Docker**: run **Publish Docker image (Skyline-daily)**, the master config.
     (**Skyline-release-daily** was for the 4.7.2 line.) It publishes the **last successful**
     master container build, which is the released commit only if master has not moved and
     that build was green; check its revision first and tell the developer when it differs.
@@ -326,14 +324,44 @@ where the failure happened has not been tested. The PR and merge follow from tha
     download `pwiz-skyline-i-agree-to-the-vendor-licenses.tbz2` from the build, `docker load`
     it (Docker Desktop in Linux mode) and run `wine SkylineCmd --version` and
     `wine msconvert --help` (msconvert has no `--version`; its release line ends the help).
-12. **MailChimp, last**: the developer sends it once the manifest is up, so nobody reads
-    "restart to update" before the update is offered. People being offered the update
-    before they see the email is much the smaller problem. Confirm receipt at the test
-    address.
+11. **MailChimp, last**: the developer sends it once the release and the bridge are both up,
+    so nobody reads "restart to update" before the update is offered. Confirm receipt at the
+    test address.
 
-Matt's TeamCity configs in #5111 ("Skyline - Publish signed release" for steps 3 and 4,
-"Skyline - Go live" for step 11) are meant to replace the build machine; until they are in
-use, this is the process.
+**The bridge from `Skyline-daily-net10`.** Two groups of installed copies still read the old
+folder: Skyline-daily 26.1.2.342 and .343, built on a developer machine before TeamCity made
+releases, and ClickOnce Skyline-daily 26.1.1.340, which hands its users to the .NET 10
+installer there. Both read only `version` from `Skyline-daily.json` in that folder, download
+`Skyline-daily-Setup-<version>.exe` (or the `NoNetRuntime` one) from the same folder, and run
+it once its signature is the University of Washington's. What they install has the new
+folder compiled in, so each copy crosses once and never reads the old folder again.
+
+The old folder is a web server directory on `\\skyline\data`, which a TeamCity agent cannot
+reach without a domain account of its own; it was set up for a developer machine that maps
+the share with the developer's own rights (`T:` on SKYLINE-DEV6, BRENDANX-UW25 and
+BRENDANX-UW6). So the bridge is a copy by hand, after step 6:
+
+1. Copy `Skyline-daily-Setup-<version>.exe` and `Skyline-daily-NoNetRuntime-Setup-<version>.exe`
+   from the checked artifacts to the old folder. Compare SHA-256 with `release-info.json`, and
+   fetch each anonymously (`curl -sI`, expect 200 and the right `Content-Length`).
+2. Write `Skyline-daily.json` there as `{ "version": "<version>" }`, then fetch it
+   anonymously. This is the moment those copies are offered the release.
+
+The zips are not copied: nothing reads them from there, and the install page links to the
+new folder. The copy need not be repeated for every release (a copy that crosses to any
+TeamCity release gets the rest from the new folder), but a release left there for long is
+an extra update for everyone who crosses late, so repeat it while the download counts show
+copies still crossing. Retire the folder when they stop.
+
+**Fixing a release candidate.** When a candidate fails, the fix is a pull request like any
+other: it merges to master, and the next candidate is built from the new head. A test build
+of the pull request's branch ("Skyline - Build installers" on `pull/<N>`, without "Release
+candidate") lets the developer try the fix installed before it merges.
+
+**A release by hand** is still possible on a provisioned machine (BRENDANX-UW25:
+`ai/scripts/Skyline/Build-SkylineRelease.ps1` in a `daily` clone, with the KeyLocker tools),
+and 26.1.2.342 and .343 were made that way. It is the fallback for a TeamCity outage, not
+the process, and what it builds would have to be published by hand as well.
 
 ### Skyline-daily (FEATURE COMPLETE)
 
@@ -1103,13 +1131,20 @@ and skyline.ms containers. This table is the quick reference for which paths to 
 
 ### Inno Setup installers (master, .NET 10)
 
-| Release Type | Folder (`\\skyline\data\www\site\skyline.ms\html\software\`) | URL | Manifest |
-|--------------|-------------------|------------------|----------|
-| Skyline-daily | `Skyline-daily-net10\` | `https://skyline.ms/software/Skyline-daily-net10/` | `Skyline-daily.json` |
+| Release Type | Download folder (WebDAV on skyline.ms, anonymous read) | Manifest |
+|--------------|-------------------|----------|
+| Skyline-daily | `https://skyline.ms/_webdav/home/software/Skyline/daily/installers/%40files/` | `Skyline-daily.json` |
+| Skyline (release, from 27.1) | `https://skyline.ms/_webdav/home/software/Skyline/%40files/installers/` | `Skyline.json` |
+| Osprey | `https://skyline.ms/_webdav/home/software/Osprey/installers/%40files/` | `Osprey.json` |
 
-The folder is the `InstallUrl` application setting compiled into every installed copy. See
-"Skyline-daily (beta)". The ClickOnce, ZIP and MSI paths below are for the .NET Framework
-4.7.2 lines: Skyline 26.1 patches, and Skyline-daily up to 26.1.1.340.
+Each folder is the `InstallUrl` compiled into every installed copy, each has a `test/`
+subfolder for test releases, and "Skyline - Release" and "Osprey - Release" on TeamCity are
+what write to them. See "Skyline-daily (beta)". The old Skyline-daily folder
+`https://skyline.ms/software/Skyline-daily-net10/`
+(`\\skyline\data\www\site\skyline.ms\html\software\Skyline-daily-net10\`) is kept current
+by hand for the copies that still read it ("The bridge"). The ClickOnce, ZIP and MSI paths
+below are for the .NET Framework 4.7.2 lines: Skyline 26.1 patches, and Skyline-daily up to
+26.1.1.340.
 
 ### ClickOnce (T: drive → skyline.gs.washington.edu)
 
@@ -1284,6 +1319,9 @@ quickbuild.bat -j12 --abbreviate-paths pwiz_tools\Skyline//Skyline.exe --officia
 | Official Release | `Skyline-YY.N.0.DDD` | `Skyline-26.1.0.045` |
 
 ### Creating Tags
+
+A Skyline-daily release from master is tagged by "Skyline - Release" on TeamCity as part of
+the release; do not tag it by hand. The 4.7.2 lines are still tagged by hand:
 
 ```bash
 # Create tag
@@ -1879,8 +1917,10 @@ Guided slash command that walks through release workflows step-by-step.
 | `patch` | Bug fix to existing release | **Fully documented** |
 
 **Active release folders** (in project root):
-- `daily` — Skyline-daily builds (master, .NET 10, Inno Setup installers)
-- `skyline_26_1` — Skyline patches (current stable release)
+- `skyline_26_1` — Skyline patches (current stable release, .NET Framework 4.7.2, on
+  BRENDANX-UW6)
+
+A Skyline-daily release needs no folder: TeamCity builds it from master.
 
 ## Related Documentation
 
