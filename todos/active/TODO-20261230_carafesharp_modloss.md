@@ -56,15 +56,24 @@ the evidence the export needs exists.
       and the blib `-loss` suffix
 - [x] Add loss ions to Osprey's training export (`--training-export-neutral-loss`, format version 4)
 - [ ] Site-localization evidence in the export, and the site-probability / site-q-value filters Carafe
-      applies
+      applies. Not cosmetic: the reference run used `-ptm_site_prob 0.75 -ptm_site_qvalue 0.01`, so a
+      CarafeSharp fine-tune from its OWN search would train on a different set of phosphopeptides than
+      Carafe did. `InterpretMode` now warns when a command line carries them
+- [ ] CarafeSharp reads a DIA-NN search directly (`report.parquet` + spectra), so it can build a phospho
+      model from the same search without Carafe preparing the training tables first
 - [x] Fine-tune the loss channels on that export (`ModelFineTuner.Ms2Loss` with the modloss columns
       unmasked)
 - [x] Parity tests against Carafe's Java and Python: all 8 full-size comparisons pass on Stellar/cpu
       after the change (`Compare-CarafeParity.ps1`, 2026-12-30), `TestFineTuneMatchesCarafe` and
-      `TestFragmentMzMatchesCarafe` among them. These pin GENERAL mode against Carafe 2.2.0; phospho
-      mode has no Carafe reference here (no jar on this machine runs it), so its parity rests on the
-      peptdeep comparison in `TestPhosphorylationModePrediction` (2e-5) and the alphabase m/z in
-      `TestModlossFragments`
+      `TestFragmentMzMatchesCarafe` among them. These pin GENERAL mode against Carafe 2.2.0.
+- [x] Phosphorylation-mode parity against a real Carafe phospho run. Carafe 3.0.0.20261106 IS installed
+      (`%LOCALAPPDATA%\Carafe`), and its SEA-AD run is at
+      `U:\2026-05-SEA-AD-Pilot-MTG\Carafe-phos\carafe_library` - an earlier note here saying no jar on
+      this machine runs phospho mode was wrong. `TestPhosphoFineTuneMatchesCarafe`
+      (`CARAFESHARP_CARAFE_PHOSPHO`) fine-tunes on that run's own training tables and compares:
+      the held-out split is exactly Carafe's (856 spectra, 73,608 fragment values to 1e-12, all eight
+      columns), and the unmasked pretrained MS2 model scores what Carafe reports for it -
+      PCC 0.9562, COS 0.9591, SA 0.8174, SPC 0.8504, identical to 2e-4
 - [x] General mode output unchanged: the Stellar regression PASSES against the committed golden at
       1e-9 (2026-12-30), modes 1, 1c, 4, streamed join and 6, with the CarafeSharp parity run above
 - [x] `/code-review xhigh` before the PR (repo rule), then a draft PR - 11 findings, 1 real defect
@@ -194,3 +203,84 @@ the evidence the export needs exists.
   DIA-NN report in the path, so there are no PTM columns to filter on. I briefly rewrote that doc and
   this task around what Osprey would need first (2026-12-31); the goal is the loss-fragment port, so
   both are back as they were and the task is left standing.
+
+### 2026-12-31: phosphorylation parity against a real Carafe phospho run
+
+The developer asked to confirm CarafeSharp builds the same phosphopeptide library as Carafe, trained on
+the same DIA-NN search, and to keep that work in this PR: "The PR is meant to add phosphopeptide
+predictions to CarafeSharp. It isn't possible without doing a parity check with Carafe. Anything
+necessary for that must be in the PR."
+
+The reference is Carafe 3.0.0.20261106's SEA-AD run, `U:\2026-05-SEA-AD-Pilot-MTG\Carafe-phos\carafe_library`
+(`-mode phosphorylation -ptm_site_prob 0.75 -ptm_site_qvalue 0.01 -rt_backend rtfoundation`, NCE 27,
+Astral). Carafe leaves its whole training set there, so CarafeSharp trains on Carafe's own - the same
+search, the same site filtering, the same masked intensities - and only the model and the prediction
+are left to differ. Training it from an Osprey search instead would compare two different training sets,
+because the site filters are not ported.
+
+- `TestPhosphoFineTuneMatchesCarafe` (`CARAFESHARP_CARAFE_PHOSPHO`): the held-out split is exactly
+  Carafe's (856 spectra, 73,608 fragment values to 1e-12, eight columns), the unmasked pretrained model
+  scores what Carafe reports to 2e-4, and a full fine-tune (`CARAFESHARP_FINETUNE_FULL=1`, 30 min CPU)
+  reaches PCC 0.9764 COS 0.9777 SA 0.8653 SPC 0.8847 against Carafe's 0.9766 / 0.9777 / 0.8652 / 0.8841.
+- `TestPhosphoPredictionMatchesCarafe`: predicting from that run's own weights, 4,086 precursors and
+  214,288 values over eight columns, max |diff| 2.388E-004. Split by precursor (the developer asked for
+  it, 2026-12-31), which is the sharpest result here:
+
+  | Class | Precursors | Lossless max | Lossless p99.9 | Loss max | Loss p99.9 |
+  |---|---|---|---|---|---|
+  | Without phospho | 2,293 | 5.75E-005 | 2.40E-005 | **0.000E+000** | 0.000E+000 |
+  | With phospho | 1,793 | 1.24E-004 | 3.33E-005 | 2.39E-004 | 3.05E-005 |
+
+  Every non-phosphopeptide's four loss columns match Carafe EXACTLY - 61,404 values, difference zero,
+  not within a tolerance. That is alphabase's importance gating confirmed against real Carafe output,
+  and it means phosphorylation mode leaves a non-phosphopeptide's spectrum untouched. For the
+  phosphopeptides the loss columns are no worse than their own lossless ions (2.39E-004 vs 1.24E-004
+  max; 3.05E-005 vs 3.33E-005 at p99.9), so the branch predicts as well as the rest of the model.
+  Phosphopeptides do differ about twice as much as non-phosphopeptides on LOSSLESS ions - not the
+  branch leaking, since `ModelMs2Bert` computes the lossless output first and only concatenates the
+  modloss output to it, so unmasking cannot touch those columns.
+- That is looser than the 1.5E-005 the pinned Carafe 2.2.0 references meet, so the GENERAL-mode Carafe 3
+  run on the same data was measured as a control: 1.284E-004, four columns, no loss branch. The error is
+  spread across all eight columns (worst lossless 1.244E-004), so it is the Carafe build, not the
+  neutral-loss branch - CarafeSharp predicts through libtorch 2.10 and Carafe through torch 2.5.1.
+  `CARAFE3_MS2_MAX_DIFF` records this; the pinned references keep the tight bounds.
+
+Three defects fixed, each silent in a phospho run:
+
+- `CarafeTrainingDirectory` read exactly four fragment columns, so a Carafe phospho training folder lost
+  its loss channels and would have trained the branch on nothing. Reader and writer now take the width
+  from the file.
+- `CarafeFineTuneParityTest.ReadFragmentValues` did the same to the held-out dump.
+- `-rt_backend` was refused outright, so no Carafe 3 command line parsed. It is now a compatibility
+  option that warns when it names a backend CarafeSharp has no equivalent for.
+
+Not compared, and said so rather than hidden: RT. Carafe used its RT foundation network, which CarafeSharp
+has no loader for, and whose held-out split is not even the same size (1009 rows where the shared split
+caps at 1000). `ReadsSameRtRows` skips RT for such a run and logs why.
+
+Worth carrying forward: that training set holds only 176 phosphopeptide PSMs of 31,376 - unenriched brain,
+matching Orion's note that SEA-AD has few confident phosphopeptides - so the loss channels were fine-tuned
+on a thin slice.
+
+### 2026-12-31: the local Osprey gates, in place of TeamCity
+
+Neither the developer nor this session can trigger the TeamCity Osprey Perf/Regression config
+(no TeamCity access, no MCP tools for it), so the two local stand-ins were run instead. Both green.
+
+- `regression-parallel.ps1 -Dataset All`, after a Release build through `Build-Osprey.ps1`:
+  **49 PASS / 0 FAIL / 0 SKIP in 01:22:22**, both lanes exit 0 - Stellar 5 legs, StellarLibDecoy 18,
+  StellarGenDecoyEntrap 12, Astral 14. Output byte-identical to the committed goldens at 1e-9, so the
+  phospho work changes nothing in general mode at real-data scale.
+- `Test-PerfGate.ps1 -Dataset Stellar`: **PASSED**, total median delta -0.8% (per-rep +2.9, -0.9, -0.8),
+  stage1to4 -1.0% (+3.1, -1.0, -1.0). The per-rep deltas disagree in sign, which is noise, not a
+  regression. This was worth running rather than assuming: `FragmentLadder.SlotOf` and `IonTypeOf` are
+  in the per-fragment scoring inner loop and this branch turned their compile-time `TYPES_PER_POSITION`
+  arithmetic into a variable `typesPerPosition` multiply, plus a second modulo in `IonTypeOf`. It costs
+  nothing measurable.
+
+The gate had no baseline to compare against - `C:\proj\pwiz-perfbase` did not exist on this machine -
+so it was created as a detached worktree at `d48d755`, which is `origin/master` and exactly this
+branch's merge base. Keep it: the gate needs it, and advancing it is a deliberate, reviewed step.
+
+A note for anyone reading the diff: `git diff master...HEAD` in the worktree is misleading, because the
+local `master` ref is stale at `a030342`. Against `origin/master` the branch is 63 files, +2,329 / -201.
