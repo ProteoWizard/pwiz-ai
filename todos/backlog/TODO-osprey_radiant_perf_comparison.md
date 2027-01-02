@@ -177,6 +177,16 @@ Leads under test. Each needs an entrapment check before any default changes:
   - Hypothesis under test: the gain is large only where the default 200,000-row pool is saturated with confident
     targets, so the model rarely sees the borderline. UW25 is correlating per-file saturation with per-file gain
     from the existing logs.
+- Per-file saturation test on SEA-AD (UW25, from the two run logs; `radiant-libs\pool-saturation.tsv`). The
+  files whose default pool was most saturated gain most. Saturation is the baseline round-2 final "% of training
+  targets at 1%". The gain is the change in the file's own run-level count.
+  - Spearman rho is +0.57. The top quartile of saturation (61-73%) gains +1.9%, and the bottom quartile
+    (31-47%) gains +0.6%. Over all files the mean gain is +1.1% (−0.6% to +4.6%).
+  - Saturation and file size cannot be separated here (rho 0.995): the pool is a fixed 200,000, so saturation
+    is the file's ID count over about 107,000 pool targets.
+  - Even the most saturated files gain 2-5%, so saturation alone does not explain a 13% gain on larger files.
+  - Candidate rule to test: round-2 pool = max(200,000, k × round-1 targets at 1%), or pool size scaled with
+    the file's ID count, rather than a fixed q.
 - On that dataset, most precursors that only Radiant finds sit on the same peak as in Osprey and score lower.
   The gap is in rescoring, not peak picking.
 
