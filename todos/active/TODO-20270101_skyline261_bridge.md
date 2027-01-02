@@ -69,6 +69,16 @@ to the Skyline 27.1 .NET 10 Inno Setup installer once 27.1 is released, as Skyli
       - Sandbox: plain ClickOnce before the manifest; with an unsaved document, cancel the save
         prompt (no installer runs); then No (closes, installs, new Skyline imports and uninstalls)
       - Afterwards: close #5223 and delete its branch
+      - 2027-01-01: build 4332332 never started: its Core Linux x86_64 dependency (4332331)
+        failed TestDocumentFormatCurrent and TestMostRecentReleaseFormatIsSupportedForSharing for
+        a 27.1.0 version. Brendan chose a true 27.1 over a 27.0.9 stand-in: `7e4ad81f07` adds
+        `DocumentFormat.VERSION_27_1` (CURRENT), `SkylineVersion.V27_1`, `Skyline_27.1.xsd` (copy of
+        `Skyline_Current.xsd`) and the 2008-2027 copyright, as release-guide Phase 1 describes
+      - For `Skyline/skyline_27_1`: a checkout that built Skyline-daily keeps stale
+        `Skyline-daily.dll` copies in project outputs (Test, TestData, SkylineTester bin folders),
+        which staging copies into `bin\staging\<Config>`, and `InvokeSkyline` prefers
+        `Skyline-daily.dll` over `Skyline.dll`; a stale `TestPerf.dll` (not built by the Solution
+        target) also breaks test listing. Clean-build a checkout after switching the channel
 - [ ] Patch release 26.1.0.DDD ("Skyline (patch)" in release-guide.md)
 
 ## Progress
