@@ -150,6 +150,14 @@ Leads under test. Each needs an entrapment check before any default changes:
   No inflation, but a weak test, because the pool barely grew. Other runs where the pool stays small behave the
   same, within 1.5%. The pool grows only where many candidates pass q 50%, so SEA-AD on UW25 is the decisive
   check. Script: `ai/.tmp/sessions/20261121-tdp43/bisect/stellar_fdp.py` (runs in the MACS2 test area).
+- TDP-43, 11 files (every 16th), Arabidopsis library decoys, protein-best (UW8, 2 Jan; runs
+  `tdp43-11files-libdecoy-r1.0-default-arab-gate{,-q50}` on UW8): at q 50% the round-2 pool shrank from 200,000
+  to 88,000-213,000 per file (mean about 162,500), because these files have few peaks at q 50%.
+  - T at q 1%: 38,839 → 38,489 (−0.9%).
+  - FDP at q 1%: weighted 0.95% → 1.01%; shared-half 1.45% → 1.54%.
+  - T at shared-half FDP 1%: 37,456 → 37,128.
+  A q-only rule therefore shrinks the pool on sparse files. Any change needs a floor of the current 200,000:
+  round-2 pool = max(200,000, peaks at q 50%). An arm at q 80%, where the pool does grow, is queued on UW8.
 - On that dataset, most precursors that only Radiant finds sit on the same peak as in Osprey and score lower.
   The gap is in rescoring, not peak picking.
 
