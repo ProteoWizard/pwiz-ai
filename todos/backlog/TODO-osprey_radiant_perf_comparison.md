@@ -177,6 +177,14 @@ Leads under test. Each needs an entrapment check before any default changes:
   - Hypothesis under test: the gain is large only where the default 200,000-row pool is saturated with confident
     targets, so the model rarely sees the borderline. UW25 is correlating per-file saturation with per-file gain
     from the existing logs.
+- TDP-43, 11 files, at q 80% (UW8, `...-arab-gate-q80`). The round-2 pool grew to 305,000-773,000 (a mean of
+  about 578,000, or 2.9x), and the result is neutral. Baseline → q80:
+  - T at q 1%: 38,839 → 38,832;
+  - shared-half FDP at q 1%: 1.45% → 1.49%;
+  - T at shared-half FDP 1%: 37,456 → 37,480;
+  - T at shared-half FDP 0.5%: 34,903 → 35,215 (+0.9%);
+  - wall time: 37.1 → 40.9 min.
+  So on cohort data a larger pool costs nothing in error and buys little, provided it never falls below 200,000.
 - Per-file saturation test on SEA-AD (UW25, from the two run logs; `radiant-libs\pool-saturation.tsv`). The
   files whose default pool was most saturated gain most. Saturation is the baseline round-2 final "% of training
   targets at 1%". The gain is the change in the file's own run-level count.
