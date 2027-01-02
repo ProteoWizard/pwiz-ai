@@ -168,6 +168,10 @@ library file and estimator before quoting a difference.
    on Radiant's, to split first-pass scoring from FDR.
 5. Then review Radiant's scores and features for anything Osprey lacks.
 
-Licence: Apache 2.0 with the Commons Clause and a grant-back. Steps 1-4 use outputs and logs only. Step 5 reads
-source; whether a grant-back applies to ideas taken from it is a question to settle before that step, and
-Radiant code is never copied into Osprey either way.
+Licence (seerbio/radiant `LICENSE.md`, "Mandatory Grant-Back Apache 2.0 license, as modified by the Commons
+Clause", July 2026): the grant-back (section 4e) and the no-sell condition (section 10) attach to Modified Works and
+Derivative Works of Radiant's code, not to ideas. Reading the source to learn which scores or stages carry the
+advantage, then writing Osprey's own implementation from that description, keeps Osprey outside both. Translating or
+copying Radiant code would make Osprey a Derivative Work: it would have to be submitted to Seer, carry Radiant's
+licence, and could not be sold or offered with paid hosting or support, which conflicts with Osprey's Apache 2.0.
+Same rule as the October feature review: use the ideas, never the code.
