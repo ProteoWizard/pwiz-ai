@@ -58,6 +58,17 @@ to the Skyline 27.1 .NET 10 Inno Setup installer once 27.1 is released, as Skyli
       be signed with the current key before 2027-02-28
 - [ ] End-to-end test: signed ClickOnce 26.1 test build hands off to a `Skyline`-named Inno
       installer from a test folder
+      - Inno side: draft PR #5223 (`Skyline/work/20270101_skyline271_channel_test`, `b866c3d5c0`,
+        off master `f53cce249c`, not to merge): `Skyline.exe`, ProductName `Skyline`, InstallUrl
+        the new container, version 27.1.0.DDD. Brendan runs "Skyline - Build installers"
+        (Release candidate), then "Skyline - Release" (Test release) with `release.publish.to`
+        overridden to `https://skyline.ms/_webdav/home/software/Skyline/installers/@files/`
+        (the config still names the old `Skyline/@files/installers/`: change it for 27.1)
+      - ClickOnce side (Brendan, VS): local-only `InstallUrl` = `.../Skyline/installers/%40files/test/`,
+        published to `T:\www\site\skyline.ms\html\software\Skyline-test-64_26_1`, then reverted
+      - Sandbox: plain ClickOnce before the manifest; with an unsaved document, cancel the save
+        prompt (no installer runs); then No (closes, installs, new Skyline imports and uninstalls)
+      - Afterwards: close #5223 and delete its branch
 - [ ] Patch release 26.1.0.DDD ("Skyline (patch)" in release-guide.md)
 
 ## Progress
