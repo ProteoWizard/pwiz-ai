@@ -38,9 +38,9 @@ Proposed from those, not yet reviewed:
 ## Tasks
 
 ### 1. Measure the problem (no product code)
-- [ ] Decoy share and passing counts per modification class (none, oxidation, phospho) in an Osprey search
+- [x] Decoy share and passing counts per modification class (none, oxidation, phospho) in an Osprey search
       with a phospho library. This decides how urgent the class FDR is; Osprey has no number yet
-- [ ] How many passing phosphopeptides have more than one allowed site, and how many share a peak with an
+- [x] How many passing phosphopeptides have more than one allowed site, and how many share a peak with an
       isomer (`NBetterSameBaseSequence` in the model diagnostics)
 - [ ] For those, how many site-determining ions the library entry holds, against the full ladder
 - [ ] Choose an enriched phospho DIA data set. SEA-AD is not enriched
@@ -111,3 +111,31 @@ Proposed from those, not yet reviewed:
   DIA-NN's current documentation has no `PTM.Q.Value`, only `PTM.Site.Confidence` and
   `Site.Occupancy.Probabilities`.
 * Next: task 1, starting with the decoy share per modification class.
+
+### 2027-01-01 - Task 1: the decoy share per class, on five SEA-AD runs
+
+The five runs with the most phosphopeptides in the DIA-NN report, searched with the Carafe phospho library
+(2,670,699 precursors, 1,796,178 phospho, one phosphorylation each, no oxidation, so the classes are phospho
+and other). Generated reversed decoys, #5216 at `6653935`. SEA-AD is not enriched.
+
+First pass, experiment level, the winner of each target-decoy pair at global q <= 1%:
+
+| Class | Targets | Decoys | Decoy share | Targets at the class's own 1% | at 5% |
+|---|---:|---:|---:|---:|---:|
+| other | 97,140 | 584 | 0.6% | 101,961 | 123,813 |
+| phospho | 2,191 | 408 | 18.6% | 959 | 1,345 |
+
+* A global 1% leaves phosphopeptides at about 19%. Transferred subgroup FDR (Fu and Qian) gives 928 at 1%
+  and 1,345 at 5%, so this class is large enough that the two methods agree.
+* Count decoys in the FIRST pass. The second pass holds only entries the first kept, and its phospho share
+  (6 decoys to 2,186 targets) reads as 0.3%: a selection effect, not an error rate.
+* DIA-NN on the same runs is consistent with the ranking (agreement, not accuracy: same library, its own
+  FDR). Share of Osprey's phospho precursor-runs DIA-NN also reports at any site, by class q: 61% at <= 1%,
+  21% at 1-5%, 14% at 5-10%, 9% above 10%. Osprey finds 88% of DIA-NN's 1,623 at any site, 86% at the same.
+  DIA-NN's report is of the whole cohort with `--peptidoforms`, so the counts are not like for like.
+* Ambiguity, of 3,330 precursor-runs at class q <= 1%: 92% have more than one possible site, and 44% share
+  their apex (within 0.05 min) with a passing isomer. The class counts above are therefore peptidoforms, not
+  distinct phosphopeptides, and overstate them.
+* Not done: site-determining ions per entry against the full ladder.
+* Found on the way, fixed on #5216: generated decoys kept the target's H3PO4-loss ions. Every earlier
+  phospho search with a loss library and generated decoys is affected. The effect on counts was not measured.

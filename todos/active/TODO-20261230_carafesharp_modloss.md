@@ -4,10 +4,10 @@
 - **Branch**: `Skyline/work/20261230_carafesharp_modloss`
 - **Base**: `master` (rebased onto d48d755 before the PR)
 - **Created**: 2026-12-30
-- **Status**: Draft PR open, awaiting review
+- **Status**: PR open, review requested from Brendan
 - **GitHub Issue**: [#5213](https://github.com/ProteoWizard/pwiz/issues/5213)
 - **Module**: `osprey`
-- **PR**: [#5216](https://github.com/ProteoWizard/pwiz/pull/5216) (draft)
+- **PR**: [#5216](https://github.com/ProteoWizard/pwiz/pull/5216)
 
 ## Objective
 
@@ -284,3 +284,24 @@ branch's merge base. Keep it: the gate needs it, and advancing it is a deliberat
 
 A note for anyone reading the diff: `git diff master...HEAD` in the worktree is misleading, because the
 local `master` ref is stale at `a030342`. Against `origin/master` the branch is 63 files, +2,329 / -201.
+
+### 2027-01-01: Osprey decoys kept the target's H3PO4-loss ions
+
+Found while starting the localization work. Osprey typed library peaks as primary b and y ions only, so a
+phosphopeptide's loss peaks were Unknown, and decoy generation copies an Unknown peak at the target's m/z: the
+decoy was scored on its target's real loss ions. Every library format was affected on every load, a `.tsv`
+included, since the stated labels are replaced by Osprey's typing. It predates this PR, but a phospho library
+from this PR is what exposes it.
+
+- Loss ions of a pS/pT peptide are now typing candidates beside the primary ions. All 43,376,211 peaks of the
+  Carafe phospho library are typed (9.1M were not before); 4,445 get another ion than the library states.
+- A decoy loss ion the permutation leaves without the site (11.6% of them) takes the H2O loss instead.
+- A `.blib`'s summed phosphorylation and N-terminal modification is recognized on the first residue.
+- Reader versions are 6, so older scores and derived libraries are rebuilt.
+- Two `/code-review` passes. Left as they are, and documented: typed losses count in the consecutive-ion and
+  hyperscore features, for targets and decoys alike; N-terminal modifications outside `UniMod.Match`'s list.
+
+Gates on `6653935`: regression All 49 PASS / 0 FAIL, unit tests 687/687, inspection clean. The perf gate on
+`9d80c9f` (documentation only after that) was -0.5% in total on Stellar. The three regression libraries hold no
+phospho and no loss rows. Five SEA-AD runs search cleanly with the phospho library; the numbers are in
+`TODO-20270101_ptmLocalization.md`.
