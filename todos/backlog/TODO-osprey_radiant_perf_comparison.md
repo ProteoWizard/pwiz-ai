@@ -128,3 +128,46 @@ fits that design. Loading the library once, Radiant would finish SEA-AD in about
 - The per-file medians came from a session script, `ai\.tmp\sessions\20261217-perfviz-uw25\compare_perfile.py`
   (not committed; it greps `[TIMING]` lines in Osprey's log and the stage stamps in Radiant's per-file logs).
   Move it to `ai/scripts/Osprey/Radiant/` if the comparison is repeated.
+
+## Detections on the same library: Radiant ahead on some arms (2027-01-01, proposal to bisect)
+
+Radiant (3.0.0 + Fulcrum, fdr 0.01) searched the Carafe libraries that Osprey searches, converted by
+`convert_library.py`, so library and engine can be separated for the first time.
+
+Apex tech-note triplicates on MACS2, per-run mean at q 1%. The Osprey column is the ft25 run, which searched the
+same `*-tuned.predicted.blib` file (its run log names the library). Counts by `technote/radiant_counts.py`
+(tables `U:\data\MacCoss\Osprey\apex-technote\results\radiant-carafe-*-counts.tsv`):
+
+| Arm | Protein groups: Radiant DIA-NN lib / untuned Carafe / tuned Carafe / Osprey tuned | Peptides: same order |
+|---|---|---|
+| FAIMS 10 ng | 6,560 / 6,545 / 6,786 / 6,588 | 40,322 / 40,302 / 43,620 / 44,029 |
+| FAIMS 100 ng | 6,825 / 6,986 / 7,234 / 6,874 | 49,093 / 50,570 / 54,944 / 52,237 |
+| No FAIMS 200 ng 12 SPD | 8,102 / 8,091 / 8,236 / 8,310 | 101,290 / 99,779 / 105,029 / 87,022 |
+
+- Tuning, not library source, moves Radiant: untuned Carafe is within -1.5 to +3% of the DIA-NN library.
+- Same tuned library, Radiant against Osprey: protein groups +3.0%, +5.2%, -0.9%; peptides -0.9%, +5.2%, +20.7%;
+  precursors at 200 ng 118,517 against 98,383.
+- These libraries have no entrapment, so each tool is read at its own q. Radiant counts a protein group in a run
+  when it has a precursor at run q 1% and global group q 1% (Fulcrum writes no per-run group q).
+
+SEA-AD 82 files on UW25, cohort-tuned library, with entrapment (split FASTA readout, coverage-weighted):
+Radiant 92,208 real precursors at 0.75% weighted FDP; Osprey boost off 90,801 at 0.94%, protein-best 101,322 at
+1.07% (deck estimator, `tuned-weighted.tsv`). The two readouts are different scripts; confirm they are the same
+library file and estimator before quoting a difference.
+
+**Plan, if the lead holds at equal measured error** (hypothesis, not yet shown):
+
+1. Read both tools at the same weighted FDP with one script on SEA-AD (Osprey boost off and Radiant, since Radiant
+   does no protein boosting). If Radiant's lead disappears, stop here.
+2. Per precursor, classify Radiant-only detections by where Osprey loses them: never a candidate (window, RT,
+   tolerance), scored but ranked below threshold, or lost at experiment-level FDR. The per-file scores parquet on
+   a 3-file Apex 200 ng run gives this; that arm has the largest gap.
+3. Compare shared precursors: apex RT and peak boundaries, fragment matches per precursor, calibrated mass and RT
+   windows from both logs.
+4. Cross-feed where formats allow: Fulcrum (`run_fulcrum_only.sh`) on Osprey's per-file output, or Osprey's FDR
+   on Radiant's, to split first-pass scoring from FDR.
+5. Then review Radiant's scores and features for anything Osprey lacks.
+
+Licence: Apache 2.0 with the Commons Clause and a grant-back. Steps 1-4 use outputs and logs only. Step 5 reads
+source; whether a grant-back applies to ideas taken from it is a question to settle before that step, and
+Radiant code is never copied into Osprey either way.
