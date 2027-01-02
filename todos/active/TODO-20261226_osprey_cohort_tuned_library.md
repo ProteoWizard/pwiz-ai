@@ -719,3 +719,25 @@ unique real precursors at experiment-wide q 1%.
   (+ `-fulcrum-split-fdr01`). Readouts and logs: `U:\data\MacCoss\Osprey\perfviz-series-20261217-uw25\radiant-libs-20270101\`.
 - Started 21:38 PT at MACS2's request: cohort-tuned protein-best with `OSPREY_GBT_PREFILTER_SIZE=3000000`,
   `OSPREY_GBT_PREFILTER_Q=0.5`, exe `cohorttuned-0b33b24ae2`, tag `cohorttuned-0b33b24ae2-best-prefq50`.
+
+### 2027-01-02 - SEA-AD cohort-tuned protein-best with the wider round-2 training pool (UW25, MACS2's request)
+
+`OSPREY_GBT_PREFILTER_SIZE=3000000 OSPREY_GBT_PREFILTER_Q=0.5`, otherwise the 101,322 row's recipe (exe
+`cohorttuned-0b33b24ae2`, `-LinkUpTo Features`), exit 0, 5h 16m. Read with `equal_fdp.py` (and `at_fdp.py`).
+
+| Pass 2, 82 files | prefq50 | Baseline (200k round 2) | Change |
+|---|---|---|---|
+| Real precursors at q 1% | 102,878 | 101,322 | +1.5% |
+| Entrapment own / on target at q 1% | 7 / 375 | 8 / 331 | |
+| Combined / target half / weighted at q 1% | 0.74% / 1.45% / 0.96% | 0.67% / 1.30% / 0.86% | |
+| Real at weighted FDP 0.5% | 97,168 | 96,324 | +0.9% |
+| Real at weighted FDP 1% | 103,248 | 102,752 | +0.5% |
+| Real at target-half FDP 1% | 99,256 | 99,312 | -0.1% |
+| Protein groups at protein q 1% (entrapment) | 6,984 (7) | 6,905 (8) | |
+
+- Round-2 pool per file: mean 527,305 rows (274,878 targets) against 199,999; final "% of training targets at 1% FDR"
+  mean 21.5% against 53.8%. The q <= 0.5 cut admits about 166k-183k targets per file.
+- The +13.1% MACS2 measured on Apex 12 SPD does not carry over: on SEA-AD the gain at a matched FDP is under 1%.
+- Run `D:\test\osprey-runs\sea-ad\runs\seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2-best-prefq50`;
+  outputs in `U:\data\MacCoss\Osprey\cohort-tuned\sea-ad\`, readouts in
+  `U:\data\MacCoss\Osprey\perfviz-series-20261217-uw25\radiant-libs-20270101\`.
