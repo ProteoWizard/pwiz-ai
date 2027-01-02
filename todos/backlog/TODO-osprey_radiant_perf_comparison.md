@@ -158,6 +158,25 @@ Leads under test. Each needs an entrapment check before any default changes:
   - T at shared-half FDP 1%: 37,456 → 37,128.
   A q-only rule therefore shrinks the pool on sparse files. Any change needs a floor of the current 200,000:
   round-2 pool = max(200,000, peaks at q 50%). An arm at q 80%, where the pool does grow, is queued on UW8.
+- SEA-AD, 82 files, protein-best, same library and exe as the baseline (UW25, 2 Jan, 5 h 16 m; run
+  `seaad-raw-82files-libdecoy-r1.0-defaultcohorttuned-0b33b24ae2-best-prefq50`; readouts `equal-fdp-prefq50.log`,
+  `at-fdp-prefq50.log` under `radiant-libs`). The round-2 pool grew about 2.6x (a mean of 527,305 rows against
+  200,000), and the gain at matched measured error is small:
+
+  | | prefq50 | baseline |
+  |---|---|---|
+  | T at q 1% | 102,878 | 101,322 (+1.5%) |
+  | weighted / target-half FDP at q 1% | 0.96% / 1.45% | 0.86% / 1.30% |
+  | T at weighted FDP 0.5% | 97,168 | 96,324 (+0.9%) |
+  | T at weighted FDP 1% | 103,248 | 102,752 (+0.5%) |
+  | T at target-half FDP 1% | 99,256 | 99,312 (−0.1%) |
+  | protein groups at 1% | 6,984 | 6,905 |
+
+  - Most of the gain at q 1% is looser error, not more identifications.
+  - Round 2 ends at 21.5% of training targets at 1%, against 53.8% for the baseline.
+  - Hypothesis under test: the gain is large only where the default 200,000-row pool is saturated with confident
+    targets, so the model rarely sees the borderline. UW25 is correlating per-file saturation with per-file gain
+    from the existing logs.
 - On that dataset, most precursors that only Radiant finds sit on the same peak as in Osprey and score lower.
   The gap is in rescoring, not peak picking.
 
