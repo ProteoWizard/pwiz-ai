@@ -244,3 +244,28 @@ difference, not peak picking or candidate generation.
 Weighted FDP 0.5% (the highest point both reach): Osprey cohort-tuned protein-best 96,324, Radiant arm 1 (split
 FASTA) 88,023. Target-half FDP 1%: 99,312 vs 91,996 (+8.0% Osprey). On SEA-AD, Osprey leads, so Radiant's
 advantage is specific to the Apex data, and largest at 12 SPD.
+
+#### Radiant's rescoring, read from source (ideas only, no code copied; notes in `ai/.tmp/agent-radiant-features-status.md`)
+
+- The NN is an MLP with 3 hidden ReLU layers, about 150 inputs, BCE loss and 24 fixed epochs. It uses 4 folds by
+  default, grouped by peptide family (I/L merged, mods stripped), and a target shares its decoy's fold. No row is
+  scored by a model that trained on it.
+- Training pool: every row, target or decoy, above the DiscriminantScore at separate-list q 50% (at least 50,000
+  rows). Labels are target vs decoy across the whole pool. Osprey's Percolator takes only targets at q 1% as
+  positives.
+- DiscriminantScore: a Fisher LDA on 37 features, fitted once on all pairs.
+- q-values: separate-list (D+1)/T within one run, at precursor level, without pairwise target-decoy competition.
+  Pairs from library decoys count as decoys on both sides. Fragment competition deduplicates targets and decoys
+  alike, with ties going to the decoy. Nothing found that inflates counts at a nominal 1%, which agrees with
+  UW25's SEA-AD entrapment (0.75% weighted at Radiant's 1%).
+- Inputs with no Osprey counterpart:
+  - the amino-acid composition (26 counts);
+  - the absolute predicted RT;
+  - the apex-RT gap to the same peptide at other charges;
+  - the target-minus-partner-decoy score difference;
+  - the LDA score as an input;
+  - window position, ion counts and matrix sparsity.
+- Osprey has inputs Radiant lacks: xcorr and hyperscore, median polish, time-correlation and heavy-isotope fragment
+  traces.
+- Candidate experiments for Osprey: the same inputs as hypotheses, and a training pool of every target, not only
+  targets at q 1% (`OSPREY_FDR_TRAIN_FDR`, arm t-pos05 in flight).
