@@ -142,6 +142,14 @@ Leads under test. Each needs an entrapment check before any default changes:
 - The protein-best second-round training pool: every peak above q 50% (`OSPREY_GBT_PREFILTER_SIZE=3000000`,
   `OSPREY_GBT_PREFILTER_Q=0.5`) instead of 200,000 rows. The first entrapment checks are running: SEA-AD on UW25,
   and Stellar library decoys plus entrapment on MACS2.
+- Stellar library decoys plus entrapment (regression data, 3 files, MACS2, 2 Jan). The q50 pool grew only from
+  200,000 to about 370,000 peaks, and nothing moved:
+  - experiment q 1%: 40,976 default vs 40,826 q50;
+  - measured FDP at q 1%: 0.17% for both;
+  - precursors at a measured FDP of 1%: 47,845 vs 47,918 (pass 1, combined estimator, r = 1.0).
+  No inflation, but a weak test, because the pool barely grew. Other runs where the pool stays small behave the
+  same, within 1.5%. The pool grows only where many candidates pass q 50%, so SEA-AD on UW25 is the decisive
+  check. Script: `ai/.tmp/sessions/20261121-tdp43/bisect/stellar_fdp.py` (runs in the MACS2 test area).
 - On that dataset, most precursors that only Radiant finds sit on the same peak as in Osprey and score lower.
   The gap is in rescoring, not peak picking.
 
