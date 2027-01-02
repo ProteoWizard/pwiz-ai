@@ -175,3 +175,23 @@ advantage, then writing Osprey's own implementation from that description, keeps
 copying Radiant code would make Osprey a Derivative Work: it would have to be submitted to Seer, carry Radiant's
 licence, and could not be sold or offered with paid hosting or support, which conflicts with Osprey's Apache 2.0.
 Same rule as the October feature review: use the ideas, never the code.
+
+### 2027-01-01 - First bisection lead: Osprey's RT window cap (hypothesis under test)
+
+Apex no-FAIMS 200 ng 12 SPD, same tuned library (union at experiment q 1%, `bisect/overlap_200ng.py` on MACS2,
+log `overlap_200ng.log`): Radiant 130,742, Osprey ft25 109,282, both 105,003, Radiant only 25,739, Osprey only
+4,279. RT residual of each Radiant detection against the library RT (`Tr_recalibrated`), mapped by the shared
+detections:
+
+- shared: 0.5% beyond 3 min; Radiant only: 22.7% beyond 3 min (5,847 precursors, 5.4% of Osprey's count), and
+  almost none beyond 5 min. Counts per 0.5 min bin for Radiant only: 1,204 at 2.5-3.0, then 2,690 at 3.0-3.5.
+- Osprey's log on every file: "RT tolerance ... +/-3.22 to 3.32 min computed (3*MAD*1.4826), capped at +/-3.00".
+  `RTCalibrationConfig.MaxRtTolerance` is a hard 3.0 with no override.
+- Radiant's per-file log: "ScanTimeStDev x 3 : 247.662 seconds" (+/-4.13 min), 3 SD with no cap
+  (`scanTimeWindowStDevs = 3`).
+- The remaining ~20,000 Radiant-only precursors sit inside 3 min and skew to low intensity (39% of Radiant's
+  bottom intensity decile is Radiant-only, 5.5% of the top decile): a scoring or FDR difference, the next layer.
+
+Test running on MACS2 (exe branch `nightlywork/20270101_osprey_max_rt_tolerance`, local only, adds experiment
+`OSPREY_MAX_RT_TOLERANCE`): base (cap 3.0), cap 6 (computed window about 3.3 min) and cap 6 with
+`OSPREY_MIN_RT_TOLERANCE=4.13` (Radiant's window). Runs under `D:\Users\brendanx\test\osprey-runs\apex-technote\rtcap`.
