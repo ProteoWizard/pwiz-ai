@@ -269,3 +269,24 @@ advantage is specific to the Apex data, and largest at 12 SPD.
   traces.
 - Candidate experiments for Osprey: the same inputs as hypotheses, and a training pool of every target, not only
   targets at q 1% (`OSPREY_FDR_TRAIN_FDR`, arm t-pos05 in flight).
+
+#### Second-round training pool: +13% on the Apex 12 SPD files (MACS2, 1 Jan, entrapment check pending)
+
+Same exe, library and files as the RT-cap chain, with `OSPREY_MAX_RT_TOLERANCE=6` on every arm. Arm t-q50 sets
+`OSPREY_GBT_PREFILTER_SIZE=3000000` and `OSPREY_GBT_PREFILTER_Q=0.5`, so the protein-best second round trains on
+every peak above q 50% (about 1.1M peaks, 584k targets) instead of the default 200,000.
+
+| Arm | Per-run at 1% | Experiment at 1% |
+|---|---|---|
+| cap6 | 106,553 / 107,255 / 106,996 | 114,879 |
+| t-q50 | 119,265 / 121,233 / 121,238 | 129,893 (+13.1%) |
+
+- Per run, this matches or passes Radiant's post-NN 118,161 / 125,227 / 124,690.
+- Round 1 is unchanged (300,000 peaks, about 5% of training targets at 1%). Round 2 begins at about 20% of
+  training targets at 1%, against 68% on the 200,000-row pool. The larger pool is mostly weak peaks, so a
+  smaller share passes.
+- Not yet shown: that the gain is real. The Apex library has no entrapment. Two checks are in flight:
+  - Stellar library decoys plus entrapment (regression data, 3 files), base vs q50, on MACS2.
+  - SEA-AD with the prefilter at q 50% on UW25, read with `equal_fdp.py`.
+- Logs: `D:\Users\brendanx\test\osprey-runs\apex-technote\rtcap\{cap6,t-q50}\*.log`. Timeline:
+  `ai/.tmp/night-session-budget-20270101.md`.
