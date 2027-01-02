@@ -690,3 +690,32 @@ after 6 h 19 min on MACS2. Deck-method readout (`chs_tuned_weighted.py`, `chs-tu
 - Correction slide `chs-detections-chart-tuned` added after `chs-detections-chart` in the performance deck.
 - Both CHS tuned runs were trimmed to every 10th file's per-file parquet to free D: for the swap-decoy arms, so a
   bonus-6 test on this library needs a new boost-off run.
+
+### 2027-01-01 - Radiant on SEA-AD 82 with the cohort-tuned and the DIA-NN libraries (UW25)
+
+Same Radiant image (`sha256:249f0e9b...`), config and Fulcrum threshold 0.01 as `radiant-split-sized-82-uw25-20261220_061031`;
+split-sized entrapment; readout `make_protein_fasta.py split` + Fulcrum-only + `read_radiant_placement.py`,
+unique real precursors at experiment-wide q 1%.
+
+| Library searched by Radiant | Real | E own / on | Combined | Own half | Target half | Weighted | Wall |
+|---|---|---|---|---|---|---|---|
+| HeLa-tuned Carafe (12/20) | 83,360 | | | | | 0.89% | 7h 28m |
+| Cohort-tuned Carafe (`convert_library.py`) | 92,208 | 49 / 233 | 0.61% | 0.21% | 1.01% | 0.75% | 6h 27m |
+| DIA-NN 2.7.0 `library.predicted.speclib` | 85,084 | 39 / 162 | 0.47% | 0.18% | 0.76% | 0.58% | 5h 56m |
+
+- Cohort-tuned against HeLa-tuned in Radiant: +8,848 real precursors (+10.6%) at a lower weighted FDP.
+- DIA-NN arm: speclib exported with `diann.exe --lib X --gen-spec-lib --out-lib`, converted by `diann_lib_to_radiant.py`.
+  106 of 3,081,739 precursors had no peptide in the Carafe reference and were dropped from `precursors.parquet`
+  (labels and ratios only; the searched `library.tsv` kept them).
+- `precursors.parquet` is written by no repo script; `make_precursors.py` (session folder and share) builds it.
+- One estimator for both tools (`equal_fdp.py`: labels from the manifest and `assign.tsv`, coverage against library
+  precursors per protein, walked in q order). Real precursors at q 1% (weighted) / at weighted 0.5% / at target-half 1%:
+  Osprey cohort-tuned best 101,322 (0.86%) / 96,324 / 99,312; boost off 90,801 (0.93%) / 84,919 / 90,957;
+  Radiant cohort-tuned 92,208 (0.75%) / 88,023 / 91,996; Radiant DIA-NN library 85,084 (0.58%) / 83,761 / 85,084.
+  The Fulcrum report stops at q 0.01, so Radiant cannot be walked up to a weighted FDP of 1%. Osprey best reads 0.86%
+  here against 1.07% from `tuned_weighted.py`, whose coverage denominator is scored, not library, precursors.
+- Peak memory 32.9 / 32.6 GB; library load 104 s median of 267 / 248 s per file. Machine load logged per minute.
+- Runs: `D:\test\osprey-runs\sea-ad\runs\perfviz\radiant-{seaadtuned-82-uw25-20270101_085235,diann-82-uw25-20270101_153119}`
+  (+ `-fulcrum-split-fdr01`). Readouts and logs: `U:\data\MacCoss\Osprey\perfviz-series-20261217-uw25\radiant-libs-20270101\`.
+- Started 21:38 PT at MACS2's request: cohort-tuned protein-best with `OSPREY_GBT_PREFILTER_SIZE=3000000`,
+  `OSPREY_GBT_PREFILTER_Q=0.5`, exe `cohorttuned-0b33b24ae2`, tag `cohorttuned-0b33b24ae2-best-prefq50`.
