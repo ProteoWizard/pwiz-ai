@@ -1134,7 +1134,7 @@ and skyline.ms containers. This table is the quick reference for which paths to 
 | Release Type | Download folder (WebDAV on skyline.ms, anonymous read) | Manifest |
 |--------------|-------------------|----------|
 | Skyline-daily | `https://skyline.ms/_webdav/home/software/Skyline/daily/installers/%40files/` | `Skyline-daily.json` |
-| Skyline (release, from 27.1) | `https://skyline.ms/_webdav/home/software/Skyline/%40files/installers/` | `Skyline.json` |
+| Skyline (release, from 27.1) | `https://skyline.ms/_webdav/home/software/Skyline/installers/%40files/` | `Skyline.json` |
 | Osprey | `https://skyline.ms/_webdav/home/software/Osprey/installers/%40files/` | `Osprey.json` |
 
 Each folder is the `InstallUrl` compiled into every installed copy, each has a `test/`
@@ -1145,6 +1145,15 @@ what write to them. See "Skyline-daily (beta)". The old Skyline-daily folder
 by hand for the copies that still read it ("The bridge"). The ClickOnce, ZIP and MSI paths
 below are for the .NET Framework 4.7.2 lines: Skyline 26.1 patches, and Skyline-daily up to
 26.1.1.340.
+
+The Skyline (release) folder is the container `/home/software/Skyline/installers` (created
+2027-01-01; guests read, the TeamCity deployment account is Editor, Agents have Edit Without
+Delete), laid out like the daily and Osprey ones. Its first reader is the ClickOnce bridge in
+the last Skyline 26.1 patch, which checks it for `Skyline.json` and finds nothing until 27.1 is
+released there. No master code names it yet: `InstallUrl` and `ProductName` move to it on the
+`Skyline/skyline_27_1` branch, when that branch becomes the next release, so that branch's
+"Skyline - Release" publishes there. The older ZIP/MSI downloads stay in
+`/home/software/Skyline/@files/installers/`.
 
 ### ClickOnce (T: drive → skyline.gs.washington.edu)
 

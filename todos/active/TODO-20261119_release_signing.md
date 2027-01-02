@@ -172,6 +172,13 @@ signing for the Skyline installer build are in PR #5107.
 - [ ] Update the backlog TODO (Signing tenet done; what remains)
 - [ ] Certificate renewal before 2027-02-28: renew, update `sign.key.alias` / `sign.cert.file` on the
       signing config(s) and the .crt on TCA1, run a dry run
+      - The new certificate's CN must be exactly `University of Washington`: every installed
+        Skyline (the 26.1 ClickOnce bridge, .NET 10 Skyline-daily from 26.1.2.343) and Osprey runs
+        a downloaded installer only if its signer's CN matches its own (`AuthenticodeSignature`).
+        A changed CN makes all of them refuse every update, with no fix possible from our side
+      - Before the first release on the new key: a test release signed with it, taken as an
+        update by a copy signed with the old key (timestamped old signatures stay valid after
+        expiry; checked 2027-01-01)
 
 ## Open questions
 
@@ -274,7 +281,9 @@ signing for the Skyline installer build are in PR #5107.
 * Checked from a dev machine before merge: upload, rename from `.partial`, guest read-back and rerun
   against skyline.ms; an unsigned 26.1.1.353 installed from the Osprey install page on a clean laptop.
 * Phase 4 (#5111) is to be reworked to the same two configs and script. Download folders: daily
-  `/home/software/Skyline/daily/installers/@files/`, major `/home/software/Skyline/@files/installers/`.
+  `/home/software/Skyline/daily/installers/@files/`, major `/home/software/Skyline/@files/installers/`
+  (superseded 2027-01-01: major is the new container `/home/software/Skyline/installers/@files/`,
+  laid out like daily; see "Publish Paths Reference" in release-guide.md).
   The next Skyline-daily is a bridge: InstallUrl moves to the daily folder and its installers also go to
   the old `Skyline-daily-net10` folder by hand.
 

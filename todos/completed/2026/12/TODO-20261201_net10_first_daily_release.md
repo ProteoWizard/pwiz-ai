@@ -338,6 +338,12 @@ manifest); archive copies of each Setup.exe and ZIP go to `@files/installers` (d
 
 ## Skyline 26.1 bridge and Skyline 27.1 (decided 2026-12-02)
 
+> **Superseded 2027-01-01 (Brendan):** the 27.1 folder is not the web-server folder
+> `Skyline-release_27_1` below but the LabKey container `/home/software/Skyline/installers`
+> (`https://skyline.ms/_webdav/home/software/Skyline/installers/%40files/`, `test/` subfolder),
+> laid out like the daily and Osprey `installers` folders so "Skyline - Release" on TeamCity can
+> publish there. The 26.1 bridge backport compiles in that URL.
+
 Skyline (release) users, about 80% of the user base, need the same ClickOnce-to-Inno bridge.
 Skyline and Skyline-daily install side by side: `InstallerHandoff` keys the handoff and the
 ClickOnce uninstall on `ProductName`, and `Setup.iss` on master gives each product its own

@@ -645,7 +645,11 @@ def decode_waf_body(waf_content: str) -> str:
 # WebDAV URL structure: https://{server}/_webdav{container_path}/@files/{subfolder}/{filename}
 # Examples:
 #   - Skyline-daily files: /_webdav/home/software/Skyline/daily/@files/
-#   - Major release installers: /_webdav/home/software/Skyline/@files/installers/
+#   - Major release ZIP/MSI (ClickOnce era, to 26.1): /_webdav/home/software/Skyline/@files/installers/
+#   - Inno Setup download folders (manifest + Setup programs, test/ subfolder):
+#       Skyline-daily: /_webdav/home/software/Skyline/daily/installers/@files/
+#       Skyline (27.1 on): /_webdav/home/software/Skyline/installers/@files/
+#       Osprey: /_webdav/home/software/Osprey/installers/@files/
 
 
 def build_webdav_url(server: str, container_path: str, subfolder: str = "", filename: str = "") -> str:
