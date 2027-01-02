@@ -195,3 +195,31 @@ detections:
 Test running on MACS2 (exe branch `nightlywork/20270101_osprey_max_rt_tolerance`, local only, adds experiment
 `OSPREY_MAX_RT_TOLERANCE`): base (cap 3.0), cap 6 (computed window about 3.3 min) and cap 6 with
 `OSPREY_MIN_RT_TOLERANCE=4.13` (Radiant's window). Runs under `D:\Users\brendanx\test\osprey-runs\apex-technote\rtcap`.
+
+#### RT-cap result (1 Jan 2027, MACS2, logs under `rtcap\<arm>\<arm>.log`)
+
+| Arm | Global RT window | Per-run at 1% | Experiment at 1% | Protein groups | Radiant only |
+|---|---|---|---|---|---|
+| base (cap 3.0) | +/-3.00 (computed 3.22-3.32) | 101,643 / 102,329 / 101,755 | 109,621 | 8,630 | 25,739 |
+| cap 6 | +/-3.43-3.44; local window up to 6.00 at 55% of points | 106,553 / 107,255 / 106,996 | 114,879 (+4.8%) | 8,650 | 21,702 |
+| cap 6, floor 4.13 | +/-4.13 | 105,135 / 107,669 / 107,652 | 114,720 (+4.7%) | 8,643 | 21,850 |
+
+- The base arm matches UW8's ft25 run exactly (109,621), so the test setup reproduces the tech-note search.
+- Lifting the cap gains 4.8%, about what the 5,847 Radiant-only precursors beyond 3 min predicted. Forcing Radiant's
+  4.13 min window adds nothing over cap 6. The cap removed the local window's width as well as the global one's.
+- No entrapment in this library, so the gain is at q 1%, not at a measured FDP. It needs an entrapment check
+  before `MaxRtTolerance` changes.
+- About 21,700 Radiant-only precursors remain. 8% of them are still beyond 3 min, and the rest skew to low intensity
+  as before (37% of the bottom intensity decile, 3% of the top).
+
+Stage counts per file, unique precursors at target-decoy q 1% (`bisect/radiant_stages.py`, `bisect/osprey_stage.py`):
+
+| File | Radiant pre-NN discriminant | Radiant after NN | Osprey coelution sum (peak pick) | Osprey final, base / cap 6 |
+|---|---|---|---|---|
+| 01 | 99,144 | 118,161 | 60,103 | 101,039 / 105,839 |
+| 02 | 101,741 | 125,227 | 61,475 | 101,824 / 106,627 |
+| 03 | 102,447 | 124,690 | 60,542 | 101,247 / 106,233 |
+
+Radiant's pre-NN stage is already a multi-feature discriminant. Osprey's scores parquet stores only the peak-pick
+coelution sum and the final score, so it has no matching middle stage. After the RT fix, the remaining gap
+(about 106,000 vs 123,000 per file) is in what the final classifier makes of the features.
