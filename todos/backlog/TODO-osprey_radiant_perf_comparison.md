@@ -223,3 +223,24 @@ Stage counts per file, unique precursors at target-decoy q 1% (`bisect/radiant_s
 Radiant's pre-NN stage is already a multi-feature discriminant. Osprey's scores parquet stores only the peak-pick
 coelution sum and the final score, so it has no matching middle stage. After the RT fix, the remaining gap
 (about 106,000 vs 123,000 per file) is in what the final classifier makes of the features.
+
+#### Radiant-only precursors in Osprey's own scores (1 Jan 2027 night, `bisect/radiant_only_in_osprey.py cap6`)
+
+For each file, the precursors Radiant reports at run q 1% and Osprey cap 6 does not. Each is looked up in Osprey's
+scores parquet (`entry_id` is the library's natural RefSpectra row order). Osprey's apex RT comes from `apex_index`,
+interpolated through the run's passing precursors in the output blib.
+
+| File | Radiant-only | Same peak as Radiant (apex within 0.1 min) | Other peak (> 1 min) | Not scored | Osprey run q 1-2% / 2-5% |
+|---|---|---|---|---|---|
+| 01 | 14,896 | 76.0% | 8.7% | 1,408 | 2,930 / 3,262 |
+| 02 | 20,418 | 74.2% | 10.0% | 1,959 | 3,063 / 3,423 |
+| 03 | 20,390 | 74.8% | 9.4% | 1,910 | 3,302 / 3,635 |
+
+About three quarters of the gap is the same peak that Osprey scores below its cut. It is a scoring and ranking
+difference, not peak picking or candidate generation.
+
+#### SEA-AD at equal measured error (UW25, one script for both tools, `radiant-libs\equal_fdp.py`)
+
+Weighted FDP 0.5% (the highest point both reach): Osprey cohort-tuned protein-best 96,324, Radiant arm 1 (split
+FASTA) 88,023. Target-half FDP 1%: 99,312 vs 91,996 (+8.0% Osprey). On SEA-AD, Osprey leads, so Radiant's
+advantage is specific to the Apex data, and largest at 12 SPD.
