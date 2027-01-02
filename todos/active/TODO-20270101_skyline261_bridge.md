@@ -7,7 +7,7 @@
 - **Status**: In Progress
 - **GitHub Issue**: (none)
 - **Module**: `skyline`
-- **PR**: (pending)
+- **PR**: [#5222](https://github.com/ProteoWizard/pwiz/pull/5222)
 - **Checkout**: C:\proj\skyline_26_1
 
 ## Objective
@@ -47,7 +47,7 @@ to the Skyline 27.1 .NET 10 Inno Setup installer once 27.1 is released, as Skyli
         `CloseAndRunInstaller` does (Brendan hit Skyline left open, then a missing-DLL error
         once the new Skyline uninstalled it); offers the installer only on 64-bit Windows 10+
       - Dropped: publisher matched by CN only (deliberate, the certificate renews yearly)
-- [ ] PR to `Skyline/skyline_26_1`
+- [x] PR to `Skyline/skyline_26_1`: #5222 (opened 2027-01-01)
 - [ ] Master PR: cherry-pick `8ae801c348`; and, before running an uninstall command
       (`SettingsImporter.FinishImport`), close running copies of that installation (their own
       save prompt), with Retry/Skip if one stays open
