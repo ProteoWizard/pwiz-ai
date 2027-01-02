@@ -129,121 +129,27 @@ fits that design. Loading the library once, Radiant would finish SEA-AD in about
   (not committed; it greps `[TIMING]` lines in Osprey's log and the stage stamps in Radiant's per-file logs).
   Move it to `ai/scripts/Osprey/Radiant/` if the comparison is repeated.
 
-## Detections on the same library: Radiant ahead on some arms (2027-01-01, proposal to bisect)
+## Radiant bisection (2027-01-01)
 
-Radiant (3.0.0 + Fulcrum, fdr 0.01) searched the Carafe libraries that Osprey searches, converted by
-`convert_library.py`, so library and engine can be separated for the first time.
+Radiant leads Osprey on one private collaborator dataset when both search the same Carafe library. That data is
+unpublished, so its results, file names and counts stay out of this repository. The bisection notes are in
+`notes\radiant-bisection.md` beside the dataset on U:. Radiant's licence adds the Commons Clause to
+Apache 2.0, so we use the ideas, never the code.
 
-Apex tech-note triplicates on MACS2, per-run mean at q 1%. The Osprey column is the ft25 run, which searched the
-same `*-tuned.predicted.blib` file (its run log names the library). Counts by `technote/radiant_counts.py`
-(tables `U:\data\MacCoss\Osprey\apex-technote\results\radiant-carafe-*-counts.tsv`):
-
-| Arm | Protein groups: Radiant DIA-NN lib / untuned Carafe / tuned Carafe / Osprey tuned | Peptides: same order |
-|---|---|---|
-| FAIMS 10 ng | 6,560 / 6,545 / 6,786 / 6,588 | 40,322 / 40,302 / 43,620 / 44,029 |
-| FAIMS 100 ng | 6,825 / 6,986 / 7,234 / 6,874 | 49,093 / 50,570 / 54,944 / 52,237 |
-| No FAIMS 200 ng 12 SPD | 8,102 / 8,091 / 8,236 / 8,310 | 101,290 / 99,779 / 105,029 / 87,022 |
-
-- Tuning, not library source, moves Radiant: untuned Carafe is within -1.5 to +3% of the DIA-NN library.
-- Same tuned library, Radiant against Osprey: protein groups +3.0%, +5.2%, -0.9%; peptides -0.9%, +5.2%, +20.7%;
-  precursors at 200 ng 118,517 against 98,383.
-- These libraries have no entrapment, so each tool is read at its own q. Radiant counts a protein group in a run
-  when it has a precursor at run q 1% and global group q 1% (Fulcrum writes no per-run group q).
-
-SEA-AD 82 files on UW25, cohort-tuned library, with entrapment (split FASTA readout, coverage-weighted):
-Radiant 92,208 real precursors at 0.75% weighted FDP; Osprey boost off 90,801 at 0.94%, protein-best 101,322 at
-1.07% (deck estimator, `tuned-weighted.tsv`). The two readouts are different scripts; confirm they are the same
-library file and estimator before quoting a difference.
-
-**Plan, if the lead holds at equal measured error** (hypothesis, not yet shown):
-
-1. Read both tools at the same weighted FDP with one script on SEA-AD (Osprey boost off and Radiant, since Radiant
-   does no protein boosting). If Radiant's lead disappears, stop here.
-2. Per precursor, classify Radiant-only detections by where Osprey loses them: never a candidate (window, RT,
-   tolerance), scored but ranked below threshold, or lost at experiment-level FDR. The per-file scores parquet on
-   a 3-file Apex 200 ng run gives this; that arm has the largest gap.
-3. Compare shared precursors: apex RT and peak boundaries, fragment matches per precursor, calibrated mass and RT
-   windows from both logs.
-4. Cross-feed where formats allow: Fulcrum (`run_fulcrum_only.sh`) on Osprey's per-file output, or Osprey's FDR
-   on Radiant's, to split first-pass scoring from FDR.
-5. Then review Radiant's scores and features for anything Osprey lacks.
-
-Licence (seerbio/radiant `LICENSE.md`, "Mandatory Grant-Back Apache 2.0 license, as modified by the Commons
-Clause", July 2026): the grant-back (section 4e) and the no-sell condition (section 10) attach to Modified Works and
-Derivative Works of Radiant's code, not to ideas. Reading the source to learn which scores or stages carry the
-advantage, then writing Osprey's own implementation from that description, keeps Osprey outside both. Translating or
-copying Radiant code would make Osprey a Derivative Work: it would have to be submitted to Seer, carry Radiant's
-licence, and could not be sold or offered with paid hosting or support, which conflicts with Osprey's Apache 2.0.
-Same rule as the October feature review: use the ideas, never the code.
-
-### 2027-01-01 - First bisection lead: Osprey's RT window cap (hypothesis under test)
-
-Apex no-FAIMS 200 ng 12 SPD, same tuned library (union at experiment q 1%, `bisect/overlap_200ng.py` on MACS2,
-log `overlap_200ng.log`): Radiant 130,742, Osprey ft25 109,282, both 105,003, Radiant only 25,739, Osprey only
-4,279. RT residual of each Radiant detection against the library RT (`Tr_recalibrated`), mapped by the shared
-detections:
-
-- shared: 0.5% beyond 3 min; Radiant only: 22.7% beyond 3 min (5,847 precursors, 5.4% of Osprey's count), and
-  almost none beyond 5 min. Counts per 0.5 min bin for Radiant only: 1,204 at 2.5-3.0, then 2,690 at 3.0-3.5.
-- Osprey's log on every file: "RT tolerance ... +/-3.22 to 3.32 min computed (3*MAD*1.4826), capped at +/-3.00".
-  `RTCalibrationConfig.MaxRtTolerance` is a hard 3.0 with no override.
-- Radiant's per-file log: "ScanTimeStDev x 3 : 247.662 seconds" (+/-4.13 min), 3 SD with no cap
-  (`scanTimeWindowStDevs = 3`).
-- The remaining ~20,000 Radiant-only precursors sit inside 3 min and skew to low intensity (39% of Radiant's
-  bottom intensity decile is Radiant-only, 5.5% of the top decile): a scoring or FDR difference, the next layer.
-
-Test running on MACS2 (exe branch `nightlywork/20270101_osprey_max_rt_tolerance`, local only, adds experiment
-`OSPREY_MAX_RT_TOLERANCE`): base (cap 3.0), cap 6 (computed window about 3.3 min) and cap 6 with
-`OSPREY_MIN_RT_TOLERANCE=4.13` (Radiant's window). Runs under `D:\Users\brendanx\test\osprey-runs\apex-technote\rtcap`.
-
-#### RT-cap result (1 Jan 2027, MACS2, logs under `rtcap\<arm>\<arm>.log`)
-
-| Arm | Global RT window | Per-run at 1% | Experiment at 1% | Protein groups | Radiant only |
-|---|---|---|---|---|---|
-| base (cap 3.0) | +/-3.00 (computed 3.22-3.32) | 101,643 / 102,329 / 101,755 | 109,621 | 8,630 | 25,739 |
-| cap 6 | +/-3.43-3.44; local window up to 6.00 at 55% of points | 106,553 / 107,255 / 106,996 | 114,879 (+4.8%) | 8,650 | 21,702 |
-| cap 6, floor 4.13 | +/-4.13 | 105,135 / 107,669 / 107,652 | 114,720 (+4.7%) | 8,643 | 21,850 |
-
-- The base arm matches UW8's ft25 run exactly (109,621), so the test setup reproduces the tech-note search.
-- Lifting the cap gains 4.8%, about what the 5,847 Radiant-only precursors beyond 3 min predicted. Forcing Radiant's
-  4.13 min window adds nothing over cap 6. The cap removed the local window's width as well as the global one's.
-- No entrapment in this library, so the gain is at q 1%, not at a measured FDP. It needs an entrapment check
-  before `MaxRtTolerance` changes.
-- About 21,700 Radiant-only precursors remain. 8% of them are still beyond 3 min, and the rest skew to low intensity
-  as before (37% of the bottom intensity decile, 3% of the top).
-
-Stage counts per file, unique precursors at target-decoy q 1% (`bisect/radiant_stages.py`, `bisect/osprey_stage.py`):
-
-| File | Radiant pre-NN discriminant | Radiant after NN | Osprey coelution sum (peak pick) | Osprey final, base / cap 6 |
-|---|---|---|---|---|
-| 01 | 99,144 | 118,161 | 60,103 | 101,039 / 105,839 |
-| 02 | 101,741 | 125,227 | 61,475 | 101,824 / 106,627 |
-| 03 | 102,447 | 124,690 | 60,542 | 101,247 / 106,233 |
-
-Radiant's pre-NN stage is already a multi-feature discriminant. Osprey's scores parquet stores only the peak-pick
-coelution sum and the final score, so it has no matching middle stage. After the RT fix, the remaining gap
-(about 106,000 vs 123,000 per file) is in what the final classifier makes of the features.
-
-#### Radiant-only precursors in Osprey's own scores (1 Jan 2027 night, `bisect/radiant_only_in_osprey.py cap6`)
-
-For each file, the precursors Radiant reports at run q 1% and Osprey cap 6 does not. Each is looked up in Osprey's
-scores parquet (`entry_id` is the library's natural RefSpectra row order). Osprey's apex RT comes from `apex_index`,
-interpolated through the run's passing precursors in the output blib.
-
-| File | Radiant-only | Same peak as Radiant (apex within 0.1 min) | Other peak (> 1 min) | Not scored | Osprey run q 1-2% / 2-5% |
-|---|---|---|---|---|---|
-| 01 | 14,896 | 76.0% | 8.7% | 1,408 | 2,930 / 3,262 |
-| 02 | 20,418 | 74.2% | 10.0% | 1,959 | 3,063 / 3,423 |
-| 03 | 20,390 | 74.8% | 9.4% | 1,910 | 3,302 / 3,635 |
-
-About three quarters of the gap is the same peak that Osprey scores below its cut. It is a scoring and ranking
-difference, not peak picking or candidate generation.
+Leads under test. Each needs an entrapment check before any default changes:
+- The cap on Osprey's RT window (`OSPREY_MAX_RT_TOLERANCE`, local branch only) matters only where the computed
+  window passes 3 min. Cohort runs (SEA-AD, TDP-43) never reach it.
+- The protein-best second-round training pool: every peak above q 50% (`OSPREY_GBT_PREFILTER_SIZE=3000000`,
+  `OSPREY_GBT_PREFILTER_Q=0.5`) instead of 200,000 rows. The first entrapment checks are running: SEA-AD on UW25,
+  and Stellar library decoys plus entrapment on MACS2.
+- On that dataset, most precursors that only Radiant finds sit on the same peak as in Osprey and score lower.
+  The gap is in rescoring, not peak picking.
 
 #### SEA-AD at equal measured error (UW25, one script for both tools, `radiant-libs\equal_fdp.py`)
 
 Weighted FDP 0.5% (the highest point both reach): Osprey cohort-tuned protein-best 96,324, Radiant arm 1 (split
 FASTA) 88,023. Target-half FDP 1%: 99,312 vs 91,996 (+8.0% Osprey). On SEA-AD, Osprey leads, so Radiant's
-advantage is specific to the Apex data, and largest at 12 SPD.
+advantage is specific to the private dataset below.
 
 #### Radiant's rescoring, read from source (ideas only, no code copied; notes in `ai/.tmp/agent-radiant-features-status.md`)
 
@@ -269,24 +175,3 @@ advantage is specific to the Apex data, and largest at 12 SPD.
   traces.
 - Candidate experiments for Osprey: the same inputs as hypotheses, and a training pool of every target, not only
   targets at q 1% (`OSPREY_FDR_TRAIN_FDR`, arm t-pos05 in flight).
-
-#### Second-round training pool: +13% on the Apex 12 SPD files (MACS2, 1 Jan, entrapment check pending)
-
-Same exe, library and files as the RT-cap chain, with `OSPREY_MAX_RT_TOLERANCE=6` on every arm. Arm t-q50 sets
-`OSPREY_GBT_PREFILTER_SIZE=3000000` and `OSPREY_GBT_PREFILTER_Q=0.5`, so the protein-best second round trains on
-every peak above q 50% (about 1.1M peaks, 584k targets) instead of the default 200,000.
-
-| Arm | Per-run at 1% | Experiment at 1% |
-|---|---|---|
-| cap6 | 106,553 / 107,255 / 106,996 | 114,879 |
-| t-q50 | 119,265 / 121,233 / 121,238 | 129,893 (+13.1%) |
-
-- Per run, this matches or passes Radiant's post-NN 118,161 / 125,227 / 124,690.
-- Round 1 is unchanged (300,000 peaks, about 5% of training targets at 1%). Round 2 begins at about 20% of
-  training targets at 1%, against 68% on the 200,000-row pool. The larger pool is mostly weak peaks, so a
-  smaller share passes.
-- Not yet shown: that the gain is real. The Apex library has no entrapment. Two checks are in flight:
-  - Stellar library decoys plus entrapment (regression data, 3 files), base vs q50, on MACS2.
-  - SEA-AD with the prefilter at q 50% on UW25, read with `equal_fdp.py`.
-- Logs: `D:\Users\brendanx\test\osprey-runs\apex-technote\rtcap\{cap6,t-q50}\*.log`. Timeline:
-  `ai/.tmp/night-session-budget-20270101.md`.
